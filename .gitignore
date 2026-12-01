@@ -1,0 +1,56 @@
+# Dependencies and generated output (including isolated prototypes)
+node_modules/
+target/
+dist/
+coverage/
+.vite/
+.cache/
+*.tsbuildinfo
+*.class
+
+# Local editors and OS files
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# Local configuration and secrets; sanitized examples remain tracked
+.env
+.env.*
+!.env.example
+!.env.*.example
+application-local.yml
+application-local.yaml
+application-local.properties
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+
+# Runtime data and local materials; never use blanket *.sql / *.json / *.pdf rules
+runtime/
+uploads/
+backups/
+logs/
+*.log
+*.log.*
+npm-debug.log*
+/materials-local/
+
+# Tool-generated test output, not source tests or fixtures
+/test-results/
+/playwright-report/
+/frontend/test-results/
+/frontend/playwright-report/
+
+# Keep source SQL, JSON, images, config examples, lockfiles and Maven Wrapper.
+# Runtime database files and dumps belong under runtime/ or backups/.
