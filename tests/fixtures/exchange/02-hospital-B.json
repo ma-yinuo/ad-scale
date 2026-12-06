@@ -32,7 +32,11 @@
         { "fieldId": "lifestyle.c1_3", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
         { "fieldId": "lifestyle.c1_4", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 5 },
         { "fieldId": "lifestyle.c2", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
-        { "fieldId": "lifestyle.c3_1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 3 }
+        { "fieldId": "lifestyle.c3_1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 3 },
+        { "fieldId": "lifestyle.c3_2", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "lifestyle.c3_3", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "lifestyle.c3_4", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "lifestyle.c3_5", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 }
       ]
     }
   ]
