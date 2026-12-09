@@ -1,0 +1,78 @@
+{
+  "formatVersion": "0.1-draft",
+  "packageId": "PKG-HOSPA-0001",
+  "sourceHospital": { "code": "HOSP-A", "name": "虚构甲医院（演示数据）" },
+  "exportedAt": "2026-12-02T10:00:00+08:00",
+  "dictionaryVersion": "ad-course-main-records-v1",
+  "records": [
+    {
+      "recordType": "patient",
+      "sourcePatientId": "HA-P0001",
+      "patient": { "localNo": "HA-0001", "name": "王小明", "gender": "1", "birthDate": "1955-03-08", "caseSource": "2" }
+    },
+    {
+      "recordType": "assessment",
+      "sourceAssessmentId": "HA-E0001",
+      "sourcePatientId": "HA-P0001",
+      "assessedAt": "2026-11-20T09:00:00+08:00"
+    },
+    {
+      "recordType": "scaleRecord",
+      "sourceRecordId": "HA-R0001",
+      "sourceAssessmentId": "HA-E0001",
+      "scaleCode": "MEDICAL-HISTORY",
+      "scaleVersion": "1",
+      "ruleVersion": "1",
+      "status": "APPROVED",
+      "answers": [
+        { "fieldId": "history.b1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b2", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
+        { "fieldId": "history.b2_1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 8 },
+        { "fieldId": "history.b2_2.systolic", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 170 },
+        { "fieldId": "history.b2_2.diastolic", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 100 },
+        { "fieldId": "history.b2_3", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
+        { "fieldId": "history.b2_4.systolic", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 140 },
+        { "fieldId": "history.b2_4.diastolic", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 90 },
+        { "fieldId": "history.b2_5", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
+        { "fieldId": "history.b3", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b4", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b5", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b6", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b7", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b8", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b9", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b10", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b11", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b12", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 }
+      ]
+    },
+    {
+      "recordType": "patient",
+      "sourcePatientId": "HA-P0002",
+      "patient": { "localNo": "HA-0002", "name": "李华", "gender": "2", "birthDate": "1960-07-15", "caseSource": "1" }
+    },
+    {
+      "recordType": "assessment",
+      "sourceAssessmentId": "HA-E0002",
+      "sourcePatientId": "HA-P0002",
+      "assessedAt": "2026-11-25T09:30:00+08:00"
+    },
+    {
+      "recordType": "scaleRecord",
+      "sourceRecordId": "HA-R0002",
+      "sourceAssessmentId": "HA-E0002",
+      "scaleCode": "LABS",
+      "scaleVersion": "1",
+      "ruleVersion": "1",
+      "status": "APPROVED",
+      "answers": [
+        { "fieldId": "labs.g1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "labs.g2", "occurrenceKey": "default", "answerState": "NOT_CHECKED", "value": null },
+        { "fieldId": "labs.g3", "occurrenceKey": "default", "answerState": "NOT_CHECKED", "value": null },
+        { "fieldId": "labs.g4", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "labs.g5", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "labs.g6", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 }
+      ]
+    }
+  ]
+}
