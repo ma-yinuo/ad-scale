@@ -1,0 +1,42 @@
+﻿资源ID,模块,原题号,资源名称,来源ID,PDF物理页,图内或外标,页内定位,备选来源ID,备选PDF物理页,备选页内定位,关联字段ID,疑点ID,核对状态,备注
+mmse.reading,MMSE,2.25,阅读指令,SRC-01,15,15,2.25 大字阅读指令区域,,,,mmse.item_25.answer,,已目视核对；待QA复核,
+mmse.pentagons,MMSE,2.30,临摹题图,SRC-01,15,15,2.30 左侧题图矩形内的交叉五边形,,,,mmse.item_30.answer;mmse.item_30.evidence,,已目视核对；待QA复核,仅索引题图；受试者临摹件独立关联。
+bnt.card_02,BNT,2,命名图·树,SRC-02,1,2,去外侧页码的单幅扫描图,,,,bnt.item_02.initial_answer;bnt.item_02.cue_attempts;bnt.item_02.recognition_answer;bnt.item_02.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_03,BNT,3,命名图·笔,SRC-02,2,3,去外侧页码的单幅扫描图,,,,bnt.item_03.initial_answer;bnt.item_03.cue_attempts;bnt.item_03.recognition_answer;bnt.item_03.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_06,BNT,6,命名图·剪刀,SRC-02,3,6,去外侧页码的单幅扫描图,,,,bnt.item_06.initial_answer;bnt.item_06.cue_attempts;bnt.item_06.recognition_answer;bnt.item_06.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_08,BNT,8,命名图·花,SRC-02,4,8,去外侧页码的单幅扫描图,,,,bnt.item_08.initial_answer;bnt.item_08.cue_attempts;bnt.item_08.recognition_answer;bnt.item_08.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_09,BNT,9,命名图·锯子,SRC-02,5,9,去外侧页码的单幅扫描图,,,,bnt.item_09.initial_answer;bnt.item_09.cue_attempts;bnt.item_09.recognition_answer;bnt.item_09.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_12,BNT,12,命名图·扫把,SRC-02,6,12,去外侧页码的单幅扫描图,,,,bnt.item_12.initial_answer;bnt.item_12.cue_attempts;bnt.item_12.recognition_answer;bnt.item_12.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_14,BNT,*14,命名图·冬菇,SRC-02,7,14,去外侧页码的单幅扫描图,,,,bnt.item_14.initial_answer;bnt.item_14.cue_attempts;bnt.item_14.recognition_answer;bnt.item_14.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_15,BNT,15,命名图·衣架,SRC-02,8,15,去外侧页码的单幅扫描图,,,,bnt.item_15.initial_answer;bnt.item_15.cue_attempts;bnt.item_15.recognition_answer;bnt.item_15.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_16,BNT,16,命名图·轮椅,SRC-02,9,16,去外侧页码的单幅扫描图,,,,bnt.item_16.initial_answer;bnt.item_16.cue_attempts;bnt.item_16.recognition_answer;bnt.item_16.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_17,BNT,17,命名图·骆驼,SRC-02,10,17,去外侧页码的单幅扫描图,,,,bnt.item_17.initial_answer;bnt.item_17.cue_attempts;bnt.item_17.recognition_answer;bnt.item_17.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_21,BNT,21,命名图·羽毛球拍,SRC-02,11,21,去外侧页码的单幅扫描图,,,,bnt.item_21.initial_answer;bnt.item_21.cue_attempts;bnt.item_21.recognition_answer;bnt.item_21.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_22,BNT,22,命名图·蜗牛,SRC-02,12,22,去外侧页码的单幅扫描图,,,,bnt.item_22.initial_answer;bnt.item_22.cue_attempts;bnt.item_22.recognition_answer;bnt.item_22.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_24,BNT,24,命名图·海马,SRC-02,13,24,去外侧页码的单幅扫描图,,,,bnt.item_24.initial_answer;bnt.item_24.cue_attempts;bnt.item_24.recognition_answer;bnt.item_24.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_25,BNT,25,命名图·飞标,SRC-02,14,25,去外侧页码的单幅扫描图,,,,bnt.item_25.initial_answer;bnt.item_25.cue_attempts;bnt.item_25.recognition_answer;bnt.item_25.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_30,BNT,30,命名图·口琴,SRC-02,15,30,去外侧页码的单幅扫描图,,,,bnt.item_30.initial_answer;bnt.item_30.cue_attempts;bnt.item_30.recognition_answer;bnt.item_30.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_31,BNT,31,命名图·犀牛,SRC-02,16,31,去外侧页码的单幅扫描图,,,,bnt.item_31.initial_answer;bnt.item_31.cue_attempts;bnt.item_31.recognition_answer;bnt.item_31.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_33,BNT,33,命名图·冰屋,SRC-02,17,33,去外侧页码的单幅扫描图,,,,bnt.item_33.initial_answer;bnt.item_33.cue_attempts;bnt.item_33.recognition_answer;bnt.item_33.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_36,BNT,36,命名图·仙人掌,SRC-02,18,36,去外侧页码的单幅扫描图,,,,bnt.item_36.initial_answer;bnt.item_36.cue_attempts;bnt.item_36.recognition_answer;bnt.item_36.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_37,BNT,37,命名图·扶手电梯,SRC-02,19,37,去外侧页码的单幅扫描图,,,,bnt.item_37.initial_answer;bnt.item_37.cue_attempts;bnt.item_37.recognition_answer;bnt.item_37.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_38,BNT,38,命名图·竖琴,SRC-02,20,38,去外侧页码的单幅扫描图,,,,bnt.item_38.initial_answer;bnt.item_38.cue_attempts;bnt.item_38.recognition_answer;bnt.item_38.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_42,BNT,42,命名图·听诊器,SRC-02,21,42,去外侧页码的单幅扫描图,,,,bnt.item_42.initial_answer;bnt.item_42.cue_attempts;bnt.item_42.recognition_answer;bnt.item_42.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_43,BNT,43,命名图·金字塔,SRC-02,22,43,去外侧页码的单幅扫描图,,,,bnt.item_43.initial_answer;bnt.item_43.cue_attempts;bnt.item_43.recognition_answer;bnt.item_43.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_46,BNT,46,命名图·漏斗,SRC-02,23,46,去外侧页码的单幅扫描图,,,,bnt.item_46.initial_answer;bnt.item_46.cue_attempts;bnt.item_46.recognition_answer;bnt.item_46.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_47,BNT,47,命名图·手风琴,SRC-02,24,47,去外侧页码的单幅扫描图,,,,bnt.item_47.initial_answer;bnt.item_47.cue_attempts;bnt.item_47.recognition_answer;bnt.item_47.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_50,BNT,50,命名图·圆规,SRC-02,25,50,去外侧页码的单幅扫描图,,,,bnt.item_50.initial_answer;bnt.item_50.cue_attempts;bnt.item_50.recognition_answer;bnt.item_50.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_52,BNT,52,命名图·三脚架,SRC-02,26,52,去外侧页码的单幅扫描图,,,,bnt.item_52.initial_answer;bnt.item_52.cue_attempts;bnt.item_52.recognition_answer;bnt.item_52.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_54,BNT,54,命名图·钳,SRC-02,27,图内33；外标未见,去外侧页码的单幅扫描图,,,,bnt.item_54.initial_answer;bnt.item_54.cue_attempts;bnt.item_54.recognition_answer;bnt.item_54.judgement,MAT-005,待QA复核,按图像内容暂绑定，需 QA 复核
+bnt.card_57,BNT,57,命名图·花棚,SRC-02,28,上54；图内34；下57,去外侧页码的单幅扫描图,,,,bnt.item_57.initial_answer;bnt.item_57.cue_attempts;bnt.item_57.recognition_answer;bnt.item_57.judgement,MAT-005,待QA复核,按图像内容暂绑定，需 QA 复核
+bnt.card_59,BNT,59,命名图·量角器,SRC-02,29,59,去外侧页码的单幅扫描图,,,,bnt.item_59.initial_answer;bnt.item_59.cue_attempts;bnt.item_59.recognition_answer;bnt.item_59.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+bnt.card_60,BNT,60,命名图·算盘,SRC-02,30,60,去外侧页码的单幅扫描图,,,,bnt.item_60.initial_answer;bnt.item_60.cue_attempts;bnt.item_60.recognition_answer;bnt.item_60.judgement,,已目视核对；待QA复核,外标和 H5 题目照合；图像编号与物理页独立
+stt.a.practice.stimulus,STT,H6.1,STT-A 练习图,SRC-01,17,17,H6 标题下 Trails 1 Form A 练习及示例,,,,stt.a.practice.elapsed_seconds;stt.a.practice.observation,,已目视核对；待QA复核,练习图与正式图分开
+stt.a.test.stimulus,STT,H6.1,STT-A 正式测验图,SRC-01,18,18,计时表下 Trails 1 正式图区,,,,stt.a.test.elapsed_seconds;stt.a.test.observation,,已目视核对；待QA复核,练习图与正式图分开
+stt.b.practice.stimulus,STT,H6.2,STT-B 练习图,SRC-01,19,19,Trails 2 Form A 练习及示例,,,,stt.b.practice.elapsed_seconds;stt.b.practice.observation;stt.b.practice.prompt_count,,已目视核对；待QA复核,练习图与正式图分开；第 20 页注明 B 练习不计分
+stt.b.test.stimulus,STT,H6.2,STT-B 正式测验图,SRC-01,20,20,页首说明下 Trails 2 正式图区,,,,stt.b.test.elapsed_seconds;stt.b.test.observation;stt.b.test.prompt_count,,已目视核对；待QA复核,练习图与正式图分开；第 20 页注明 B 练习不计分
+moca_b.executive.stimulus,MOCA-B,执行功能,执行功能连线图,SRC-01,30,30,页首执行功能栏内连线图，排除右侧时间与得分栏,,,,moca_b.executive.trace,,已目视核对；待QA复核,
+moca_b.perception.stimulus,MOCA-B,视知觉,重叠物体图,SRC-03,1,,模板上框·重叠物体图,SRC-02,31,模板上框·重叠物体图,moca_b.perception.responses;moca_b.perception.object_01.mark;moca_b.perception.object_02.mark;moca_b.perception.object_03.mark;moca_b.perception.object_04.mark;moca_b.perception.object_05.mark;moca_b.perception.object_06.mark;moca_b.perception.object_07.mark;moca_b.perception.object_08.mark;moca_b.perception.object_09.mark;moca_b.perception.object_10.mark,MAT-006,待QA复核,两份同题目视一致；主表第30页为记分区
+moca_b.naming.stimulus,MOCA-B,命名,动物命名图,SRC-03,1,,模板中框·四幅动物图,SRC-02,31,模板中框·四幅动物图,moca_b.naming.animal_1.answer;moca_b.naming.animal_2.answer;moca_b.naming.animal_3.answer;moca_b.naming.animal_4.answer,MAT-006,待QA复核,
+moca_b.attention.white.stimulus,MOCA-B,注意,白底圆形注意题图,SRC-03,1,,模板底部白底数字行,SRC-02,31,模板底部白底数字行,moca_b.attention.white.read_digits,MAT-006,待QA复核,
+moca_b.attention.black.stimulus,MOCA-B,注意,黑底圆形和正方形注意题图,SRC-03,1,,模板底部黑底两行（按原页保留）,SRC-02,31,模板底部黑底两行（按原页保留）,moca_b.attention.black.row_1.read_digits;moca_b.attention.black.row_2.read_digits,MAT-006;MAT-T010-06,待QA复核,

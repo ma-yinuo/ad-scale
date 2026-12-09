@@ -1,0 +1,43 @@
+{
+  "formatVersion": "0.1-draft",
+  "packageId": "PKG-HOSPB-0001",
+  "sourceHospital": { "code": "HOSP-B", "name": "虚构乙医院（演示数据）" },
+  "exportedAt": "2026-12-02T11:00:00+08:00",
+  "dictionaryVersion": "ad-course-main-records-v1",
+  "records": [
+    {
+      "recordType": "patient",
+      "sourcePatientId": "HB-P0001",
+      "patient": { "localNo": "HB-0001", "name": "王小明", "gender": "1", "birthDate": "1955-03-08", "caseSource": "1" },
+      "_note": "与甲医院 HA-P0001 同名同出生日期，但来源医院不同：导入后保持两个独立档案，只生成“疑似同一人”提示，不自动合并"
+    },
+    {
+      "recordType": "assessment",
+      "sourceAssessmentId": "HB-E0001",
+      "sourcePatientId": "HB-P0001",
+      "assessedAt": "2026-11-28T14:00:00+08:00"
+    },
+    {
+      "recordType": "scaleRecord",
+      "sourceRecordId": "HB-R0001",
+      "sourceAssessmentId": "HB-E0001",
+      "scaleCode": "LIFESTYLE",
+      "scaleVersion": "1",
+      "ruleVersion": "1",
+      "status": "APPROVED",
+      "answers": [
+        { "fieldId": "lifestyle.c1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
+        { "fieldId": "lifestyle.c1_1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 30 },
+        { "fieldId": "lifestyle.c1_2", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 10 },
+        { "fieldId": "lifestyle.c1_3", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
+        { "fieldId": "lifestyle.c1_4", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 5 },
+        { "fieldId": "lifestyle.c2", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "lifestyle.c3_1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 3 },
+        { "fieldId": "lifestyle.c3_2", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "lifestyle.c3_3", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "lifestyle.c3_4", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "lifestyle.c3_5", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 }
+      ]
+    }
+  ]
+}
