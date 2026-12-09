@@ -1,0 +1,114 @@
+{
+  "formatVersion": "0.1-draft",
+  "packageId": "PKG-HOSPA-0002",
+  "sourceHospital": { "code": "HOSP-A", "name": "虚构甲医院（演示数据）" },
+  "exportedAt": "2026-12-03T09:00:00+08:00",
+  "dictionaryVersion": "ad-course-main-records-v1",
+  "records": [
+    {
+      "recordType": "patient",
+      "sourcePatientId": "HA-P0002",
+      "patient": { "localNo": "HA-0002", "name": "李华", "gender": "2", "birthDate": "1960-07-15", "caseSource": "1" },
+      "_note": "第1条：与 01 包内容完全相同 → DUPLICATE（不新增）"
+    },
+    {
+      "recordType": "scaleRecord",
+      "sourceRecordId": "HA-R0001",
+      "sourceAssessmentId": "HA-E0001",
+      "scaleCode": "MEDICAL-HISTORY",
+      "scaleVersion": "1",
+      "ruleVersion": "1",
+      "status": "APPROVED",
+      "answers": [
+        { "fieldId": "history.b1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b2", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
+        { "fieldId": "history.b2_1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 10 },
+        { "fieldId": "history.b2_2.systolic", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 170 },
+        { "fieldId": "history.b2_2.diastolic", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 100 },
+        { "fieldId": "history.b2_3", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
+        { "fieldId": "history.b2_4.systolic", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 140 },
+        { "fieldId": "history.b2_4.diastolic", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 90 },
+        { "fieldId": "history.b2_5", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
+        { "fieldId": "history.b3", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b4", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b5", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b6", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b7", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b8", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b9", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b10", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b11", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b12", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 }
+      ],
+      "_note": "第2条：同一源记录 HA-R0001，但 history.b2_1 由 8 变 10 → CONFLICT：保留库中原值，另存待核对内容"
+    },
+    {
+      "recordType": "scaleRecord",
+      "sourceRecordId": "HA-R0003",
+      "sourceAssessmentId": "HA-E0002",
+      "scaleCode": "LABS",
+      "scaleVersion": "1",
+      "ruleVersion": "1",
+      "status": "APPROVED",
+      "answers": [
+        { "fieldId": "labs.g1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 4 },
+        { "fieldId": "labs.g2", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "labs.g3", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "labs.g4", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "labs.g5", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "labs.g6", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "labs.g9", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 }
+      ],
+      "_note": "第3条：labs.g2–g6 已完整作答，唯一错误是 labs.g1 非法值 4（只允许 1/2/3）和未知字段 labs.g9 → ERROR，整条不写入"
+    },
+    {
+      "recordType": "scaleRecord",
+      "sourceAssessmentId": "HA-E0002",
+      "scaleCode": "LABS",
+      "scaleVersion": "9",
+      "ruleVersion": "9",
+      "status": "APPROVED",
+      "answers": [
+        { "fieldId": "labs.g1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "labs.g2", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "labs.g3", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "labs.g4", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "labs.g5", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "labs.g6", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 }
+      ],
+      "_note": "第4条：缺 sourceRecordId，且版本 9 未知 → ERROR，整条不写入"
+    },
+    {
+      "recordType": "scaleRecord",
+      "sourceRecordId": "HA-R0001",
+      "sourceAssessmentId": "HA-E0001",
+      "scaleCode": "MEDICAL-HISTORY",
+      "scaleVersion": "1",
+      "ruleVersion": "1",
+      "status": "APPROVED",
+      "answers": [
+        { "fieldId": "history.b1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b1_1", "occurrenceKey": "default", "answerState": "NOT_APPLICABLE", "value": null },
+        { "fieldId": "history.b2", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
+        { "fieldId": "history.b2_1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 8 },
+        { "fieldId": "history.b2_2.systolic", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 170 },
+        { "fieldId": "history.b2_2.diastolic", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 100 },
+        { "fieldId": "history.b2_3", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
+        { "fieldId": "history.b2_4.systolic", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 140 },
+        { "fieldId": "history.b2_4.diastolic", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 90 },
+        { "fieldId": "history.b2_5", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
+        { "fieldId": "history.b3", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b4", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b5", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b6", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b7", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b8", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b9", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b10", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b11", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "history.b12", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 }
+      ],
+      "_note": "第5条：与 01 包的 HA-R0001 相同。B1 答否，B1.1 不适用。01 省略 B1.1，本条显式标为不适用。规范后指纹相同，判为 DUPLICATE，不新增冲突"
+    }
+  ]
+}
