@@ -11,13 +11,16 @@
         --out docs/week1/field-dictionary.csv
 
 规则见 docs/week1/field-dictionary-merge-plan.md。
-遇到未知取值、空规则版本、行数不符时以非零退出码结束，不生成半成品。
+正式输出要求四份分片行数正确。显式使用 --preview 可生成缺行预览。
+两种模式都拦截未知取值和未登记的空规则版本，校验失败时不写出 CSV。
 """
 
 import argparse
 import csv
 import io
+from pathlib import Path
 import sys
+from tempfile import NamedTemporaryFile
 
 # 分片顺序：SRC-01 主表 → 普通问卷 → 计分量表 → 独立量表
 SHARD_ORDER = ['t008', 't009', 't007', 'cdr-adas']
@@ -70,7 +73,15 @@ MODULE_ORDER = [
     'CDR', 'ADAS-Cog',
 ]
 
-EXPECTED_ROWS = 474
+EXPECTED_SHARD_ROWS = {"t007": 152, "t008": 190, "t009": 84, "cdr-adas": 48}
+FORMAL_OUTPUT = Path("docs/week1/field-dictionary.csv")
+PREVIEW_OUTPUT = FORMAL_OUTPUT.with_name("field-dictionary-preview.csv")
+
+# PR #11 的六条情景题版本补录。其他字段仍须在各自分片提供规则版本。
+SCENARIO_VERSION_IDS = {
+    "scenario.cog_01.answer", "scenario.cog_03.answer", "scenario.cog_04.answer",
+    "scenario.emo_01.answer", "scenario.emo_02.answer", "scenario.emo_03.answer",
+}
 
 
 def read(path):
@@ -85,8 +96,12 @@ def main():
     ap.add_argument('--t008', required=True)
     ap.add_argument('--t009', required=True)
     ap.add_argument('--cdr-adas', required=True, dest='cdr_adas')
-    ap.add_argument('--out', default='docs/week1/field-dictionary.csv')
+    ap.add_argument('--preview', action='store_true', help='允许缺行的预汇总，仍执行字段校验')
+    ap.add_argument('--out', type=Path)
     args = ap.parse_args()
+    output = args.out or (PREVIEW_OUTPUT if args.preview else FORMAL_OUTPUT)
+    if args.preview and output.resolve().name.casefold() == FORMAL_OUTPUT.name:
+        ap.error('预汇总请使用独立输出文件，不能写入正式总表')
 
     paths = {'t007': args.t007, 't008': args.t008, 't009': args.t009, 'cdr-adas': args.cdr_adas}
     errors, warns = [], []
@@ -95,6 +110,10 @@ def main():
 
     for shard in SHARD_ORDER:
         h, rs = read(paths[shard])
+        expected = EXPECTED_SHARD_ROWS[shard]
+        if len(rs) != expected:
+            message = '%s 行数 %d，预期 %d' % (shard, len(rs), expected)
+            (warns if args.preview else errors).append(message)
         if header is None:
             header = h
         elif h != header:
@@ -103,9 +122,11 @@ def main():
         for r in rs:
             r['_shard'] = shard
 
-            # 规则版本不得为空
             if not (r.get('规则版本') or '').strip():
-                errors.append('%s 缺少规则版本：%s' % (r['字段ID'], r['显示名称']))
+                if shard == 't009' and r['所属模块'] == '情景选择题' and r['字段ID'] in SCENARIO_VERSION_IDS:
+                    r['规则版本'] = 'ad-course-scenario-v1'
+                else:
+                    errors.append('%s 缺少规则版本：%s' % (r['字段ID'], r['显示名称']))
 
             # 模块与 ID 前缀必须对应
             mod = r['所属模块']
@@ -161,9 +182,6 @@ def main():
     if dup:
         errors.append('字段 ID 重复：%s' % ', '.join(dup[:10]))
 
-    if len(rows) != EXPECTED_ROWS:
-        warns.append('行数 %d，预期 %d（分片尚未全部合并时属正常）' % (len(rows), EXPECTED_ROWS))
-
     if errors:
         print('合并中止，共 %d 个错误：' % len(errors))
         for e in errors[:40]:
@@ -177,13 +195,21 @@ def main():
     out_header = list(header)
     out_header.insert(out_header.index('确认状态') + 1, '复核岗位')
 
-    with io.open(args.out, 'w', encoding='utf-8-sig', newline='') as f:
-        writer = csv.DictWriter(f, fieldnames=out_header, extrasaction='ignore')
-        writer.writeheader()
-        for r in rows:
-            writer.writerow(r)
+    stream = NamedTemporaryFile(
+        mode='w', encoding='utf-8-sig', newline='', dir=output.parent, delete=False,
+    )
+    temporary = Path(stream.name)
+    try:
+        with stream:
+            writer = csv.DictWriter(stream, fieldnames=out_header, extrasaction='ignore', lineterminator='\n')
+            writer.writeheader()
+            writer.writerows(rows)
+        temporary.replace(output)
+    finally:
+        temporary.unlink(missing_ok=True)
 
-    print('已写出 %s：%d 行 × %d 列' % (args.out, len(rows), len(out_header)))
+    label = '预汇总' if args.preview else '正式总表'
+    print('已写出%s %s：%d 行 × %d 列' % (label, output, len(rows), len(out_header)))
     if warns:
         print('提示 %d 条：' % len(warns))
         for x in warns[:20]:
