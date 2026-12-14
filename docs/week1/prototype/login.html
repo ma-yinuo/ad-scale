@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AD 量表 · 登录</title>
+  <link rel="stylesheet" href="assets/t004.css">
+  <link rel="stylesheet" href="assets/portal.css">
+</head>
+<body>
+  <main id="app">
+    <header class="login-masthead">
+      <span class="brand"><span class="brand-mark" aria-hidden="true"><span class="icon icon-brand" aria-hidden="true"></span></span>AD 量表</span>
+      <p class="hint">T-004 演示环境 · 所有数据均为虚构</p>
+    </header>
+    <section class="launch" aria-labelledby="system-title">
+      <header class="launch-brand">
+        <h1 id="system-title" tabindex="-1"><span>AD 量表</span><span>录入与复核系统</span></h1>
+        <p>查看患者档案、填写量表并提交复核。</p>
+        <div class="launch-art" aria-hidden="true">
+          <canvas id="login-fold" width="1120" height="670"></canvas>
+          <span class="fold-light"></span>
+        </div>
+      </header>
+      <section class="launch-form" aria-labelledby="login-title">
+        <div>
+          <h2 id="login-title">登录工作台</h2>
+          <p class="subtitle">使用演示账号进入评估工作台。</p>
+        </div>
+        <form id="login-form" class="stack" autocomplete="off" novalidate>
+          <div>
+            <label class="field">账号
+              <input name="account" type="text" placeholder="请输入演示账号"
+                autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="account-error" required>
+            </label>
+            <p id="account-error" class="field-error" hidden></p>
+          </div>
+          <div>
+            <label class="field" for="login-password">密码</label>
+            <div class="password-field">
+              <input id="login-password" name="passcode" type="password" placeholder="请输入演示密码"
+                autocomplete="new-password" aria-describedby="passcode-error" required>
+              <button type="button" class="link" data-action="toggle-password" aria-controls="login-password"
+                aria-label="显示密码">显示</button>
+            </div>
+            <p id="passcode-error" class="field-error" hidden></p>
+          </div>
+          <p id="login-error" class="notice error" role="alert" hidden></p>
+          <button type="submit" class="button primary">登录工作台 <span class="icon icon-arrow" aria-hidden="true"></span></button>
+          <div class="demo-access">
+            <span class="hint">示例一院 · 医务人员</span>
+            <button type="button" class="link" data-action="fill-login">填入演示账号</button>
+          </div>
+          <span id="login-status" class="hint" role="status" hidden></span>
+        </form>
+        <nav class="portal-entry" aria-label="其他角色演示入口">
+          <span class="hint">演示其他角色</span>
+          <a class="link" href="patient.html">患者端 →</a>
+          <a class="link" href="family.html">家属端 →</a>
+        </nav>
+      </section>
+      <button id="toggle-fold-motion" class="launch-motion-toggle" type="button" hidden>暂停动效</button>
+    </section>
+  </main>
+  <noscript><p class="prototype">请启用 JavaScript 以使用交互原型。</p></noscript>
+  <script src="assets/common.js"></script>
+  <script src="assets/login.js"></script>
+</body>
+</html>
