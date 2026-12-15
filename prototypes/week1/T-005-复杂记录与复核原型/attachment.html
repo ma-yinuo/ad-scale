@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>纸面作答附件</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="app">
+  <h1>③ 纸面作答附件</h1>
+  <span class="tag mock">低保真 / 模拟</span>
+  <a href="index.html">← 导航</a>
+  <a href="complex-record.html">复杂记录</a>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2>附件上传（关联到具体评估） <span class="req">REQ-008</span></h2>
+    <p class="small muted">示例：MMSE 临摹五边形 / STT 连线页 / MoCA-B 执行功能连线，受试者纸面作答后拍照上传。附件必须关联到“对应评估”，可按权限回读。</p>
+
+    <div style="border:1px dashed #94a3b8;border-radius:8px;padding:20px;text-align:center;background:var(--soft)">
+      <div class="small muted">拖拽或点击上传（演示：无真实文件传输）</div>
+      <div style="margin-top:8px"><button class="btn">选择文件…</button></div>
+      <div class="small muted" style="margin-top:6px">允许格式示例：jpg/png/pdf；错误归属或不允许格式应被拒。</div>
+    </div>
+
+    <h3>演示五种状态</h3>
+    <div class="btnbar">
+      <button class="btn" onclick="setState('uploading')">上传中</button>
+      <button class="btn ok" onclick="setState('success')">上传成功</button>
+      <button class="btn danger" onclick="setState('failed')">上传失败（保留已填）</button>
+      <button class="btn danger" onclick="setState('badformat')">格式不符被拒</button>
+      <button class="btn danger" onclick="setState('forbidden')">越权读取 403</button>
+    </div>
+
+    <div id="attachState" class="card" style="margin-top:12px">
+      <span class="small muted">点击上方按钮查看对应状态。</span>
+    </div>
+
+    <div class="small note" style="margin-top:8px">上传失败时，已填写的答案与评分不得丢失；题图缺失须能定位到来源（SRC-01 p15 / 素材 MMSE-交叉五边形）。</div>
+  </div>
+
+  <div class="card">
+    <h2>附件回读（按权限）</h2>
+    <table>
+      <thead><tr><th>附件</th><th>关联评估</th><th>上传人</th><th>读取结果</th></tr></thead>
+      <tbody>
+        <tr><td>MMSE-五边形-临摹.jpg</td><td>评估 #A-102</td><td>施测员 A</td><td class="ok-note">✓ 有权读取（本院/本人授权）</td></tr>
+        <tr><td>STT-B-连线.jpg</td><td>评估 #A-205</td><td>施测员 C</td><td class="err">✗ 无权限：读取失败（越权）</td></tr>
+      </tbody>
+    </table>
+    <p class="small muted">越权读取必须失败；前端隐藏不能替代后端鉴权。</p>
+  </div>
+
+  <div class="card">
+    <h2>本页对应 T-005 验收点</h2>
+    <ul class="small">
+      <li>✅ 上传中 / 成功 / 失败（保留已填）/ 格式不符被拒 / 越权读取 403 五种态</li>
+      <li>✅ 附件关联到具体评估，按权限回读</li>
+      <li>⬜ <b>模拟</b>：无真实文件传输与后端鉴权</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+  const box = document.getElementById('attachState');
+  const states = {
+    uploading: '<b>⏳ 上传中…</b><div class="small muted">显示进度；期间可继续填写其他题，不阻塞。</div>',
+    success: '<b class="ok-note">✓ 上传成功</b><div class="small muted">已关联到评估 #A-102，可在复核页回读。</div>',
+    failed: '<b class="err">✗ 上传失败</b><div class="small muted">网络中断/服务异常：<b>已填写的答案与评分保留</b>，可重试；不得清空当前输入。</div>',
+    badformat: '<b class="err">✗ 格式不符，被拒绝</b><div class="small muted">仅允许 jpg/png/pdf；或附件归属不正确 → 拒绝并提示原因。</div>',
+    forbidden: '<b class="err">✗ 403 无权访问</b><div class="small muted">该附件属于其他医院/患者，越权读取失败；前端不展示内容。</div>'
+  };
+  window.setState = function(k){ box.innerHTML = states[k]; };
+</script>
+</body>
+</html>

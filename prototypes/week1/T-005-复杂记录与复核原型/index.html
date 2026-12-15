@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FE2 T-005 原型导航</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="app">
+  <h1>AD量表 · FE2 T-005 复杂记录与复核原型</h1>
+  <span class="tag mock">低保真 / 仅演示</span>
+  <span class="tag">对应原型第 5、6 页</span>
+  <a href="complex-record.html">复杂记录</a>
+  <a href="review.html">复核退回</a>
+  <a href="attachment.html">附件</a>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2>这是什么</h2>
+    <p class="muted">本目录是 <code>docs/week1/prototype/</code> 的候选低保真稿，覆盖 T-005：
+      <b>复杂量表记录示例</b>（题图/指导语、患者回答、评定者评分分区）与
+      <b>提交/复核/退回</b>。依据 <code>next-steps.md</code> T-005 与
+      <code>requirements.md</code> REQ-005/007/008/009。</p>
+    <div class="legend">
+      <span><i class="dot" style="background:#2563eb"></i>蓝色 = 接真实接口（第二周 T-020 实现）</span>
+      <span><i class="dot" style="background:#d97706"></i>橙色虚线 = 浏览器模拟，不代表后端已保存</span>
+      <span><i class="dot" style="background:#dc2626"></i>红色 = 失败 / 无权限 / 校验错误态</span>
+    </div>
+  </div>
+
+  <div class="nav-cards">
+    <a class="nav-card" href="complex-record.html">
+      <h3>① 复杂量表记录示例 →</h3>
+      <p class="small muted">MMSE 三区（题图/指导语、患者原始回答、评定者评分）＋ AVLT 多轮回忆矩阵＋条件追问＋缺失态＋错误态。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="review.html">
+      <h3>② 提交 · 复核 · 退回 →</h3>
+      <p class="small muted">状态机、缺项/越界定位、复核意见、带原因退回、审计轨迹、无权限态。</p>
+      <p class="small"><span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="attachment.html">
+      <h3>③ 纸面作答附件 →</h3>
+      <p class="small muted">上传中/成功/失败（保留已填）/格式不符被拒/越权读取 403 五种态。</p>
+      <p class="small"><span class="req">REQ-008</span></p>
+    </a>
+  </div>
+
+  <div class="card">
+    <h2>复杂量表来源索引（取自 material-inventory.csv / 软件工程表单）</h2>
+    <p class="small muted">原型里每个题图/题组都必须能回指到下表来源与页码（T-010 验收要求“来源、页码、疑点可定位”）。</p>
+    <table>
+      <thead><tr><th>量表</th><th>来源 / 物理页</th><th>题型</th><th>关联素材</th><th>遗留疑点</th></tr></thead>
+      <tbody>
+        <tr><td>MMSE</td><td>SRC-01 p14–15</td><td>定向/回忆/动作/图形临摹</td><td>交叉五边形 p15、闭眼卡 p15</td><td>p15 含阅读指令与临摹图</td></tr>
+        <tr><td>AVLT</td><td>SRC-01 p16</td><td>多轮回忆 / 分类线索 / 再认矩阵</td><td>词表（只读）</td><td>再认说明 N7；D04</td></tr>
+        <tr><td>VFT</td><td>SRC-01 p16</td><td>按时段记录词语</td><td>无图</td><td>计数规则未明；D05</td></tr>
+        <tr><td>BNT</td><td>SRC-01 p16–17 + 量表模板 p1–30</td><td>题图命名 / 提示 / 辨认</td><td>30 张图卡</td><td>题号不连续、图卡编号歧义；D06–D09</td></tr>
+        <tr><td>STT</td><td>SRC-01 p17–20</td><td>A/B 练习+正式图+计时</td><td>连线图 p18–20，拍照上传</td><td>STT-A 练习缺失；D11–D12</td></tr>
+        <tr><td>逻辑记忆</td><td>SRC-01 p21–22</td><td>即时/延时单元记录</td><td>故事（只读）</td><td>故事与评分原则冲突；D13–D14</td></tr>
+        <tr><td>MES</td><td>SRC-01 p23–24</td><td>多轮回忆/动作/专业评分</td><td>句子、手指动作要领</td><td>第5题左右手；D15–D17</td></tr>
+        <tr><td>MoCA-B</td><td>SRC-01 p29–30 + MoCA 模板 p1</td><td>多题型+人工评分</td><td>视知觉/命名/注意图卡、连线图</td><td>连线图倒置；D18–D20</td></tr>
+      </tbody>
+    </table>
+    <p class="small muted">CDR / ADAS-Cog 的字段整理归 T-011（QA 整理 / BE1 复核），原型可借作“两路访谈/多轮矩阵”示例，但字段以 T-011 属主为准。</p>
+  </div>
+
+  <div class="card">
+    <h2>如何打开 / 迁移</h2>
+    <ol class="small">
+      <li>直接双击任一 <code>.html</code> 即可在浏览器打开，无需服务器、无外部依赖。</li>
+      <li>审阅通过后，将本目录内容拷入仓库 <code>docs/week1/prototype/</code>。</li>
+      <li>同步产出（最小内容）：<code>field-dictionary.csv</code>、<code>design.md</code>、<code>api.md</code>、<code>verification.md</code>；说明见同目录 <code>README.md</code>。</li>
+    </ol>
+  </div>
+
+</div>
+</body>
+</html>

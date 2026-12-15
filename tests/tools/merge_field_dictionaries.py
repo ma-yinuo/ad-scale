@@ -84,7 +84,7 @@ MODULE_ORDER = [
     'CDR', 'ADAS-Cog',
 ]
 
-EXPECTED_SHARD_ROWS = {"t007": 152, "t008": 190, "t009": 91, "t010": 629, "cdr-adas": 48}
+EXPECTED_SHARD_ROWS = {"t007": 152, "t008": 191, "t009": 91, "t010": 629, "cdr-adas": 48}
 FORMAL_OUTPUT = Path("docs/week1/field-dictionary.csv")
 PREVIEW_OUTPUT = FORMAL_OUTPUT.with_name("field-dictionary-preview.csv")
 ISSUE_LEDGER = FORMAL_OUTPUT.with_name("material-issues.md")

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>提交 · 复核 · 退回</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="app">
+  <h1>② 提交 · 复核 · 退回</h1>
+  <span class="tag mock">低保真 / 模拟</span>
+  <a href="complex-record.html">← 复杂记录</a>
+  <a href="index.html">导航</a>
+  <a href="attachment.html">附件 →</a>
+</header>
+
+<div class="wrap">
+
+  <div class="sim-panel">
+    <b>演示：</b>
+    <label><input type="checkbox" id="noPerm"> 当前用户无复核权限</label>
+  </div>
+
+  <!-- 状态机 -->
+  <div class="card">
+    <h2>状态机 <span class="req">REQ-009</span></h2>
+    <div class="status-flow">
+      <span class="badge draft">草稿</span><span class="arrow">—提交→</span>
+      <span class="badge pending">待复核</span><span class="arrow">—通过→</span>
+      <span class="badge approved">已通过</span>
+      <span class="arrow" style="margin:0 8px">/</span>
+      <span class="badge pending">待复核</span><span class="arrow">—退回(必填原因)→</span>
+      <span class="badge returned">已退回</span><span class="arrow">—修订→</span>
+      <span class="badge draft">草稿</span><span class="arrow">—再提交→</span>
+      <span class="badge pending">待复核</span>
+    </div>
+    <p class="small muted" style="margin-top:8px">当前记录状态：<span id="curState" class="badge pending">待复核</span></p>
+  </div>
+
+  <!-- 待复核记录 -->
+  <div class="card">
+    <h2>待复核记录（只读）</h2>
+    <div class="kv">
+      <b>患者</b><span>虚构患者 P-001（示例）</span>
+      <b>量表</b><span>MMSE · 课程材料-基线期</span>
+      <b>提交人 / 时间</b><span>施测员 A / 2026-12-02 10:20</span>
+    </div>
+
+    <h3>问题定位</h3>
+    <table>
+      <thead><tr><th>字段</th><th>当前值</th><th>问题</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr id="rowMissing" class="hl">
+          <td>2.2 什么季节（评分）</td><td>空</td><td class="err">缺项，提交被拦截</td>
+          <td><button class="btn" onclick="flash('rowMissing')">定位</button></td>
+        </tr>
+        <tr id="rowRange">
+          <td>100 连减得数</td><td>120</td><td class="err">越界：合法值 0–100</td>
+          <td><button class="btn" onclick="flash('rowRange')">定位</button></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="small muted">点击“定位”应滚动并高亮到具体字段；复核意见可引用缺项/越界条目。</p>
+
+    <h3>复核意见</h3>
+    <textarea id="opinion" placeholder="通过可选填；退回时必填原因。"></textarea>
+    <div id="opinionErr" class="err" style="display:none">✗ 退回必须填写原因。</div>
+
+    <div class="btnbar">
+      <button class="btn ok" id="btnPass">通过</button>
+      <button class="btn danger" id="btnReturn">退回修改</button>
+      <span class="small muted" id="permTip" style="display:none">无复核权限：按钮已禁用（前端隐藏不能替代后端鉴权）。</span>
+    </div>
+    <div id="resultMsg" class="ok-note" style="margin-top:8px"></div>
+  </div>
+
+  <!-- 审计轨迹 -->
+  <div class="card">
+    <h2>审计 / 修改轨迹 <span class="req">REQ-009</span></h2>
+    <table>
+      <thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>说明</th></tr></thead>
+      <tbody id="audit">
+        <tr><td>2026-12-02 10:05</td><td>施测员 A</td><td>保存草稿</td><td>—</td></tr>
+        <tr><td>2026-12-02 10:20</td><td>施测员 A</td><td>提交</td><td>草稿→待复核</td></tr>
+      </tbody>
+    </table>
+    <p class="small muted">需记录：操作人、时间、状态变化、退回原因、关键修改轨迹。重复点击 / 并发修改应幂等、不覆盖新状态。</p>
+  </div>
+
+  <div class="card">
+    <h2>本页对应 T-005 验收点</h2>
+    <ul class="small">
+      <li>✅ 草稿→提交→通过 / 带原因退回→修订→再提交 全链路</li>
+      <li>✅ 缺项 / 越界可定位</li>
+      <li>✅ 审计轨迹（操作人/时间/状态/原因/修改）</li>
+      <li>✅ 无复核权限时禁用 + 提示（越权由后端最终拦截）</li>
+      <li>⬜ <b>模拟</b>：状态切换为浏览器演示，未接后端</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+  const noPerm = document.getElementById('noPerm');
+  const btnPass = document.getElementById('btnPass');
+  const btnReturn = document.getElementById('btnReturn');
+  const permTip = document.getElementById('permTip');
+  const curState = document.getElementById('curState');
+  const audit = document.getElementById('audit');
+  const resultMsg = document.getElementById('resultMsg');
+
+  function setPerm(){
+    const disabled = noPerm.checked;
+    btnPass.disabled = disabled;
+    btnReturn.disabled = disabled;
+    permTip.style.display = disabled ? 'inline' : 'none';
+  }
+  noPerm.addEventListener('change', setPerm);
+
+  function now(){ return '2026-12-02 10:35'; }
+  function addAudit(action, note){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${now()}</td><td>复核员 B（示例）</td><td>${action}</td><td>${note}</td>`;
+    audit.appendChild(tr);
+  }
+  function setState(cls, text){
+    curState.className = 'badge ' + cls;
+    curState.textContent = text;
+  }
+
+  window.flash = function(id){
+    const el = document.getElementById(id);
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    el.scrollIntoView({behavior:'smooth', block:'center'});
+  };
+
+  btnPass.addEventListener('click', ()=>{
+    setState('approved','已通过');
+    addAudit('通过', document.getElementById('opinion').value || '—');
+    resultMsg.textContent = '✓ 已通过（模拟）：写入状态与审计；真实环境由后端在校验通过后落库。';
+  });
+
+  btnReturn.addEventListener('click', ()=>{
+    const op = document.getElementById('opinion').value.trim();
+    const errEl = document.getElementById('opinionErr');
+    if(!op){ errEl.style.display='block'; return; }
+    errEl.style.display='none';
+    setState('returned','已退回');
+    addAudit('退回', op);
+    resultMsg.textContent = '✓ 已退回（模拟）：带回退原因；退回后记录可编辑并重新提交。';
+  });
+
+  setPerm();
+</script>
+</body>
+</html>

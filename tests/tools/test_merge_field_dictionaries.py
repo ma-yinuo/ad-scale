@@ -24,7 +24,7 @@ class MergeFieldDictionariesTest(unittest.TestCase):
         self.preview = self.directory / "field-dictionary-preview.csv"
         self.args = [sys.executable, "-X", "utf8", str(SCRIPT)]
 
-    def prepare_shards(self, *, t007=152, t008=190, missing_version=False,
+    def prepare_shards(self, *, t007=152, t008=191, missing_version=False,
                        diagnosis_issue="", include_t010=False):
         shards = [
             ("t007", "HAMD", "hamd", t007),
@@ -74,9 +74,10 @@ class MergeFieldDictionariesTest(unittest.TestCase):
             return sum(1 for _ in csv.DictReader(stream))
 
     def test_formal_merge_rejects_missing_row_without_replacing_output(self):
-        self.prepare_shards(t007=151, include_t010=True)
+        self.prepare_shards(t008=190, include_t010=True)
         result = self.run_merge("--out", str(self.out))
         self.assertNotEqual(result.returncode, 0)
+        self.assertIn("t008 行数 190，预期 191", result.stdout)
         self.assertFalse(self.out.exists())
         self.out.write_bytes(b"previous output")
         result = self.run_merge("--out", str(self.out))
@@ -84,13 +85,13 @@ class MergeFieldDictionariesTest(unittest.TestCase):
         self.assertEqual(self.out.read_bytes(), b"previous output")
 
     def test_formal_merge_rejects_offsetting_row_count_errors(self):
-        self.prepare_shards(t007=151, t008=191, include_t010=True)
+        self.prepare_shards(t007=151, t008=192, include_t010=True)
         result = self.run_merge("--out", str(self.out))
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.out.exists())
 
     def test_explicit_preview_can_write_incomplete_shards(self):
-        self.prepare_shards(t007=151)
+        self.prepare_shards(t007=151, t008=190)
         result = self.run_merge("--preview", "--out", str(self.preview))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.row_count(self.preview), 473)
@@ -139,7 +140,7 @@ class MergeFieldDictionariesTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         with self.out.open(encoding="utf-8-sig", newline="") as stream:
             rows = {r["字段ID"]: r for r in csv.DictReader(stream)}
-        self.assertEqual(len(rows), 1110)
+        self.assertEqual(len(rows), 1111)
         self.assertEqual(rows["mmse.item_628"]["允许录入角色"], "医务评定人员")
         self.assertEqual(rows["mmse.item_628"]["复核岗位"], "QA")
         self.assertEqual(rows["mmse.item_628"]["允许缺失状态"], "未填、无法完成")

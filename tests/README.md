@@ -14,3 +14,5 @@
 用例关联需求与任务 ID，写清前置条件、输入、操作、预期；执行后补实际结果和版本。修复由原开发负责人承担，QA 回归关闭，未执行项如实保留。
 
 开工任务见 [任务表](../docs/week1/next-steps.md)。
+
+第一周产物：`cases/week1-acceptance-cases.csv`（26 条验收用例）与 `fixtures/two-hospital-dataset.md`（两院虚构数据方案）。

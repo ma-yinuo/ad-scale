@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>复杂量表记录示例 · MMSE</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="app">
+  <h1>① 复杂量表记录示例</h1>
+  <span class="tag mock">低保真 / 模拟</span>
+  <a href="index.html">← 导航</a>
+  <a href="review.html">复核退回 →</a>
+</header>
+
+<div class="wrap">
+
+  <div class="sim-panel">
+    <b>演示控制（模拟，不代表后端已保存）：</b>
+    <label><input type="checkbox" id="simMissing"> 显示缺项错误</label> &nbsp;
+    <label><input type="checkbox" id="simRange"> 显示越界错误</label> &nbsp;
+    <label><input type="checkbox" id="simCond"> 施测状态=部分完成（触发追问）</label>
+  </div>
+
+  <!-- 记录头 -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div>
+        <b>MMSE 简明精神状态检查</b>
+        <span class="small muted">｜来源 SRC-01 p14–15 ｜关联 SRC-04 p2–3 ｜ 版本：课程材料-基线期</span>
+      </div>
+      <span class="badge draft">草稿</span>
+    </div>
+    <div class="progress"><i></i></div>
+    <div class="small muted">进度 60%　·　分组：定向 / 记忆 / 注意与计算 / 回忆 / 语言与临摹</div>
+  </div>
+
+  <!-- 三区分置：REQ-008 硬要求 -->
+  <div class="card">
+    <h2>复杂记录页 — 三区分离 <span class="req">REQ-008</span></h2>
+    <p class="small muted">题图/指导语、患者原始回答、评定者评分分别放置，不得混填。</p>
+
+    <div class="grid-3">
+      <!-- ① 题图 / 指导语 -->
+      <div class="zone z1">
+        <h4>① 题图 / 指导语 <span class="tagline">评定者朗读，不给受试者看</span></h4>
+        <div style="border:1px solid #cbd5e1;border-radius:6px;padding:8px;background:#fff;margin-bottom:8px">
+          <div class="small muted">文字卡（来源 SRC-01 p15）</div>
+          <div style="font-size:16px;font-weight:600;margin-top:4px">请闭上您的眼睛</div>
+        </div>
+        <div style="border:1px dashed #94a3b8;border-radius:6px;padding:14px;text-align:center;background:#fff">
+          <div class="small muted">临摹图占位：两个交叉五边形</div>
+          <div style="font-size:26px;letter-spacing:6px;color:#64748b;margin:6px 0">⌂ ✕ ⌂</div>
+          <div class="small muted">来源 p15 ｜素材 MMSE-交叉五边形</div>
+        </div>
+        <p class="small muted" style="margin:8px 0 0">受试者纸面临摹后拍照上传（见附件页）。本题图与作答/评分分开记录。</p>
+      </div>
+
+      <!-- ② 患者原始回答 -->
+      <div class="zone z2">
+        <h4>② 患者原始回答 <span class="tagline">如实记录，不预填</span></h4>
+
+        <div class="item-row">
+          <span class="label">2.1 现在是哪一年？</span>
+          <input type="text" id="q21" placeholder="受试者原话">
+        </div>
+        <div class="small note" style="margin-left:138px">禁止用系统日期或档案信息自动填入（测试数据）</div>
+
+        <div class="item-row">
+          <span class="label">2.4 现在是几号？</span>
+          <input type="text" placeholder="受试者原话">
+        </div>
+        <div class="item-row">
+          <span class="label">2.5 现在是星期几？</span>
+          <input type="text" placeholder="受试者原话">
+        </div>
+        <div class="item-row">
+          <span class="label">100 连续减 7</span>
+          <input type="text" placeholder="记录每次得数，如 93,86,79…">
+        </div>
+        <div class="item-row">
+          <span class="label">记忆三词复述</span>
+          <input type="text" placeholder="记录受试者复述内容">
+        </div>
+
+        <div class="item-row">
+          <span class="label">2.1 缺失状态</span>
+          <select>
+            <option value="">— 未选择 —</option>
+            <option>未填</option>
+            <option>未查</option>
+            <option>不适用</option>
+            <option>无法完成</option>
+            <option>有效 0 分</option>
+          </select>
+        </div>
+        <div class="small muted">“有效 0 分”≠缺失；五种状态需分别可表达 <span class="req">REQ-007</span></div>
+      </div>
+
+      <!-- ③ 评定者评分 -->
+      <div class="zone z3">
+        <h4>③ 评定者评分 <span class="tagline">人工评分 + 规则来源</span></h4>
+
+        <div class="item-row">
+          <span class="label">2.1 得分</span>
+          <select><option>—</option><option>1 = 正确</option><option>0 = 错误</option></select>
+        </div>
+        <div class="item-row">
+          <span class="label">2.4 得分</span>
+          <select><option>—</option><option>1 = 正确</option><option>0 = 错误</option></select>
+        </div>
+        <div class="item-row">
+          <span class="label">2.5 得分</span>
+          <select><option>—</option><option>1 = 正确</option><option>0 = 错误</option></select>
+        </div>
+        <div class="item-row">
+          <span class="label">计算（连减）</span>
+          <select><option>—</option><option>1 = 正确</option><option>0 = 错误</option></select>
+        </div>
+        <div class="item-row">
+          <span class="label">临摹（五边形）</span>
+          <select><option>—</option><option>1 = 正确</option><option>0 = 错误</option></select>
+        </div>
+        <p class="small muted" style="margin-top:8px">规则来源：主材料 p14–15 / 操作说明 p2–3（规则版本随字段字典记录）。不作自动判定，仅存人工评分。</p>
+      </div>
+    </div>
+
+    <!-- 条件追问 -->
+    <h3>条件追问 <span class="req">REQ-007</span></h3>
+    <div class="item-row">
+      <span class="label">MMSE 施测状态</span>
+      <select id="mmseStatus">
+        <option value="done">1 = 已完成</option>
+        <option value="partial">2 = 部分完成</option>
+        <option value="none">3 = 未施测</option>
+        <option value="refuse">4 = 拒绝</option>
+        <option value="unable">5 = 无法完成</option>
+      </select>
+    </div>
+    <div id="condNote" style="display:none">
+      <div class="item-row">
+        <span class="label">未完成原因说明</span>
+        <input type="text" placeholder="选择 2–5 时必填">
+      </div>
+      <div class="small muted">触发项变化 → 追问出现；触发项改回“已完成”→ 追问隐藏，原值不再计入（保留可追溯，由后端同样校验）。</div>
+    </div>
+
+    <!-- 错误态 -->
+    <h3>校验错误态（可切换演示）</h3>
+    <div id="errMissing" class="err" style="display:none">✗ 2.2「什么季节」在提交时必填：缺项不得自动变成 0 或“否”。</div>
+    <div id="errRange" class="err" style="display:none">✗ 连减得数超出合法值 0–100：请核对输入（合法值、错误原因需定位到字段）。</div>
+    <div class="small muted">错误提示需指出字段与原因，而不是笼统一句“保存失败”。</div>
+
+    <div class="btnbar">
+      <button class="btn">暂存草稿</button>
+      <button class="btn primary">提交复核 →</button>
+      <span class="small muted" style="align-self:center">保存失败时应保留当前输入并提示未保存</span>
+    </div>
+  </div>
+
+  <!-- 多轮 / 矩阵 -->
+  <div class="card">
+    <h2>多轮回忆矩阵示例 — AVLT <span class="req">REQ-008</span></h2>
+    <p class="small muted">来源 SRC-01 p16 ｜ 12 词×N1–N5 五轮 + 延迟 ｜ 再认说明见 N7（D04）。用表格行列表达重复结构，不压成一段文本。</p>
+    <table>
+      <thead>
+        <tr><th>词项</th><th>N1</th><th>N2</th><th>N3</th><th>N4</th><th>N5</th><th>延迟回忆</th><th>再认(是/否)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>家庭</td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><select><option>—</option><option>是</option><option>否</option></select></td></tr>
+        <tr><td>硬币</td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><select><option>—</option><option>是</option><option>否</option></select></td></tr>
+        <tr><td>铁路</td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><select><option>—</option><option>是</option><option>否</option></select></td></tr>
+        <tr><td>儿童 …（共 12 词）</td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><select><option>—</option><option>是</option><option>否</option></select></td></tr>
+      </tbody>
+    </table>
+    <div style="display:flex;gap:24px;margin-top:10px;font-size:13px">
+      <div><b>原始勾选</b>：受试者每轮是否回忆出该词（上表）</div>
+      <div><b>评定/计算</b>：N1–N5 合计、分类线索 N6、再认正确数（不生成单一“AVLT 分”）</div>
+    </div>
+    <p class="small note">各轮分别保存并分别计算；左右/轮次结构由字段字典的 trial_no / row / col 表达（见 README）。</p>
+  </div>
+
+  <div class="card">
+    <h2>本页对应 T-005 验收点</h2>
+    <ul class="small">
+      <li>✅ 题图/指导语、患者回答、评定者评分 <b>三区分离</b>，作答与人工评分两套字段可区分</li>
+      <li>✅ 多轮/矩阵用 <b>表格结构</b>，非文本 blob</li>
+      <li>✅ 缺失态五种（未填/未查/不适用/无法完成/有效 0 分）</li>
+      <li>✅ 条件追问、缺项/越界错误提示</li>
+      <li>✅ 不自动填充系统日期/档案信息</li>
+      <li>⬜ 附件失败/越权 → 见 <a href="attachment.html">附件页</a>；带原因退回 → 见 <a href="review.html">复核页</a></li>
+      <li>⬜ <b>模拟</b>：本页所有保存/提交均为浏览器演示，未接后端</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+  const statusSel = document.getElementById('mmseStatus');
+  const condNote = document.getElementById('condNote');
+  const simCond = document.getElementById('simCond');
+  function syncCond(){
+    const trigger = statusSel.value !== 'done' || simCond.checked;
+    condNote.style.display = trigger ? 'block' : 'none';
+  }
+  statusSel.addEventListener('change', syncCond);
+  simCond.addEventListener('change', syncCond);
+  document.getElementById('simMissing').addEventListener('change', e=>{
+    document.getElementById('errMissing').style.display = e.target.checked ? 'block' : 'none';
+  });
+  document.getElementById('simRange').addEventListener('change', e=>{
+    document.getElementById('errRange').style.display = e.target.checked ? 'block' : 'none';
+  });
+</script>
+</body>
+</html>

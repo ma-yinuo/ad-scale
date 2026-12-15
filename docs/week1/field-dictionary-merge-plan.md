@@ -1,16 +1,16 @@
 # 字段字典合并口径（T-011）
 
-本文档记录五份字段分片合并为 `docs/week1/field-dictionary.csv` 的口径和候选来源。
+本文档记录五份字段分片合并为 `docs/week1/field-dictionary.csv` 的口径和正式输入。
 
 | 分片 | 任务 | 负责 | 字段数 | 状态 |
 |---|---|---:|---:|---|
 | `field-dictionary-t007.csv` | T-007 五个计分量表 | BE1 | 152 | 已合并 |
-| `field-dictionary-t008.csv` | T-008 档案、病史与检查 | BE2 | 190 | PR #10 待复验 |
-| `field-dictionary-t009.csv` | T-009 普通问卷 | FE1 | 91 | PR #16 已合入，FE2 独立验收待记录 |
+| `field-dictionary-t008.csv` | T-008 档案、病史与检查 | BE2 | 191 | PR #10 已通过 FE1、BE1 复验，已合入 |
+| `field-dictionary-t009.csv` | T-009 普通问卷 | FE1 | 91 | 采用 PR #16 合入版，保留字段级核对记录 |
 | `field-dictionary-t010.csv` | T-010 专用题型与图卡 | FE2 | 629 | PR #16 已合入，已完成 QA 文档验收 |
 | `field-dictionary-cdr-adas.csv` | T-011 独立量表 | QA | 48 | PR #15 待复验 |
 
-候选五份表头均为 26 列且逐列一致。预汇总得到 1,110 个唯一字段 ID，计分输入引用均命中。已验证 41 条图卡索引的字段绑定。正式总表待 #10 复验和 T-009 独立验收记录齐备后生成。
+正式输入的五份分片均为 26 列。总表为 1,111 行 × 27 列，字段 ID 唯一，显示条件与计分输入引用均可定位，41 条图卡索引的字段绑定有效。来源版本与上游复核记录见[字段汇总说明](T-011-字段汇总说明.md)。
 
 ## 一、合并前置：四类词表归一
 
@@ -116,14 +116,16 @@
 
 1. 顺序为 T-008 主表、T-009 普通问卷、T-007 五个计分量表、T-010 专用题型、T-011 独立量表。
 2. 同一模块内按 `PDF物理页` 升序，再按 `原题号` 的原始字符串排序（不做数值排序，避免 `F.14` 这类编号出错）。
-3. 正式输入按 T-007、T-008、T-009、T-010、CDR／ADAS-Cog 分别校验 152、190、91、629、48 条，共 1,110 条。即使总和相同，任一分片行数异常也须停止正式输出。
+3. 正式输入按 T-007、T-008、T-009、T-010、CDR／ADAS-Cog 分别校验 152、191、91、629、48 条，共 1,111 条。即使总和相同，任一分片行数异常也须停止正式输出。
 
 ## 四、可复现工具
 
 `tests/tools/merge_field_dictionaries.py` 的正式模式需要五个 CSV 和可读取的疑点台账，默认写到 `docs/week1/field-dictionary.csv`。校验失败时返回非零，保留已有输出。`--issues` 可指定台账位置，默认读取 `docs/week1/material-issues.md`。显式加 `--preview` 可检查分片未齐或待验收的输入，默认写到 `docs/week1/field-dictionary-preview.csv`。
 
-阶段快照以 `main@eb7b4e5024b221bd2433bd4403c6fc042d163fc1` 的 T-007、`#10@059bbaec2b2e22f0a1e00304c4ebd70be1f52108` 的 T-008、`#11@4834cad7e9547935b4e10cfd1366fe01f5e263fc` 的 T-009，以及本 PR 的 CDR／ADAS-Cog 分片在预览模式重现。
+正式总表使用 `main@73025672b7683536ea6ca7c79fc77391349e71f0` 上的 T-007、T-008、T-009、T-010，与本 PR 的 CDR／ADAS-Cog 分片。其中 T-008 来自已合入的 #10 `35242be`，T-009、T-010 来自已合入的 #16 `6323cc9`。从仓库根目录运行以下命令。
 
-候选预汇总将 T-009 替换为 `#16@6323cc9b6d2cfc545a8a3fe0b42619a34ca18099` 的文件，并通过 `--t010` 纳入同一提交的 T-010。#10 复验及 T-009 独立验收记录齐备后，以最终版本提取五份 CSV，移除 `--preview` 复跑，并将确认的提交记录到汇总说明。
+```text
+python tests/tools/merge_field_dictionaries.py --t007 docs/week1/field-dictionary-t007.csv --t008 docs/week1/field-dictionary-t008.csv --t009 docs/week1/field-dictionary-t009.csv --t010 docs/week1/field-dictionary-t010.csv --cdr-adas docs/week1/field-dictionary-cdr-adas.csv
+```
 
 从仓库根目录执行 `python -B tests/tools/test_merge_field_dictionaries.py` 可复验正式输出和预汇总的边界。

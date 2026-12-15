@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>问题格式组件示例 · T-010 覆盖性验证</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  /* 仅本页使用：五类"问题格式"组件的低保真样式 */
+  .comp{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px;background:var(--panel)}
+  .comp > h2{font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .comp .sub{font-size:12px;color:var(--muted);margin:0 0 10px}
+  .fieldtag{display:inline-block;font-family:Consolas,Menlo,monospace;font-size:12px;background:#eef2ff;color:#3730a3;border-radius:4px;padding:0 6px;border:1px solid #c7d2fe}
+  .metaline{font-size:12px;color:var(--muted);margin:6px 0 10px}
+  .metaline code{color:#374151}
+  .period{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px;background:var(--soft)}
+  .period h4{margin:0 0 6px;font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ordered{list-style:none;margin:8px 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .ordered li{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 6px 2px 10px;font-size:13px}
+  .ordered li .idx{color:var(--muted);font-size:11px}
+  .ordered li button{border:none;background:#fee2e2;color:#991b1b;border-radius:999px;cursor:pointer;font-size:12px;line-height:1;padding:1px 6px}
+  .ordered .empty{color:var(--muted);font-size:12px;border:none;background:none}
+  .stage-table td{padding:4px 6px}
+  .stage-table .idx{color:var(--muted);white-space:nowrap;text-align:center}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 12px;background:#fff;cursor:pointer;font-size:13px;user-select:none}
+  .chip input{margin:0}
+  .chip.sel{background:#eef2ff;border-color:#818cf8;color:#3730a3;font-weight:600}
+  .readout{border:1px dashed var(--line);border-radius:8px;padding:10px 12px;background:var(--soft);font-size:13px;margin-top:8px}
+  .readout b{font-size:15px}
+  .readout .nan{color:var(--danger);font-weight:600}
+  .readout .zero{color:var(--ok);font-weight:600}
+  .cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+  .rescard{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff}
+  .rescard .thumb{height:64px;border:1px dashed #94a3b8;border-radius:6px;display:flex;align-items:center;justify-content:center;background:var(--soft);color:#64748b;font-size:12px;margin-bottom:8px}
+  .rescard dl{margin:0;font-size:12px;display:grid;grid-template-columns:64px 1fr;gap:2px 6px}
+  .rescard dt{color:var(--muted)}
+  .rescard dd{margin:0;word-break:break-all}
+  .vis{display:inline-block;border-radius:999px;padding:0 8px;font-size:11px;font-weight:600}
+  .vis.yes{background:#dcfce7;color:#166534}
+  .vis.no{background:#fef3c7;color:#92400e}
+  .hidden-by-view{opacity:.35;filter:grayscale(1)}
+  .legend2{font-size:12px;color:var(--muted);margin-top:6px}
+  .cover{font-size:12px}
+  .cover th,.cover td{padding:4px 8px}
+</style>
+</head>
+<body>
+<header class="app">
+  <h1>问题格式组件示例 · T-010 覆盖性验证</h1>
+  <span class="tag mock">低保真 / 模拟</span>
+  <a href="index.html">← 导航</a>
+  <a href="complex-record.html">复杂记录</a>
+  <a href="review.html">复核退回</a>
+  <a href="attachment.html">附件</a>
+</header>
+
+<div class="wrap">
+
+  <div class="sim-panel">
+    <b>用途：</b>T-005 原型此前只演示了"文本 / 单选 / 矩阵"等交互范式，本页补齐 T-010 字段字典中另外 5 类<b>问题格式</b>的低保真组件，用于验证 T-010 覆盖性。
+    所有字段 ID、选项编码、合法值、缺失态均取自 <code>field-dictionary-t010.csv</code>；纯浏览器演示，<b>未接后端</b>，不代表已保存。
+  </div>
+
+  <div class="card">
+    <h2>覆盖性对照（本页演示的 5 类）</h2>
+    <table class="cover">
+      <thead><tr><th>#</th><th>T-010 数据类型 / 字段类别</th><th>组件</th><th>示例字段（取自字典）</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>有序文本列表（原始回答）</td><td>可增删、保序的分时段词表</td><td><span class="fieldtag">vft.period_1..4.words</span></td></tr>
+        <tr><td>2</td><td>有序记录列表（分阶段记录）</td><td>一题下多提示阶段的嵌套记录</td><td><span class="fieldtag">bnt.item_02.cue_attempts</span></td></tr>
+        <tr><td>3</td><td>数值 / 时间 / 汇总分 / 计时 / 人工计数</td><td>number · time · 只读汇总（空值≠0）</td><td><span class="fieldtag">stt.a.test.elapsed_seconds</span> <span class="fieldtag">moca_b.started_at</span> <span class="fieldtag">mmse.total_score</span></td></tr>
+        <tr><td>4</td><td>多选（专业观察）</td><td>多选项同时选择</td><td><span class="fieldtag">moca_b.calculation.correct_slots</span></td></tr>
+        <tr><td>5</td><td>图卡 / 素材引用</td><td>资源编号·题号·类型·可见性·来源</td><td><span class="fieldtag">bnt.card_02</span> <span class="fieldtag">mmse.reading</span> …（资源索引 t010）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ============ 组件 1：有序文本列表（VFT） ============ -->
+  <div class="comp">
+    <h2>组件 1 · 有序文本列表 <span class="req">VFT</span> <span class="fieldtag">vft.period_1..4.words</span></h2>
+    <p class="sub">演示：按时段记录动物词语，<b>支持添加词语、删除词语、保留录入顺序</b>；每段独立保存。</p>
+    <div class="metaline">
+      字段类别 <code>原始回答</code> · 数据类型 <code>有序文本列表</code> · 信息提供者 <code>受试者</code> ·
+      合法值 <code>保留各时段内的实际原话和顺序；确定无作答词可记为空列表；未施测留空</code> ·
+      允许缺失状态 <code>未填；无法完成</code>
+    </div>
+    <div id="vft"></div>
+    <p class="legend2">排序即"记录顺序"：第 1 个词 = 受试者在该时段说出的第一个词。删除后其后的序号自动前移；空白段视为"未填"，不自动记为 0 个。</p>
+  </div>
+
+  <!-- ============ 组件 2：有序嵌套记录（BNT） ============ -->
+  <div class="comp">
+    <h2>组件 2 · 有序嵌套记录 <span class="req">BNT</span> <span class="fieldtag">bnt.item_02.cue_attempts</span></h2>
+    <p class="sub">演示：一个题目（树）下<b>添加多个提示阶段</b>，每个阶段包含「提示类型 + 提示内容 + 原始回答」，按施加顺序保存。</p>
+    <div class="metaline">
+      字段类别 <code>分阶段记录</code> · 数据类型 <code>有序记录列表</code> · 信息提供者 <code>施测者／受试者</code> ·
+      合法值 <code>每次记录提示类型、实际提示原话与该次实际作答；类型按原说明登记语义／语音</code> ·
+      允许缺失状态 <code>未填；条件不适用；无法完成</code> ·
+      关联图卡 <span class="fieldtag">bnt.card_02</span>（命名图·树）
+    </div>
+    <div class="item-row">
+      <span class="label">题目 2 · 树</span>
+      <span class="small muted">命名图见组件 5；下方登记每次提示与作答</span>
+    </div>
+    <table class="stage-table">
+      <thead><tr><th style="width:44px">序</th><th style="width:130px">提示类型</th><th>提示内容（原话）</th><th>该次原始回答</th><th style="width:64px">操作</th></tr></thead>
+      <tbody id="bntStages"></tbody>
+    </table>
+    <div class="btnbar">
+      <button class="btn" id="bntAdd">＋ 添加提示阶段</button>
+      <span class="small muted" style="align-self:center">无提示即无阶段（留空），不生成空行；条件不适用时整段可置"不适用"。</span>
+    </div>
+  </div>
+
+  <!-- ============ 组件 3：数值 / 计时 / 汇总 ============ -->
+  <div class="comp">
+    <h2>组件 3 · 数值、计时与汇总 <span class="req">STT / MoCA / MES / MMSE</span></h2>
+    <p class="sub">演示 <code>number</code>、<code>time</code> 与只读汇总；重点区分<b>"空白 / 缺失"与"有效 0 分"</b>。</p>
+
+    <h3 style="margin-top:4px">① 数值 + 缺失态（0 分 ≠ 未填）</h3>
+    <div class="metaline">
+      示例字段 <span class="fieldtag">stt.b.practice.prompt_count</span> 合法值 <code>非负整数；无提示的 0 次与未施测分开</code> ·
+      缺失 <code>未填；无法完成</code>；单位 <code>次</code>
+    </div>
+    <div class="item-row">
+      <span class="label">STT-B 练习提示次数</span>
+      <input type="number" id="numA" min="0" step="1" placeholder="0 表示明确无提示" style="width:160px">
+      <select id="numAMiss">
+        <option value="">（正常录入）</option>
+        <option value="未填">未填</option>
+        <option value="无法完成">无法完成</option>
+      </select>
+      <span class="small muted" id="numAState"></span>
+    </div>
+
+    <h3>② 计时（time + 数值秒）</h3>
+    <div class="metaline">
+      示例字段 <span class="fieldtag">moca_b.started_at</span> / <span class="fieldtag">moca_b.ended_at</span>（<code>时间</code>）·
+      <span class="fieldtag">stt.a.test.elapsed_seconds</span>（<code>数值·计时记录</code>，单位 秒）·
+      合法值 <code>非负秒数；未施测留空</code>；<code>缺时刻不可自动补时</code>
+    </div>
+    <div class="item-row">
+      <span class="label">施测开始</span><input type="time" id="tStart">
+      <span class="label" style="min-width:auto">结束</span><input type="time" id="tEnd">
+      <span class="small muted">用时（只读推算）：<b id="tElapsed">留空</b></span>
+    </div>
+    <div class="item-row">
+      <span class="label">STT-A 正式耗时(秒)</span><input type="number" id="tSec" min="0" step="1" placeholder="未施测留空" style="width:160px">
+      <span class="small muted">数值字段；与上方 time 字段分开记录</span>
+    </div>
+
+    <h3>③ 只读汇总（空值不补 0）</h3>
+    <div class="metaline">
+      示例字段 <span class="fieldtag">mmse.total_score</span> 字段类别 <code>汇总分</code> 合法值 <code>整数 0–30；保留人工评定；空白不补 0</code>
+    </div>
+    <div class="item-row">
+      <span class="label">分项 A 得分</span><input type="number" id="sumA" min="0" step="1" style="width:120px">
+      <span class="label" style="min-width:auto">分项 B 得分</span><input type="number" id="sumB" min="0" step="1" style="width:120px">
+    </div>
+    <div class="readout" id="sumOut">汇总：<b>—</b></div>
+    <p class="legend2">规则：任一分项<b>空白</b> → 汇总显示"缺失，不补 0"；分项为 <b>0</b> 是有效作答 → 计入汇总。这与字典"空白不补 0"一致。</p>
+  </div>
+
+  <!-- ============ 组件 4：多选（MoCA） ============ -->
+  <div class="comp">
+    <h2>组件 4 · 多选 <span class="req">MoCA-B</span> <span class="fieldtag">moca_b.calculation.correct_slots</span></h2>
+    <p class="sub">演示 MoCA 计算题：<b>多个选项可同时勾选</b>，按原编号保留，不推导圈号对应的币种组合。</p>
+    <div class="metaline">
+      字段类别 <code>专业观察</code> · 数据类型 <code>多选</code> · 信息提供者 <code>评定者</code> ·
+      选项及原始编码 <code>①；②；③；④</code> · 合法值 <code>按原编号保留，不推导圈号对应的币种组合</code> ·
+      允许缺失状态 <code>未填；无法完成</code>
+    </div>
+    <div class="chips" id="mocaChips"></div>
+    <div class="readout">已选原编号：<b id="mocaSel">（未选）</b>　<span class="small muted">勾选多个即多选；未勾选任何项 = 未填，不默认为某项。</span></div>
+  </div>
+
+  <!-- ============ 组件 5：图卡绑定与可见性 ============ -->
+  <div class="comp">
+    <h2>组件 5 · 图卡绑定与可见性 <span class="req">资源索引 t010</span></h2>
+    <p class="sub">演示每张素材的<b>资源编号、题目编号、资源类型、受试者可见性和来源</b>；可切换"受试者视角"验证可见性拦截。</p>
+    <div class="metaline">
+      数据取自 <code>resource-index-t010.csv</code>（41 条：BNT 30、MoCA-B 5、STT 4、MMSE 2）。
+      <b>资源类型 / 受试者可见性</b> 两列为原型补登项（资源索引原表未含，按"展示对象/展示方式"新增）。
+    </div>
+    <div class="item-row">
+      <label class="small"><input type="checkbox" id="subjectView"> 切换为受试者视角（隐藏"受试者不可见"的素材）</label>
+    </div>
+    <div class="cardgrid" id="cardGrid"></div>
+    <div class="legend2">可见性=否（朗读刺激 / 记录表 / 实物）：仅评定者可见或只记结果，受试者视角下置灰隐藏——前端隐藏不能替代后端鉴权。</div>
+  </div>
+
+  <div class="card">
+    <h2>本页与 T-010 的对应</h2>
+    <ul class="small">
+      <li>✅ 补齐 5 类此前 T-005 未演示的问题格式：有序文本列表、有序记录列表（嵌套）、数值/计时/汇总、多选、图卡可见性。</li>
+      <li>✅ 字段 ID、选项编码、合法值、允许缺失状态逐条取自 <code>field-dictionary-t010.csv</code>，每模块可回指来源。</li>
+      <li>✅ 强调 <b>0 分 ≠ 缺失</b>、<b>空白不补 0</b>、<b>多选按原编号保留</b>、<b>受试者不可见素材拦截</b>。</li>
+      <li>⬜ <b>模拟</b>：全部为浏览器本地演示，未接后端保存/鉴权；落地见 T-028「复杂记录、图卡和附件覆盖」。</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+/* ================= 组件 1：有序文本列表（VFT） ================= */
+const VFT_PERIODS = [
+  { id:'vft.period_1.words', label:'1–15 秒·动物词语', seed:['猫','狗','牛'] },
+  { id:'vft.period_2.words', label:'16–30 秒·动物词语', seed:[] },
+  { id:'vft.period_3.words', label:'31–45 秒·动物词语', seed:[] },
+  { id:'vft.period_4.words', label:'46–60 秒·动物词语', seed:[] }
+];
+const vftData = {};
+VFT_PERIODS.forEach(p => vftData[p.id] = p.seed.slice());
+
+function renderVft(){
+  const root = document.getElementById('vft');
+  root.innerHTML = '';
+  VFT_PERIODS.forEach(p => {
+    const words = vftData[p.id];
+    const box = document.createElement('div');
+    box.className = 'period';
+    box.innerHTML =
+      '<h4>' + p.label +
+        ' <span class="fieldtag">' + p.id + '</span>' +
+        ' <span class="small muted">缺失状态：' +
+          '<select data-miss="' + p.id + '"><option value="">未填</option><option value="无法完成">无法完成</option></select>' +
+        '</span></h4>';
+    const ul = document.createElement('ul');
+    ul.className = 'ordered';
+    if(words.length === 0){
+      const li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = '（空列表 = 该时段无作答词）';
+      ul.appendChild(li);
+    }
+    words.forEach((w,i) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<span class="idx">' + (i+1) + '</span>' + escapeHtml(w) +
+        '<button title="删除" data-del="' + i + '">✕</button>';
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+
+    const addRow = document.createElement('div');
+    addRow.className = 'item-row';
+    addRow.innerHTML =
+      '<input type="text" placeholder="输入词语后加词/回车" data-input="' + p.id + '" style="width:200px">' +
+      '<button class="btn" data-add="' + p.id + '">＋ 添加词语</button>';
+    box.appendChild(addRow);
+    root.appendChild(box);
+
+    // 事件
+    box.querySelector('[data-add]').addEventListener('click', () => addWord(p.id));
+    box.querySelector('[data-input]').addEventListener('keydown', e => {
+      if(e.key === 'Enter'){ e.preventDefault(); addWord(p.id); }
+    });
+    box.querySelectorAll('[data-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = +btn.getAttribute('data-del');
+        vftData[p.id].splice(i,1);
+        renderVft();
+      });
+    });
+  });
+}
+function addWord(id){
+  const input = document.querySelector('[data-input="' + id + '"]');
+  const v = input.value.trim();
+  if(!v) return;
+  vftData[id].push(v);
+  renderVft();
+  const again = document.querySelector('[data-input="' + id + '"]');
+  if(again) again.focus();
+}
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+renderVft();
+
+/* ================= 组件 2：有序嵌套记录（BNT） ================= */
+let bntStages = [
+  { type:'语义提示', prompt:'它是一种植物', answer:'树' },
+  { type:'语音提示', prompt:'shù', answer:'树' }
+];
+function renderBnt(){
+  const tb = document.getElementById('bntStages');
+  tb.innerHTML = '';
+  bntStages.forEach((s,i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td class="idx">' + (i+1) + '</td>' +
+      '<td><select data-ftype="' + i + '">' +
+        '<option' + (s.type==='语义提示'?' selected':'') + '>语义提示</option>' +
+        '<option' + (s.type==='语音提示'?' selected':'') + '>语音提示</option>' +
+      '</select></td>' +
+      '<td><input type="text" data-fprompt="' + i + '" value="' + escapeAttr(s.prompt) + '" style="width:96%" placeholder="实际提示原话"></td>' +
+      '<td><input type="text" data-fanswer="' + i + '" value="' + escapeAttr(s.answer) + '" style="width:96%" placeholder="该次实际作答"></td>' +
+      '<td><button class="btn danger" data-fdel="' + i + '" style="padding:2px 10px">删除</button></td>';
+    tb.appendChild(tr);
+  });
+  // 事件
+  tb.querySelectorAll('[data-ftype]').forEach(el => el.addEventListener('change', e => {
+    bntStages[+el.getAttribute('data-ftype')].type = e.target.value;
+  }));
+  tb.querySelectorAll('[data-fprompt]').forEach(el => el.addEventListener('input', e => {
+    bntStages[+el.getAttribute('data-fprompt')].prompt = e.target.value;
+  }));
+  tb.querySelectorAll('[data-fanswer]').forEach(el => el.addEventListener('input', e => {
+    bntStages[+el.getAttribute('data-fanswer')].answer = e.target.value;
+  }));
+  tb.querySelectorAll('[data-fdel]').forEach(el => el.addEventListener('click', () => {
+    bntStages.splice(+el.getAttribute('data-fdel'),1);
+    renderBnt();
+  }));
+}
+function escapeAttr(s){ return String(s).replace(/"/g,'&quot;'); }
+document.getElementById('bntAdd').addEventListener('click', () => {
+  bntStages.push({ type:'语义提示', prompt:'', answer:'' });
+  renderBnt();
+});
+renderBnt();
+
+/* ================= 组件 3：数值 / 计时 / 汇总 ================= */
+// ① 数值 + 缺失态
+const numA = document.getElementById('numA');
+const numAMiss = document.getElementById('numAMiss');
+function syncNumA(){
+  const st = document.getElementById('numAState');
+  if(numAMiss.value){ st.innerHTML = '缺失：<b>' + numAMiss.value + '</b>（不参与计算）'; st.className='small note'; }
+  else if(numA.value === ''){ st.textContent = '空白 = 未填（不按 0 计）'; st.className='small note'; }
+  else if(Number(numA.value) === 0){ st.innerHTML = '<span class="ok-note">0 次 = 有效作答（明确无提示）</span>'; st.className='small'; }
+  else { st.textContent = '录入 ' + numA.value + ' 次'; st.className='small muted'; }
+}
+numA.addEventListener('input', syncNumA);
+numAMiss.addEventListener('change', syncNumA);
+syncNumA();
+
+// ② 计时
+const tStart = document.getElementById('tStart');
+const tEnd = document.getElementById('tEnd');
+function syncElapsed(){
+  const out = document.getElementById('tElapsed');
+  if(!tStart.value || !tEnd.value){ out.textContent = '留空'; out.className='muted'; return; }
+  const [h1,m1] = tStart.value.split(':').map(Number);
+  const [h2,m2] = tEnd.value.split(':').map(Number);
+  let mins = (h2*60+m2) - (h1*60+m1);
+  if(mins < 0) mins += 24*60;
+  out.textContent = mins + ' 分钟（' + (mins*60) + ' 秒）';
+}
+tStart.addEventListener('input', syncElapsed);
+tEnd.addEventListener('input', syncElapsed);
+syncElapsed();
+
+// ③ 只读汇总：空白不补 0
+const sumA = document.getElementById('sumA');
+const sumB = document.getElementById('sumB');
+function syncSum(){
+  const out = document.getElementById('sumOut');
+  const hasA = sumA.value !== '';
+  const hasB = sumB.value !== '';
+  if(!hasA || !hasB){
+    const which = !hasA && !hasB ? 'A、B' : (!hasA ? 'A' : 'B');
+    out.innerHTML = '汇总：<b class="nan">缺失（' + which + ' 未填，不补 0）</b>';
+    return;
+  }
+  const total = Number(sumA.value) + Number(sumB.value);
+  const zeroNote = (Number(sumA.value) === 0 || Number(sumB.value) === 0)
+    ? '　<span class="small muted">（含 0 分，0 为有效作答）</span>' : '';
+  out.innerHTML = '汇总：<b>' + total + '</b>' + zeroNote;
+}
+sumA.addEventListener('input', syncSum);
+sumB.addEventListener('input', syncSum);
+syncSum();
+
+/* ================= 组件 4：多选（MoCA） ================= */
+const MOCA_OPTS = ['①','②','③','④'];
+const mocaSel = new Set(['②']); // 预置一个示例
+const chipRoot = document.getElementById('mocaChips');
+MOCA_OPTS.forEach(op => {
+  const lab = document.createElement('label');
+  lab.className = 'chip' + (mocaSel.has(op) ? ' sel' : '');
+  lab.innerHTML = '<input type="checkbox" value="' + op + '"' + (mocaSel.has(op)?' checked':'') + '> ' + op;
+  lab.querySelector('input').addEventListener('change', e => {
+    if(e.target.checked) mocaSel.add(op); else mocaSel.delete(op);
+    lab.classList.toggle('sel', e.target.checked);
+    syncMoca();
+  });
+  chipRoot.appendChild(lab);
+});
+function syncMoca(){
+  const ordered = MOCA_OPTS.filter(op => mocaSel.has(op));
+  const out = document.getElementById('mocaSel');
+  out.textContent = ordered.length ? ordered.join(' ') : '（未选）';
+  out.className = ordered.length ? '' : 'muted';
+}
+syncMoca();
+
+/* ================= 组件 5：图卡绑定与可见性 ================= */
+const CARDS = [
+  { rid:'bnt.card_02', q:'2',  name:'命名图·树',        type:'题图',       visible:'是', src:'SRC-02 p1',  field:'bnt.item_02.initial_answer' },
+  { rid:'bnt.card_03', q:'3',  name:'命名图·笔',        type:'题图',       visible:'是', src:'SRC-02 p2',  field:'bnt.item_03.initial_answer' },
+  { rid:'mmse.reading', q:'2.25', name:'阅读指令',       type:'朗读刺激',   visible:'否', src:'SRC-01 p15', field:'mmse.item_25.answer' },
+  { rid:'mmse.pentagons', q:'2.30', name:'临摹题图',     type:'作答纸/题图', visible:'是', src:'SRC-01 p15', field:'mmse.item_30.answer' },
+  { rid:'stt.a.test.stimulus', q:'H6.1', name:'STT-A 正式测验图', type:'作答纸', visible:'是', src:'SRC-01 p18', field:'stt.a.test.elapsed_seconds' },
+  { rid:'moca_b.executive.stimulus', q:'执行功能', name:'执行功能连线图', type:'题图', visible:'是', src:'SRC-01 p30', field:'moca_b.executive.trace' },
+  { rid:'moca_b.perception.stimulus', q:'视知觉', name:'重叠物体图', type:'题图', visible:'是', src:'SRC-03 p1', field:'moca_b.perception.response' },
+  { rid:'moca_b.record_sheet', q:'记录表', name:'MoCA-B 记录表', type:'记录表', visible:'否', src:'SRC-03 p1', field:'moca_b.*', demo:true },
+  { rid:'mmse.real_objects', q:'2.24/2.27', name:'手表 / 铅笔 / 白纸', type:'实物', visible:'否', src:'实物', field:'mmse.item_*', demo:true }
+];
+function renderCards(){
+  const grid = document.getElementById('cardGrid');
+  const subjectView = document.getElementById('subjectView').checked;
+  grid.innerHTML = '';
+  CARDS.forEach(c => {
+    const hide = subjectView && c.visible === '否';
+    const div = document.createElement('div');
+    div.className = 'rescard' + (hide ? ' hidden-by-view' : '');
+    div.innerHTML =
+      '<div class="thumb">' + escapeHtml(c.name) + '</div>' +
+      '<dl>' +
+        '<dt>资源编号</dt><dd><span class="fieldtag">' + escapeHtml(c.rid) + '</span>' + (c.demo?' <span class="small muted">（示例补登）</span>':'') + '</dd>' +
+        '<dt>题目编号</dt><dd>' + escapeHtml(c.q) + '</dd>' +
+        '<dt>资源类型</dt><dd>' + escapeHtml(c.type) + '</dd>' +
+        '<dt>受试者可见</dt><dd><span class="vis ' + (c.visible==='是'?'yes':'no') + '">' + c.visible + '</span>' +
+          (hide ? ' <span class="small muted">（受试者视角已隐藏）</span>':'') + '</dd>' +
+        '<dt>来源</dt><dd>' + escapeHtml(c.src) + '</dd>' +
+        '<dt>关联字段</dt><dd class="small muted">' + escapeHtml(c.field) + '</dd>' +
+      '</dl>';
+    grid.appendChild(div);
+  });
+}
+document.getElementById('subjectView').addEventListener('change', renderCards);
+renderCards();
+</script>
+</body>
+</html>
