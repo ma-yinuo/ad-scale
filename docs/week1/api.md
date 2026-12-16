@@ -37,7 +37,7 @@
 | `GET/POST /api/patients/{patientId}/assessments` | BE2 提供评估历史列表。BE1 创建评估，按选表和明确确认的复用字段一次生成评估、档案快照和量表记录。 |
 | `GET /api/scale-records/{recordId}/configuration` | 按记录绑定的 `scaleVersion`、`ruleVersion` 返回授权范围内的字段、类型、条件及重复项约定。实现方 BE1。 |
 | `GET /api/scale-records/{recordId}` | 返回授权范围内的答案与评分、记录状态、当前修订号及绑定版本，以及 `effectiveActions` 和 `editableFieldIds`。计算规则见第 3.1 节。实现方 BE1。 |
-| `PATCH /api/scale-records/{recordId}/answers` | 在草稿及退回状态下按第 3.1 节逐字段检查普通编辑或专业施测授权，家属还须命中固定白名单。请求传变动项及 `expectedRevision`。返回更新后的修订号、状态及受影响且可见的答案。实现方 BE1。 |
+| `PATCH /api/scale-records/{recordId}/answers` | 在草稿及退回状态下按第 3.1 节逐字段检查普通编辑或专业施测授权，家属还须命中固定白名单。原答通过 `changes` 写入，人工评分通过 `scoreChanges` 写入，共用 `expectedRevision`。返回状态、最新修订号和受影响且可见的 `answers`、`scores`。见第 3.2 节。实现方 BE1。 |
 | `POST /api/scale-records/{recordId}/submissions` | 正式提交和重新提交均要求医务人员身份及 `SUBMIT` 权限。家属向可见记录发起该操作时返回 `403 FORBIDDEN`。请求传 `expectedRevision`，成功时创建快照并返回 `submissionId`、状态和修订号。实现方 BE1。 |
 | `GET /api/scale-records/{recordId}/submissions/{submissionId}` | 按角色授权读取提交快照及复核结论。实现方 BE1。 |
 | `POST /api/scale-records/{recordId}/submissions/{submissionId}/review` | 输入 `expectedRevision`、`decision`（`APPROVE` 或 `RETURN`）。仅有 REVIEW 授权的医生可操作当前待复核快照。退回时 reason 去除首尾空白后必填。返回复核 ID、状态和修订号。实现方 BE1。 |
@@ -219,6 +219,120 @@
   ]
 }
 ```
+
+### 3.2 MMSE 人工评分写入与回读
+
+在 `PATCH /api/scale-records/{recordId}/answers` 中，`changes` 接收原答及施测记录的变更，`scoreChanges` 接收人工评分变更。两组都使用 `fieldId + occurrenceKey + answerState + value`，至少传一项变更。未传的字段保留原值。两组一同提交时共享 `expectedRevision`，服务端逐字段授权和校验，一次保存只递增一次修订号，校验失败时整次回滚。
+
+人工评分使用绑定版本的评分字段 ID，写入要求 `ASSESS` 和该字段的权限。派生分由服务端生成，调用方不通过 `scoreChanges` 写入。保存响应按读权限分别在 `answers` 和 `scores` 返回受影响实例，记录详情以相同的两个数组回读原答和评分。评分操作本身不改写原答，实际操作账号由会话记录。
+
+以下两组是独立的虚构场景，各自从 `rec-mmse-01` 的草稿修订号 4 开始。示例账号可读原答，仅可写年份题的人工评分。
+
+**场景 A · 已作答，实得 0 分。** 已保存原答为 `"2049"`，评定者判定错误。向 `PATCH /api/scale-records/rec-mmse-01/answers` 发送：
+
+```json
+{
+  "expectedRevision": 4,
+  "scoreChanges": [
+    {
+      "fieldId": "mmse.item_01.score",
+      "occurrenceKey": "default",
+      "answerState": "ANSWERED",
+      "value": 0
+    }
+  ]
+}
+```
+
+保存返回 `200`，修订号为 5。`GET /api/scale-records/rec-mmse-01` 的回读节选：
+
+```json
+{
+  "recordId": "rec-mmse-01",
+  "scaleCode": "MMSE",
+  "scaleVersion": "1",
+  "ruleVersion": "ad-course-mmse-v1",
+  "status": "DRAFT",
+  "revision": 5,
+  "answers": [
+    {
+      "fieldId": "mmse.item_01.answer",
+      "occurrenceKey": "default",
+      "answerState": "ANSWERED",
+      "value": "2049"
+    }
+  ],
+  "scores": [
+    {
+      "fieldId": "mmse.item_01.score",
+      "occurrenceKey": "default",
+      "answerState": "ANSWERED",
+      "value": 0
+    }
+  ],
+  "effectiveActions": [
+    "READ",
+    "ASSESS"
+  ],
+  "editableFieldIds": [
+    "mmse.item_01.score"
+  ]
+}
+```
+
+**场景 B · 无法完成。** 该题原始作答已记录为无法完成，评定者按字段配置写入同样的评分状态。向同一保存接口发送：
+
+```json
+{
+  "expectedRevision": 4,
+  "scoreChanges": [
+    {
+      "fieldId": "mmse.item_01.score",
+      "occurrenceKey": "default",
+      "answerState": "UNABLE_TO_COMPLETE",
+      "value": null
+    }
+  ]
+}
+```
+
+保存返回 `200`，修订号为 5。`GET /api/scale-records/rec-mmse-01` 的回读节选：
+
+```json
+{
+  "recordId": "rec-mmse-01",
+  "scaleCode": "MMSE",
+  "scaleVersion": "1",
+  "ruleVersion": "ad-course-mmse-v1",
+  "status": "DRAFT",
+  "revision": 5,
+  "answers": [
+    {
+      "fieldId": "mmse.item_01.answer",
+      "occurrenceKey": "default",
+      "answerState": "UNABLE_TO_COMPLETE",
+      "value": null
+    }
+  ],
+  "scores": [
+    {
+      "fieldId": "mmse.item_01.score",
+      "occurrenceKey": "default",
+      "answerState": "UNABLE_TO_COMPLETE",
+      "value": null
+    }
+  ],
+  "effectiveActions": [
+    "READ",
+    "ASSESS"
+  ],
+  "editableFieldIds": [
+    "mmse.item_01.score"
+  ]
+}
+```
+
+`ANSWERED` 配合数值 `0` 是有效分数。`UNABLE_TO_COMPLETE` 的 `value` 必须为 `null`。MMSE 总分仅在所需评分均为有效数值时生成。
 
 ## 4. 统计和交换
 

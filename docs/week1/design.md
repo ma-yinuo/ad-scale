@@ -63,9 +63,9 @@ stateDiagram-v2
 ## 3. 保存、提交与失败处理
 
 1. **加载记录并校验权限。** Controller 解析请求，调用 BE2 的统一授权能力，用记录归属定位患者和医院。Service 检查状态、记录修订号 `revision` 和绑定配置。修改请求携带 Session Cookie 和约定的 CSRF 令牌。
-2. **合并本次改动并重新计算适用条件。** 草稿接口以 `changes` 传入本次修改，未传字段保留原值。服务端用合并后的答案判断追问条件。条件关闭时，原追问值退出当前有效答案、统计、计分和导出，并写入变更日志。依赖该追问的旧评分结果同步退出有效数据，按已确认规则重算或交由有权限的人员重新评定。重新开启时追问以未填显示，历史值仍可追溯。若请求同时提交关闭条件和该追问的新值，整次保存报字段错误。
+2. **合并本次改动并重新计算适用条件。** 草稿接口以 `changes` 传入原答和施测记录变更，以 `scoreChanges` 传入人工评分变更，未传字段保留原值。服务端用合并后的答案判断追问条件。条件关闭时，原追问值退出当前有效答案、统计、计分和导出，并写入变更日志。依赖该追问的旧评分结果同步退出有效数据，按已确认规则重算或交由有权限的人员重新评定。重新开启时追问以未填显示，历史值仍可追溯。若请求同时提交关闭条件和该追问的新值，整次保存报字段错误。
 3. **检查类型、范围和缺失状态。** 有效值用 `ANSWERED` 表示，实际 `0` 保留数值。未填用 `UNANSWERED`、未查用 `NOT_CHECKED`、无法完成用 `UNABLE_TO_COMPLETE`，这些状态的值为 `null`。条件不适用时由服务端标为 `NOT_APPLICABLE`，字段是否允许主动选择不适用由配置决定。明确清空时发送 `UNANSWERED` 与 `null`。草稿允许不完整，提交时逐项检查当前适用的必填字段是否达到配置允许的完成条件。
-4. **在一个事务内落库。** 每次成功的写操作都在事务中用目标 `recordId`、允许的状态和请求中的 `expectedRevision` 做条件更新，递增 `revision`。保存时一并写答案、适用结果及变更日志。提交时写入当前答案和评分的快照、状态及日志。复核时写结论、状态及日志。任何一步失败均回滚。两个请求若使用同一旧修订号，只允许一个成功，重复点击或过期请求返回冲突。
+4. **在一个事务内落库。** 每次成功的写操作都在事务中用目标 `recordId`、允许的状态和请求中的 `expectedRevision` 做条件更新，递增 `revision`。保存时在同一事务写入答案、人工评分、适用结果及变更日志。提交时写入当前答案和评分的快照、状态及日志。复核时写结论、状态及日志。任何一步失败均回滚。两个请求若使用同一旧修订号，只允许一个成功，重复点击或过期请求返回冲突。
 5. **提交后返回结果。** 保存成功返回最新 `revision` 和状态。字段错误返回字段 ID、重复项键和原因。页面保留暂未保存的输入，版本冲突时提示重新读取并核对。创建评估也在一个事务内写入评估、档案快照与所选量表记录。
 
 后端实现入口建议从 `assessments` 的创建评估、`scales` 的指定版本加载和 `records` 的保存回读开始，再接入提交与复核。数据交换模块复用核心记录的版本、适用性、值校验与保存逻辑，交换授权及去重由 BE2 的入口处理。
@@ -79,7 +79,7 @@ stateDiagram-v2
 | 创建评估 | `POST /api/patients/{patientId}/assessments` | 有建评估权限的医务人员。输入评估时间、已确认复用字段和所选量表版本。返回 `201`、`assessmentId` 和各 `recordId`。 |
 | 获取记录配置 | `GET /api/scale-records/{recordId}/configuration` | 有记录读取权限。按记录绑定版本返回量表、规则版本及可见字段定义。历史版本缺失时返回 `409 CONFIGURATION_UNAVAILABLE`。 |
 | 读取量表记录 | `GET /api/scale-records/{recordId}` | 有记录读取权限。返回状态、修订号、绑定版本、授权范围内的答案，以及当前账号的 effectiveActions 与 editableFieldIds。字段和操作的判定见 [统一接口 §3.1](api.md#31-记录操作权限与字段可编辑性)。当前视图中，停用旧答仅呈现不适用状态。 |
-| 保存草稿或修订 | `PATCH /api/scale-records/{recordId}/answers` | 有记录及字段编辑权限。输入 `expectedRevision` 和 `changes`，返回状态、最新修订号及变动后的可见答案。 |
+| 保存草稿或修订 | `PATCH /api/scale-records/{recordId}/answers` | 按适用的记录和字段权限校验。输入 `expectedRevision` 及 `changes`、`scoreChanges` 中至少一项变更。响应通过 `answers` 和 `scores` 分别返回受影响的可见实例。见 [MMSE 示例](api.md#32-mmse-人工评分写入与回读)。 |
 | 提交或重新提交 | `POST /api/scale-records/{recordId}/submissions` | 有提交权限。输入 `expectedRevision`，对已保存内容校验后返回 `201`、`submissionId`、新状态与修订号。 |
 | 读取提交快照 | `GET /api/scale-records/{recordId}/submissions/{submissionId}` | 有相应复核或历史查看权限。返回该提交时的答案和评分、提交时间及已有复核结论，按账号与字段权限裁剪。 |
 | 复核 | `POST /api/scale-records/{recordId}/submissions/{submissionId}/review` | 有复核权限的医务人员。输入 `expectedRevision`、`decision`（`APPROVE` 或 `RETURN`）及退回时必填的 `reason`，返回 `201`、`reviewId`、新状态与修订号。 |
