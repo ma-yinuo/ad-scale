@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>既往史草稿 · T-013</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div id="app" v-cloak>
+    <header>
+      <div>
+        <span class="context">虚构患者 · 68 岁</span>
+        <h1>既往史草稿验证</h1>
+      </div>
+      <button class="primary" type="button" @click="create" :disabled="busy">新建评估</button>
+    </header>
+    <main>
+      <aside aria-labelledby="history-title">
+        <h2 id="history-title">评估记录</h2>
+        <p v-if="!assessments.length">暂无评估。</p>
+        <ul v-else>
+          <li v-for="item in assessments" :key="item.recordId">
+            <button type="button" :aria-current="item.recordId === record?.recordId ? 'true' : null"
+                    :disabled="busy" @click="open(item.recordId)">
+              <strong>评估 {{ item.assessmentId.slice(0, 8) }}</strong>
+              <small>{{ dateLabel(item.assessedAt) }}</small>
+            </button>
+          </li>
+        </ul>
+      </aside>
+
+      <section aria-label="草稿">
+        <p v-if="error" role="alert">{{ error }}</p>
+        <p v-if="!record">创建评估或打开已有草稿。</p>
+        <form v-else @submit.prevent="save" novalidate>
+          <div class="section-title">
+            <h2>既往史草稿</h2>
+            <span>修订 {{ record.revision }}</span>
+          </div>
+          <fieldset :disabled="busy">
+            <legend>病史</legend>
+            <label for="b2">B2 有无高血压病史</label>
+            <select id="b2" v-model="form.b2">
+              <option value="">未填写</option>
+              <option value="1">有</option>
+              <option value="2">无</option>
+            </select>
+            <template v-if="form.b2 === '1'">
+              <label for="years">B2.1 病程（年）</label>
+              <input id="years" type="number" step="1" v-model="form.years" :aria-invalid="invalid('history.b2_1')">
+              <p v-if="errors['history.b2_1']" class="field-error">{{ errors['history.b2_1'] }}</p>
+            </template>
+            <label for="b12">B12 有无支架或假牙</label>
+            <select id="b12" v-model="form.b12">
+              <option value="">未填写</option>
+              <option value="1">无</option>
+              <option value="2">有</option>
+            </select>
+            <template v-if="form.b12 === '2'">
+              <label for="note">B12 补充说明</label>
+              <textarea id="note" rows="3" v-model="form.note" :aria-invalid="invalid('history.b12_1')"></textarea>
+              <p v-if="errors['history.b12_1']" class="field-error">{{ errors['history.b12_1'] }}</p>
+            </template>
+          </fieldset>
+          <footer>
+            <button class="primary" type="submit" :disabled="busy">保存草稿</button>
+            <span role="status">{{ notice }}</span>
+          </footer>
+        </form>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

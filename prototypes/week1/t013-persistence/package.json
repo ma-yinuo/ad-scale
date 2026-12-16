@@ -1,0 +1,15 @@
+{
+  "name": "adscale-t013-persistence",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node verify.mjs"
+  },
+  "dependencies": {
+    "vue": "3.5.26"
+  },
+  "devDependencies": {
+    "playwright": "1.57.0"
+  }
+}
