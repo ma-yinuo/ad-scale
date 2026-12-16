@@ -23,7 +23,7 @@
       "sourceAssessmentId": "HB-E0001",
       "scaleCode": "LIFESTYLE",
       "scaleVersion": "1",
-      "ruleVersion": "1",
+      "ruleVersion": "ad-course-main-records-v1",
       "status": "APPROVED",
       "answers": [
         { "fieldId": "lifestyle.c1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
