@@ -1,0 +1,81 @@
+.data-exit { text-decoration: none; }
+.data-filters { align-items: end; }
+.data-query { gap: 14px; }
+.data-query-filters {
+  display: grid; gap: 10px; padding: 12px; border: 1px solid #d3e5e6;
+  border-radius: 9px; background: #edf6f6;
+}
+.data-query-filters .filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
+.data-query-filters .field :is(input, select) { min-width: 0; font-weight: 400; }
+.data-query-options { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 12px; }
+.data-query-options details { flex: 1 1 160px; min-width: 0; }
+.data-query-options summary {
+  width: fit-content; padding-block: 8px; color: #21535b;
+  cursor: pointer; font-size: 14px; font-weight: 600;
+}
+.data-query-options .button { min-height: 38px; }
+.data-query-summary { gap: 4px 12px; }
+.data-empty-state {
+  display: grid; gap: 8px; padding: 20px; border: 1px solid var(--line);
+  border-radius: 9px; background: var(--subtle); overflow-wrap: anywhere;
+}
+.data-empty-state :is(.row, div:last-child) { margin-top: 4px; }
+.data-batch-results { gap: 12px; }
+.data-batch-file { overflow-wrap: anywhere; }
+.data-batch-target td { background: var(--tint); }
+.data-import-error {
+  display: grid; gap: 6px; padding: 12px 14px; border: 1px solid #edcbd0;
+  border-radius: 9px; background: var(--error-bg); color: var(--danger); overflow-wrap: anywhere;
+}
+.data-import-error .row { margin-top: 4px; }
+.data-import-batch-notice {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+}
+.data-import-batch-notice p + p { margin-top: 4px; }
+.data-result-options {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr)); gap: 8px;
+}
+.data-result-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 42px; padding: 7px 10px; border: 1px solid var(--line);
+  border-radius: 8px; color: var(--ink); background: var(--paper); text-align: left;
+}
+.data-result-option strong { font-variant-numeric: tabular-nums; }
+.data-result-option.needs-attention { color: #65481c; background: #fff8e9; border-color: #ebd9b7; }
+.data-result-option:hover, .data-result-option[aria-pressed="true"] {
+  color: var(--accent); background: var(--tint); border-color: var(--accent);
+}
+.data-result-option[aria-pressed="true"] { font-weight: 700; }
+.data-export { gap: 14px; }
+.data-export-scope { padding: 12px 14px; border: 1px solid #d3e5e6; border-radius: 9px; background: #edf6f6; }
+.data-export-scope dl { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0; }
+.data-export-scope dt { color: #21535b; font-size: 13px; }
+.data-export-scope dd { margin: 2px 0 0; font-weight: 600; }
+.data-export-scope p { margin-top: 8px; overflow-wrap: anywhere; }
+.data-export-filters summary, .data-conflict-matches summary {
+  width: fit-content; padding-block: 6px; cursor: pointer; color: var(--accent); font-weight: 600;
+}
+.data-export-filters form { margin-block: 8px 4px; gap: 10px; }
+.data-conflict-detail { gap: 12px; }
+.data-conflict-differences { display: grid; gap: 8px; }
+.data-conflict-differences th { background: #fff8e9; color: #65481c; }
+.data-conflict-differences td { background: #fffdf8; }
+.data-conflict-matches .table-wrap { margin-top: 6px; }
+#data-conflict-confirm { border: 1px solid #ebd9b7; background: #fff8e9; color: #65481c; }
+#data-conflict-confirm ul { margin-block: 8px 12px; padding-left: 22px; overflow-wrap: anywhere; }
+.data-compare { white-space: normal; overflow-wrap: anywhere; }
+.data-status-error { color: var(--danger); background: var(--error-bg); }
+#data-app .data-help-index {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+}
+.data-help-index a {
+  padding: 8px 12px; border-radius: 7px; color: var(--accent); font-weight: 600; text-underline-offset: 3px;
+}
+.data-help-index a:hover { background: var(--tint); }
+.data-help h2[id] { scroll-margin-top: 20px; }
+.data-help ol { margin: 0; padding-left: 22px; max-width: 70ch; }
+.data-help li + li { margin-top: 8px; }
+.icon-help::before { inset: 1px; border: 1.5px solid currentColor; border-radius: 50%; }
+.icon-help::after { content: "?"; inset: 0; display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+#data-dialog textarea { width: 100%; min-height: 76px; border: 1px solid #c9d5e7; border-radius: 8px; padding: 8px 12px; font: inherit; color: var(--ink); resize: vertical; }
