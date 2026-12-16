@@ -1,0 +1,40 @@
+:root {
+  font: 16px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: #172f36;
+  background: #edf2f2;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[v-cloak] { display: none; }
+body { margin: 0; }
+header, main { width: min(94%, 70rem); margin: auto; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 2rem 0 1.25rem; gap: 1rem; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(1.45rem, 3vw, 2rem); }
+h2 { font-size: 1.25rem; }
+.context, small { color: #4a6369; }
+main { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.45fr); gap: 1rem; align-items: start; padding-bottom: 2rem; }
+aside, section { background: white; border: 1px solid #d5e0e0; padding: 1.25rem; border-radius: 0.6rem; }
+aside ul { padding: 0; margin: .75rem 0 0; list-style: none; }
+aside li + li { margin-top: .5rem; }
+aside li button { text-align: left; width: 100%; }
+small { display: block; }
+[aria-current="true"] { border-color: #1d7271; background: #edf8f7; }
+.section-title, footer { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.section-title span { font-size: .9rem; color: #4a6369; }
+fieldset { border: 0; margin: 1.1rem 0; padding: 0; }
+legend { font-size: .9rem; color: #4a6369; margin-bottom: .15rem; }
+label { display: block; margin: .85rem 0 .25rem; font-weight: 600; }
+button, input, select, textarea { font: inherit; border: 1px solid #9eb4b6; border-radius: .35rem; padding: .5rem .65rem; background: white; color: inherit; }
+button { cursor: pointer; }
+button:disabled, fieldset:disabled { opacity: .63; cursor: wait; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #0b655f; outline-offset: 2px; }
+input, select, textarea { width: 100%; }
+.primary { color: white; background: #145858; border-color: #145858; white-space: nowrap; }
+[role="alert"], .field-error { color: #922b24; }
+[role="alert"] { margin-bottom: .65rem; }
+[aria-invalid="true"] { border-color: #a83d35; }
+@media (max-width: 650px) {
+  main { grid-template-columns: 1fr; }
+  header { padding-top: 1rem; }
+}
