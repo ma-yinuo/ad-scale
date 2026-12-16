@@ -1,0 +1,118 @@
+/*
+ * 语音播报客户端（无依赖）
+ * 用法：
+ *   <script src=".../speech-client.js"></script>
+ *   <button data-speech="请闭上您的眼睛">朗读</button>
+ *   或 window.ADSpeech.speak('文本', { voice: 'zh-CN-XiaoxiaoNeural', engine: 'auto' })
+ * 默认请求 http://127.0.0.1:8788/api/speech/tts，可用 window.AD_SPEECH_BASE 覆盖。
+ * 服务不可用时回退浏览器 speechSynthesis（不保证离线中文语音）。
+ */
+(function () {
+  var DEFAULT_BASE = 'http://127.0.0.1:8788';
+  var DEFAULT_VOICE = 'zh-CN-XiaoxiaoNeural';
+  var current = null;
+  var currentSrc = null;
+
+  function base() {
+    return (window.AD_SPEECH_BASE || DEFAULT_BASE).replace(/\/+$/, '');
+  }
+
+  function stop() {
+    if (current) {
+      try { current.pause(); } catch (e) {}
+      current = null;
+    }
+    if (currentSrc) {
+      try { URL.revokeObjectURL(currentSrc); } catch (e) {}
+      currentSrc = null;
+    }
+    if (window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+
+  function browserSpeak(text) {
+    return new Promise(function (resolve, reject) {
+      if (!window.speechSynthesis) { reject(new Error('browser speechSynthesis unavailable')); return; }
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN';
+      u.rate = 0.95;
+      u.onend = function () { resolve({ source: 'browser' }); };
+      u.onerror = function (e) { reject(new Error(e && e.error ? e.error : 'browser tts error')); };
+      window.speechSynthesis.speak(u);
+    });
+  }
+
+  function speak(text, opts) {
+    opts = opts || {};
+    text = String(text == null ? '' : text).trim();
+    if (!text) { return Promise.resolve({ source: 'none' }); }
+    stop();
+    var voice = opts.voice || window.AD_SPEECH_VOICE || DEFAULT_VOICE;
+    var engine = opts.engine || 'auto';
+    var url = base() + '/api/speech/tts?text=' + encodeURIComponent(text) +
+      '&voice=' + encodeURIComponent(voice) + '&engine=' + encodeURIComponent(engine);
+    return fetch(url).then(function (res) {
+      if (!res.ok) { throw new Error('tts http ' + res.status); }
+      return res.blob();
+    }).then(function (blob) {
+      return new Promise(function (resolve, reject) {
+        var src = URL.createObjectURL(blob);
+        var audio = new Audio(src);
+        current = audio;
+        currentSrc = src;
+        audio.onended = function () {
+          if (current === audio) { current = null; }
+          resolve({ source: 'server' });
+        };
+        audio.onerror = function () { reject(new Error('audio play error')); };
+        audio.play().then(function () {
+          resolve({ source: 'server' });
+        }).catch(function (err) { reject(err); });
+      });
+    }).then(function (r) {
+      if (opts.onSource) { try { opts.onSource(r); } catch (e) {} }
+      return r;
+    }).catch(function (err) {
+      // 本地服务不可用时回退浏览器语音合成
+      return browserSpeak(text).then(function (r) {
+        if (opts.onSource) { try { opts.onSource(r); } catch (e) {} }
+        return r;
+      }, function () { throw err; });
+    });
+  }
+
+  // 统一入口：<button data-speech="文本"> 或任意带 data-speech 的元素
+  document.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-speech]') : null;
+    if (!el) { return; }
+    e.preventDefault();
+    var text = el.getAttribute('data-speech') || el.textContent;
+    if (el.getAttribute('data-speaking') === '1') {
+      stop();
+      el.removeAttribute('data-speaking');
+      el.classList.remove('speaking');
+      return;
+    }
+    var all = document.querySelectorAll('[data-speaking="1"]');
+    for (var i = 0; i < all.length; i++) {
+      all[i].removeAttribute('data-speaking');
+      all[i].classList.remove('speaking');
+    }
+    el.setAttribute('data-speaking', '1');
+    el.classList.add('speaking');
+    speak(text, {
+      onSource: function () {
+        el.removeAttribute('data-speaking');
+        el.classList.remove('speaking');
+      }
+    }).catch(function () {
+      el.removeAttribute('data-speaking');
+      el.classList.remove('speaking');
+      el.setAttribute('title', '语音服务未启动（请先运行 speech-broadcast/server.py）');
+      alert('语音服务未启动或无法播放，请确认 http://127.0.0.1:8788 已运行。');
+    });
+  });
+
+  window.ADSpeech = { speak: speak, stop: stop, base: base };
+})();

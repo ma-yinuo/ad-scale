@@ -82,3 +82,20 @@ tools\speech-venv\Scripts\python prototypes\speech-broadcast\prewarm.py `
 - 本原型用 Python 只为验证方案；正式实现应落到已确定的 Java 21 + Spring Boot 技术栈，或由后端统一转发。
 - 连续点击并发请求、长文本分段、音频跨端格式转换尚未处理。
 - 题目文本来源：`texts.json` 目前是演示文本，正式题目清单需从字段字典/原量表核对。
+
+## 在其他页面中接入（示例，本分支未改动既有原型页面）
+
+1. 页面引入 `speech-client.js`（相对路径按页面位置调整）。
+2. 任意元素加 `data-speech="要朗读的文本"`，点击即播报；再点一次停止；页面内一次只播一条。
+3. 客户端默认请求 `http://127.0.0.1:8788/api/speech/tts`，可用 `window.AD_SPEECH_BASE` 覆盖；服务不可用时自动回退浏览器 `speechSynthesis`。
+4. 需先启动 `server.py`（默认 8788）；页面用 `file://` 直接打开也能跨域请求（服务端已允许 `Access-Control-Allow-Origin: *`）。
+
+示例（由负责该页面的成员决定是否接入）：
+
+```html
+<script src=".../speech-client.js"></script>
+<button type="button" data-speech="请闭上您的眼睛">🔊 朗读</button>
+```
+
+接入点建议：T-005 的题图/指导语与各题目文本旁、T-004 的 SCD-Q9 九题题目标题旁。正式接入应作为 FE1/FE2 的改动走对应任务与 PR。
+
