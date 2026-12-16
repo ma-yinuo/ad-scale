@@ -280,7 +280,8 @@ class Handler(BaseHTTPRequestHandler):
         data = target.read_bytes()
         if target.suffix.lower() == ".html":
             html = data.decode("utf-8", errors="replace")
-            if "data-ad-speech-injected" not in html and "</body>" in html:
+            if ("data-ad-speech-injected" not in html and "speech-client.js" not in html
+                    and "</body>" in html):
                 html = html.replace("</body>", INJECT_TAG + "</body>", 1)
             data = html.encode("utf-8")
         self.send_response(200)

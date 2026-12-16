@@ -107,15 +107,17 @@ tools\speech-venv\Scripts\python prototypes\speech-broadcast\prewarm.py `
 <script src="/speech-client.js" data-speech-auto="1" data-ad-speech-injected="1"></script>
 ```
 
-注入只发生在响应里，**不改仓库中的任何页面文件**。客户端带 `data-speech-auto` 时会自动给这些结构加上 🔊 朗读按钮：
+注入只发生在响应里，**不改仓库中的任何页面文件**。客户端带 `data-speech-auto` 时会自动给这些结构加上朗读按钮（圆形浅底小喇叭图标，悬停变色，播放时高亮；样式由脚本注入，不依赖页面原有 CSS）：
 
-- T-004（`docs/week1/prototype/t004-fe1.html`）：`#app .question fieldset legend`（九道 SCD-Q9 题目）
+- T-004（`docs/week1/prototype/t004-fe1.html`）：`.question fieldset legend`（九道 SCD-Q9 题目）
+- 患者端答题页（同样使用 `.question fieldset legend` 结构即可）：见下方 `patient-fill.html` 演示
 - T-005（`prototypes/week1/T-005-复杂记录与复核原型/complex-record.html`）：`.item-row .label`（13 条题目标签）与 `.z1 div[style*="font-size:16px"]`（指导语文字卡）
 
 可直接打开：
 
 - T-004：`http://127.0.0.1:8788/group/docs/week1/prototype/t004-fe1.html`
 - T-005：`http://127.0.0.1:8788/group/prototypes/week1/T-005-复杂记录与复核原型/complex-record.html`
+- 患者端答题演示：`http://127.0.0.1:8788/patient-fill.html`（独立演示页，题面取自 SCD-Q9，不保存不提交）
 
 中文路径可直接粘贴到浏览器，浏览器会自动编码。页面重新渲染或应用切换时，客户端用 `MutationObserver` 自动补按钮。
 

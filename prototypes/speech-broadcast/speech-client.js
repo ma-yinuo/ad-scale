@@ -115,23 +115,45 @@
   });
 
   // ---- 自动模式：给既有页面注入朗读按钮（需要 script 带 data-speech-auto 属性） ----
+  var SVG_SPEAKER = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M11 5 6 9H3v6h3l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path>' +
+    '<path d="M18.5 5.5a9 9 0 0 1 0 13"></path></svg>';
+
+  function ensureStyle() {
+    if (document.getElementById('ad-speech-style')) { return; }
+    var s = document.createElement('style');
+    s.id = 'ad-speech-style';
+    s.textContent = '' +
+      '.speech-btn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;' +
+      'margin-left:6px;padding:0;border:1px solid #dbe3ee;border-radius:999px;background:#fff;color:#2563eb;' +
+      'cursor:pointer;vertical-align:middle;line-height:1;box-shadow:0 1px 2px rgba(15,23,42,.06);' +
+      'transition:background .15s,border-color .15s,color .15s,transform .1s;flex:none}' +
+      '.speech-btn:hover{background:#eff6ff;border-color:#bfdbfe}' +
+      '.speech-btn:active{transform:scale(.94)}' +
+      '.speech-btn:focus-visible{outline:2px solid #93c5fd;outline-offset:1px}' +
+      '.speech-btn.speaking{background:#2563eb;border-color:#2563eb;color:#fff}' +
+      '.speech-btn svg{display:block}';
+    (document.head || document.documentElement).appendChild(s);
+  }
+
   function addButton(el, text) {
     text = String(text || '').replace(/\s+/g, ' ').trim();
     if (!text || el.querySelector('.speech-btn')) { return; }
+    ensureStyle();
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'speech-btn';
     b.setAttribute('data-speech', text);
     b.setAttribute('title', '朗读：' + text.slice(0, 40));
-    b.textContent = '🔊';
-    b.style.cssText = 'margin-left:8px;padding:1px 8px;border:1px solid #cbd5e1;border-radius:4px;' +
-      'background:#f8fafc;color:#0f172a;cursor:pointer;font-size:12px;white-space:nowrap';
+    b.setAttribute('aria-label', '朗读题目');
+    b.innerHTML = SVG_SPEAKER;
     el.appendChild(b);
   }
 
   function injectButtons() {
-    // T-004 SCD-Q9：题目 <legend>
-    var legends = document.querySelectorAll('#app .question fieldset legend');
+    // 题目 <legend>（T-004 医生端与患者端答题页通用）
+    var legends = document.querySelectorAll('.question fieldset legend');
     for (var i = 0; i < legends.length; i++) {
       var legend = legends[i];
       if (legend.querySelector('.speech-btn')) { continue; }
