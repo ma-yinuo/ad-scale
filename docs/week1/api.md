@@ -17,7 +17,7 @@
 |---|---|---|
 | `400` | `INVALID_REQUEST` | 请求结构或分页参数错误。 |
 | `401` | `AUTH_REQUIRED`、`SESSION_EXPIRED` | 页面保留尚未保存的输入，并提示重新登录。 |
-| `403` | `FORBIDDEN`、`CSRF_INVALID` | 资源可见但操作或字段无权，或 CSRF 令牌无效。 |
+| `403` | `FORBIDDEN`、`CSRF_INVALID`、`IMPORT_SCOPE_DENIED` | 资源可见但操作或字段无权、CSRF 令牌无效，或接收或来源医院超出导入授权。 |
 | `404` | `NOT_FOUND` | 目标不存在或对当前账号不可见。 |
 | `409` | `REVISION_CONFLICT`、`STATE_CONFLICT`、`CONFIGURATION_UNAVAILABLE`、`LOCAL_NO_CONFLICT` | 分别处理版本冲突、不可执行的状态或提交目标、配置缺失和本院编号重复。修订号冲突后读取最新记录再由操作者核对和处理。 |
 | `422` | `VALIDATION_FAILED`、`PACKAGE_INVALID` | 包头或业务校验失败。量表字段通过 `fieldId + occurrenceKey` 定位，复核原因等请求参数用 `path` 定位。 |
@@ -30,11 +30,14 @@
 | 方法与路径 | 请求和结果 |
 |---|---|
 | `POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/me`、`GET /api/auth/csrf` | 登录、退出、恢复当前身份、获取令牌。实现方 BE2。 |
-| `GET/POST /api/patients`、`GET/PATCH /api/patients/{patientId}` | 患者列表和档案。明文读取仅限有权本院医务账号，按 T-003 留痕。实现方 BE2。 |
+| `GET/POST /api/admin/hospitals`、`GET/POST/PATCH /api/admin/accounts` | 医院及账号管理，仅开放给 `SYS_ADMIN`。 |
+| `GET/POST /api/access-grants`、`POST /api/access-grants/{grantId}/revoke` | 管理授权。`SYS_ADMIN` 管理授权，`STAFF`、`DOCTOR` 限本院患者的家属授权。 |
+| `GET/POST /api/patients`、`GET/PATCH /api/patients/{patientId}` | 患者列表与档案默认脱敏。实现方 BE2。 |
+| `GET /api/patients/{patientId}?reveal=true` | 仅有权限的本院医务账号读取档案明文，按 T-003 留存访问日志。 |
 | `GET/POST /api/patients/{patientId}/assessments` | BE2 提供评估历史列表。BE1 创建评估，按选表和明确确认的复用字段一次生成评估、档案快照和量表记录。 |
 | `GET /api/scale-records/{recordId}/configuration` | 按记录绑定的 `scaleVersion`、`ruleVersion` 返回授权范围内的字段、类型、条件及重复项约定。实现方 BE1。 |
-| `GET /api/scale-records/{recordId}` | 返回授权范围内的答案与评分、记录状态、当前修订号及绑定版本。实现方 BE1。 |
-| `PATCH /api/scale-records/{recordId}/answers` | 草稿及退回记录要求 EDIT 和字段授权，家属还须满足 T-012 固定白名单。专业施测、人工评分或证据关联要求医务账号获 ASSESS，字段角色「医务评定人员」用这一权限映射，J 诊断仅开放给获编辑授权的医生。请求传变动项及 `expectedRevision`。返回更新后的修订号、状态及受影响且可见的答案。实现方 BE1。 |
+| `GET /api/scale-records/{recordId}` | 返回授权范围内的答案与评分、记录状态、当前修订号及绑定版本，以及 `effectiveActions` 和 `editableFieldIds`。计算规则见第 3.1 节。实现方 BE1。 |
+| `PATCH /api/scale-records/{recordId}/answers` | 在草稿及退回状态下按第 3.1 节逐字段检查普通编辑或专业施测授权，家属还须命中固定白名单。请求传变动项及 `expectedRevision`。返回更新后的修订号、状态及受影响且可见的答案。实现方 BE1。 |
 | `POST /api/scale-records/{recordId}/submissions` | 正式提交和重新提交均要求医务人员身份及 `SUBMIT` 权限。家属向可见记录发起该操作时返回 `403 FORBIDDEN`。请求传 `expectedRevision`，成功时创建快照并返回 `submissionId`、状态和修订号。实现方 BE1。 |
 | `GET /api/scale-records/{recordId}/submissions/{submissionId}` | 按角色授权读取提交快照及复核结论。实现方 BE1。 |
 | `POST /api/scale-records/{recordId}/submissions/{submissionId}/review` | 输入 `expectedRevision`、`decision`（`APPROVE` 或 `RETURN`）。仅有 REVIEW 授权的医生可操作当前待复核快照。退回时 reason 去除首尾空白后必填。返回复核 ID、状态和修订号。实现方 BE1。 |
@@ -86,14 +89,226 @@
 
 量表配置定义每个字段允许的状态和必填条件。符合字段约定的终止状态可以满足提交条件，例如 G1–G6 的 NOT_CHECKED；计分只读取规则需要的有效作答。缺失状态的 JSON 值保持 null。
 
+### 3.1 记录操作权限与字段可编辑性
+
+`GET /api/scale-records/{recordId}` 总是返回 `effectiveActions` 和 `editableFieldIds`，连同记录状态和修订号反映当前账号的权限。`GET /api/scale-records/{recordId}/configuration` 提供可见字段的定义、条件和遍次键。前端按 `editableFieldIds` 控制输入框，按 `effectiveActions` 中的 `SUBMIT`、`REVIEW` 控制对应按钮。保存、提交或复核后重新读取详情，刷新状态与权限定界。服务端在每次写入时独立复核授权、状态和合并答案后的适用条件。
+
+| 记录操作 | 返回条件 |
+|---|---|
+| `READ` | 记录对当前账号可见。 |
+| `EDIT` | 有记录编辑授权，状态为 `DRAFT` 或 `RETURNED`。 |
+| `ASSESS` | 医务账号有专业施测或评定授权，状态为 `DRAFT` 或 `RETURNED`。 |
+| `SUBMIT` | 医务账号有提交授权，状态为 `DRAFT` 或 `RETURNED`。缺少必填项时仍返回该操作，实际提交以 `422 VALIDATION_FAILED` 定位缺项。 |
+| `REVIEW` | 医生有复核授权，状态为 `PENDING_REVIEW`。 |
+
+`editableFieldIds` 是当前至少有一个可写实例的适用字段 ID 集合。普通字段校验 `EDIT` 和字段授权，家属另须符合固定白名单。专业施测与人工评分走 `ASSESS` 和字段授权，可独立于 `EDIT`。标为「医生」的字段要求 `DOCTOR` 及 `EDIT` 授权。系统只读字段、派生分和条件停用字段均排除。没有 `EDIT` 或 `ASSESS` 时返回空数组。编辑已授权前置项后，前端重新计算待填输入的显隐，涉及新启用字段时先保存前置项，再读取详情取得后续可写字段。附件上传、读取、关联走附件及记录写接口各自的授权。
+
+下列三份是同一份草稿 `rec-dem-01` 的详情响应节选。示例用 `DEMOGRAPHICS` 作 `scaleCode`，对应 T-018 的绑定配置。当前 `demographics.a7=1`，补充项 `demographics.a7_other` 不适用。
+
+**家属仅有职业字段编辑授权。** 直接调用该记录的提交接口返回 `403 FORBIDDEN`。
+
+```json
+{
+  "recordId": "rec-dem-01",
+  "scaleCode": "DEMOGRAPHICS",
+  "scaleVersion": "1",
+  "ruleVersion": "ad-course-main-records-v1",
+  "status": "DRAFT",
+  "revision": 4,
+  "effectiveActions": [
+    "READ",
+    "EDIT"
+  ],
+  "editableFieldIds": [
+    "demographics.a7"
+  ]
+}
+```
+
+**持有提交授权的医务账号。**
+
+```json
+{
+  "recordId": "rec-dem-01",
+  "scaleCode": "DEMOGRAPHICS",
+  "scaleVersion": "1",
+  "ruleVersion": "ad-course-main-records-v1",
+  "status": "DRAFT",
+  "revision": 4,
+  "effectiveActions": [
+    "READ",
+    "EDIT",
+    "SUBMIT"
+  ],
+  "editableFieldIds": [
+    "demographics.a1",
+    "demographics.a10",
+    "demographics.a2",
+    "demographics.a3",
+    "demographics.a4",
+    "demographics.a5",
+    "demographics.a6",
+    "demographics.a7",
+    "demographics.a7_1",
+    "demographics.a8",
+    "demographics.a9_1",
+    "demographics.a9_2",
+    "demographics.a9_3",
+    "demographics.a9_4",
+    "demographics.a9_5",
+    "demographics.wechat",
+    "demographics.phone_1",
+    "demographics.phone_2"
+  ]
+}
+```
+
+**仅持有字段编辑授权的医务账号。** 可保存上述字段，页面隐藏提交按钮。若直接调用提交接口，返回 `403 FORBIDDEN`。
+
+```json
+{
+  "recordId": "rec-dem-01",
+  "scaleCode": "DEMOGRAPHICS",
+  "scaleVersion": "1",
+  "ruleVersion": "ad-course-main-records-v1",
+  "status": "DRAFT",
+  "revision": 4,
+  "effectiveActions": [
+    "READ",
+    "EDIT"
+  ],
+  "editableFieldIds": [
+    "demographics.a1",
+    "demographics.a10",
+    "demographics.a2",
+    "demographics.a3",
+    "demographics.a4",
+    "demographics.a5",
+    "demographics.a6",
+    "demographics.a7",
+    "demographics.a7_1",
+    "demographics.a8",
+    "demographics.a9_1",
+    "demographics.a9_2",
+    "demographics.a9_3",
+    "demographics.a9_4",
+    "demographics.a9_5",
+    "demographics.wechat",
+    "demographics.phone_1",
+    "demographics.phone_2"
+  ]
+}
+```
+
+**只有专业评定授权的医务账号。** 该账号在示例 MMSE 草稿只获首项人工评分授权，原答字段未获施测授权。
+
+```json
+{
+  "recordId": "rec-mmse-01",
+  "scaleCode": "MMSE",
+  "scaleVersion": "1",
+  "ruleVersion": "ad-course-mmse-v1",
+  "status": "DRAFT",
+  "revision": 4,
+  "effectiveActions": [
+    "READ",
+    "ASSESS"
+  ],
+  "editableFieldIds": [
+    "mmse.item_01.score"
+  ]
+}
+```
+
 ## 4. 统计和交换
 
-查询、统计和导出使用相同的医院、患者、量表、状态及评估日期过滤。<code>from</code>、<code>to</code> 为 Asia/Shanghai 的日历日期，均包含该日。服务端转换为起日零点（包含）至结束日次日零点（排除）。查询按评估时间降序，再按记录 ID 升序分页。
+### 4.1 查询与统计
 
-- **报告统计。** recordCount 是匹配量表记录总数。submittedCount 包含 `PENDING_REVIEW` 与 `APPROVED`，退回待改的记录计入分母。submittedRate 为 submittedCount / recordCount，结果用 0–1 小数，分母为零时为 null。字段缺失统计以适用的字段实例为分母，分别计入 UNANSWERED、NOT_CHECKED、UNABLE_TO_COMPLETE，排除 NOT_APPLICABLE。已作答的数值 0、空数组和原表主动 NA 属于有效值。
-- **交换。** JSON 保留版本、来源身份、状态、类型及重复项。CSV 用于统计导出。源身份相同且规范化指纹相同为重复，内容不同为冲突。服务端先核对授权与包头，再逐条校验、写入或登记冲突。不合法的整包无 `batchId`，通过整包检查后返回 `201`、批次 ID 和逐条结果。
-- **有效答案。** 交换复用 BE1 的字段、类型及适用性规则。`ANSWERED` 可以保存数值 0、A9.2 的 `[6]`、E 段的 `"NA"` 或 CDR 零项正确的 `[]`。非 `ANSWERED` 的 `value` 为 `null`。导出遵循 T-003 的字段白名单。
-- **版本与批次。** 包格式采用现有 0.1-draft schema。校验 formatVersion、packageId、sourceHospital.code、dictionaryVersion、exportedAt 和 records。上传请求使用 multipart，带 JSON 文件和接收医院 targetHospitalId。本机配置须能解析包的 dictionaryVersion，并能按每条记录加载其 scaleCode、scaleVersion 和 ruleVersion。包头版本、结构不支持为整包 422 PACKAGE_INVALID。单条量表或规则版本未知、字段不合法和关联源记录缺失均为该条 ERROR。授权必须同时覆盖接收和来源医院。
-- **导入与源状态。** 按源包 status 校验：源院待复核或通过的记录须满足提交完整性，源院草稿和退回可缺项。新接收的本地记录为 DRAFT、revision=0、origin=IMPORT，同时保存 sourceStatus 和已验证的源快照。本院提交和复核只从本地流程生成。报告与 CSV 使用本地 status，另列 sourceStatus 供追溯；来源 JSON 转出按来源医院分包，导入记录使用保留的源身份、源状态及已接收的源快照。
-- **冲突采纳。** KEEP_EXISTING 仅写处理结论。ACCEPT_INCOMING 对量表仅允许目标为 DRAFT 或 RETURNED、绑定版本相同且修订号匹配，复用 BE1 校验与事务写入。成功后更新该源身份的基准指纹、记录来源和变更日志，保留原本地状态，revision 加一。待复核或已通过记录只可保留原记录并关闭冲突。对患者或评估的差异，一期保留原记录与待核内容，不原位采纳。相同冲突再次导入复用原冲突记录。
-- **字段实例。** 普通值用 default，回合和矩阵由配置发行固定 occurrenceKey。成组多选使用单个稳定键和升序数组。矩阵每个独立作答用配置规定的行、列或回合键，重复键为 422。评分和答案使用各自的读写权限。
+列表、统计和导出共用筛选参数及数据授权。`hospitalId`、`patientId`、`scaleCode`、`status` 为可选的精确过滤条件。`from` 与 `to` 为可选的 Asia/Shanghai 日历日期，均包含该日。服务端转换为起日零点（包含）至结束日次日零点（排除）。`status` 使用本地记录状态。列表按评估时间降序、记录 ID 升序分页。统计覆盖全部匹配记录，传入 `page` 或 `size` 时返回 `400 INVALID_REQUEST`。
+
+`submittedAt` 为最近一次本院提交时间。尚无本院提交时为 `null`。`sourceStatus` 仅记录来源状态，本地新建时为 `null`。`submittedCount` 统计当前为 `PENDING_REVIEW` 或 `APPROVED` 的记录。`submittedRate` 为 `submittedCount / recordCount`，范围为 0–1，空分母返回 `null`。
+
+`missingGroups` 按字段 ID 汇总，并按字段 ID 升序返回。每组统计当前账号可读且适用的字段实例，包含可读的专业字段。`ASSESS` 决定专业字段能否写入，读取范围依读授权。只列 `applicableCount` 大于 0 的字段，`unanswered`、`notChecked`、`unableToComplete`、`answered` 的和等于 `applicableCount`。不适用或不在记录绑定版本内的字段实例均排除。数值 0、主动 NA 和合法的已答空数组属于 `answered`。有序文本或记录列表以一个 `fieldId + occurrenceKey` 计一个实例。统计沿用字段实例状态，列表内部的空位或未达提交完整性要求由字段校验报告。配置独立定义的重复实例逐一统计。
+
+**UC-26 列表。** 甲院同一次评估的两份量表分别为草稿和待复核，乙院记录在该账号授权范围外。
+
+`GET /api/reports/records?hospitalId=1&from=2026-12-01&to=2026-12-31&page=1&size=20`
+
+```json
+{
+  "items": [
+    {
+      "recordId": "rec-hist-01",
+      "assessmentId": "asm-01",
+      "patientId": "3",
+      "hospitalId": "1",
+      "scaleVersion": "1",
+      "ruleVersion": "ad-course-main-records-v1",
+      "sourceStatus": null,
+      "assessedAt": "2026-12-02T09:00:00+08:00",
+      "scaleCode": "MEDICAL-HISTORY",
+      "status": "DRAFT",
+      "revision": 5,
+      "submittedAt": null
+    },
+    {
+      "recordId": "rec-labs-01",
+      "assessmentId": "asm-01",
+      "patientId": "3",
+      "hospitalId": "1",
+      "scaleVersion": "1",
+      "ruleVersion": "ad-course-main-records-v1",
+      "sourceStatus": null,
+      "assessedAt": "2026-12-02T09:00:00+08:00",
+      "scaleCode": "LABS",
+      "status": "PENDING_REVIEW",
+      "revision": 6,
+      "submittedAt": "2026-12-02T10:00:00+08:00"
+    }
+  ],
+  "total": 2,
+  "page": 1,
+  "size": 20
+}
+```
+
+**UC-26 统计。** 以下响应只展示两个字段组。`history.b13` 未填，`labs.g1` 的实际作答为原码 2（否）。
+
+`GET /api/reports/stats?hospitalId=1&from=2026-12-01&to=2026-12-31`
+
+```json
+{
+  "recordCount": 2,
+  "submittedCount": 1,
+  "submittedRate": 0.5,
+  "missingGroups": [
+    {
+      "fieldId": "history.b13",
+      "applicableCount": 1,
+      "unanswered": 1,
+      "notChecked": 0,
+      "unableToComplete": 0,
+      "answered": 0
+    },
+    {
+      "fieldId": "labs.g1",
+      "applicableCount": 1,
+      "unanswered": 0,
+      "notChecked": 0,
+      "unableToComplete": 0,
+      "answered": 1
+    }
+  ]
+}
+```
+
+空范围返回 `{"recordCount":0,"submittedCount":0,"submittedRate":null,"missingGroups":[]}`。
+
+### 4.2 导入、导出与冲突
+
+- **指纹。** 同源身份下，按记录绑定版本校验并规范化，再按 RFC 8785 序列化并计算 SHA-256，与 `content_hash` 对比。指纹相同为重复，内容不同为冲突。多选按绑定版本的字段选项顺序规范化。有序文本列表、有序记录列表的实际元素顺序进入指纹。其余身份键、规范化与并发规则见 [T-003 §3.2](T-003-授权交换与环境核查.md#32-重复与冲突的判定)，T-003 的选项顺序与本地时刻文字修订由 [PR #20](https://github.com/ma-yinuo/ad-scale/pull/20) 跟进。
+- **整包与逐条处理。** JSON 采用现有 `0.1-draft` 格式。使用 multipart 上传 JSON 文件和接收医院 `targetHospitalId`。校验 `formatVersion`、`packageId`、`sourceHospital.code`、`dictionaryVersion`、`exportedAt` 和 `records`。缺少导入授权返回 `403 FORBIDDEN`，接收或来源医院超出导入授权返回 `403 IMPORT_SCOPE_DENIED`。整包结构或包头版本无效时返回 `422 PACKAGE_INVALID`。整包失败时省略 `batchId`。通过整包检查后返回 `201`、批次 ID 和逐条结果。单条量表或规则版本未知、字段不合法或缺少必要的关联源记录仅记该条 `ERROR`。返回结构见 [T-003 §3.2](T-003-授权交换与环境核查.md#32-重复与冲突的判定)和 [§5 导入示例](T-003-授权交换与环境核查.md#5-be2-接口提纲草案)。
+- **导入与源状态。** 源院待复核或已通过的记录须满足提交完整性，源院草稿和退回可缺项。新本地记录为 `DRAFT`、`revision=0`、`origin=IMPORT`，另存 `sourceStatus` 和已验证的源快照。本院提交与复核使用本地流程。来源 JSON 按来源医院分包，导入记录用已保留的源身份、源状态及已接收的源快照转出。CSV 用于统计导出，使用本地状态并另列源状态，单元格约定由 BE2 在 T-003 补充。
+- **冲突处理。** `KEEP_EXISTING` 保存原因及处理结论，返回 `200`，标记冲突已关闭。`ACCEPT_INCOMING` 对量表仅允许目标为 `DRAFT` 或 `RETURNED`、绑定版本相同且修订号匹配。按通过校验的来件快照整份替换该版本可交换的答案，来件省略的适用字段规范为 `UNANSWERED`，不适用字段规范为 `NOT_APPLICABLE`。本地不可交换字段保留，适用性和受影响评分重新校验。以同一事务更新 `sourceStatus`、源快照、基准指纹、答案及审计日志，保留本地状态并递增修订号，然后关闭冲突，返回 `200`。
+- **采纳失败。** 对患者或评估的冲突请求 `ACCEPT_INCOMING`，返回 `422 VALIDATION_FAILED`，`fieldErrors[].path` 为 `/decision`，冲突保持待处理，操作者可另行使用 `KEEP_EXISTING` 关闭。量表处于待复核或已通过、或来件绑定版本和当前绑定不同时，返回 `409 STATE_CONFLICT`。修订号冲突返回 `409 REVISION_CONFLICT`。校验失败保留本地数据与冲突状态。同一冲突内容重放复用既有冲突编号。
+- **字段实例。** 普通值用 `default`，回合和矩阵由配置发行固定 `occurrenceKey`。多选使用单个稳定键和按配置选项顺序排列的数组。矩阵按配置的行、列或回合键保留各实例，重复键返回 `422`。`ANSWERED` 可保存真实 0、A9.2 的 `[6]`、E 段的主动 `"NA"` 或 CDR 零项正确的 `[]`。其余答题状态的值为 `null`；导出按 T-003 白名单。

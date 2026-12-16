@@ -78,13 +78,13 @@ stateDiagram-v2
 |---|---|---|
 | 创建评估 | `POST /api/patients/{patientId}/assessments` | 有建评估权限的医务人员。输入评估时间、已确认复用字段和所选量表版本。返回 `201`、`assessmentId` 和各 `recordId`。 |
 | 获取记录配置 | `GET /api/scale-records/{recordId}/configuration` | 有记录读取权限。按记录绑定版本返回量表、规则版本及可见字段定义。历史版本缺失时返回 `409 CONFIGURATION_UNAVAILABLE`。 |
-| 读取量表记录 | `GET /api/scale-records/{recordId}` | 有记录读取权限。返回状态、修订号、绑定版本及授权范围内的答案。当前视图中，停用旧答仅呈现不适用状态。 |
+| 读取量表记录 | `GET /api/scale-records/{recordId}` | 有记录读取权限。返回状态、修订号、绑定版本、授权范围内的答案，以及当前账号的 effectiveActions 与 editableFieldIds。字段和操作的判定见 [统一接口 §3.1](api.md#31-记录操作权限与字段可编辑性)。当前视图中，停用旧答仅呈现不适用状态。 |
 | 保存草稿或修订 | `PATCH /api/scale-records/{recordId}/answers` | 有记录及字段编辑权限。输入 `expectedRevision` 和 `changes`，返回状态、最新修订号及变动后的可见答案。 |
 | 提交或重新提交 | `POST /api/scale-records/{recordId}/submissions` | 有提交权限。输入 `expectedRevision`，对已保存内容校验后返回 `201`、`submissionId`、新状态与修订号。 |
 | 读取提交快照 | `GET /api/scale-records/{recordId}/submissions/{submissionId}` | 有相应复核或历史查看权限。返回该提交时的答案和评分、提交时间及已有复核结论，按账号与字段权限裁剪。 |
 | 复核 | `POST /api/scale-records/{recordId}/submissions/{submissionId}/review` | 有复核权限的医务人员。输入 `expectedRevision`、`decision`（`APPROVE` 或 `RETURN`）及退回时必填的 `reason`，返回 `201`、`reviewId`、新状态与修订号。 |
 
-**创建评估示例。** 医务人员为虚构患者 `pat-01` 建立评估，明确确认复用出生日期。演示量表及字段标识用于解释接口形状。
+**创建评估示例。** 医务人员为虚构患者 `pat-01` 建立评估，明确确认复用出生日期。示例选用 MEDICAL-HISTORY，字段标识使用正式字段总表。
 
 `POST /api/patients/pat-01/assessments` 请求：
 
@@ -92,7 +92,7 @@ stateDiagram-v2
 {
   "assessedAt": "2026-12-02T09:00:00+08:00",
   "confirmedProfileFields": ["birthDate"],
-  "scales": [{"scaleCode": "DEMO_HISTORY", "scaleVersion": "1"}]
+  "scales": [{"scaleCode": "MEDICAL-HISTORY", "scaleVersion": "1"}]
 }
 ```
 
@@ -102,8 +102,8 @@ stateDiagram-v2
 {
   "assessmentId": "asmt-01",
   "records": [
-    {"recordId": "rec-01", "scaleCode": "DEMO_HISTORY", "scaleVersion": "1",
-     "ruleVersion": "1", "status": "DRAFT", "revision": 0}
+    {"recordId": "rec-01", "scaleCode": "MEDICAL-HISTORY", "scaleVersion": "1",
+     "ruleVersion": "ad-course-main-records-v1", "status": "DRAFT", "revision": 0}
   ]
 }
 ```
@@ -115,8 +115,8 @@ stateDiagram-v2
 ```json
 {
   "expectedRevision": 1,
-  "changes": [{"fieldId": "hasHistory", "occurrenceKey": "default",
-               "answerState": "ANSWERED", "value": false}]
+  "changes": [{"fieldId": "history.b12", "occurrenceKey": "default",
+               "answerState": "ANSWERED", "value": 1}]
 }
 ```
 
@@ -127,9 +127,9 @@ stateDiagram-v2
   "recordId": "rec-01",
   "status": "DRAFT",
   "revision": 2,
-  "answers": [{"fieldId": "hasHistory", "occurrenceKey": "default",
-               "answerState": "ANSWERED", "value": false},
-              {"fieldId": "followUp", "occurrenceKey": "default",
+  "answers": [{"fieldId": "history.b12", "occurrenceKey": "default",
+               "answerState": "ANSWERED", "value": 1},
+              {"fieldId": "history.b12_1", "occurrenceKey": "default",
                "answerState": "NOT_APPLICABLE", "value": null}]
 }
 ```
@@ -160,14 +160,14 @@ stateDiagram-v2
 | `422` | `VALIDATION_FAILED`，例如字段越界或提交缺少适用必填项。 |
 | `500` | 非预期写入错误，事务回滚，响应提供通用失败信息及供排查的请求标识。 |
 
-例如重新提交时缺少一个当前适用的必填字段，接口返回 `422`，原状态和修订号维持：
+例如重新选 B12 为 2 后尚未填写适用的补充项，提交时接口返回 `422`，原状态和修订号维持：
 
 ```json
 {
   "code": "VALIDATION_FAILED",
   "fieldErrors": [
-    {"fieldId": "informationSource", "occurrenceKey": "default",
-     "code": "REQUIRED", "message": "请选择信息来源"}
+    {"fieldId": "history.b12_1", "occurrenceKey": "default",
+     "code": "REQUIRED", "message": "请补充说明"}
   ]
 }
 ```
@@ -189,4 +189,4 @@ stateDiagram-v2
 - **状态与快照。** 继续以单份量表记录作为提交快照的归属。评估详情汇总当前账号可见记录的状态，查询和统计按量表记录计数，汇总函数复用授权及筛选结果。
 - **授权。** 读写和状态改变共用 BE2 的 `ACCESS_GRANT`。获 `EDIT` 权限的家属可保存草稿或修订，且服务端逐字段检查授权。正式提交和重新提交要求医务人员身份及 `SUBMIT` 权限，复核要求 `REVIEW` 权限。信息提供者、当前操作账号和提交账号从各自的来源记录。人工评分及专业证据要求医务账号具备 ASSESS，J 诊断只开放给获编辑授权的医生。具有 REVIEW 的医生复核。
 - **有效数据。** 查询、统计和交换读取同一份有效状态，停用旧答及旧评分退出有效数据。多级条件从根到叶判定，零值、已答空数组、主动 NA 和各类缺失按版本化字典落地。
-- **版本。** 本地 API 使用记录绑定的量表版本和规则版本。来源医院、源记录标识和导入包版本另存，保持跨院追溯能力。新导入量表以本地草稿和修订号 0 入库，保留源快照及源状态。本地复核按状态图独立办理。采纳冲突仅修改满足修订与版本条件的草稿或退回记录，并保留原提交快照。
+- **版本。** 本地 API 使用记录绑定的量表版本和规则版本。来源医院、源记录标识和导入包版本另存，保持跨院追溯能力。新导入量表以本地草稿和修订号 0 入库，保留源快照及源状态。本地复核按状态图独立办理。采纳冲突仅修改满足修订与版本条件的草稿或退回记录，按来件快照替换可交换答案，同时保留原提交快照。
