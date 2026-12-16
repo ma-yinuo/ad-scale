@@ -103,7 +103,7 @@ async function createInPage(page) {
   const created = await response;
   assert.equal(created.status(), 201);
   const assessment = await created.json();
-  await page.getByRole('heading', { name: '既往史草稿' }).waitFor();
+  await page.getByRole('heading', { name: '既往史草稿', exact: true }).waitFor();
   return { id: assessment.records[0].recordId, assessmentId: assessment.assessmentId };
 }
 
@@ -126,7 +126,7 @@ function answer(record, fieldId, answerState, value) {
 async function openPage(context, id) {
   const page = await context.newPage();
   await page.goto(id ? url + '/?record=' + id : url);
-  if (id) await page.getByRole('heading', { name: '既往史草稿' }).waitFor();
+  if (id) await page.getByRole('heading', { name: '既往史草稿', exact: true }).waitFor();
   else await page.getByRole('button', { name: '新建评估' }).waitFor();
   return page;
 }
@@ -151,7 +151,7 @@ try {
     assert.equal(partial.revision, 1);
     answer(partial, 'history.b2_1', 'UNANSWERED', null);
     await page.reload();
-    await page.getByRole('heading', { name: '既往史草稿' }).waitFor();
+    await page.getByRole('heading', { name: '既往史草稿', exact: true }).waitFor();
     assert.equal(await page.getByLabel('B12 补充说明').inputValue(), '模拟评估 A');
     assert.equal(await page.getByLabel('B2.1 病程（年）').inputValue(), '');
     console.log('PASS: Vue 保存部分填写数据并刷新回读，缺项保持为空');
@@ -189,7 +189,7 @@ try {
     await stopApp();
     await startApp();
     await page.reload();
-    await page.getByRole('heading', { name: '既往史草稿' }).waitFor();
+    await page.getByRole('heading', { name: '既往史草稿', exact: true }).waitFor();
     assert.equal(await page.getByLabel('B12 补充说明').inputValue(), '模拟评估 A');
     assert.deepEqual((await request(recordApi(first.id))).body, zero);
     assert.deepEqual((await request(recordApi(second.id))).body, other);

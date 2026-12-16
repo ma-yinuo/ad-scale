@@ -15,3 +15,7 @@
 | 跳题和并发 | B12 选无后补充项变为 `NOT_APPLICABLE`，选回有后变为 `UNANSWERED`，旧文字可通过留痕查阅。同一修订号的两次保存分别返回 `200`、`409`。 |
 
 复验命令为 `npm.cmd run verify`。脚本从浏览器读取真实 HTTP 响应，并在每次启动前核对端口可用、等待当前 Java 进程的启动日志。MySQL 重启的补充核对使用相同测试库，对照 `t013_answer` 和 `t013_answer_event` 的上述记录。本原型只验证草稿的持久化路径。
+
+## 合并前复跑
+
+按 [QA 复验意见](https://github.com/ma-yinuo/ad-scale/pull/27#issuecomment-7768823843)，`verify.mjs` 中「既往史草稿」的 4 处标题定位均改用 `exact: true`。BE1 于 2026-12-16 使用 Edge、Java 21 和从空库启动的 MySQL 8.4.11 连续执行 `npm.cmd run verify` 三次，每轮均通过 5 项检查，退出码均为 `0`。三轮共生成 6 条不同的评估记录和 24 条答案行。
