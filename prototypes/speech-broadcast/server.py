@@ -27,11 +27,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
+REPO_ROOT = BASE.parents[1]
 CACHE_DIR = BASE / "cache"
 AUDIO_DIR = BASE / "audio"
 DEFAULT_VOICE = "zh-CN-XiaoxiaoNeural"
 MAX_TEXT = 500
 VOICE_RE = re.compile(r"^zh-CN-[A-Za-z]+Neural$")
+INJECT_TAG = (
+    '<script src="/speech-client.js" data-speech-auto="1" '
+    'data-ad-speech-injected="1"></script>\n'
+)
 
 _piper_lock = threading.Lock()
 _piper_state = {
@@ -144,6 +149,9 @@ class Handler(BaseHTTPRequestHandler):
                     },
                 )
                 return
+            if path.startswith("/group/"):
+                self._serve_group(path[len("/group/"):])
+                return
             self._serve_static(path)
         except Exception as exc:  # noqa: BLE001 - 原型服务统一 500
             self._send_json(500, {"error": "INTERNAL_ERROR", "message": f"{type(exc).__name__}: {exc}"[:300]})
@@ -244,6 +252,37 @@ class Handler(BaseHTTPRequestHandler):
             ".wav": "audio/wav",
         }.get(target.suffix.lower(), "application/octet-stream")
         data = target.read_bytes()
+        self.send_response(200)
+        self._cors()
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _serve_group(self, rel_path: str) -> None:
+        """提供仓库内既有页面，并在 HTML 返回前注入语音客户端（不改原文件）。"""
+        rel = urllib.parse.unquote(rel_path).lstrip("/") or "index.html"
+        target = (REPO_ROOT / rel).resolve()
+        if not str(target).startswith(str(REPO_ROOT.resolve())):
+            self._send_json(403, {"error": "FORBIDDEN"})
+            return
+        if not target.is_file():
+            self._send_json(404, {"error": "NOT_FOUND", "message": rel_path})
+            return
+        ctype = {
+            ".html": "text/html; charset=utf-8",
+            ".json": "application/json; charset=utf-8",
+            ".js": "text/javascript; charset=utf-8",
+            ".css": "text/css; charset=utf-8",
+            ".mp3": "audio/mpeg",
+            ".wav": "audio/wav",
+        }.get(target.suffix.lower(), "application/octet-stream")
+        data = target.read_bytes()
+        if target.suffix.lower() == ".html":
+            html = data.decode("utf-8", errors="replace")
+            if "data-ad-speech-injected" not in html and "</body>" in html:
+                html = html.replace("</body>", INJECT_TAG + "</body>", 1)
+            data = html.encode("utf-8")
         self.send_response(200)
         self._cors()
         self.send_header("Content-Type", ctype)

@@ -99,3 +99,23 @@ tools\speech-venv\Scripts\python prototypes\speech-broadcast\prewarm.py `
 
 接入点建议：T-005 的题图/指导语与各题目文本旁、T-004 的 SCD-Q9 九题题目标题旁。正式接入应作为 FE1/FE2 的改动走对应任务与 PR。
 
+## 不修改既有页面：通过 `/group/` 路由自动注入
+
+`server.py` 会以仓库根为根目录提供 `http://127.0.0.1:8788/group/<仓库内相对路径>`，在返回 HTML 时于 `</body>` 前注入：
+
+```html
+<script src="/speech-client.js" data-speech-auto="1" data-ad-speech-injected="1"></script>
+```
+
+注入只发生在响应里，**不改仓库中的任何页面文件**。客户端带 `data-speech-auto` 时会自动给这些结构加上 🔊 朗读按钮：
+
+- T-004（`docs/week1/prototype/t004-fe1.html`）：`#app .question fieldset legend`（九道 SCD-Q9 题目）
+- T-005（`prototypes/week1/T-005-复杂记录与复核原型/complex-record.html`）：`.item-row .label`（13 条题目标签）与 `.z1 div[style*="font-size:16px"]`（指导语文字卡）
+
+可直接打开：
+
+- T-004：`http://127.0.0.1:8788/group/docs/week1/prototype/t004-fe1.html`
+- T-005：`http://127.0.0.1:8788/group/prototypes/week1/T-005-复杂记录与复核原型/complex-record.html`
+
+中文路径可直接粘贴到浏览器，浏览器会自动编码。页面重新渲染或应用切换时，客户端用 `MutationObserver` 自动补按钮。
+

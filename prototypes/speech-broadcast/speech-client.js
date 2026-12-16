@@ -114,5 +114,68 @@
     });
   });
 
-  window.ADSpeech = { speak: speak, stop: stop, base: base };
+  // ---- 自动模式：给既有页面注入朗读按钮（需要 script 带 data-speech-auto 属性） ----
+  function addButton(el, text) {
+    text = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!text || el.querySelector('.speech-btn')) { return; }
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'speech-btn';
+    b.setAttribute('data-speech', text);
+    b.setAttribute('title', '朗读：' + text.slice(0, 40));
+    b.textContent = '🔊';
+    b.style.cssText = 'margin-left:8px;padding:1px 8px;border:1px solid #cbd5e1;border-radius:4px;' +
+      'background:#f8fafc;color:#0f172a;cursor:pointer;font-size:12px;white-space:nowrap';
+    el.appendChild(b);
+  }
+
+  function injectButtons() {
+    // T-004 SCD-Q9：题目 <legend>
+    var legends = document.querySelectorAll('#app .question fieldset legend');
+    for (var i = 0; i < legends.length; i++) {
+      var legend = legends[i];
+      if (legend.querySelector('.speech-btn')) { continue; }
+      var text = legend.textContent.replace(/^\s*\d+\.\s*/, '');
+      addButton(legend, text);
+    }
+    // T-005 复杂记录：②区题目标签
+    var labels = document.querySelectorAll('.item-row .label');
+    for (var j = 0; j < labels.length; j++) {
+      var label = labels[j];
+      if (label.querySelector('.speech-btn')) { continue; }
+      var labelText = label.textContent.replace(/^\s*\d+\.\d+\s*/, '');
+      addButton(label, labelText);
+    }
+    // T-005 复杂记录：①区题图/指导语文字卡
+    var instructions = document.querySelectorAll('.z1 div[style*="font-size:16px"]');
+    for (var k = 0; k < instructions.length; k++) {
+      var ins = instructions[k];
+      if (ins.querySelector('.speech-btn')) { continue; }
+      addButton(ins, ins.textContent);
+    }
+  }
+
+  var thisScript = document.currentScript;
+  var autoMode = (thisScript && thisScript.hasAttribute('data-speech-auto')) || window.AD_SPEECH_AUTO === true;
+  if (autoMode) {
+    var run = function () {
+      injectButtons();
+      var pending = false;
+      if (window.MutationObserver) {
+        var mo = new MutationObserver(function () {
+          if (pending) { return; }
+          pending = true;
+          setTimeout(function () { pending = false; injectButtons(); }, 30);
+        });
+        mo.observe(document.documentElement, { childList: true, subtree: true });
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', run);
+    } else {
+      run();
+    }
+  }
+
+  window.ADSpeech = { speak: speak, stop: stop, base: base, inject: injectButtons };
 })();
