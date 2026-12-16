@@ -175,6 +175,13 @@
       if (ins.querySelector('.speech-btn')) { continue; }
       addButton(ins, ins.textContent);
     }
+    // 患者端 / 家属端门户：评估卡片标题（听清是哪份量表）
+    var cards = document.querySelectorAll('.assessment-card h3');
+    for (var n = 0; n < cards.length; n++) {
+      var cardTitle = cards[n];
+      if (cardTitle.querySelector('.speech-btn')) { continue; }
+      addButton(cardTitle, cardTitle.textContent);
+    }
   }
 
   var thisScript = document.currentScript;

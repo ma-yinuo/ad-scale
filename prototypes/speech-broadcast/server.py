@@ -27,7 +27,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
-REPO_ROOT = BASE.parents[1]
+# /group/ 的根目录；可用环境变量 GROUP_ROOT 指到某个 PR 的 worktree 做演示
+REPO_ROOT = Path(os.environ.get("GROUP_ROOT") or BASE.parents[1]).resolve()
 CACHE_DIR = BASE / "cache"
 AUDIO_DIR = BASE / "audio"
 DEFAULT_VOICE = "zh-CN-XiaoxiaoNeural"

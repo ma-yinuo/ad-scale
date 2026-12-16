@@ -109,9 +109,18 @@ tools\speech-venv\Scripts\python prototypes\speech-broadcast\prewarm.py `
 
 注入只发生在响应里，**不改仓库中的任何页面文件**。客户端带 `data-speech-auto` 时会自动给这些结构加上朗读按钮（圆形浅底小喇叭图标，悬停变色，播放时高亮；样式由脚本注入，不依赖页面原有 CSS）：
 
-- T-004（`docs/week1/prototype/t004-fe1.html`）：`.question fieldset legend`（九道 SCD-Q9 题目）
+- T-004 医生端（`docs/week1/prototype/t004-fe1.html`）：`.question fieldset legend`（九道 SCD-Q9 题目）
 - 患者端答题页（同样使用 `.question fieldset legend` 结构即可）：见下方 `patient-fill.html` 演示
+- 患者端 / 家属端门户（`patient.html`、`family.html`）：`.assessment-card h3`（评估卡片标题，听清是哪份量表）
 - T-005（`prototypes/week1/T-005-复杂记录与复核原型/complex-record.html`）：`.item-row .label`（13 条题目标签）与 `.z1 div[style*="font-size:16px"]`（指导语文字卡）
+
+`/group/` 的根目录默认是仓库根；可用环境变量 `GROUP_ROOT` 指向某个 PR 的 worktree，方便对未合并页面做演示，例如：
+
+```bash
+GROUP_ROOT="C:/.../review/pr24-site" python server.py --port 8793
+```
+
+然后访问 `http://127.0.0.1:8793/group/docs/week1/prototype/patient.html`。
 
 可直接打开：
 
