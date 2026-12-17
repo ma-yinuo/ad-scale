@@ -1,8 +1,75 @@
 # 后端工作区
 
-状态：Java 包和资源目录已建立，Maven／Spring Boot 工程尚未初始化，没有可运行服务、数据库表或启动命令。
+T-015 已在本地提前实施。依赖仍为 T-012 和 T-014，T-014 尚未完成。提前实施安排待 BE1 与 BE2 确认，BE2 独立验收单独记录。接口以已合并的[统一接口约定](../docs/week1/api.md)和[评审记录](../docs/week1/T-012-统一约定评审.md)为准。当前开放 `GET /api/auth/csrf`，其余请求受保护。T-017 接入登录、退出、账号与授权，T-018 实现评估业务。
 
-采用 Java 21＋Spring Boot 4.x＋MyBatis Starter 4.0.x＋MySQL 8.4，登录使用 Spring Security＋Session，构建使用 Maven Wrapper。具体版本在初始化时锁定，见 [环境约定](../docs/技术栈与环境约定.md)。
+按[环境约定](../docs/技术栈与环境约定.md)，[pom.xml](pom.xml) 固定 Java 21、Spring Boot 4.0.5 和 MyBatis Starter 4.0.0。Spring Security、测试依赖及 MySQL Connector/J 由 Boot 管理。Wrapper 3.3.4 固定 Maven 3.9.11。
+
+## BE2 本地复核
+
+在仓库根目录打开 PowerShell 7。首次构建需要访问 Maven Central，无需预装 Maven。普通测试替换了数据库启动检查，可独立运行。
+
+```powershell
+Set-Location backend
+java -version
+.\mvnw.cmd -v
+.\mvnw.cmd -B -ntp clean package
+```
+
+在 MySQL 8.4 使用已有开发库或让本地管理员初始化空库。以下 SQL 只用于尚未初始化的本机环境。账号已存在时保留原设置，勿重置密码。新建账号时把 MySQL 返回的随机密码保存到本地密码管理器。当前只需查询权限。
+
+```sql
+CREATE DATABASE IF NOT EXISTS ad_scale CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'ad_scale_app'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+GRANT SELECT ON ad_scale.* TO 'ad_scale_app'@'localhost';
+```
+
+用应用账号检查连接。选择的库应为 ad_scale，版本应为 8.4.x，库默认排序规则应为 utf8mb4_0900_ai_ci。程序启动时通过 MyBatis 检查版本、字符集和排序规则，检查失败会退出。已有库配置有差异时先核实目标库，程序不会自动修改。
+
+```powershell
+mysql -h 127.0.0.1 -P 3306 -u ad_scale_app -p ad_scale -e "SELECT VERSION(), DATABASE(), @@collation_database"
+$env:AD_SCALE_DB_PASSWORD = Read-Host 'MySQL 应用账号密码' -MaskInput
+try {
+    java -jar target/ad-scale-0.1.0-SNAPSHOT.jar
+} finally {
+    Remove-Item Env:AD_SCALE_DB_PASSWORD -ErrorAction SilentlyContinue
+}
+```
+
+看到 `Database check passed: MySQL 8.4.x` 后，在另一个终端执行以下检查。服务终端按 Ctrl+C 停止。
+
+```powershell
+$base = 'http://127.0.0.1:8080/api'
+$csrf = Invoke-RestMethod "$base/auth/csrf" -SessionVariable session
+$csrf.headerName
+(Invoke-WebRequest "$base/auth/me" -WebSession $session -SkipHttpErrorCheck).Content
+(Invoke-WebRequest "$base/patients" -Method Post -WebSession $session -SkipHttpErrorCheck).Content
+$headers = @{'X-XSRF-TOKEN' = $csrf.token}
+(Invoke-WebRequest "$base/patients" -Method Post -WebSession $session -Headers $headers -SkipHttpErrorCheck).Content
+(Invoke-WebRequest "$base/patients" -Method Post -Headers $headers -SkipHttpErrorCheck).Content
+```
+
+预期依次为 `X-XSRF-TOKEN`、401 `AUTH_REQUIRED`、403 `CSRF_INVALID`、401 `AUTH_REQUIRED`、403 `CSRF_INVALID`。同一会话携带有效令牌时通过 CSRF 校验，但尚未登录。最后一次请求只带令牌，缺少原会话，因此被拒。令牌由服务端 Session 保存，前端从 JSON 取值。Session 空闲 30 分钟失效，会话 Cookie 使用 HttpOnly 和 SameSite=Lax。T-017 登录成功后须更换 Session ID 并刷新令牌，FE1 重新调用取令牌接口。详见 [T-003 §2.6](../docs/week1/T-003-授权交换与环境核查.md)。
+
+### 配置与迁移
+
+[application.properties](src/main/resources/application.properties) 读取进程环境变量。默认 AD_SCALE_DB_HOST 为 127.0.0.1，AD_SCALE_DB_PORT 为 3306，AD_SCALE_DB_NAME 为 ad_scale，AD_SCALE_DB_USER 为 ad_scale_app。密码无默认值。可通过 SERVER_PORT 更换 8080 端口，AD_SCALE_UPLOAD_DIR 指定附件目录，HTTPS 部署设置 AD_SCALE_COOKIE_SECURE=true。不会自动加载 .env。
+
+数据库结构变更由两名后端协调编号，依次放入 `db/migrations/NNN_description.sql`。当前无业务迁移，空库可完成启动检查。新增脚本后由迁移账号在目标库显式按编号执行，例如在 MySQL 客户端从 backend 目录运行 `SOURCE db/migrations/001_example.sql`（示例文件名）。逐次记录库名、编号、校验值、执行人、时间及结果。失败先核查已生效的 DDL，已应用版本以新脚本修正。虚构种子在结构完成后按场景单独执行。后续业务按需授予应用账号相应表的数据操作权限。
+
+### 本地验证记录 · 2026-12-16
+
+- Windows，Temurin 21.0.13.1+2 LTS，Wrapper 启动 Maven 3.9.11，Connector/J 9.6.0。上述 clean package 成功，BootstrapTest 通过 1 项测试，覆盖取令牌、匿名访问、无令牌及有效令牌下的匿名写请求。
+- 本机默认 3306 未提供应用密码，未验证该实例登录。另用本机 MySQL 8.4.13 在 127.0.0.1:33384 建立隔离的 ad_scale 空库，以仅有该库 SELECT 权限的 ad_scale_app 启动上述 JAR。设置 AD_SCALE_DB_PORT=33384、SERVER_PORT=18085，日志确认 MyBatis 检查通过，实际请求 GET /api/auth/csrf 返回 X-XSRF-TOKEN。两个临时进程已停止，临时库已清理。
+
+### 合并基线后的本地复验 · 2026-12-16 16:17
+
+基于 `baa8804` 重新执行以下步骤。首次沙箱内测试遇到 Mockito 的 JVM 附加管道访问错误，随后在沙箱外使用本机依赖缓存离线完成复验。
+
+1. `.\mvnw.cmd -o -B -ntp clean package` 成功。BootstrapTest 运行 1 项，失败、错误和跳过均为 0，新增跨会话令牌和令牌 Cookie 缺失断言。
+2. 重新创建本机隔离实例，执行 `mysql -h 127.0.0.1 -P 33384 -u ad_scale_app -p ad_scale -e "SELECT VERSION(), DATABASE(), @@collation_database"` 对应的查询，结果为 `8.4.13 / ad_scale / utf8mb4_0900_ai_ci`。应用账号只授予该库 SELECT 权限。
+3. 设置 AD_SCALE_DB_PORT=33384、SERVER_PORT=18085 和临时应用密码，按上文启动 JAR。日志显示 `Database check passed: MySQL 8.4.13`。将检查脚本的端口改为 18085，取令牌成功，其余四次请求依次返回 401、403、401、403，业务码均符合预期。临时服务已停止，临时数据目录已清理。
+
+本轮验证覆盖本机隔离 MySQL 上的实际连接和 HTTP 请求，未使用已有 3306 实例的凭据。BE2 独立验收仍需记录复核人、日期、使用的实例与结果。T-014 状态另见[任务表](../docs/week1/next-steps.md)。
 
 ## 模块与负责人
 
@@ -21,8 +88,4 @@
 
 BE1 组织数据关系和接口确认，BE2 提供统一授权能力，两人各自接入自己的接口。导入必须调用统一保存校验，不能直接绕过 BE1 的业务规则写答案。
 
-初始化时创建真实 `pom.xml`、Wrapper、启动类和非敏感配置，记录 JDK、Maven、数据库实际版本和验证过的启动、检查命令；构建生成物留在 `target/`，不要提交。
-
-`db/migrations/` 存顺序执行的结构变更，`db/seeds/` 存显式执行的虚构种子数据。当前没有脚本或自动迁移器；后续需记录顺序、执行方式和已执行版本，不能假定 Spring Boot 自动扫描执行该目录。
-
-本地账号配置放在被忽略的 `.env` 或 `application-local.*` 中，提交配置示例时只写占位值。运行数据库、上传文件和备份统一放到被忽略的 `runtime/`、`uploads/`、`backups/` 等运行目录，避免散落到源码区。
+构建生成物留在 `target/`。运行数据库、上传文件和备份统一放到被忽略的 `runtime/`、`uploads/`、`backups/` 等目录。不要提交口令和运行数据。
