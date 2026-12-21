@@ -5,8 +5,8 @@ import { apiGet, apiWrite, errorMessage } from '../../api/client'
 import {
   patientPath,
   recordStatus,
-  scdCode,
-  scdVersion,
+  ordinaryScale,
+  ordinaryScales,
   type Assessment,
   type Page,
   type Patient,
@@ -23,6 +23,7 @@ const loadError = ref('')
 const creating = ref(false)
 const saving = ref(false)
 const createError = ref('')
+const selectedScale = ref(ordinaryScales[0]!.code)
 const canCreate = computed(() =>
   writableHospitals.value.some(
     ({ hospitalId }) => hospitalId === patient.value?.hospitalId,
@@ -57,22 +58,24 @@ async function createAssessment() {
   createError.value = ''
   try {
     if (Number.isNaN(time.getTime())) throw new Error('请选择有效的评估时间。')
+    const selected = ordinaryScale(selectedScale.value)
+    if (!selected) throw new Error('请选择量表。')
     const assessment = await apiWrite<Assessment>(
       path + '/assessments',
       'POST',
       {
         assessedAt: time.toISOString(),
         confirmedProfileFields: [],
-        scales: [{ scaleCode: scdCode, scaleVersion: scdVersion }],
+        scales: [{ scaleCode: selected.code, scaleVersion: selected.version }],
       },
     )
     creating.value = false
     const record = assessment.records?.find(
-      ({ scaleCode }) => scaleCode === scdCode,
+      ({ scaleCode }) => scaleCode === selected.code,
     )
     if (!record) {
       await load(1)
-      throw new Error('评估已创建，但响应缺少 SCD-Q9 记录。请从历史评估打开。')
+      throw new Error('评估已创建，但响应缺少所选量表记录。请从历史评估打开。')
     }
     await router.push({
       name: 'scale',
@@ -134,8 +137,15 @@ onMounted(() => load())
           /></label>
           <label
             >量表
-            <select :value="scdCode">
-              <option :value="scdCode">SCD-Q9 · 主观认知下降自测表</option>
+            <select v-model="selectedScale">
+              <option
+                v-for="scale in ordinaryScales"
+                :key="scale.code"
+                :value="scale.code"
+              >
+                {{ scale.label
+                }}{{ scale.description ? ' · ' + scale.description : '' }}
+              </option>
             </select>
           </label>
         </fieldset>
@@ -179,13 +189,18 @@ onMounted(() => load())
             >
               <tr v-for="record in assessment.records" :key="record.recordId">
                 <td>{{ formatTime(assessment.assessedAt) }}</td>
-                <td>{{ record.scaleCode }} · {{ record.scaleVersion }}</td>
+                <td>
+                  {{
+                    ordinaryScale(record.scaleCode)?.label ?? record.scaleCode
+                  }}
+                  · {{ record.scaleVersion }}
+                </td>
                 <td>
                   <span class="status">{{ recordStatus(record.status) }}</span>
                 </td>
                 <td>
                   <RouterLink
-                    v-if="record.scaleCode === scdCode"
+                    v-if="ordinaryScale(record.scaleCode)"
                     :to="{
                       name: 'scale',
                       params: { patientId, recordId: record.recordId },

@@ -3,10 +3,12 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink, onBeforeRouteLeave } from 'vue-router'
 import { ApiError, apiGet, apiWrite, errorMessage } from '../../api/client'
 import { identity } from '../../api/session'
+import ScaleFieldInput from '../../components/ScaleFieldInput.vue'
+import { fieldKey as key, sameValue, visibleFields } from './formRules'
 import {
   recordPath,
   recordStatus,
-  scdCode,
+  ordinaryScale,
   type Answer,
   type AnswerValue,
   type DraftResult,
@@ -32,27 +34,53 @@ const saveError = ref('')
 const needsReload = ref(false)
 const savedMessage = ref('')
 const errorSummary = ref<HTMLElement>()
-const key = (field: { fieldId: string; occurrenceKey?: string }) =>
-  JSON.stringify([field.fieldId, field.occurrenceKey ?? 'default'])
 const canEdit = computed(() => record.value?.effectiveActions.includes('EDIT'))
 const dirty = computed(() => Object.keys(changes.value).length > 0)
-const optionFields = computed(() =>
-  fields.value.filter((field) => field.options?.length),
+const scale = computed(
+  () => record.value && ordinaryScale(record.value.scaleCode),
+)
+const visible = computed(() => visibleFields(fields.value, current))
+const serverVisible = computed(
+  () =>
+    new Set(
+      visibleFields(fields.value, (field) => saved.value[key(field)]).map(key),
+    ),
+)
+const writableChanges = computed(() =>
+  visible.value
+    .filter(editable)
+    .flatMap((field) =>
+      changes.value[key(field)] ? [changes.value[key(field)]!] : [],
+    ),
+)
+const visibleQuestions = computed(() =>
+  visible.value.filter((field) => !field.readOnly),
 )
 const answered = computed(
   () =>
-    optionFields.value.filter(
+    visibleQuestions.value.filter(
       (field) => current(field)?.answerState === 'ANSWERED',
     ).length,
 )
-
+const groups = computed(() => {
+  const sections = new Map<string, { field: ScaleField; index: number }[]>()
+  visible.value.forEach((field, index) => {
+    const title = field.section ?? ''
+    const items = sections.get(title) ?? []
+    items.push({ field, index })
+    sections.set(title, items)
+  })
+  return sections
+})
 function current(field: ScaleField) {
   return changes.value[key(field)] ?? saved.value[key(field)]
 }
 
 function editable(field: ScaleField) {
   return Boolean(
-    canEdit.value && record.value?.editableFieldIds.includes(field.fieldId),
+    canEdit.value &&
+    !field.readOnly &&
+    record.value?.editableFieldIds.includes(field.fieldId),
   )
 }
 
@@ -62,7 +90,7 @@ function update(field: ScaleField, value: AnswerValue) {
   const previous = saved.value[fieldKey]
   if (
     (previous?.answerState ?? 'UNANSWERED') === answerState &&
-    (previous?.value ?? null) === value
+    sameValue(previous?.value ?? null, value)
   ) {
     delete changes.value[fieldKey]
   } else {
@@ -86,13 +114,13 @@ async function load(keepChanges = false) {
       apiGet<ScaleConfiguration>(path + '/configuration'),
       apiGet<ScaleRecord>(path),
     ])
-    if (detail.scaleCode !== scdCode)
-      throw new Error('当前录入页仅支持 SCD-Q9。')
+    if (!ordinaryScale(detail.scaleCode))
+      throw new Error('当前录入页不支持此量表。')
     if (
       !Array.isArray(configuration.fields) ||
-      !configuration.fields.some((field) => field.options?.length)
+      configuration.fields.length === 0
     ) {
-      throw new Error('未收到可用的 SCD-Q9 题目配置。请检查接口配置后重试。')
+      throw new Error('未收到可用的题目配置。请检查接口配置后重试。')
     }
     fields.value = configuration.fields
     record.value = detail
@@ -106,15 +134,10 @@ async function load(keepChanges = false) {
     if (keepChanges) {
       for (const [fieldKey, answer] of Object.entries(changes.value)) {
         if (
-          saved.value[fieldKey]?.value === answer.value &&
+          sameValue(saved.value[fieldKey]?.value ?? null, answer.value) &&
           saved.value[fieldKey]?.answerState === answer.answerState
         ) {
           delete changes.value[fieldKey]
-        }
-        if (!detail.editableFieldIds.includes(answer.fieldId)) {
-          saveError.value =
-            '部分改动已不可编辑。请核对最新记录，再重新打开此页。'
-          needsReload.value = true
         }
       }
       savedMessage.value = '已读入最新记录。请核对页面上的改动。'
@@ -130,7 +153,7 @@ async function save() {
   if (
     !record.value ||
     !canEdit.value ||
-    !dirty.value ||
+    !writableChanges.value.length ||
     saving.value ||
     needsReload.value
   )
@@ -142,7 +165,7 @@ async function save() {
   try {
     const result = await apiWrite<DraftResult>(path + '/answers', 'PATCH', {
       expectedRevision: record.value.revision,
-      changes: Object.values(changes.value),
+      changes: writableChanges.value,
     })
     // The PATCH response contains affected answers. Reload the full record and current permissions.
     Object.assign(
@@ -197,10 +220,12 @@ onBeforeRouteLeave(
   >
   <header class="page-heading">
     <div>
-      <h1>SCD-Q9</h1>
+      <h1>{{ scale?.label ?? '量表录入' }}</h1>
       <p class="muted">
-        主观认知下降自测表<template v-if="record">
-          · 版本 {{ record.scaleVersion }}</template
+        {{ scale?.description
+        }}<template v-if="record">
+          {{ scale?.description ? '· ' : '' }}版本
+          {{ record.scaleVersion }}</template
         >
       </p>
     </div>
@@ -216,57 +241,34 @@ onBeforeRouteLeave(
   <form v-if="record" class="panel scale-form" @submit.prevent="save">
     <div class="section-heading">
       <h2>量表作答</h2>
-      <span class="muted">已答 {{ answered }} / {{ optionFields.length }}</span>
+      <span class="muted"
+        >已答 {{ answered }} / {{ visibleQuestions.length }}</span
+      >
     </div>
     <p v-if="!canEdit" class="muted">此记录当前仅可查看。</p>
 
-    <fieldset
-      v-for="(field, index) in optionFields"
-      :key="key(field)"
-      class="question"
-      :disabled="saving || loading || !editable(field)"
-      :aria-describedby="
-        errors[key(field)] ? 'question-error-' + index : undefined
-      "
-    >
-      <legend>{{ index + 1 }}. {{ field.label }}</legend>
-      <div class="options">
-        <label
-          v-for="option in field.options"
-          :key="JSON.stringify(option.value)"
-          class="option"
-        >
-          <input
-            type="radio"
-            :name="key(field)"
-            :checked="
-              current(field)?.answerState === 'ANSWERED' &&
-              current(field)?.value === option.value
-            "
-            :aria-invalid="Boolean(errors[key(field)])"
-            @change="update(field, option.value)"
-          />
-          {{ option.label }}
-        </label>
-        <button
-          v-if="editable(field) && current(field)?.answerState === 'ANSWERED'"
-          type="button"
-          class="text-button"
-          :aria-label="'清除第 ' + (index + 1) + ' 题答案'"
-          @click="update(field, null)"
-        >
-          清除
-        </button>
-      </div>
-      <p
-        v-if="errors[key(field)]"
-        :id="'question-error-' + index"
-        class="field-error"
-      >
-        {{ errors[key(field)] }}
-      </p>
-    </fieldset>
-
+    <section v-for="[title, items] in groups" :key="title">
+      <h3 v-if="title" class="form-section-title">{{ title }}</h3>
+      <ScaleFieldInput
+        v-for="{ field, index } in items"
+        :key="key(field)"
+        :field="field"
+        :index="index"
+        :answer="current(field)"
+        :error="errors[key(field)]"
+        :pending-permission="
+          Boolean(
+            canEdit &&
+            field.visibleWhen?.length &&
+            !field.readOnly &&
+            !editable(field) &&
+            !serverVisible.has(key(field)),
+          )
+        "
+        :disabled="saving || loading || !editable(field)"
+        @change="update(field, $event)"
+      />
+    </section>
     <footer class="save-bar">
       <p
         v-if="saveError"
@@ -281,7 +283,9 @@ onBeforeRouteLeave(
         <button
           v-if="canEdit"
           class="button primary"
-          :disabled="saving || loading || !dirty || needsReload"
+          :disabled="
+            saving || loading || !writableChanges.length || needsReload
+          "
         >
           {{ saving ? '正在保存…' : '保存草稿' }}
         </button>

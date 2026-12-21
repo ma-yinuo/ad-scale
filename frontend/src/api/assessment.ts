@@ -29,7 +29,8 @@ export interface Assessment {
   records: RecordSummary[]
 }
 
-export type AnswerValue = string | number | boolean | null
+export type AnswerCode = string | number | boolean
+export type AnswerValue = AnswerCode | AnswerCode[] | null
 
 export interface Answer {
   fieldId: string
@@ -54,15 +55,50 @@ export interface ScaleField {
   fieldId: string
   label: string
   occurrenceKey?: string
-  options?: { label: string; value: Exclude<AnswerValue, null> }[]
+  type?: 'single' | 'multiple' | 'text' | 'integer' | 'number' | 'date'
+  options?: { label: string; value: AnswerCode; exclusive?: boolean }[]
+  readOnly?: boolean
+  section?: string
+  visibleWhen?: FieldCondition[]
+}
+
+export interface FieldCondition {
+  fieldId: string
+  occurrenceKey?: string
+  values: AnswerCode[]
 }
 
 export interface ScaleConfiguration {
   fields: ScaleField[]
 }
 
-export const scdCode = 'SCD-Q9'
-export const scdVersion = import.meta.env.VITE_SCD_Q9_VERSION || '1'
+export const ordinaryScales = [
+  {
+    code: 'SCD-Q9',
+    label: 'SCD-Q9',
+    description: '主观认知下降自测表',
+    version: import.meta.env.VITE_SCD_Q9_VERSION || '1',
+  },
+  {
+    code: 'DEMOGRAPHICS',
+    label: '基本资料',
+    version: import.meta.env.VITE_DEMOGRAPHICS_VERSION || '1',
+  },
+  {
+    code: 'MEDICAL-HISTORY',
+    label: '病史',
+    version: import.meta.env.VITE_MEDICAL_HISTORY_VERSION || '1',
+  },
+  {
+    code: 'FAQ',
+    label: 'FAQ',
+    description: '功能活动问卷',
+    version: import.meta.env.VITE_FAQ_VERSION || '1',
+  },
+]
+
+export const ordinaryScale = (code: string) =>
+  ordinaryScales.find((scale) => scale.code === code)
 export const patientPath = (id: string) => '/patients/' + encodeURIComponent(id)
 export const recordPath = (id: string) =>
   '/scale-records/' + encodeURIComponent(id)
