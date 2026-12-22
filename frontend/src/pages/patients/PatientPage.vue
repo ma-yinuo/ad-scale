@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { apiGet, apiWrite, errorMessage } from '../../api/client'
+import PatientProfileForm from '../../components/PatientProfileForm.vue'
 import {
   patientPath,
   recordStatus,
@@ -23,8 +24,11 @@ const loadError = ref('')
 const creating = ref(false)
 const saving = ref(false)
 const createError = ref('')
-const selectedScale = ref(ordinaryScales[0]!.code)
-const canCreate = computed(() =>
+const selectedScales = ref([ordinaryScales[0]!.code])
+const reuseBirthDate = ref(false)
+const editing = ref(false)
+const notice = ref('')
+const canManage = computed(() =>
   writableHospitals.value.some(
     ({ hospitalId }) => hospitalId === patient.value?.hospitalId,
   ),
@@ -51,6 +55,24 @@ async function load(page = history.value?.page ?? 1) {
   }
 }
 
+function editSaved(updated: Patient) {
+  patient.value = updated
+  editing.value = false
+  notice.value = '档案已更新。'
+}
+
+function openEdit() {
+  editing.value = true
+  notice.value = ''
+}
+
+function openAssessment() {
+  createError.value = ''
+  notice.value = ''
+  reuseBirthDate.value = false
+  creating.value = true
+}
+
 async function createAssessment() {
   if (saving.value) return
   const time = new Date(assessedAt.value)
@@ -58,24 +80,39 @@ async function createAssessment() {
   createError.value = ''
   try {
     if (Number.isNaN(time.getTime())) throw new Error('请选择有效的评估时间。')
-    const selected = ordinaryScale(selectedScale.value)
-    if (!selected) throw new Error('请选择量表。')
+    const selected = ordinaryScales.filter((scale) =>
+      selectedScales.value.includes(scale.code),
+    )
+    if (!selected.length) throw new Error('请选择至少一张量表。')
     const assessment = await apiWrite<Assessment>(
       path + '/assessments',
       'POST',
       {
         assessedAt: time.toISOString(),
-        confirmedProfileFields: [],
-        scales: [{ scaleCode: selected.code, scaleVersion: selected.version }],
+        confirmedProfileFields:
+          reuseBirthDate.value && patient.value?.birthDate ? ['birthDate'] : [],
+        scales: selected.map(({ code, version }) => ({
+          scaleCode: code,
+          scaleVersion: version,
+        })),
       },
     )
     creating.value = false
-    const record = assessment.records?.find(
-      ({ scaleCode }) => scaleCode === selected.code,
-    )
-    if (!record) {
+    const created =
+      assessment.records?.filter((record) =>
+        selected.some((scale) => scale.code === record.scaleCode),
+      ) ?? []
+    if (created.length !== selected.length) {
       await load(1)
-      throw new Error('评估已创建，但响应缺少所选量表记录。请从历史评估打开。')
+      throw new Error(
+        '评估已创建，但响应缺少部分所选量表记录。请从历史评估核对。',
+      )
+    }
+    const record = created[0]
+    if (created.length > 1 || !record) {
+      notice.value = '评估已创建，可从历史评估打开各张量表。'
+      await load(1)
+      return
     }
     await router.push({
       name: 'scale',
@@ -119,15 +156,26 @@ onMounted(() => load())
           >
         </p>
       </div>
-      <button
-        v-if="canCreate && !creating"
-        class="button primary"
-        @click="creating = true"
-      >
-        新建评估
-      </button>
+      <div v-if="canManage && !creating && !editing" class="actions">
+        <button class="button" @click="openEdit">编辑档案</button>
+        <button class="button primary" @click="openAssessment">新建评估</button>
+      </div>
     </header>
 
+    <p v-if="notice" role="status" class="muted">{{ notice }}</p>
+
+    <section
+      v-if="editing"
+      class="panel"
+      aria-labelledby="edit-patient-heading"
+    >
+      <h2 id="edit-patient-heading">编辑档案</h2>
+      <PatientProfileForm
+        :patient="patient"
+        @saved="editSaved"
+        @cancel="editing = false"
+      />
+    </section>
     <section v-if="creating" class="panel" aria-labelledby="assessment-heading">
       <h2 id="assessment-heading">新建评估</h2>
       <form class="stack" @submit.prevent="createAssessment">
@@ -135,23 +183,41 @@ onMounted(() => load())
           <label
             >评估时间<input v-model="assessedAt" type="datetime-local" required
           /></label>
-          <label
-            >量表
-            <select v-model="selectedScale">
-              <option
-                v-for="scale in ordinaryScales"
-                :key="scale.code"
-                :value="scale.code"
-              >
-                {{ scale.label
-                }}{{ scale.description ? ' · ' + scale.description : '' }}
-              </option>
-            </select>
-          </label>
         </fieldset>
+        <fieldset class="selection" :disabled="saving">
+          <legend>量表</legend>
+          <div class="options">
+            <label
+              v-for="scale in ordinaryScales"
+              :key="scale.code"
+              class="option"
+            >
+              <input
+                v-model="selectedScales"
+                type="checkbox"
+                :value="scale.code"
+              />
+              {{ scale.label }}
+              <span class="muted">版本 {{ scale.version }}</span>
+            </label>
+          </div>
+        </fieldset>
+        <label v-if="patient.birthDate" class="inline-choice">
+          <input v-model="reuseBirthDate" type="checkbox" :disabled="saving" />
+          确认将档案出生日期 {{ patient.birthDate }} 用于本次评估
+        </label>
         <div class="actions">
-          <button class="button primary" :disabled="saving">
-            {{ saving ? '正在创建…' : '创建并开始录入' }}
+          <button
+            class="button primary"
+            :disabled="saving || !selectedScales.length"
+          >
+            {{
+              saving
+                ? '正在创建…'
+                : selectedScales.length > 1
+                  ? '创建评估'
+                  : '创建并开始录入'
+            }}
           </button>
           <button
             class="button"

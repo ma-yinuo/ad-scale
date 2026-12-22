@@ -40,6 +40,7 @@ export interface Answer {
 }
 
 export interface ScaleRecord extends RecordSummary {
+  scores?: Answer[]
   answers: Answer[]
   editableFieldIds: string[]
   effectiveActions: string[]

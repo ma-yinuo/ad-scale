@@ -125,7 +125,10 @@ async function load(keepChanges = false) {
     fields.value = configuration.fields
     record.value = detail
     saved.value = Object.fromEntries(
-      detail.answers.map((answer) => [key(answer), answer]),
+      [...detail.answers, ...(detail.scores ?? [])].map((answer) => [
+        key(answer),
+        answer,
+      ]),
     )
     if (!keepChanges) changes.value = {}
     errors.value = {}
