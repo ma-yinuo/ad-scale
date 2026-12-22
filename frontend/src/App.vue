@@ -104,6 +104,7 @@ onMounted(checkSession)
     <div
       v-if="identity && route.name !== 'login'"
       v-show="!sessionExpired"
+      class="signed-in-layout"
       :key="identity.accountId"
     >
       <header class="topbar">

@@ -72,14 +72,56 @@ const answered = computed(
 )
 const groups = computed(() => {
   const sections = new Map<string, { field: ScaleField; index: number }[]>()
+  const scd = record.value?.scaleCode === 'SCD-Q9'
   visible.value.forEach((field, index) => {
-    const title = field.section ?? ''
+    const range = index < 5 ? '第 1 至 5 题' : '第 6 至 9 题'
+    const title =
+      field.section ||
+      (scd && !field.readOnly ? '量表填写 · ' + range : '量表作答')
     const items = sections.get(title) ?? []
     items.push({ field, index })
     sections.set(title, items)
   })
-  return sections
+  return Array.from(sections, ([title, items], index) => {
+    const questions = items.filter(({ field }) => !field.readOnly)
+    return {
+      id: 'scale-section-' + index,
+      title,
+      items,
+      total: questions.length,
+      answered: questions.filter(
+        ({ field }) => current(field)?.answerState === 'ANSWERED',
+      ).length,
+    }
+  })
 })
+const progress = computed(() =>
+  visibleQuestions.value.length
+    ? Math.round((answered.value * 100) / visibleQuestions.value.length)
+    : 0,
+)
+const nextUnanswered = computed(() =>
+  visible.value.findIndex(
+    (field) =>
+      editable(field) &&
+      !current(field)?.answerState?.match(
+        /^(ANSWERED|NOT_CHECKED|UNABLE_TO_COMPLETE)$/,
+      ),
+  ),
+)
+
+function jumpTo(id: string, focusControl = false) {
+  const target = document.getElementById(id)
+  if (!target) return
+  const focus = focusControl
+    ? target.querySelector<HTMLElement>(
+        'input:not(:disabled), select:not(:disabled), textarea:not(:disabled)',
+      )
+    : target
+  const focusTarget = focus ?? target
+  focusTarget.focus({ preventScroll: true })
+  target.scrollIntoView({ block: 'start' })
+}
 function current(field: ScaleField) {
   return changes.value[key(field)] ?? saved.value[key(field)]
 }
@@ -257,70 +299,105 @@ onBeforeRouteLeave(
     <button v-if="!needsReload" class="button" @click="load()">重试</button>
   </div>
 
-  <form v-if="record" class="panel scale-form" @submit.prevent="save">
-    <div class="section-heading">
-      <h2>量表作答</h2>
-      <span class="muted"
-        >已答 {{ answered }} / {{ visibleQuestions.length }}</span
-      >
-    </div>
-    <p v-if="!canEdit" class="muted">此记录当前仅可查看。</p>
+  <div v-if="record" class="scale-workspace">
+    <form class="scale-form" @submit.prevent="save">
+      <p v-if="!canEdit" class="muted">此记录当前仅可查看。</p>
 
-    <section v-for="[title, items] in groups" :key="title">
-      <h3 v-if="title" class="form-section-title">{{ title }}</h3>
-      <ScaleFieldInput
-        v-for="{ field, index } in items"
-        :key="key(field)"
-        :field="field"
-        :index="index"
-        :answer="current(field)"
-        :error="errors[key(field)]"
-        :pending-permission="
-          Boolean(
-            canEdit &&
-            field.visibleWhen?.length &&
-            !field.readOnly &&
-            !editable(field) &&
-            !serverVisible.has(key(field)),
-          )
-        "
-        :disabled="saving || loading || !editable(field)"
-        @change="update(field, $event)"
-      />
-    </section>
-    <footer class="save-bar">
-      <p
-        v-if="saveError"
-        ref="errorSummary"
-        tabindex="-1"
-        role="alert"
-        class="error"
-      >
-        {{ saveError }}
-      </p>
-      <div class="actions">
-        <button
-          v-if="canEdit"
-          class="button primary"
-          :disabled="
-            saving || loading || !writableChanges.length || needsReload
+      <section v-for="group in groups" :key="group.title" class="panel">
+        <h2 :id="group.id" class="form-section-title" tabindex="-1">
+          {{ group.title }}
+        </h2>
+        <ScaleFieldInput
+          v-for="{ field, index } in group.items"
+          :id="'scale-question-' + index"
+          tabindex="-1"
+          :key="key(field)"
+          :field="field"
+          :index="index"
+          :answer="current(field)"
+          :error="errors[key(field)]"
+          :pending-permission="
+            Boolean(
+              canEdit &&
+              field.visibleWhen?.length &&
+              !field.readOnly &&
+              !editable(field) &&
+              !serverVisible.has(key(field)),
+            )
           "
+          :disabled="saving || loading || !editable(field)"
+          @change="update(field, $event)"
+        />
+      </section>
+      <footer class="panel save-bar">
+        <p
+          v-if="saveError"
+          ref="errorSummary"
+          tabindex="-1"
+          role="alert"
+          class="error"
         >
-          {{ saving ? '正在保存…' : '保存草稿' }}
-        </button>
-        <button
-          v-if="needsReload"
-          class="button"
-          type="button"
-          :disabled="loading || saving"
-          @click="load(dirty)"
-        >
-          {{ dirty ? '读取最新记录并保留改动' : '重新读取' }}
-        </button>
-        <span class="muted" role="status">{{
-          savedMessage || (dirty ? '有未保存的改动' : '')
-        }}</span>
+          {{ saveError }}
+        </p>
+        <div class="actions">
+          <button
+            v-if="canEdit"
+            class="button primary"
+            :disabled="
+              saving || loading || !writableChanges.length || needsReload
+            "
+          >
+            {{ saving ? '正在保存…' : '保存草稿' }}
+          </button>
+          <button
+            v-if="needsReload"
+            class="button"
+            type="button"
+            :disabled="loading || saving"
+            @click="load(dirty)"
+          >
+            {{ dirty ? '读取最新记录并保留改动' : '重新读取' }}
+          </button>
+          <span class="muted" role="status">{{
+            savedMessage || (dirty ? '有未保存的改动' : '')
+          }}</span>
+        </div>
+      </footer>
+    </form>
+    <aside class="panel scale-guide" aria-labelledby="scale-progress-heading">
+      <div>
+        <h2 id="scale-progress-heading">填写进度</h2>
+        <p class="scale-percentage" aria-hidden="true">{{ progress }}%</p>
+        <p class="muted" role="status">
+          已答 {{ answered }} / {{ visibleQuestions.length }}
+        </p>
       </div>
-    </footer>
-  </form>
+      <progress :value="progress" max="100" aria-label="量表作答进度">
+        {{ progress }}%
+      </progress>
+      <nav class="scale-section-links" aria-label="表单章节">
+        <a
+          v-for="group in groups"
+          :key="group.id"
+          :href="'#' + group.id"
+          @click.prevent="jumpTo(group.id)"
+        >
+          <span>{{ group.title }}</span><span
+            v-if="group.total"
+            class="section-progress"
+            >{{ group.answered }} / {{ group.total }}</span
+          >
+        </a>
+        <button
+          v-if="nextUnanswered >= 0"
+          type="button"
+          class="text-button"
+          :disabled="loading || saving"
+          @click="jumpTo('scale-question-' + nextUnanswered, true)"
+        >
+          跳到下一道未答题
+        </button>
+      </nav>
+    </aside>
+  </div>
 </template>
