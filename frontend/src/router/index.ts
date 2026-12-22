@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import RecordsPage from '../pages/assessments/RecordsPage.vue'
 import HomePage from '../pages/HomePage.vue'
 import LoginPage from '../pages/auth/LoginPage.vue'
 import NotFoundPage from '../pages/NotFoundPage.vue'
@@ -12,12 +13,7 @@ export default createRouter({
     { path: '/', name: 'home', component: HomePage },
     { path: '/login', name: 'login', component: LoginPage },
     { path: '/patients', name: 'patients', component: PatientsPage },
-    {
-      path: '/scales',
-      name: 'scales',
-      component: PatientsPage,
-      props: { recordsMode: true },
-    },
+    { path: '/scales', name: 'scales', component: RecordsPage },
     {
       path: '/patients/:patientId',
       name: 'patient',

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { RouterLink, onBeforeRouteLeave } from 'vue-router'
+import { RouterLink, onBeforeRouteLeave, useRoute } from 'vue-router'
 import { ApiError, apiGet, apiWrite, errorMessage } from '../../api/client'
 import { identity } from '../../api/session'
 import ScaleFieldInput from '../../components/ScaleFieldInput.vue'
@@ -22,6 +22,14 @@ const { patientId, recordId } = defineProps<{
   recordId: string
 }>()
 const path = recordPath(recordId)
+const route = useRoute()
+const reportsBack = computed(() => {
+  const { scope, keyword, start, end, scale, status } = route.query
+  return {
+    name: 'scales',
+    query: { patientId, scope, keyword, start, end, scale, status },
+  }
+})
 const record = ref<ScaleRecord>()
 const fields = ref<ScaleField[]>([])
 const saved = ref<Record<string, Answer>>({})
@@ -218,8 +226,16 @@ onBeforeRouteLeave(
 </script>
 
 <template>
-  <RouterLink class="back-link" :to="{ name: 'patient', params: { patientId } }"
-    >返回患者档案</RouterLink
+  <RouterLink
+    class="back-link"
+    :to="
+      route.query.from === 'records'
+        ? reportsBack
+        : { name: 'patient', params: { patientId } }
+    "
+    >{{
+      route.query.from === 'records' ? '返回量表记录' : '返回患者档案'
+    }}</RouterLink
   >
   <header class="page-heading">
     <div>

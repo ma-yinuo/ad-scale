@@ -31,9 +31,9 @@ const hospital = computed(() => writableHospitals.value[0]?.hospitalName)
       <RouterLink :to="{ name: 'patients' }">打开患者档案</RouterLink>
     </section>
     <aside class="panel" aria-labelledby="scale-work-heading">
-      <h2 id="scale-work-heading">量表记录</h2>
-      <p class="muted">按患者查看历史评估，继续填写草稿。</p>
-      <RouterLink :to="{ name: 'scales' }">查看量表记录</RouterLink>
+      <h2 id="scale-work-heading">待办事项</h2>
+      <p class="muted">从量表记录查看待处理的草稿、退回记录与待复核状态。</p>
+      <RouterLink :to="{ name: 'scales' }">查看待处理量表</RouterLink>
     </aside>
   </div>
 </template>

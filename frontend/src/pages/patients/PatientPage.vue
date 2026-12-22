@@ -297,6 +297,9 @@ onMounted(() => load())
     <section v-if="history" class="panel" aria-labelledby="history-heading">
       <div class="section-heading">
         <h2 id="history-heading">历史评估</h2>
+        <RouterLink :to="{ name: 'scales', query: { patientId } }"
+          >查看量表记录</RouterLink
+        >
         <span class="muted">共 {{ history.total }} 次</span>
       </div>
       <p v-if="!history.items.length" class="muted">还没有历史评估。</p>
@@ -304,6 +307,7 @@ onMounted(() => load())
         <table>
           <thead>
             <tr>
+              <th scope="col">评估编号</th>
               <th scope="col">评估时间</th>
               <th scope="col">量表与版本</th>
               <th scope="col">状态</th>
@@ -316,6 +320,7 @@ onMounted(() => load())
               :key="assessment.assessmentId"
             >
               <tr v-for="record in assessment.records" :key="record.recordId">
+                <td class="assessment-id">{{ assessment.assessmentId }}</td>
                 <td>{{ formatTime(assessment.assessedAt) }}</td>
                 <td>
                   {{
@@ -339,6 +344,7 @@ onMounted(() => load())
                 </td>
               </tr>
               <tr v-if="!assessment.records?.length">
+                <td class="assessment-id">{{ assessment.assessmentId }}</td>
                 <td>{{ formatTime(assessment.assessedAt) }}</td>
                 <td colspan="3" class="muted">暂无可查看的量表记录</td>
               </tr>

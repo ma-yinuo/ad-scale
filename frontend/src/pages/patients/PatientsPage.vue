@@ -4,16 +4,16 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { apiGet, errorMessage } from '../../api/client'
 import PatientProfileForm from '../../components/PatientProfileForm.vue'
 import type { Page, Patient } from '../../api/assessment'
-import { writableHospitals } from '../../api/session'
+import { identity, writableHospitals } from '../../api/session'
 
-const { recordsMode } = defineProps<{ recordsMode?: boolean }>()
 const router = useRouter()
 const route = useRoute()
+const recordsMode = computed(() => route.query.view === 'records')
 const result = ref<Page<Patient>>()
 const loading = ref(false)
 const listError = ref('')
 const creating = ref(
-  !recordsMode &&
+  !recordsMode.value &&
     route.query.create === '1' &&
     writableHospitals.value.length > 0,
 )
@@ -44,6 +44,19 @@ function search() {
   void load(1)
 }
 
+function clearSearch() {
+  keyword.value = ''
+  search()
+}
+
+function hospitalLabel(hospitalId: string) {
+  return (
+    identity.value?.hospitalRoles?.find(
+      (role) => role.hospitalId === hospitalId,
+    )?.hospitalName ?? hospitalId
+  )
+}
+
 function patientCreated(patient: Patient) {
   creating.value = false
   return router.push({
@@ -57,7 +70,7 @@ onMounted(() => load())
 <template>
   <header class="page-heading">
     <div>
-      <h1>{{ recordsMode ? '量表记录' : '患者档案列表' }}</h1>
+      <h1>{{ recordsMode ? '量表记录' : '患者档案' }}</h1>
       <p class="muted">
         {{
           recordsMode
@@ -93,10 +106,18 @@ onMounted(() => load())
       <input
         v-model="keyword"
         aria-label="患者姓名或编号"
-        placeholder="输入姓名或患者编号"
+        placeholder="例如 P-001"
         :disabled="loading"
       />
       <button class="button" :disabled="loading">搜索</button>
+      <button
+        type="button"
+        class="button"
+        :disabled="loading"
+        @click="clearSearch"
+      >
+        清除
+      </button>
     </form>
     <p v-if="loading" role="status" class="muted">正在加载患者…</p>
     <div v-if="listError" class="stack">
@@ -113,23 +134,28 @@ onMounted(() => load())
         <table>
           <thead>
             <tr>
-              <th scope="col">姓名</th>
-              <th scope="col">患者编号</th>
-              <th scope="col">出生日期</th>
+              <th scope="col">患者 / 本院编号</th>
+              <th scope="col">医院</th>
               <th scope="col">操作</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="patient in result.items" :key="patient.patientId">
-              <td>{{ patient.name }}</td>
-              <td>{{ patient.localNo }}</td>
-              <td>{{ patient.birthDate || '未登记' }}</td>
+              <td>
+                {{ patient.name }}
+                <span class="report-secondary muted">{{
+                  patient.localNo
+                }}</span>
+              </td>
+              <td>{{ hospitalLabel(patient.hospitalId) }}</td>
               <td>
                 <RouterLink
                   :to="{
-                    name: 'patient',
-                    params: { patientId: patient.patientId },
-                    query: recordsMode ? { view: 'records' } : undefined,
+                    name: recordsMode ? 'scales' : 'patient',
+                    params: recordsMode ? {} : { patientId: patient.patientId },
+                    query: recordsMode
+                      ? { patientId: patient.patientId }
+                      : undefined,
                   }"
                   :aria-label="
                     recordsMode
