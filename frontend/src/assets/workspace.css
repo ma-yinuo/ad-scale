@@ -94,7 +94,7 @@ fieldset:disabled button {
   padding: 0.45rem 0.75rem;
   color: #d5e2fb;
 }
-.topbar nav a.router-link-active {
+.topbar nav a.nav-current {
   background: #263c67;
   border-radius: 0.5rem;
   color: white;
@@ -470,4 +470,60 @@ th {
 }
 .inline-choice input {
   accent-color: var(--accent);
+}
+
+.topbar-inner {
+  max-width: 90rem;
+}
+.account-details {
+  display: grid;
+  line-height: 1.35;
+  text-align: right;
+}
+.account-role {
+  font-size: 0.8rem;
+  color: #c4d3ef;
+}
+.doctor-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+.doctor-columns .panel {
+  margin-block: 0;
+}
+.doctor-columns .panel p {
+  margin-bottom: 0.6rem;
+}
+a.button {
+  text-decoration: none;
+}
+.profile-overview {
+  background: var(--tint);
+}
+.profile-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem 1.2rem;
+  margin: 0;
+}
+.profile-meta dt {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.profile-meta dd {
+  margin: 0.2rem 0 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .doctor-columns {
+    grid-template-columns: 1fr;
+  }
+  .account-details {
+    text-align: left;
+  }
+  .profile-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

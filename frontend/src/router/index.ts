@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import HomePage from '../pages/HomePage.vue'
 import LoginPage from '../pages/auth/LoginPage.vue'
 import NotFoundPage from '../pages/NotFoundPage.vue'
 import PatientsPage from '../pages/patients/PatientsPage.vue'
@@ -8,9 +9,15 @@ import ScalePage from '../pages/forms/ScalePage.vue'
 export default createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    { path: '/', name: 'home', redirect: { name: 'patients' } },
+    { path: '/', name: 'home', component: HomePage },
     { path: '/login', name: 'login', component: LoginPage },
     { path: '/patients', name: 'patients', component: PatientsPage },
+    {
+      path: '/scales',
+      name: 'scales',
+      component: PatientsPage,
+      props: { recordsMode: true },
+    },
     {
       path: '/patients/:patientId',
       name: 'patient',

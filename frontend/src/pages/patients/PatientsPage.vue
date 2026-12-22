@@ -1,16 +1,22 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { apiGet, errorMessage } from '../../api/client'
 import PatientProfileForm from '../../components/PatientProfileForm.vue'
 import type { Page, Patient } from '../../api/assessment'
 import { writableHospitals } from '../../api/session'
 
+const { recordsMode } = defineProps<{ recordsMode?: boolean }>()
 const router = useRouter()
+const route = useRoute()
 const result = ref<Page<Patient>>()
 const loading = ref(false)
 const listError = ref('')
-const creating = ref(false)
+const creating = ref(
+  !recordsMode &&
+    route.query.create === '1' &&
+    writableHospitals.value.length > 0,
+)
 const keyword = ref('')
 const appliedKeyword = ref('')
 const nextPage = computed(
@@ -51,11 +57,17 @@ onMounted(() => load())
 <template>
   <header class="page-heading">
     <div>
-      <h1>患者档案</h1>
-      <p class="muted">打开患者档案，新建评估或继续填写草稿。</p>
+      <h1>{{ recordsMode ? '量表记录' : '患者档案列表' }}</h1>
+      <p class="muted">
+        {{
+          recordsMode
+            ? '选择患者，查看其历史评估和量表。'
+            : '打开患者档案，新建评估或继续填写草稿。'
+        }}
+      </p>
     </div>
     <button
-      v-if="writableHospitals.length && !creating"
+      v-if="!recordsMode && writableHospitals.length && !creating"
       class="button primary"
       @click="creating = true"
     >
@@ -117,9 +129,14 @@ onMounted(() => load())
                   :to="{
                     name: 'patient',
                     params: { patientId: patient.patientId },
+                    query: recordsMode ? { view: 'records' } : undefined,
                   }"
-                  :aria-label="'打开' + patient.name + '的档案'"
-                  >打开档案</RouterLink
+                  :aria-label="
+                    recordsMode
+                      ? '查看' + patient.name + '的量表'
+                      : '打开' + patient.name + '的档案'
+                  "
+                  >{{ recordsMode ? '查看量表' : '打开档案' }}</RouterLink
                 >
               </td>
             </tr>

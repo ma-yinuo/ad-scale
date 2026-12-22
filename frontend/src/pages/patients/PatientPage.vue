@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { apiGet, apiWrite, errorMessage } from '../../api/client'
 import PatientProfileForm from '../../components/PatientProfileForm.vue'
 import {
@@ -16,9 +16,11 @@ import { writableHospitals } from '../../api/session'
 
 const { patientId } = defineProps<{ patientId: string }>()
 const router = useRouter()
+const route = useRoute()
 const path = patientPath(patientId)
 const patient = ref<Patient>()
 const history = ref<Page<Assessment>>()
+const latestAssessment = ref('暂无评估')
 const loading = ref(false)
 const loadError = ref('')
 const creating = ref(false)
@@ -48,6 +50,10 @@ async function load(page = history.value?.page ?? 1) {
     ])
     patient.value = profile
     history.value = assessments
+    if (assessments.page === 1)
+      latestAssessment.value = assessments.items[0]
+        ? formatTime(assessments.items[0].assessedAt)
+        : '暂无评估'
   } catch (error) {
     loadError.value = errorMessage(error)
   } finally {
@@ -136,7 +142,9 @@ onMounted(() => load())
 </script>
 
 <template>
-  <RouterLink class="back-link" :to="{ name: 'patients' }"
+  <RouterLink
+    class="back-link"
+    :to="{ name: route.query.view === 'records' ? 'scales' : 'patients' }"
     >返回患者列表</RouterLink
   >
   <p v-if="loading" role="status" class="muted">正在加载档案…</p>
@@ -232,6 +240,60 @@ onMounted(() => load())
     </section>
     <p v-if="createError" class="error" role="alert">{{ createError }}</p>
 
+    <section
+      v-if="history"
+      class="panel profile-overview"
+      aria-label="患者评估概览"
+    >
+      <dl class="profile-meta">
+        <div>
+          <dt>本院编号</dt>
+          <dd>{{ patient.localNo }}</dd>
+        </div>
+        <div>
+          <dt>评估次数</dt>
+          <dd>{{ history.total }} 次</dd>
+        </div>
+        <div>
+          <dt>最近评估</dt>
+          <dd>{{ latestAssessment }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="profile-details-heading">
+      <h2 id="profile-details-heading">患者资料</h2>
+      <dl class="profile-meta">
+        <div>
+          <dt>性别</dt>
+          <dd>
+            {{
+              patient.gender === '1'
+                ? '男'
+                : patient.gender === '2'
+                  ? '女'
+                  : '未填写'
+            }}
+          </dd>
+        </div>
+        <div>
+          <dt>出生日期</dt>
+          <dd>{{ patient.birthDate || '未填写' }}</dd>
+        </div>
+        <div>
+          <dt>病例来源</dt>
+          <dd>
+            {{
+              patient.caseSource === '1'
+                ? '社区'
+                : patient.caseSource === '2'
+                  ? '医院'
+                  : '未填写'
+            }}
+          </dd>
+        </div>
+      </dl>
+    </section>
     <section v-if="history" class="panel" aria-labelledby="history-heading">
       <div class="section-heading">
         <h2 id="history-heading">历史评估</h2>
