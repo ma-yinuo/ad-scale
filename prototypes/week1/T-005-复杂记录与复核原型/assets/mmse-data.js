@@ -9,61 +9,126 @@
     '<polygon points="155,25 196,63 172,110 118,110 104,63" fill="none" stroke="#142139" stroke-width="2.5"/>' +
     '</svg>';
 
+  // 语言与命名（2.22 手表 / 2.23 铅笔）：患者版实物图（离线 SVG，不依赖外部图片）
+  var WATCH_SVG = '<svg class="mmse-object-svg" viewBox="0 0 200 220" role="img" aria-label="手表实物图">' +
+    '<defs>' +
+    '<linearGradient id="mmse-watch-strap" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#5b3a24"/><stop offset=".5" stop-color="#8a5a3a"/><stop offset="1" stop-color="#5b3a24"/></linearGradient>' +
+    '<linearGradient id="mmse-watch-case" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#f4f6f9"/><stop offset=".5" stop-color="#b9c2cf"/><stop offset="1" stop-color="#7f8a9a"/></linearGradient>' +
+    '</defs>' +
+    '<rect x="78" y="6" width="44" height="86" rx="10" fill="url(#mmse-watch-strap)"/>' +
+    '<rect x="78" y="128" width="44" height="86" rx="10" fill="url(#mmse-watch-strap)"/>' +
+    '<path d="M86 14v70M114 14v70M86 136v70M114 136v70" stroke="#d9b28a" stroke-width="1.4" stroke-dasharray="4 5" fill="none" opacity=".7"/>' +
+    '<circle cx="100" cy="150" r="2.6" fill="#3d2515"/><circle cx="100" cy="164" r="2.6" fill="#3d2515"/><circle cx="100" cy="178" r="2.6" fill="#3d2515"/>' +
+    '<rect x="160" y="102" width="13" height="16" rx="3" fill="#aeb7c4" stroke="#6b7585" stroke-width="1.5"/>' +
+    '<circle cx="100" cy="110" r="60" fill="url(#mmse-watch-case)" stroke="#6b7585" stroke-width="2"/>' +
+    '<circle cx="100" cy="110" r="52" fill="#fbfcfe" stroke="#cbd3de" stroke-width="1.5"/>' +
+    '<g stroke="#2a3648" stroke-width="2.2" stroke-linecap="round">' +
+    '<line x1="100" y1="66" x2="100" y2="61"/><line x1="122" y1="72" x2="124.5" y2="68"/>' +
+    '<line x1="138" y1="88" x2="142.4" y2="85.5"/><line x1="144" y1="110" x2="149" y2="110"/>' +
+    '<line x1="138" y1="132" x2="142.4" y2="134.5"/><line x1="122" y1="148.1" x2="124.5" y2="152.4"/>' +
+    '<line x1="100" y1="154" x2="100" y2="159"/><line x1="78" y1="148.1" x2="75.5" y2="152.4"/>' +
+    '<line x1="62" y1="132" x2="57.6" y2="134.5"/><line x1="56" y1="110" x2="51" y2="110"/>' +
+    '<line x1="62" y1="88" x2="57.6" y2="85.5"/><line x1="78" y1="72" x2="75.5" y2="68"/>' +
+    '</g>' +
+    '<g stroke-linecap="round" fill="none">' +
+    '<line x1="100" y1="110" x2="79" y2="98" stroke="#142139" stroke-width="5"/>' +
+    '<line x1="100" y1="110" x2="131" y2="92" stroke="#142139" stroke-width="3.6"/>' +
+    '<line x1="100" y1="110" x2="121" y2="143" stroke="#c23a3a" stroke-width="1.8"/>' +
+    '</g>' +
+    '<circle cx="100" cy="110" r="4.5" fill="#142139"/>' +
+    '<path d="M66 92a44 44 0 0 1 30-30" stroke="#ffffff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".55"/>' +
+    '</svg>';
+
+  var PENCIL_SVG = '<svg class="mmse-object-svg" viewBox="0 0 260 120" role="img" aria-label="铅笔实物图">' +
+    '<defs>' +
+    '<linearGradient id="mmse-pencil-body" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#ffd95a"/><stop offset=".45" stop-color="#f4b323"/><stop offset="1" stop-color="#c98a12"/></linearGradient>' +
+    '<linearGradient id="mmse-pencil-wood" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#f3d9a8"/><stop offset="1" stop-color="#d8b077"/></linearGradient>' +
+    '</defs>' +
+    '<ellipse cx="130" cy="98" rx="98" ry="7" fill="#00000012"/>' +
+    '<rect x="70" y="40" width="140" height="40" fill="url(#mmse-pencil-body)"/>' +
+    '<rect x="70" y="40" width="140" height="8" fill="#ffe58a"/>' +
+    '<rect x="70" y="66" width="140" height="8" fill="#d99a17"/>' +
+    '<polygon points="70,40 70,56 26,60" fill="#f7e3ba"/>' +
+    '<polygon points="70,64 70,80 26,60" fill="#cfa76c"/>' +
+    '<polygon points="70,56 70,64 26,60" fill="url(#mmse-pencil-wood)"/>' +
+    '<polygon points="26,60 36,54.5 36,65.5" fill="#2b2b2f"/>' +
+    '<rect x="208" y="40" width="18" height="40" fill="#c9ced6"/>' +
+    '<path d="M210 46h14M210 54h14M210 62h14M210 70h14" stroke="#aab2bc" stroke-width="1.6"/>' +
+    '<path d="M226 40h14a8 8 0 0 1 8 8v24a8 8 0 0 1-8 8h-14z" fill="#f08a8a"/>' +
+    '<path d="M226 40h14a8 8 0 0 1 8 8v4h-22z" fill="#f6a9a4" opacity=".8"/>' +
+    '<path d="M120 44h52" stroke="#fff3c4" stroke-width="2" stroke-linecap="round" opacity=".8"/>' +
+    '</svg>';
+
   var SECTIONS = [
     {
       id: 'section-1', navLabel: '定向力', title: '一、定向力 · 现在的时间与地点', range: '2.1–2.10',
       instruction: '询问患者“现在是……”，按原表顺序逐项记录受试者原答；禁止用系统日期或档案信息代填。',
+      finalInstruction: '',
       items: [
-        { n: 1, text: '哪一年？' },
-        { n: 2, text: '什么季节？' },
-        { n: 3, text: '几月份？' },
-        { n: 4, text: '几号？', hint: '日期或星期差一天即错。' },
-        { n: 5, text: '星期几？', hint: '日期或星期差一天即错。' },
-        { n: 6, text: '什么城市？' },
-        { n: 7, text: '城区？' },
-        { n: 8, text: '街道？', hint: '单位附近的街道均算正确。' },
-        { n: 9, text: '第几层楼？' },
-        { n: 10, text: '什么地方？' }
+        { n: 1, text: '现在是哪一年？' },
+        { n: 2, text: '现在是什么季节？' },
+        { n: 3, text: '现在是几月份？' },
+        { n: 4, text: '现在是几号？', hint: '日期或星期差一天即错。' },
+        { n: 5, text: '现在是星期几？', hint: '日期或星期差一天即错。' },
+        { n: 6, text: '现在是什么城市？' },
+        { n: 7, text: '现在是哪个城区？' },
+        { n: 8, text: '现在是哪条街道？', hint: '单位附近的街道均算正确。' },
+        { n: 9, text: '现在是第几层楼？' },
+        { n: 10, text: '现在是什么地方？' }
       ]
     },
     {
       id: 'section-2', navLabel: '即刻记忆', title: '二、即刻记忆 · 复述三样东西', range: '2.11–2.13',
       instruction: '现在我说三样东西，我说完后请您重复一遍并记住，过一会儿我还要问您。“皮球”、“国旗”、“树木”。请您重复（仔细说清楚，每样东西用一秒钟，如果受试者不能完全说出，可以重复，最多 6 遍，但以第一遍为得分依据）。',
+      patientInstruction: '现在医生说三样东西，请您听完医生录音后重复一遍并记住，过一会儿还要问您（仔细说清楚，每样东西用一秒钟，如果没能完全说出，可以重复听，最多 6 遍，以第一遍为得分依据）。',
+      finalInstruction: '请点击「朗读题目」听三个词，听完后重复一遍并记住，过一会儿还要问您。每样东西用一秒钟仔细说清楚，如果没能完全说出，可以再听一遍。',
+      finalSpeech: '皮球、国旗、树木',
+      finalTitle: '二、即刻记忆',
+      finalPrompt: '现在我说三样东西，我说完后请您重复一遍并记住，过一会儿我还要问您。',
+      voiceGroup: true, hasDoctorAudio: true, speakInstruction: true,
       items: [
-        { n: 11, text: '皮球', kind: 'retry' },
-        { n: 12, text: '国旗', kind: 'retry' },
-        { n: 13, text: '树木', kind: 'retry' }
+        { n: 11, text: '皮球', kind: 'retry', voiceOnly: true, doctorAudio: '皮球、国旗、树木' },
+        { n: 12, text: '国旗', kind: 'retry', voiceOnly: true, doctorAudio: '皮球、国旗、树木' },
+        { n: 13, text: '树木', kind: 'retry', voiceOnly: true, doctorAudio: '皮球、国旗、树木' }
       ]
     },
     {
       id: 'section-3', navLabel: '注意与计算', title: '三、注意与计算 · 连续减 7', range: '2.14–2.18',
       instruction: '现在请您算一算，100 减去 7，所得的数再减 7，一直算下去，将每次的得数都告诉我，直到我说“停”为止（每一个正确答案 1 分，如果上一个错了，如 100-7=90，下一个对，如 90-7=83，第二个仍给分）。',
+      finalInstruction: '现在请您算一算：100 减去 7，所得的数再减 7，一直算下去，把每次算出的得数填在下面。',
       items: [
-        { n: 14, text: '100－7=93', hint: '按每一步相对于受试者上一步实际得数减 7 判分；前一步错不自动使本步错。' },
-        { n: 15, text: '93－7=86', hint: '按每一步相对于受试者上一步实际得数减 7 判分；前一步错不自动使本步错。' },
-        { n: 16, text: '86－7=79', hint: '按每一步相对于受试者上一步实际得数减 7 判分；前一步错不自动使本步错。' },
-        { n: 17, text: '79－7=72', hint: '按每一步相对于受试者上一步实际得数减 7 判分；前一步错不自动使本步错。' },
-        { n: 18, text: '72－7=65', hint: '按每一步相对于受试者上一步实际得数减 7 判分；前一步错不自动使本步错。' }
+        { n: 14, text: '100－7=93', patientText: '100－7＝？', hint: '按每一步相对于受试者上一步实际得数减 7 判分；前一步错不自动使本步错。' },
+        { n: 15, text: '93－7=86', patientText: '请用上一个得数继续减 7＝？', hint: '按每一步相对于受试者上一步实际得数减 7 判分；前一步错不自动使本步错。' },
+        { n: 16, text: '86－7=79', patientText: '请用上一个得数继续减 7＝？', hint: '按每一步相对于受试者上一步实际得数减 7 判分；前一步错不自动使本步错。' },
+        { n: 17, text: '79－7=72', patientText: '请用上一个得数继续减 7＝？', hint: '按每一步相对于受试者上一步实际得数减 7 判分；前一步错不自动使本步错。' },
+        { n: 18, text: '72－7=65', patientText: '请用上一个得数继续减 7＝？', hint: '按每一步相对于受试者上一步实际得数减 7 判分；前一步错不自动使本步错。' }
       ]
     },
     {
       id: 'section-4', navLabel: '延迟回忆', title: '四、延迟回忆', range: '2.19–2.21',
       instruction: '刚才我让您记了三种东西，现在请您回忆一下是哪三种东西？',
+      finalPrompt: '刚才我让您记了三种东西，现在请您回忆一下是哪三种东西？',
+      voiceGroup: true,
       items: [
-        { n: 19, text: '皮球' },
-        { n: 20, text: '国旗' },
-        { n: 21, text: '树木' }
+        { n: 19, text: '皮球', voiceOnly: true },
+        { n: 20, text: '国旗', voiceOnly: true },
+        { n: 21, text: '树木', voiceOnly: true }
       ]
     },
     {
       id: 'section-5', navLabel: '语言与命名', title: '五、语言与命名', range: '2.22–2.25',
       items: [
-        { n: 22, text: '（检查者出示手表）这叫什么？' },
-        { n: 23, text: '（检查者出示铅笔）这叫什么？' },
-        { n: 24, text: '我说一句话，我说完以后您重复一遍，好吗？', stimulus: '“大家齐心协力拉紧绳”' },
+        { n: 22, text: '（检查者出示手表）这叫什么？', patientText: '请看上图，这是什么？', photo: 'watch' },
+        { n: 23, text: '（检查者出示铅笔）这叫什么？', patientText: '请看上图，这是什么？', photo: 'pencil' },
+        { n: 24, text: '我说一句话，我说完以后您重复一遍，好吗？', patientText: '请听下面这句话，然后重复一遍：', doctorAudio: '大家齐心协力拉紧绳', stimulus: '“大家齐心协力拉紧绳”' },
         {
           n: 25, kind: 'observe',
           text: '请您念一念这句话，并按这句话的意思去做（念对并有闭眼睛的动作才给分）。',
+          patientText: '请您念一念下面这句话，并照着它的意思去做。',
           textcard: '请闭上您的眼睛', textcardSource: 'SRC-01 p15',
           hint: '正确朗读且完成闭眼动作才给 1 分。',
           video: true
@@ -73,6 +138,10 @@
     {
       id: 'section-6', navLabel: '三步指令', title: '六、三步指令', range: '2.26–2.28',
       instruction: '我给您一张纸，请您按我说的去做：“用右手拿着这张纸，双手把它对折起来，放在您的左腿上”。现在开始。',
+      finalInstruction: '请按下面的要求做：“用右手拿着这张纸，双手把它对折起来，放在您的左腿上”。',
+      finalTitle: '六、指令题', finalNavLabel: '指令题',
+      finalPrompt: '我给您一张纸，请您按我说的去做：“用右手拿着这张纸，双手把它对折起来，放在您的左腿上”。现在开始',
+      finalVoiceGroup: true, finalStepsText: '右手拿纸、双手对折、放到左腿上',
       items: [
         { n: 26, kind: 'observe', text: '右手拿纸', video: true },
         { n: 27, kind: 'observe', text: '双手对折', hint: '对折超过 1 次，本步为 0 分。', video: true },
@@ -84,12 +153,15 @@
       items: [
         {
           n: 29, kind: 'sentence', text: '书写句子',
+          patientText: '写一个完整的句子，要表达一定意义',
           instruction: '（指着下面空白处）请您写一个完整的句子，要表达一定意义（由受试者自己写，正确语法和标点并非必须）。',
+          patientInstruction: '请您在下面写一个完整的句子，要表达一定意思（正确语法和标点不作要求）。',
           hint: '句子应包含主语和谓语并表达可理解的意义；原表不要求正确语法或标点。'
         },
         {
           n: 30, kind: 'draw', text: '临摹交叉五边形',
           instruction: '（指着下图）请您照着这个样子把它画下来（必须画出 10 个角，2 个五边形交叉，交叉图形呈四边形方能得分，线条不平滑可以忽略）。',
+          patientInstruction: '请照着上图的样子把它画下来（要有 10 个角、2 个五边形交叉，交叉部分呈四边形；线条不平滑没关系）。',
           hint: '两个五边形交叉、共 10 个角，交集为四边形方能得分；线条不平滑可忽略。',
           figure: true, evidence: true, mediaKind: 'image'
         }
@@ -186,6 +258,8 @@
 
   window.MMSE = {
     PENTAGON_SVG: PENTAGON_SVG,
+    WATCH_SVG: WATCH_SVG,
+    PENCIL_SVG: PENCIL_SVG,
     SECTIONS: SECTIONS,
     SCORE_OPTIONS: SCORE_OPTIONS,
     SPEECH: SPEECH,

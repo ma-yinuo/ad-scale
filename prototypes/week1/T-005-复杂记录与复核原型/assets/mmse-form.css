@@ -470,3 +470,172 @@ input:disabled, select:disabled, textarea:disabled {
 .mmse-capture-head h2 { font-size: 17px; }
 .mmse-capture-live { display: block; width: 100%; max-height: 360px; margin-top: 10px; border-radius: 10px; background: #0f1d36; }
 .mmse-capture-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+
+/* ===== 未评分版：语音播放 + 语音识别接口 / 相册与拍摄上传 ===== */
+.mmse-voice-info.mmse-wx-voice {
+  gap: 8px; margin-top: 10px; padding: 10px 12px;
+  border: 0; border-radius: 10px; background: #ededed;
+}
+.mmse-voice-info .mmse-wx-voice-audio { width: min(100%, 360px); max-width: 100%; height: 36px; }
+.mmse-wx-voice-audio:disabled { opacity: .6; }
+.mmse-stt {
+  display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px;
+  background: #fff; border: 1px dashed #c9d2df;
+}
+.mmse-stt .mmse-answer-kind { margin: 0; }
+.mmse-stt-text { min-height: 21px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.mmse-wx-voice-btn { gap: 6px; border-radius: 999px; padding: 5px 14px; }
+.mmse-wx-mic { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mmse-wx-voice-btn.is-recording .mmse-wx-mic { animation: wx-mic-pulse 1s ease-in-out infinite; }
+@keyframes wx-mic-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+.mmse-media.mmse-wx-media { gap: 8px; background: #f5f5f5; }
+.mmse-wx-media-sent { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.mmse-wx-media-meta { display: grid; gap: 4px; justify-items: start; }
+.mmse-wx-media-img {
+  width: 112px; height: 112px; object-fit: cover; border-radius: 10px;
+  border: 1px solid var(--line); background: #fff;
+}
+.mmse-wx-media-video { width: min(260px, 100%); max-height: 190px; border-radius: 10px; background: #000; }
+.mmse-wx-media-name { font-size: 12px; color: #7b7b7b; overflow-wrap: anywhere; }
+.mmse-wx-picker { display: flex; flex-wrap: wrap; gap: 10px; }
+.mmse-wx-tile {
+  display: grid; justify-items: center; align-content: center; gap: 2px;
+  width: 92px; height: 92px; padding: 8px 6px; border: 0; border-radius: 12px;
+  background: #fff; color: #191919; box-shadow: 0 1px 3px #00000014; cursor: pointer;
+  transition: transform .12s, box-shadow .12s;
+}
+.mmse-wx-tile:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 3px 10px #00000024; }
+.mmse-wx-tile:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.mmse-wx-tile-icon { display: grid; place-items: center; width: 30px; height: 30px; }
+.mmse-wx-tile-icon svg { width: 26px; height: 26px; fill: none; stroke: #191919; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mmse-wx-tile-label { font-size: 14px; font-weight: 650; }
+.mmse-wx-tile-sub { font-size: 11px; color: #7b7b7b; }
+
+/* 未评分版：医生录音（即刻记忆 / 延迟回忆）与纯语音作答 */
+.mmse-doctor-audio {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 30px;
+  padding: 3px 13px; border: 0; border-radius: 999px;
+  background: #95ec69; color: #061806; font-size: 13px; font-weight: 650;
+  cursor: pointer; vertical-align: middle; box-shadow: 0 1px 2px #00000014;
+}
+.mmse-doctor-audio:hover { background: #8be35e; }
+.mmse-doctor-audio-icon {
+  width: 0; height: 0; border-style: solid;
+  border-width: 5px 0 5px 8px; border-color: transparent transparent transparent #061806;
+}
+.mmse-voice-only { margin-top: 2px; }
+.mmse-doctor-audio.is-playing { background: #8be35e; }
+.mmse-doctor-audio.is-paused { background: #ffd666; }
+.mmse-doctor-audio-pause { width: 9px; height: 11px; border-left: 3px solid #061806; border-right: 3px solid #061806; flex: none; }
+.mmse-voice-group-answer > input[type="text"] { flex: 1 1 280px; max-width: 460px; }
+
+/* 未评分版：题头朗读题目 / 分节提交与不可回翻 */
+.mmse-instruction-say { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 14px; }
+.mmse-instruction-say p { flex: 1 1 auto; }
+.mmse-instruction-say .mmse-tts { flex: none; margin-top: 1px; }
+.mmse-section-actions { justify-content: flex-end; padding-top: 4px; }
+.mmse-section.is-submitted { padding: 18px 23px; }
+.section-links .section-link-done {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
+  padding: 5px 8px; color: var(--muted); font-size: 13px;
+}
+.section-links .section-link-done .code { flex-shrink: 0; font-size: 12px; }
+
+/* 未评分版：备忘录式临摹画布 + 手表/铅笔实物图 */
+.mmse-draw {
+  display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line);
+  border-radius: 12px; background: #f2f2f2;
+}
+.mmse-draw-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.mmse-draw-btn { min-height: 32px; padding: 4px 12px; font-size: 13px; border-radius: 999px; }
+.mmse-draw-canvas {
+  display: block; width: 100%; height: auto; aspect-ratio: 960 / 420;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.mmse-draw.is-invalid .mmse-draw-canvas { border-color: #bf5161; }
+.mmse-object-photo {
+  display: flex; justify-content: center; align-items: center;
+  margin: 10px 0 4px; padding: 12px; border: 1px solid var(--line);
+  border-radius: 12px; background: linear-gradient(#fbfcff, #eef3fb);
+}
+.mmse-object-svg { display: block; width: min(280px, 78%); height: auto; filter: drop-shadow(0 6px 10px #1421391f); }
+.mmse-object-photo.is-watch .mmse-object-svg { width: min(180px, 52%); }
+
+/* ===== 最终患者版（mmse-form-patient.html） ===== */
+body.signed-in.patient-final { display: block; background: var(--canvas); min-height: 100vh; }
+body.signed-in.patient-final > main { display: block; max-width: 1040px; margin: 0 auto; padding: 22px 20px 64px; }
+.patient-top {
+  display: flex; align-items: center; gap: 11px; padding: 13px 22px;
+  background: var(--nav); color: #fff; border-bottom: 1px solid #273858;
+}
+.patient-brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 700; }
+.patient-brand .brand-mark svg { display: block; }
+body.patient-final .mmse-section.is-submitted { background: #f7faf6; border-color: #cfe3cf; }
+@media (max-width: 760px) {
+  body.signed-in.patient-final > main { padding: 16px 14px 44px; }
+  .patient-top { padding: 11px 14px; }
+}
+body.patient-final .mmse-draw-toolbar { justify-content: flex-end; }
+
+/* 最终患者版：大题提示行 / 2.24 医生录音 / 红色未完成提醒弹窗 */
+.mmse-final-prompt { margin: -2px 0 2px; color: #2c3f5f; font-size: 14px; line-height: 1.65; }
+.mmse-doctor-line { margin-top: 8px; }
+dialog.mmse-alert {
+  width: min(520px, calc(100% - 32px)); padding: 0; border: 1px solid #e0a7ad;
+  border-radius: 14px; color: var(--ink); box-shadow: 0 24px 70px #101f4250; background: transparent;
+}
+dialog.mmse-alert::backdrop { background: #4a141a66; }
+.mmse-alert-card { padding: 20px 22px; border-top: 6px solid #c0392b; border-radius: 13px; background: #fff7f7; }
+.mmse-alert-title { color: #b3261e; font-size: 20px; line-height: 1.35; }
+.mmse-alert-sub { margin-top: 6px; color: #8a3333; font-size: 13px; }
+.mmse-alert-list { margin: 12px 0 0; padding-left: 20px; max-height: 240px; overflow: auto; color: #b3261e; font-size: 14px; }
+.mmse-alert-list li { margin: 4px 0; }
+.mmse-alert-list a { color: #b3261e; text-underline-offset: 3px; }
+.mmse-alert-actions { justify-content: flex-end; margin-top: 14px; }
+.button.primary.mmse-alert-ok { background: #c0392b; border-color: #c0392b; }
+.button.primary.mmse-alert-ok:hover { background: #a93226; border-color: #a93226; }
+
+/* 评分版（医生）：医生审核块（患者录音 + 录音转文字） */
+.mmse-review-block { display: grid; gap: 8px; margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: #ededed; }
+.mmse-review-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mmse-review-block .mmse-stt { background: #fff; }
+.mmse-review-score { margin-top: 8px; }
+
+/* 评分版（医生）：患者录音音轨（可拖动进度 + 播放/暂停） */
+.mmse-track-label { font-size: 12px; font-weight: 650; color: var(--muted); white-space: nowrap; }
+.mmse-track {
+  flex: 1 1 300px; min-width: 0; display: flex; align-items: center; gap: 10px;
+  padding: 5px 12px 5px 6px; border-radius: 999px; background: #fff; border: 1px solid var(--line);
+}
+.mmse-track-toggle {
+  display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none;
+  border: 0; border-radius: 50%; background: #95ec69; color: #061806;
+  font-size: 11px; font-weight: 700; line-height: 1; padding: 0; cursor: pointer;
+}
+.mmse-track-toggle:hover { background: #8be35e; }
+.mmse-track-toggle.is-playing { background: #8be35e; }
+.mmse-review-block input.mmse-track-range {
+  -webkit-appearance: none; appearance: none; flex: 1 1 auto;
+  width: auto; min-width: 60px; height: 6px; min-height: 0;
+  margin: 0; padding: 0; border: 0; border-radius: 999px;
+  background: linear-gradient(90deg, #2559ce var(--p, 0%), #d9e3f2 var(--p, 0%));
+  outline: none; cursor: pointer; accent-color: #2559ce;
+}
+.mmse-review-block input.mmse-track-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 14px; height: 14px;
+  border-radius: 50%; background: #2559ce; border: 2px solid #fff;
+  box-shadow: 0 1px 3px #00000030; cursor: pointer;
+}
+.mmse-review-block input.mmse-track-range::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%; background: #2559ce;
+  border: 2px solid #fff; cursor: pointer;
+}
+.mmse-track-time { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 评分版（医生）：患者执行视频 / 临摹图片查看区 */
+.mmse-patient-media .mmse-answer-kind { margin: 0; }
+.mmse-patient-media-view { margin-top: 2px; }
+.mmse-patient-video { display: block; width: min(420px, 100%); height: auto; aspect-ratio: 3 / 2; border-radius: 10px; background: #000; border: 1px solid var(--line); }
+.mmse-patient-drawing { display: block; width: min(320px, 100%); height: auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
