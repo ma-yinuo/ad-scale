@@ -1,0 +1,75 @@
+<script setup lang="ts">
+import { RouterLink, type LocationQueryRaw } from 'vue-router'
+import { ordinaryScale, recordStatus } from '../api/assessment'
+import { clinicDemo } from '../api/clinic'
+import type { RecordRow } from '../api/recordDirectory'
+
+defineProps<{ rows: RecordRow[]; returnQuery: LocationQueryRaw }>()
+const respondentLabels = {
+  staff: '医生填写',
+  self: '患者填写',
+  family: '家属填写',
+}
+</script>
+
+<template>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">患者 / 本院编号</th>
+          <th scope="col">评估日期</th>
+          <th scope="col">量表</th>
+          <th scope="col">填写人</th>
+          <th scope="col">状态</th>
+          <th scope="col">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="row in rows" :key="row.recordId">
+          <td>
+            {{ row.patientName || '患者' }}
+            <span v-if="row.localNo" class="report-secondary">{{
+              row.localNo
+            }}</span>
+          </td>
+          <td>{{ row.day || '未登记' }}</td>
+          <td>
+            {{ ordinaryScale(row.scaleCode)?.label ?? row.scaleCode }}
+            <span>· {{ row.scaleVersion }}</span>
+          </td>
+          <td>
+            {{
+              row.respondent
+                ? respondentLabels[row.respondent]
+                : clinicDemo
+                  ? '医生填写'
+                  : '待分配'
+            }}
+          </td>
+          <td>
+            <span class="status">{{ recordStatus(row.status) }}</span>
+          </td>
+          <td>
+            <RouterLink
+              v-if="ordinaryScale(row.scaleCode)"
+              class="record-action"
+              :to="{
+                name: 'scale',
+                params: { patientId: row.patientId, recordId: row.recordId },
+                query: { from: 'records', ...returnQuery },
+              }"
+              >{{
+                row.status === 'DRAFT'
+                  ? '继续填写'
+                  : row.status === 'RETURNED'
+                    ? '继续修订'
+                    : '查看记录'
+              }}</RouterLink
+            >
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>

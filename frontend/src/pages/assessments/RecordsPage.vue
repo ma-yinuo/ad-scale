@@ -4,6 +4,14 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ApiError, apiGet, errorMessage } from '../../api/client'
 import { clinicDemo } from '../../api/clinic'
 import { identity } from '../../api/session'
+import {
+  assessmentDay,
+  readHistory,
+  recordStatuses,
+  recordsPageSize,
+} from '../../api/recordDirectory'
+import RecordResultsTable from '../../components/RecordResultsTable.vue'
+import CrossPatientRecords from './CrossPatientRecords.vue'
 import PatientsPage from '../patients/PatientsPage.vue'
 import {
   ordinaryScale,
@@ -11,14 +19,33 @@ import {
   patientPath,
   recordStatus,
   type Assessment,
-  type Page,
   type Patient,
 } from '../../api/assessment'
 
 const route = useRoute()
 const router = useRouter()
+const modes = [
+  { code: 'patient', label: '按患者' },
+  { code: 'scale', label: '按量表类型' },
+  { code: 'status', label: '按量表状态' },
+] as const
+type SearchMode = (typeof modes)[number]['code']
+const mode = computed<SearchMode>(() =>
+  route.query.by === 'scale' || route.query.by === 'status'
+    ? route.query.by
+    : 'patient',
+)
+function selectMode(value: SearchMode) {
+  if (value !== mode.value)
+    void router.push({
+      name: 'scales',
+      query: { by: value === 'patient' ? undefined : value },
+    })
+}
 const patientId = computed(() =>
-  typeof route.query.patientId === 'string' ? route.query.patientId : '',
+  mode.value === 'patient' && typeof route.query.patientId === 'string'
+    ? route.query.patientId
+    : '',
 )
 const patient = ref<Patient>()
 const history = ref<Assessment[]>([])
@@ -60,28 +87,19 @@ function retainFilters() {
 }
 const filterError = ref('')
 const page = ref(1)
-const pageSize = 20
-const statuses = ['DRAFT', 'RETURNED', 'PENDING_REVIEW', 'APPROVED']
+const pageSize = recordsPageSize
+const statuses: readonly string[] = recordStatuses
 const workStatuses = statuses.slice(0, 3)
-const date = new Intl.DateTimeFormat('zh-CN', {
-  timeZone: 'Asia/Shanghai',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
-
-function assessmentDay(value: string) {
-  const instant = new Date(value)
-  if (Number.isNaN(instant.getTime())) return ''
-  return date.format(instant).replaceAll('/', '-')
-}
-
 const visible = computed(() => {
   const { keyword, from, to, scaleCode, status } = applied.value
   return history.value
     .flatMap((item) =>
       item.records.map((record) => ({
         ...record,
+        patientId: patientId.value,
+        patientName: patient.value?.name,
+        localNo: patient.value?.localNo,
+        assessedAt: item.assessedAt,
         assessmentId: item.assessmentId,
         day: assessmentDay(item.assessedAt),
       })),
@@ -103,22 +121,6 @@ const matching = computed(() => visible.value.length)
 const rows = computed(() =>
   visible.value.slice((page.value - 1) * pageSize, page.value * pageSize),
 )
-
-async function readHistory(id: string, signal: AbortSignal) {
-  const assessments = new Map<string, Assessment>()
-  let page = 1
-  let result: Page<Assessment>
-  do {
-    const query = new URLSearchParams({ page: String(page), size: '100' })
-    result = await apiGet<Page<Assessment>>(
-      patientPath(id) + '/assessments?' + query,
-      { signal },
-    )
-    for (const item of result.items) assessments.set(item.assessmentId, item)
-    page++
-  } while (result.items.length && result.page * result.size < result.total)
-  return [...assessments.values()]
-}
 
 watch(
   patientId,
@@ -189,11 +191,6 @@ function chooseTab(value: 'work' | 'all') {
     applied.value.status = ''
   page.value = 1
   retainFilters()
-}
-const respondentLabels = {
-  staff: '医生填写',
-  self: '患者填写',
-  family: '家属填写',
 }
 const preview = ref<HTMLDialogElement>()
 const changed = computed(() =>
@@ -281,7 +278,25 @@ function downloadExport() {
     </div>
   </header>
 
-  <p v-if="loading" role="status">正在读取评估记录…</p>
+  <div
+    class="actions records-search-modes"
+    role="group"
+    aria-label="量表记录查找方式"
+  >
+    <button
+      v-for="entry in modes"
+      :key="entry.code"
+      type="button"
+      class="button"
+      :aria-pressed="entry.code === mode"
+      @click="selectMode(entry.code)"
+    >
+      {{ entry.label }}
+    </button>
+  </div>
+
+  <CrossPatientRecords v-if="mode !== 'patient'" :key="mode" :mode="mode" />
+  <p v-else-if="loading" role="status">正在读取评估记录…</p>
   <p v-else-if="loadError" role="alert" class="error">{{ loadError }}</p>
 
   <PatientsPage v-else-if="!patientId" picker />
@@ -388,64 +403,7 @@ function downloadExport() {
       请先查询以应用筛选，再预览导出。
     </p>
     <p v-if="!rows.length">没有符合条件的记录。</p>
-    <div v-else class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">患者 / 本院编号</th>
-            <th scope="col">评估日期</th>
-            <th scope="col">量表</th>
-            <th scope="col">填写人</th>
-            <th scope="col">状态</th>
-            <th scope="col">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in rows" :key="row.recordId">
-            <td>
-              {{ patient.name }}
-              <span class="report-secondary">{{ patient.localNo }}</span>
-            </td>
-            <td>
-              {{ row.day || '未登记' }}
-            </td>
-            <td>
-              {{ ordinaryScale(row.scaleCode)?.label ?? row.scaleCode }}
-              <span>· {{ row.scaleVersion }}</span>
-            </td>
-            <td>
-              {{
-                row.respondent
-                  ? respondentLabels[row.respondent]
-                  : clinicDemo
-                    ? '医生填写'
-                    : '待分配'
-              }}
-            </td>
-            <td>
-              <span class="status">{{ recordStatus(row.status) }}</span>
-            </td>
-            <td>
-              <RouterLink
-                v-if="ordinaryScale(row.scaleCode)"
-                :to="{
-                  name: 'scale',
-                  params: { patientId, recordId: row.recordId },
-                  query: { from: 'records', ...returnFilters },
-                }"
-                >{{
-                  row.status === 'DRAFT'
-                    ? '继续填写'
-                    : row.status === 'RETURNED'
-                      ? '继续修订'
-                      : '查看记录'
-                }}</RouterLink
-              >
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <RecordResultsTable v-else :rows="rows" :return-query="returnFilters" />
     <div v-if="matching > pageSize" class="actions pagination">
       <button class="button" :disabled="page === 1" @click="page--">
         上一页

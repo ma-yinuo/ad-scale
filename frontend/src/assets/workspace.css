@@ -987,3 +987,17 @@ textarea {
 .records-export {
   width: min(55rem, calc(100% - 2rem));
 }
+
+.records-search-modes {
+  margin-bottom: 1rem;
+}
+.records-search-modes [aria-pressed='true'] {
+  color: var(--accent-hover);
+  background: var(--tint);
+  border-color: #9bb9f2;
+}
+
+.record-action {
+  display: inline-block;
+  white-space: nowrap;
+}
