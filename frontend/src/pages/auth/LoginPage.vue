@@ -35,16 +35,11 @@ async function submit() {
     <div class="login-layout">
       <header class="login-intro">
         <h1>AD 量表<br />录入与复核系统</h1>
-        <p>查看患者档案，填写认知评估量表。</p>
       </header>
       <section class="login-form" aria-labelledby="login-heading">
-        <h2 id="login-heading">{{ expired ? '重新登录' : '登录工作台' }}</h2>
-        <p class="muted">
-          {{
-            expired
-              ? '会话已过期。使用原账号登录可继续当前填写。'
-              : '使用医院分配的账号登录。'
-          }}
+        <h2 id="login-heading">{{ expired ? '重新登录' : '登录' }}</h2>
+        <p v-if="expired" class="muted">
+          会话已过期。使用原账号登录可继续当前填写。
         </p>
         <form class="stack" @submit.prevent="submit">
           <label
@@ -76,7 +71,7 @@ async function submit() {
           </label>
           <p v-if="error" class="error" role="alert">{{ error }}</p>
           <button class="button primary" :disabled="busy">
-            {{ busy ? '正在登录…' : '登录工作台' }}
+            {{ busy ? '正在登录…' : '登录' }}
           </button>
         </form>
       </section>
