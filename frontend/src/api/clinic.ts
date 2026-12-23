@@ -1,5 +1,5 @@
 import { shallowRef } from 'vue'
-import { apiGet, apiWrite } from './client'
+import { ApiError, apiGet, apiWrite } from './client'
 import { identity } from './session'
 
 export type VisitState =
@@ -126,9 +126,23 @@ export function summaryState(visit: ClinicVisit) {
     : '已发布'
 }
 
+async function readCollection<T>(path: string, service: string) {
+  try {
+    return await apiGet<T[]>(path)
+  } catch (cause) {
+    if (cause instanceof ApiError && cause.status === 404) {
+      throw new Error('当前预览尚未接入' + service + '。')
+    }
+    throw cause
+  }
+}
+
 const visitPath = (id: string) => '/clinic/visits/' + encodeURIComponent(id)
 export const getVisits = (params?: URLSearchParams) =>
-  apiGet<ClinicVisit[]>('/clinic/visits' + (params?.size ? '?' + params : ''))
+  readCollection<ClinicVisit>(
+    '/clinic/visits' + (params?.size ? '?' + params : ''),
+    '接诊与随访服务',
+  )
 export const getVisit = (id: string) => apiGet<ClinicVisit>(visitPath(id))
 export const saveVisit = (id: string, draft: VisitDraft, advance = false) =>
   apiWrite<ClinicVisit>(visitPath(id), 'PATCH', { draft, advance })
@@ -146,7 +160,7 @@ export const inboxThreads = shallowRef<MessageThread[]>([])
 
 export async function refreshInbox() {
   const accountId = identity.value?.accountId
-  const items = await apiGet<MessageThread[]>('/clinic/inbox')
+  const items = await readCollection<MessageThread>('/clinic/inbox', '消息服务')
   if (accountId === identity.value?.accountId) inboxThreads.value = items
 }
 
