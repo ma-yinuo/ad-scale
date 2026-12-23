@@ -21,6 +21,14 @@ public class AccessGuard {
             return GrantPolicy.allows(role, action) && actions.contains(action);
         }
 
+        boolean hospitalWide() {
+            return patientId == null && scaleScope == null;
+        }
+
+        boolean permitsHospitalMedical(String action) {
+            return medical() && hospitalWide() && permits("READ") && permits(action);
+        }
+
         public boolean covers(String hospital, String patient, String action) {
             return hospitalId.equals(hospital) && (patientId == null || patientId.equals(patient))
                     && permits(action);
@@ -33,8 +41,7 @@ public class AccessGuard {
         }
 
         public boolean medical(String hospital, String action) {
-            return grants.stream().anyMatch(g -> g.medical() && g.covers(hospital,null,action)
-                    && g.permits("READ"));
+            return grants.stream().anyMatch(g -> g.hospitalId().equals(hospital) && g.permitsHospitalMedical(action));
         }
 
         public void requirePatientCreation(String hospital) {
@@ -74,7 +81,7 @@ public class AccessGuard {
 
     /** 仅返回具有整院范围的授权，患者级权限不能扩大为整院查询权限。 */
     public Set<String> hospitalFilter(Actor actor, String action) {
-        return actor.grants().stream().filter(g -> g.patientId() == null && g.scaleScope() == null
+        return actor.grants().stream().filter(g -> g.hospitalWide()
                 && !g.role().equals("SYS_ADMIN") && g.permits(action))
                 .map(Grant::hospitalId).collect(Collectors.toUnmodifiableSet());
     }

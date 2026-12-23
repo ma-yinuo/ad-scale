@@ -58,6 +58,25 @@ class PatientMmseAccessTest {
     }
 
     @Test
+    void scaleScopedDoctorCanOperateOnlyThatScale() {
+        var scoped = new AccessGuard.Grant("1",null,"DOCTOR",
+                List.of("READ","EDIT","ASSESS","SUBMIT","REVIEW","GRANT"),
+                new JsonMapper().valueToTree(List.of("MMSE")));
+        grants(scoped);
+        var scope = access.lookup(session,"7").orElseThrow();
+        assertEquals(64,scope.readableFields().size());
+        assertTrue(scope.allows(Action.CREATE));
+        assertTrue(scope.allows(Action.SUBMIT));
+        assertTrue(scope.allows(Action.REVIEW));
+        assertTrue(scope.canAssess("mmse.item_01.score"));
+        var actor = new AccessGuard.Actor("1","Demo",List.of(scoped));
+        assertEquals(403,assertThrows(AccessGuard.Failure.class,() ->
+                actor.requirePatientCreation("1")).status);
+        assertFalse(actor.medical("1","EDIT"));
+        assertFalse(actor.medical("1","GRANT"));
+    }
+
+    @Test
     void assessDoesNotGrantCreateReviewOrDerivedWrites() {
         grants(new AccessGuard.Grant("1",null,"DOCTOR",List.of("READ","ASSESS"),null));
         var scope = access.lookup(session,"7").orElseThrow();

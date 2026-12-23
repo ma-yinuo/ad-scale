@@ -140,6 +140,33 @@ def exercise(base, sql, mmse, verify):
     grant_id = staff("/access-grants", family_grant, 201)["grantId"]
     assert staff("/access-grants")["items"][0]["actions"] == ["READ", "EDIT"]
     assert other("/access-grants")["total"] == 0
+    # 限定到量表的授权不能作为整院患者管理或家属授权管理权限。
+    family2_id = admin("/admin/accounts", dict(username="family2", displayName="Family2", password="T017-demo"), 201)["accountId"]
+    h2_family = dict(accountId=family2_id, hospitalId="2", patientId=outside, role="FAMILY",
+                     actions=["READ"], scaleScope=["LIFESTYLE"])
+    h2_family_grant = admin("/access-grants", h2_family, 201)["grantId"]
+    admin("/access-grants", dict(accountId="2", hospitalId="2", role="STAFF",
+                                 actions=["READ", "EDIT", "GRANT"], scaleScope=["FAQ"]), 201)
+    grant_list = staff("/access-grants")
+    assert grant_list["total"] == 1 and all(item["hospitalId"] == "1" for item in grant_list["items"])
+    assert sql("SELECT COUNT(*) FROM access_grant WHERE hospital_id=2 AND role='FAMILY'") == "1"
+    staff("/access-grants", h2_family, 403)
+    staff("/access-grants/" + h2_family_grant + "/revoke", {}, 404)
+    staff("/patients", dict(data, hospitalId="2", localNo="LIMIT"), 403)
+    staff("/patients/" + outside + "?reveal=true", status=403)
+    staff("/patients/" + outside, {"expectedRevision": 0, "name": "no"}, 403, "PATCH")
+
+    scoped_id = admin("/admin/accounts", dict(username="scoped", displayName="Scoped", password="T017-demo"), 201)["accountId"]
+    admin("/access-grants", dict(accountId=scoped_id, hospitalId="1", role="STAFF",
+                                 actions=["READ", "EDIT", "GRANT"], scaleScope=["FAQ"]), 201)
+    scoped = Client(base, "scoped").request
+    scoped("/access-grants", status=403)
+    scoped("/access-grants", family_grant, 403)
+    scoped("/access-grants/" + grant_id + "/revoke", {}, 403)
+    scoped("/patients", dict(data, localNo="SCOPED"), 403)
+    scoped("/patients/1?reveal=true", status=403)
+    scoped("/patients/1", {"expectedRevision": 1, "name": "ScopedNo"}, 403, "PATCH")
+
     family = Client(base, "family").request
     listing = family("/patients")
     assert listing["total"] == 1 and listing["items"][0].get("idCard") is None
@@ -162,8 +189,11 @@ def exercise(base, sql, mmse, verify):
     created = doctor("/patients", dict(data, localNo="D1", name="DoctorDemo"), 201)
     doctor_path = "/patients/" + created["patientId"]
     assert doctor(doctor_path)["name"] == "DoctorDemo"
-    assert doctor("/patients?keyword=DoctorDemo")["total"] == 1
-    assert other("/patients?keyword=DoctorDemo")["total"] == 0
+    assert doctor(doctor_path + "?reveal=true")["idCard"] == data["idCard"]
+    assert doctor(doctor_path, {"expectedRevision": 0, "name": "DoctorUpdated"}, 200, "PATCH")["revision"] == 1
+    assert doctor(doctor_path)["name"] == "DoctorUpdated"
+    assert doctor("/patients?keyword=DoctorUpdated")["total"] == 1
+    assert other("/patients?keyword=DoctorUpdated")["total"] == 0
     other(doctor_path, status=404)
     doctor("/patients/" + outside, status=404)
     assert sql("SELECT COUNT(DISTINCT public_patient_id) FROM patient") == "4"

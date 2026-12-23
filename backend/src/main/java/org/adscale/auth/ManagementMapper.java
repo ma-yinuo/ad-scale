@@ -57,6 +57,7 @@ interface ManagementMapper {
                   SELECT 1 FROM access_grant staff JOIN hospital h ON h.id=staff.hospital_id
                   WHERE staff.account_id=#{actor} AND staff.hospital_id=g.hospital_id AND h.enabled
                     AND staff.role IN ('STAFF','DOCTOR') AND staff.revoked_at IS NULL
+                    AND staff.patient_id IS NULL AND staff.scale_scope IS NULL
                     AND JSON_CONTAINS(staff.actions,JSON_ARRAY('READ','GRANT')))))
             """;
 

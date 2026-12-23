@@ -107,8 +107,7 @@ public class ManagementController {
 
     private Actor manager(Principal principal) {
         var actor = guard.current(principal);
-        if (!actor.admin() && actor.grants().stream().noneMatch(g ->
-                g.medical() && g.permits("GRANT") && g.permits("READ")))
+        if (!actor.admin() && actor.grants().stream().noneMatch(g -> g.permitsHospitalMedical("GRANT")))
             throw new Failure(403,"FORBIDDEN");
         return actor;
     }

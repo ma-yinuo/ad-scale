@@ -6,7 +6,7 @@ T-015 已合入 [#25](https://github.com/ma-yinuo/ad-scale/pull/25)，T-014 按[
 
 按 [T-017 联调说明](../docs/week2/T-017.md)执行尚未应用的 010 至 013。013 与原包 `mysql.sql` 内容一致，已装同版公共表时不要重复执行。MMSE 评估服务与 001 迁移由 [#33](https://github.com/ma-yinuo/ad-scale/pull/33) 提供。T-017 可单独运行，缺评估表时已授权的历史请求返回 `409 CONFIGURATION_UNAVAILABLE`。
 
-BE2 在 MySQL 8.4.13 上复验。T-017 独立构建通过 11 项 JUnit、120 次 HTTP 请求。与 #33 的 `2ad2ed1` 加[脱敏标识校验补丁](../docs/week2/T-018-public-patient-id.patch)组合后，真实登录通过 182 次 HTTP 请求。公共表样例回滚后为 0/0，MMSE 经过退回、修订、重提和复核后为 1/30。补丁仅应用于本地联调副本，待 BE1 纳入 T-018。详见 [T-017 本地复查](../docs/week2/T-017.md)。
+BE2 在 MySQL 8.4.13 上复验。评审补正后，T-017 独立构建通过 13 项 JUnit、144 次 HTTP 请求。补正前与 #33 的 `2ad2ed1` 加[脱敏标识校验补丁](../docs/week2/T-018-public-patient-id.patch)组合，真实登录通过 182 次 HTTP 请求；BE1 已在 #33 另行补写同等身份校验，待合入后复验最新授权组合。公共表样例回滚后为 0/0，MMSE 经过退回、修订、重提和复核后为 1/30。详见 [T-017 本地复查](../docs/week2/T-017.md)。
 
 ## T-015 初始化时的记录 · 2026-12-16（交接状态见上方）
 

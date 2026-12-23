@@ -42,9 +42,7 @@
 +        Scope scope = recordScope(actor, record);
          require(scope, Action.REVIEW);
          Submission submission = store.latest(record).orElseThrow(MmseFailure::state);
-@@ -215,4 +215,12 @@
-     }
- 
+@@ -217,2 +217,10 @@
 +    private Scope recordScope(Authentication actor, Record record) {
 +        Scope current = scope(actor, record.patientId(), record.hospitalCode());
 +        if (!record.publicPatientId().equals(current.publicPatientId())) {

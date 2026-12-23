@@ -25,8 +25,9 @@ class AccessGuardTest {
     }
 
     private final JsonMapper json = new JsonMapper();
+    private final IdentityMapper users = mock(IdentityMapper.class);
     private final RecordScopeMapper db = mock(RecordScopeMapper.class);
-    private final AccessGuard guard = new AccessGuard(mock(IdentityMapper.class),json,db);
+    private final AccessGuard guard = new AccessGuard(users,json,db);
 
     private AccessGuard.Grant family(String patient, String field, String... actions) {
         return new AccessGuard.Grant("1",patient,"FAMILY",List.of(actions),json.valueToTree(List.of(field)));
@@ -92,5 +93,35 @@ class AccessGuardTest {
                 edit(assessor,"ordinary",AccessGuard.FieldKind.ORDINARY)).status);
         assertEquals(403,assertThrows(AccessGuard.Failure.class,() ->
                 edit(assessor,"diagnosis",AccessGuard.FieldKind.DIAGNOSIS)).status);
+    }
+
+    @Test
+    void wholeHospitalMedicalActionsRequireOneUnscopedGrant() {
+        when(users.patientHospital(9L)).thenReturn("1");
+        var limited = new AccessGuard.Actor("4","limited",List.of(
+                new AccessGuard.Grant("1",null,"STAFF",List.of("READ","EDIT","GRANT"),
+                        json.valueToTree(List.of("MMSE")))));
+        assertEquals(403,assertThrows(AccessGuard.Failure.class,() ->
+                limited.requirePatientCreation("1")).status);
+        assertEquals("1",guard.requirePatient(limited,9,"READ"));
+        assertEquals(403,assertThrows(AccessGuard.Failure.class,() ->
+                guard.requirePatient(limited,9,"EDIT")).status);
+        assertEquals(403,assertThrows(AccessGuard.Failure.class,() ->
+                guard.requirePatient(limited,9,"GRANT")).status);
+
+        var mixed = new AccessGuard.Actor("5","mixed",List.of(
+                new AccessGuard.Grant("1",null,"STAFF",List.of("READ"),null),
+                new AccessGuard.Grant("1",null,"STAFF",List.of("READ","EDIT","GRANT"),
+                        json.valueToTree(List.of("MMSE")))));
+        assertEquals(403,assertThrows(AccessGuard.Failure.class,() ->
+                mixed.requirePatientCreation("1")).status);
+        assertEquals(403,assertThrows(AccessGuard.Failure.class,() ->
+                guard.requirePatient(mixed,9,"EDIT")).status);
+
+        var doctor = new AccessGuard.Actor("6","doctor",List.of(
+                new AccessGuard.Grant("1",null,"DOCTOR",List.of("READ","EDIT","GRANT"),null)));
+        doctor.requirePatientCreation("1");
+        assertEquals("1",guard.requirePatient(doctor,9,"EDIT"));
+        assertEquals("1",guard.requirePatient(doctor,9,"GRANT"));
     }
 }
