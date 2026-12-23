@@ -307,7 +307,6 @@ function chooseTab(value: 'work' | 'all') {
             </td>
             <td>
               {{ row.day || '未登记' }}
-              <span class="report-secondary muted">{{ row.assessmentId }}</span>
             </td>
             <td>
               {{ ordinaryScale(row.scaleCode)?.label ?? row.scaleCode }}
