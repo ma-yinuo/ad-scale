@@ -13,7 +13,7 @@ import RecordResultsTable from '../../components/RecordResultsTable.vue'
 const { mode } = defineProps<{ mode: 'scale' | 'status' }>()
 const route = useRoute()
 const router = useRouter()
-const selected = ref({ scaleCode: '', status: '' })
+const selected = ref('')
 const result = ref<Page<RecordRow>>()
 const busy = ref(false)
 const error = ref('')
@@ -24,8 +24,14 @@ const applied = computed(() => {
   const scale = route.query.scale
   const status = route.query.status
   return {
-    scaleCode: typeof scale === 'string' && scaleCodes.has(scale) ? scale : '',
-    status: typeof status === 'string' && statuses.has(status) ? status : '',
+    scaleCode:
+      mode === 'scale' && typeof scale === 'string' && scaleCodes.has(scale)
+        ? scale
+        : '',
+    status:
+      mode === 'status' && typeof status === 'string' && statuses.has(status)
+        ? status
+        : '',
   }
 })
 const ready = computed(() =>
@@ -49,7 +55,7 @@ watch(
   ([filters, currentPage], _, onCleanup) => {
     const controller = new AbortController()
     onCleanup(() => controller.abort())
-    selected.value = { ...filters }
+    selected.value = mode === 'scale' ? filters.scaleCode : filters.status
     error.value = ''
     result.value = undefined
     busy.value = ready.value
@@ -75,8 +81,8 @@ watch(
 function query() {
   const next = {
     by: mode,
-    scale: selected.value.scaleCode || undefined,
-    status: selected.value.status || undefined,
+    scale: mode === 'scale' ? selected.value || undefined : undefined,
+    status: mode === 'status' ? selected.value || undefined : undefined,
     page: undefined,
   }
   if (JSON.stringify(next) === JSON.stringify(resultQuery.value)) {
@@ -97,7 +103,7 @@ function move(nextPage: number) {
 }
 
 function reset() {
-  selected.value = { scaleCode: '', status: '' }
+  selected.value = ''
   query()
 }
 </script>
@@ -106,12 +112,10 @@ function reset() {
   <section class="panel record-report" aria-labelledby="cross-result-heading">
     <form class="stack" aria-label="筛选量表记录" @submit.prevent="query()">
       <div class="fields">
-        <label
+        <label v-if="mode === 'scale'"
           >量表类型
-          <select v-model="selected.scaleCode" :required="mode === 'scale'">
-            <option value="">
-              {{ mode === 'scale' ? '请选择量表' : '全部量表' }}
-            </option>
+          <select v-model="selected" required>
+            <option value="">请选择量表</option>
             <option
               v-for="scale in ordinaryScales"
               :key="scale.code"
@@ -121,12 +125,10 @@ function reset() {
             </option>
           </select>
         </label>
-        <label
+        <label v-else
           >量表状态
-          <select v-model="selected.status" :required="mode === 'status'">
-            <option value="">
-              {{ mode === 'status' ? '请选择状态' : '全部状态' }}
-            </option>
+          <select v-model="selected" required>
+            <option value="">请选择状态</option>
             <option
               v-for="status in recordStatuses"
               :key="status"
@@ -139,12 +141,7 @@ function reset() {
       </div>
       <div class="actions">
         <button type="button" class="button" @click="reset">重置</button>
-        <button
-          class="button primary"
-          :disabled="mode === 'scale' ? !selected.scaleCode : !selected.status"
-        >
-          查询
-        </button>
+        <button class="button primary" :disabled="!selected">查询</button>
       </div>
     </form>
     <div class="section-heading report-result-heading">
