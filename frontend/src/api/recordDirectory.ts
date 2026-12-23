@@ -1,9 +1,10 @@
 import { ApiError, apiGet } from './client'
 import {
   patientPath,
+  normalizePatient,
+  type PatientResponse,
   type Assessment,
   type Page,
-  type Patient,
   type RecordSummary,
 } from './assessment'
 import { clinicDemo } from './clinic'
@@ -71,7 +72,9 @@ async function recordsFromPatientHistories(
   page: number,
   signal: AbortSignal,
 ): Promise<Page<RecordRow>> {
-  const profiles = await readAll<Patient>('/patients', signal)
+  const profiles = (await readAll<PatientResponse>('/patients', signal)).map(
+    normalizePatient,
+  )
   const matches: RecordRow[] = []
   for (let index = 0; index < profiles.length; index += 5) {
     const batch = await Promise.all(
@@ -146,7 +149,12 @@ export async function findCrossPatientRecords(
   const profiles = await Promise.all(
     ids.map(async (id) => {
       try {
-        return [id, await apiGet<Patient>(patientPath(id), { signal })] as const
+        return [
+          id,
+          await apiGet<PatientResponse>(patientPath(id), { signal }).then(
+            normalizePatient,
+          ),
+        ] as const
       } catch (cause) {
         if (cause instanceof ApiError && [403, 404].includes(cause.status))
           return [id, undefined] as const

@@ -3,6 +3,7 @@ import { RouterLink, type LocationQueryRaw } from 'vue-router'
 import { assessmentScale, recordStatus } from '../api/assessment'
 import { clinicDemo } from '../api/clinic'
 import type { RecordRow } from '../api/recordDirectory'
+import { scaleRecordRoute } from '../router/scaleRecordRoute'
 
 defineProps<{ rows: RecordRow[]; returnQuery: LocationQueryRaw }>()
 const respondentLabels = {
@@ -54,11 +55,12 @@ const respondentLabels = {
             <RouterLink
               v-if="assessmentScale(row.scaleCode)"
               class="record-action"
-              :to="{
-                name: 'scale',
-                params: { patientId: row.patientId, recordId: row.recordId },
-                query: { from: 'records', ...returnQuery },
-              }"
+              :to="
+                scaleRecordRoute(row.patientId, row.recordId, {
+                  from: 'records',
+                  ...returnQuery,
+                })
+              "
               >{{
                 row.scaleCode === 'MMSE'
                   ? '打开记录'

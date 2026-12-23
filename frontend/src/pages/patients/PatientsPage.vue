@@ -3,7 +3,12 @@ import { computed, ref, onMounted } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { apiGet, errorMessage } from '../../api/client'
 import PatientProfileForm from '../../components/PatientProfileForm.vue'
-import type { Page, Patient } from '../../api/assessment'
+import {
+  normalizePatient,
+  type Page,
+  type Patient,
+  type PatientResponse,
+} from '../../api/assessment'
 import { identity, writableHospitals } from '../../api/session'
 
 const props = defineProps<{ picker?: boolean }>()
@@ -34,7 +39,11 @@ async function load(page = result.value?.page ?? 1) {
   try {
     const query = new URLSearchParams({ page: String(page), size: '20' })
     if (appliedKeyword.value) query.set('keyword', appliedKeyword.value)
-    result.value = await apiGet<Page<Patient>>('/patients?' + query)
+    const pageResult = await apiGet<Page<PatientResponse>>('/patients?' + query)
+    result.value = {
+      ...pageResult,
+      items: pageResult.items.map(normalizePatient),
+    }
   } catch (error) {
     listError.value = errorMessage(error)
   } finally {

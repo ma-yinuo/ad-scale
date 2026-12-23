@@ -17,6 +17,8 @@ import {
   assessmentScale,
   assessmentScales,
   patientPath,
+  normalizePatient,
+  type PatientResponse,
   recordStatus,
   type Assessment,
   type Patient,
@@ -138,7 +140,9 @@ watch(
     loading.value = Boolean(id)
     if (!id) return
     Promise.all([
-      apiGet<Patient>(patientPath(id), { signal: controller.signal }),
+      apiGet<PatientResponse>(patientPath(id), {
+        signal: controller.signal,
+      }).then(normalizePatient),
       readHistory(id, controller.signal),
     ])
       .then(([profile, items]) => {

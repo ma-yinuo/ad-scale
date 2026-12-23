@@ -16,6 +16,15 @@ export interface Patient {
   revision?: number
 }
 
+export type PatientResponse =
+  Patient | (Omit<Patient, 'patientId'> & { id: string })
+
+export function normalizePatient(item: PatientResponse): Patient {
+  if ('patientId' in item) return item
+  const { id, ...profile } = item
+  return { ...profile, patientId: id }
+}
+
 export interface RecordSummary {
   recordId: string
   scaleCode: string

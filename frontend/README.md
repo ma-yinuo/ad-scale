@@ -54,7 +54,9 @@ FE2 独立验收时记录前后端提交、Node/npm 版本、实际代理目标�
 
 本地联调使用同库运行的 T-017 会话及患者服务和 T-018 MMSE 服务。本次使用 T-017 09809d7、T-018 2ad2ed1 与 MySQL 8.4.13。在隔离副本中按 T-017 联调说明应用患者标识校验补丁，浏览器已验证真实登录、建档、创建 MMSE、退出重登及历史回读。真实环境默认提供 MMSE v1，每次新建一个 MMSE 记录。用具备本院 READ 和 EDIT 授权的医务账号登录，建档后在「新建评估」选 MMSE。前端创建记录后用返回的 recordId 读取详情和配置。再次登录后可从患者档案的「历史评估」或「量表记录」打开同一记录。
 
-记录页根据服务端授权配置显示已有作答、评分和状态。MMSE 作答、手工评分、提交及复核的编辑界面由 FE2 的 T-020 接入；入口组件位于 src/pages/forms/MmseRecord.vue。
+新建评估、历史评估、量表记录统一通过 scaleRecordRoute 打开 /patients/:patientId/scales/:recordId。新建时使用创建响应中的 recordId，回读时使用相同记录在历史响应中的 recordId。查询参数用于返回列表和保留筛选条件。
+
+ScalePage 根据详情中的 scaleCode 加载 MmseRecord，传入同一条记录的详情与字段配置。T-020 在 src/pages/forms/MmseRecord.vue 接入作答、评分、保存、提交和复核，写入时继续使用 record.recordId 与最新 revision。根据 effectiveActions 和 editableFieldIds 显示对应操作。现阶段入口标为「打开记录」，页面显示已保存的作答、评分和状态。
 
 ## T-019 普通表流程
 

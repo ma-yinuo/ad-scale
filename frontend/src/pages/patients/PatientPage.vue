@@ -8,9 +8,12 @@ import {
   visitStateLabel,
   type ClinicVisit,
 } from '../../api/clinic'
+import { scaleRecordRoute } from '../../router/scaleRecordRoute'
 import PatientProfileForm from '../../components/PatientProfileForm.vue'
 import {
   patientPath,
+  normalizePatient,
+  type PatientResponse,
   recordStatus,
   assessmentScale,
   assessmentScales,
@@ -73,7 +76,7 @@ async function load(page = history.value?.page ?? 1) {
   loadError.value = ''
   try {
     const [profile, assessments] = await Promise.all([
-      apiGet<Patient>(path),
+      apiGet<PatientResponse>(path).then(normalizePatient),
       apiGet<Page<Assessment>>(path + '/assessments?page=' + page + '&size=20'),
     ])
     patient.value = profile
@@ -113,7 +116,9 @@ async function openEdit() {
   try {
     editProfile.value = clinicDemo
       ? patient.value
-      : await apiGet<Patient>(path + '?reveal=true')
+      : await apiGet<PatientResponse>(path + '?reveal=true').then(
+          normalizePatient,
+        )
     editing.value = Boolean(editProfile.value)
   } catch (error) {
     editError.value = errorMessage(error)
@@ -178,11 +183,12 @@ async function createAssessment() {
       await load(1)
       return
     }
-    await router.push({
-      name: 'scale',
-      params: { patientId, recordId: record.recordId },
-      query: { visit: route.query.visit, thread: route.query.thread },
-    })
+    await router.push(
+      scaleRecordRoute(patientId, record.recordId, {
+        visit: route.query.visit,
+        thread: route.query.thread,
+      }),
+    )
   } catch (error) {
     createError.value = errorMessage(error)
   } finally {
@@ -433,14 +439,12 @@ onMounted(async () => {
                 <td>
                   <RouterLink
                     v-if="assessmentScale(record.scaleCode)"
-                    :to="{
-                      name: 'scale',
-                      params: { patientId, recordId: record.recordId },
-                      query: {
+                    :to="
+                      scaleRecordRoute(patientId, record.recordId, {
                         visit: route.query.visit,
                         thread: route.query.thread,
-                      },
-                    }"
+                      })
+                    "
                   >
                     打开记录
                   </RouterLink>
