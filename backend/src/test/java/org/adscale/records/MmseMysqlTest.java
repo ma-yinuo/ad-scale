@@ -73,12 +73,16 @@ class MmseMysqlTest {
         Browser outsider = new Browser(OUTSIDER);
         Browser mismatched = new Browser(MISMATCHED_PATIENT);
         String id = doctor.exchange("POST", "/patients/" + PATIENT + "/assessments",
-                Map.of("assessedAt", "2026-12-02T09:00:00+08:00", "scales",
+                Map.of("assessedAt", "2026-12-01T16:30:00Z", "scales",
                         List.of(Map.of("scaleCode", "MMSE", "scaleVersion", "1"))), 201)
                 .get("records").get(0).get("recordId").asString();
         String record = "/scale-records/" + id;
         assertNoPublicResult(id);
-        assertEquals(64, doctor.exchange("GET", record + "/configuration", null, 200).get("fields").size());
+        assertEquals(67, doctor.exchange("GET", record + "/configuration", null, 200).get("fields").size());
+        assertEquals("2026-12-02", db.queryForObject("""
+                SELECT a.assessment_date FROM assessment a
+                JOIN scale_record r ON r.assessment_id = a.assessment_id WHERE r.record_id = ?
+                """, java.sql.Date.class, id).toString());
 
         Map<String, Object> initial = Map.of("expectedRevision", 0, "changes",
                 List.of(answer("mmse.item_01.answer", "ANSWERED", "2049")),
@@ -131,7 +135,10 @@ class MmseMysqlTest {
         Map<String, Object> approve = Map.of("expectedRevision", 6, "decision", "APPROVE");
         String reviewUrl = snapshotUrl + "/review";
         // Cause the detail insert to fail after the status, review metadata and public header writes.
-        db.execute("ALTER TABLE scale_result ADD CONSTRAINT t018_test_fail CHECK (field_code <> 'score_02')");
+        db.execute("""
+                ALTER TABLE scale_result ADD CONSTRAINT t018_test_fail
+                CHECK (field_code <> 'score_02' OR answer_state <> 'unable')
+                """);
         try {
             doctor.exchange("POST", reviewUrl, approve, 500);
             assertNoPublicResult(id);
@@ -139,6 +146,7 @@ class MmseMysqlTest {
             assertEquals("PENDING_REVIEW", pending.get("status").asString());
             assertEquals(6, pending.get("revision").asInt());
             assertFalse(doctor.exchange("GET", snapshotUrl, null, 200).has("review"));
+            assertEquals(6L, changeCount(id));
         } finally {
             db.execute("ALTER TABLE scale_result DROP CHECK t018_test_fail");
         }
@@ -162,6 +170,7 @@ class MmseMysqlTest {
         assertEquals(snapshot.get("scores"), after.get("scores"));
         assertEquals(approved.get("reviewId"), after.get("review").get("reviewId"));
         assertEquals(2L, db.queryForObject("SELECT COUNT(*) FROM scale_submission WHERE record_id = ?", Long.class, id));
+        assertEquals(7L, changeCount(id));
 
         assertEquals(List.of(Map.of("patient_id", PUBLIC_PATIENT, "scale_code", "mmse",
                         "assessment_date", java.sql.Date.valueOf("2026-12-02"), "revision", 1L)),
@@ -196,6 +205,82 @@ class MmseMysqlTest {
         System.out.println("T-018 patient scope: six mismatched-patient requests returned 404; no revision or write");
     }
 
+    @Test
+    void repeatConditionsPreserveHistoryAndCompleteScoresPublishTotal() throws Exception {
+        Browser doctor = new Browser(DOCTOR);
+        String id = doctor.exchange("POST", "/patients/" + PATIENT + "/assessments",
+                Map.of("assessedAt", "2026-12-02T00:30:00+09:00", "scales",
+                        List.of(Map.of("scaleCode", "MMSE", "scaleVersion", "1"))), 201)
+                .get("records").get(0).get("recordId").asString();
+        String record = "/scale-records/" + id;
+        String configuration = record + "/configuration";
+        String answers = record + "/answers";
+        JsonNode config = doctor.exchange("GET", configuration, null, 200);
+        for (int item = 11; item <= 13; item++) {
+            String prefix = "mmse.item_" + item;
+            JsonNode field = findEntry(config.get("fields"), prefix + ".retries");
+            assertFalse(field.get("applicable").asBoolean());
+            assertEquals(prefix + ".repeat_presented", field.get("displayCondition").get("fieldId").asString());
+            assertTrue(field.get("displayCondition").get("value").asBoolean());
+        }
+        String retry = "mmse.item_11.retries";
+        String control = "mmse.item_11.repeat_presented";
+        Map<String, Object> repeated = answer(control, "ANSWERED", true);
+        Map<String, Object> stopped = answer(control, "ANSWERED", false);
+        Map<String, Object> words = answer(retry, "ANSWERED", List.of("虚构复述"));
+        doctor.exchange("PATCH", answers, Map.of("expectedRevision", 0, "changes", List.of(words)), 422);
+        assertEquals(0L, changeCount(id));
+        JsonNode activated = doctor.exchange("PATCH", answers,
+                Map.of("expectedRevision", 0, "changes", List.of(repeated, words)), 200);
+        assertTrue(json.readValue(activated.get("editableFieldIds").toString(), List.class).contains(retry));
+        assertTrue(findEntry(doctor.exchange("GET", configuration, null, 200).get("fields"), retry)
+                .get("applicable").asBoolean());
+
+        doctor.exchange("PATCH", answers, Map.of("expectedRevision", 1, "changes", List.of(stopped, words)), 422);
+        assertEquals(1L, changeCount(id));
+        JsonNode disabled = doctor.exchange("PATCH", answers,
+                Map.of("expectedRevision", 1, "changes", List.of(stopped)), 200);
+        assertEquals("NOT_APPLICABLE", findEntry(disabled.get("answers"), retry).get("answerState").asString());
+        assertFalse(json.readValue(disabled.get("editableFieldIds").toString(), List.class).contains(retry));
+        JsonNode oldValues = json.readTree(db.queryForObject("""
+                SELECT previous_fields FROM scale_record_change
+                WHERE record_id = ? AND revision = 2 AND actor_id = ? AND changed_at IS NOT NULL
+                """, String.class, id, DOCTOR));
+        assertEquals("虚构复述", findEntry(oldValues, retry).get("value").get(0).asString());
+        JsonNode newValues = json.readTree(db.queryForObject("""
+                SELECT current_fields FROM scale_record_change WHERE record_id = ? AND revision = 2
+                """, String.class, id));
+        assertEquals("NOT_APPLICABLE", findEntry(newValues, retry).get("answerState").asString());
+        JsonNode reopened = doctor.exchange("PATCH", answers,
+                Map.of("expectedRevision", 2, "changes", List.of(repeated)), 200);
+        JsonNode emptyRetry = findEntry(reopened.get("answers"), retry);
+        assertEquals("UNANSWERED", emptyRetry.get("answerState").asString());
+        assertTrue(emptyRetry.get("value").isNull());
+
+        var scores = new ArrayList<Map<String, Object>>();
+        for (int item = 1; item <= 30; item++) {
+            scores.add(answer(String.format(Locale.ROOT, "mmse.item_%02d.score", item),
+                    "ANSWERED", item == 1 ? 0 : 1));
+        }
+        JsonNode saved = doctor.exchange("PATCH", answers, Map.of("expectedRevision", 3, "scoreChanges", scores), 200);
+        assertEquals(29, score(saved, MmseFields.TOTAL).get("value").asInt());
+        String submission = record + "/submissions/" + submit(doctor, record, 4, 201);
+        assertEquals(29, score(doctor.exchange("GET", submission, null, 200), MmseFields.TOTAL).get("value").asInt());
+        doctor.exchange("POST", submission + "/review", Map.of("expectedRevision", 5, "decision", "APPROVE"), 201);
+        assertEquals(31L, db.queryForObject("SELECT COUNT(*) FROM scale_result WHERE response_id = ?", Long.class, id));
+        assertEquals("29", db.queryForObject("""
+                SELECT CAST(value AS CHAR) FROM scale_result
+                WHERE response_id = ? AND field_code = 'total' AND purpose = 'derived'
+                    AND value_type = 'number' AND answer_state = 'answered' AND JSON_TYPE(value) = 'INTEGER'
+                """, String.class, id));
+        assertEquals(6L, changeCount(id));
+        System.out.println("T-018 coverage: retry conditions, draft and status audit, numeric MMSE total 29 verified");
+    }
+
+    private long changeCount(String recordId) {
+        return db.queryForObject("SELECT COUNT(*) FROM scale_record_change WHERE record_id = ?", Long.class, recordId);
+    }
+
     private void assertNotFound(Browser browser, String method, String path, Object body) throws Exception {
         assertEquals("NOT_FOUND", browser.exchange(method, path, body, 404).get("code").asString());
     }
@@ -213,13 +298,16 @@ class MmseMysqlTest {
     }
 
     private static JsonNode score(JsonNode snapshot, String fieldId) {
-        for (int i = 0; i < snapshot.get("scores").size(); i++) {
-            JsonNode entry = snapshot.get("scores").get(i);
+        return findEntry(snapshot.get("scores"), fieldId);
+    }
+
+    private static JsonNode findEntry(JsonNode entries, String fieldId) {
+        for (JsonNode entry : entries) {
             if (fieldId.equals(entry.get("fieldId").asString())) {
                 return entry;
             }
         }
-        throw new AssertionError("Missing score: " + fieldId);
+        throw new AssertionError("Missing field: " + fieldId);
     }
 
     private static Map<String, Object> answer(String fieldId, String state, Object value) {

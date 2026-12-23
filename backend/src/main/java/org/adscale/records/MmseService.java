@@ -7,7 +7,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -15,13 +14,16 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.adscale.assessments.AssessmentDates;
 import org.adscale.assessments.MmseAccess;
 import org.adscale.assessments.MmseAccess.Action;
 import org.adscale.assessments.MmseAccess.Scope;
 import org.adscale.records.MmseFailure.FieldError;
 import org.adscale.records.MmseFields.Entry;
+import org.adscale.records.MmseFields.Field;
 import org.adscale.records.MmseStore.Record;
 import org.adscale.records.MmseStore.Submission;
+import tools.jackson.databind.node.JsonNodeFactory;
 
 @Service
 public class MmseService {
@@ -44,8 +46,9 @@ public class MmseService {
     public Map<String, Object> create(Authentication actor, String patientId, CreateRequest request) {
         Scope scope = scope(actor, patientId, null);
         require(scope, Action.CREATE);
-        if (request.assessedAt() == null || request.assessedAt().getYear() < 1000
-                || request.assessedAt().getYear() > 9999) {
+        int reportingYear = request.assessedAt() == null ? 0
+                : AssessmentDates.reportingDate(request.assessedAt().toInstant()).getYear();
+        if (reportingYear < 1000 || reportingYear > 9999) {
             throw MmseFailure.parameter("assessedAt", "请提供有效的带时区偏移评估时间");
         }
         if (!List.of(new ScaleSelection(MmseFields.SCALE, MmseFields.VERSION)).equals(request.scales())) {
@@ -65,10 +68,11 @@ public class MmseService {
         Record record = load(recordId, false);
         Scope scope = recordScope(actor, record);
         var result = summary(record.id(), record.status(), record.revision());
-        result.putAll(groups(completeValues(record.draft()), scope));
+        var values = draftValues(record);
+        result.putAll(groups(completeValues(List.copyOf(values.values())), scope));
         var effective = new LinkedHashSet<String>();
         effective.add("READ");
-        List<String> editableFields = editableFields(record, scope);
+        List<String> editableFields = editableFields(record, scope, values);
         if (!editableFields.isEmpty()) {
             effective.add("ASSESS");
         }
@@ -88,12 +92,11 @@ public class MmseService {
         Record record = load(recordId, false);
         Scope scope = recordScope(actor, record);
         var result = summary(record.id(), record.status(), record.revision());
-        result.put("fields", MmseFields.FIELDS.stream().filter(field -> scope.readableFields().contains(field.fieldId()))
-                .map(field -> Map.of("fieldId", field.fieldId(), "type", field.type().name(),
-                        "occurrenceKey", MmseFields.DEFAULT, "answerStates", field.answerStates(),
-                        "requiredOnSubmit", field.type() == MmseFields.Type.SCORE))
+        var values = draftValues(record);
+        result.put("fields", MmseFields.FIELDS.stream().filter(field -> scope.readableFields().contains(field.permissionFieldId()))
+                .map(field -> fieldConfig(field, values))
                 .toList());
-        result.put("editableFieldIds", editableFields(record, scope));
+        result.put("editableFieldIds", editableFields(record, scope, values));
         return result;
     }
 
@@ -112,11 +115,21 @@ public class MmseService {
         if (changes.isEmpty()) {
             throw MmseFailure.invalid();
         }
-        var values = byId(record.draft());
+        var before = byId(completeValues(record.draft()));
+        var values = draftValues(record);
         values.putAll(changes);
-        store.save(record, List.copyOf(values.values()), actor.getName());
+        applyRetryConditions(values, changes);
+        var draft = List.copyOf(values.values());
+        var after = byId(completeValues(draft));
+        var affected = new LinkedHashSet<>(before.keySet());
+        affected.addAll(after.keySet());
+        affected.removeIf(id -> Objects.equals(before.get(id), after.get(id)));
+        store.save(record, draft, affected.stream().filter(before::containsKey).map(before::get).toList(),
+                affected.stream().filter(after::containsKey).map(after::get).toList(), actor.getName());
+        affected.addAll(changes.keySet());
         var result = summary(record.id(), record.status(), record.revision() + 1);
-        result.putAll(groups(List.copyOf(changes.values()), scope));
+        result.putAll(groups(affected.stream().map(id -> after.getOrDefault(id, unanswered(id))).toList(), scope));
+        result.put("editableFieldIds", editableFields(record, scope, values));
         return result;
     }
 
@@ -136,7 +149,7 @@ public class MmseService {
             throw MmseFailure.state();
         }
         checkRevision(request.expectedRevision(), record);
-        Map<String, Entry> answers = byId(record.draft());
+        Map<String, Entry> answers = draftValues(record);
         List<FieldError> missing = MmseFields.ITEMS.stream().filter(field -> {
             Entry answer = answers.get(field.fieldId());
             return answer == null || "UNANSWERED".equals(answer.answerState());
@@ -145,7 +158,7 @@ public class MmseService {
             throw MmseFailure.validation(missing);
         }
         String submissionId = UUID.randomUUID().toString();
-        store.submit(record, submissionId, completeValues(record.draft()), actor.getName());
+        store.submit(record, submissionId, completeValues(List.copyOf(answers.values())), actor.getName());
         return new Result(true, submitted(record, submissionId, record.revision() + 1));
     }
 
@@ -253,10 +266,65 @@ public class MmseService {
         return "DRAFT".equals(record.status()) || "RETURNED".equals(record.status());
     }
 
-    private static List<String> editableFields(Record record, Scope scope) {
+    private static List<String> editableFields(Record record, Scope scope, Map<String, Entry> values) {
         return editable(record) ? MmseFields.FIELDS.stream()
-                .filter(field -> field.type() != MmseFields.Type.DERIVED && scope.canAssess(field.fieldId()))
+                .filter(field -> field.type() != MmseFields.Type.DERIVED && scope.canAssess(field.permissionFieldId()))
+                .filter(field -> field.applicable(values))
                 .map(MmseFields.Field::fieldId).toList() : List.of();
+    }
+
+    private static Map<String, Object> fieldConfig(Field field, Map<String, Entry> values) {
+        var config = new LinkedHashMap<String, Object>();
+        config.put("fieldId", field.fieldId());
+        config.put("type", field.type().name());
+        config.put("occurrenceKey", MmseFields.DEFAULT);
+        config.put("answerStates", field.answerStates());
+        config.put("requiredOnSubmit", field.type() == MmseFields.Type.SCORE);
+        config.put("applicable", field.applicable(values));
+        if (field.type() == MmseFields.Type.BOOLEAN) {
+            config.put("label", "已实际重复呈现");
+        }
+        if (field.conditionFieldId() != null) {
+            config.put("displayCondition", Map.of("fieldId", field.conditionFieldId(),
+                    "occurrenceKey", MmseFields.DEFAULT, "operator", "EQUALS", "value", true));
+        }
+        return config;
+    }
+
+    private static LinkedHashMap<String, Entry> draftValues(Record record) {
+        var values = byId(record.draft());
+        for (Field field : MmseFields.RETRIES) {
+            Entry retry = values.get(field.fieldId());
+            // Older drafts had no control field. An actual recorded repeat is evidence of presentation.
+            if (retry != null && "ANSWERED".equals(retry.answerState()) && field.accepts(retry)) {
+                String control = field.conditionFieldId();
+                values.putIfAbsent(control, new Entry(control, MmseFields.DEFAULT, "ANSWERED",
+                        JsonNodeFactory.instance.booleanNode(true)));
+            }
+        }
+        applyRetryConditions(values, Map.of());
+        return values;
+    }
+
+    private static void applyRetryConditions(Map<String, Entry> values, Map<String, Entry> changes) {
+        for (Field field : MmseFields.RETRIES) {
+            String id = field.fieldId();
+            Entry retry = values.get(id);
+            if (!field.applicable(values)) {
+                if (changes.containsKey(id)) {
+                    throw MmseFailure.validation(List.of(fieldError(id, "实际重复呈现后才可填写")));
+                }
+                if (retry != null) {
+                    values.put(id, new Entry(id, MmseFields.DEFAULT, "NOT_APPLICABLE", null));
+                }
+            } else if (retry != null && "NOT_APPLICABLE".equals(retry.answerState())) {
+                values.put(id, unanswered(id));
+            }
+        }
+    }
+
+    private static Entry unanswered(String fieldId) {
+        return new Entry(fieldId, MmseFields.DEFAULT, "UNANSWERED", null);
     }
 
     private static void validateChanges(List<Entry> changes, boolean scores, Scope scope, Map<String, Entry> result) {
@@ -271,10 +339,11 @@ public class MmseService {
             if (field == null || field.score() != scores || field.type() == MmseFields.Type.DERIVED) {
                 throw MmseFailure.validation(List.of(fieldError(entry.fieldId(), "字段不可在该分组写入")));
             }
-            if (!scope.canAssess(entry.fieldId())) {
+            if (!scope.canAssess(field.permissionFieldId())) {
                 throw MmseFailure.forbidden();
             }
-            if (!field.accepts(entry) || result.putIfAbsent(entry.fieldId(), entry) != null) {
+            if (!field.accepts(entry) || "NOT_APPLICABLE".equals(entry.answerState())
+                    || result.putIfAbsent(entry.fieldId(), entry) != null) {
                 throw MmseFailure.validation(List.of(fieldError(entry.fieldId(), "值、缺失状态或实例不合法")));
             }
         }
@@ -305,8 +374,9 @@ public class MmseService {
         var answers = new ArrayList<Entry>();
         var scores = new ArrayList<Entry>();
         for (Entry entry : entries) {
-            if (scope.readableFields().contains(entry.fieldId())) {
-                (MmseFields.field(entry.fieldId()).score() ? scores : answers).add(entry);
+            Field field = MmseFields.field(entry.fieldId());
+            if (scope.readableFields().contains(field.permissionFieldId())) {
+                (field.score() ? scores : answers).add(entry);
             }
         }
         return Map.of("answers", answers, "scores", scores);

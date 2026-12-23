@@ -199,7 +199,8 @@ def exercise(base, sql, mmse, verify):
     assert sql("SELECT COUNT(DISTINCT public_patient_id) FROM patient") == "4"
     print("DOCTOR login, creation, query and two-hospital isolation passed")
     if mmse:
-        sql((BACKEND / "db/migrations/001_assessment_mmse.sql").read_text(encoding="utf-8"))
+        for name in ("001_assessment_mmse.sql", "002_scale_record_change.sql"):
+            sql((BACKEND / "db/migrations" / name).read_text(encoding="utf-8"))
         exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family, history, verify)
     else:
         print("T-018 integration not requested (use --mmse with the combined backend)")
@@ -239,11 +240,13 @@ def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family,
     assert doctor(history)["items"][0]["assessmentId"] == first["assessmentId"]
     assert doctor(history + "?size=1&page=2")["items"][0]["assessmentId"] == second["assessmentId"]
     assert doctor(history + "?from=2026-01-02&to=2026-01-02")["total"] == 1
+    assert sql("SELECT assessment_date FROM assessment ORDER BY assessment_date").splitlines() == [
+        "2026-01-01", "2026-01-02"]
     assert family(history)["total"] == 0
     family(record, status=404)
     other(record, status=404)
     config = doctor(record + "/configuration")
-    assert len(config["fields"]) == 64 and len(config["editableFieldIds"]) == 63
+    assert len(config["fields"]) == 67 and len(config["editableFieldIds"]) == 63
     assert "mmse.total_score" not in config["editableFieldIds"]
 
     def score(i):
@@ -315,12 +318,16 @@ def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family,
         pending = doctor(record)
         assert pending["status"] == "PENDING_REVIEW" and pending["revision"] == 6
         assert sql("SELECT COUNT(*) FROM scale_submission WHERE decision='APPROVE'") == "0"
+        assert sql("SELECT COUNT(*) FROM scale_record_change WHERE operation='APPROVE'") == "0"
     finally:
         sql("ALTER TABLE scale_result DROP CHECK t017_fail")
     accepted = doctor(review, approve, 201)
     assert doctor(review, approve) == accepted
     assert counts() == ["1", "30"]
     assert sql("SELECT response_id FROM scale_response WHERE hospital_id='A' AND revision=1") == rid
+    assert sql("SELECT assessment_date FROM scale_response") == "2026-01-02"
+    assert sql("SELECT operation FROM scale_record_change ORDER BY revision").splitlines() == [
+        "SAVE", "SAVE", "SUBMIT", "RETURN", "SAVE", "SUBMIT", "APPROVE"]
     assert sql("""SELECT COUNT(*) FROM scale_result
                   WHERE (field_code='score_01' AND JSON_TYPE(value)='INTEGER' AND value=0)
                      OR (field_code='score_02' AND answer_state='unable' AND value IS NULL)""") == "2"

@@ -1,5 +1,6 @@
 package org.adscale.records;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -9,6 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
 
+import org.adscale.assessments.AssessmentDates;
 import org.adscale.assessments.MmseAccess.Scope;
 import org.adscale.records.MmseFields.Entry;
 
@@ -23,7 +25,7 @@ class MmseStore {
     }
 
     record Record(String id, String patientId, String hospitalCode, String publicPatientId,
-                  java.time.LocalDate assessmentDate, String status, long revision, List<Entry> draft) {}
+                  LocalDate assessmentDate, String status, long revision, List<Entry> draft) {}
 
     record Submission(String id, long sourceRevision, List<Entry> snapshot, String reviewId,
                       String decision, String reason, String submittedBy, String reviewedBy,
@@ -36,7 +38,7 @@ class MmseStore {
                   (assessment_id, hospital_code, patient_id, public_patient_id, assessed_at, assessment_date, created_by)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """, assessmentId, scope.hospitalCode(), patientId, scope.publicPatientId(), assessedAt.toString(),
-                assessedAt.toLocalDate(), account);
+                AssessmentDates.reportingDate(assessedAt.toInstant()), account);
         db.update("""
                 INSERT INTO scale_record
                   (record_id, assessment_id, scale_code, scale_version, rule_version, status, draft, updated_by)
@@ -47,7 +49,7 @@ class MmseStore {
     Optional<Record> find(String id, boolean lock) {
         String sql = """
                 SELECT r.record_id, r.status, r.revision, r.draft,
-                       a.patient_id, a.hospital_code, a.public_patient_id, a.assessment_date
+                       a.patient_id, a.hospital_code, a.public_patient_id, a.assessed_at
                 FROM scale_record r JOIN assessment a ON a.assessment_id = r.assessment_id
                 WHERE r.record_id = ? AND r.scale_code = ? AND r.scale_version = ? AND r.rule_version = ?
                 """;
@@ -56,7 +58,8 @@ class MmseStore {
         }
         return db.query(sql, (rs, row) -> new Record(rs.getString("record_id"), rs.getString("patient_id"),
                 rs.getString("hospital_code"), rs.getString("public_patient_id"),
-                rs.getObject("assessment_date", java.time.LocalDate.class), rs.getString("status"),
+                AssessmentDates.reportingDate(OffsetDateTime.parse(rs.getString("assessed_at")).toInstant()),
+                rs.getString("status"),
                 rs.getLong("revision"), entries(rs.getString("draft"))),
                 id, MmseFields.SCALE, MmseFields.VERSION, MmseFields.RULE).stream().findFirst();
     }
@@ -85,9 +88,10 @@ class MmseStore {
                 parameters);
     }
 
-    void save(Record record, List<Entry> draft, String account) {
+    void save(Record record, List<Entry> draft, List<Entry> previousFields, List<Entry> currentFields, String account) {
         db.update("UPDATE scale_record SET draft = ?, revision = revision + 1, updated_by = ? WHERE record_id = ?",
                 json.writeValueAsString(draft), account, record.id());
+        logChange(record, "SAVE", record.status(), null, previousFields, currentFields, account);
     }
 
     void submit(Record record, String submissionId, List<Entry> snapshot, String account) {
@@ -96,6 +100,7 @@ class MmseStore {
                 VALUES (?, ?, ?, ?, ?)
                 """, submissionId, record.id(), record.revision(), json.writeValueAsString(snapshot), account);
         changeStatus(record, "PENDING_REVIEW", account);
+        logChange(record, "SUBMIT", "PENDING_REVIEW", submissionId, List.of(), List.of(), account);
     }
 
     void review(Record record, Submission submission, String reviewId, String decision, String reason,
@@ -106,11 +111,23 @@ class MmseStore {
                 WHERE submission_id = ?
                 """, reviewId, decision, reason, account, submission.id());
         changeStatus(record, status, account);
+        logChange(record, decision, status, submission.id(), List.of(), List.of(), account);
     }
 
     private void changeStatus(Record record, String status, String account) {
         db.update("UPDATE scale_record SET status = ?, revision = revision + 1, updated_by = ? WHERE record_id = ?",
                 status, account, record.id());
+    }
+
+    private void logChange(Record record, String operation, String status, String submissionId,
+                           List<Entry> previousFields, List<Entry> currentFields, String account) {
+        db.update("""
+                INSERT INTO scale_record_change
+                  (record_id, revision, operation, actor_id, previous_status, current_status,
+                   submission_id, previous_fields, current_fields)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, record.id(), record.revision() + 1, operation, account, record.status(), status,
+                submissionId, json.writeValueAsString(previousFields), json.writeValueAsString(currentFields));
     }
 
     void publish(Record record, List<Entry> snapshot) {
