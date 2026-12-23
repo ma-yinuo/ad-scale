@@ -2,6 +2,9 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ApiError, apiGet, errorMessage } from '../../api/client'
+import { clinicDemo } from '../../api/clinic'
+import { identity } from '../../api/session'
+import PatientsPage from '../patients/PatientsPage.vue'
 import {
   ordinaryScale,
   ordinaryScales,
@@ -29,13 +32,17 @@ const emptyFilters = () => ({
   scaleCode: '',
   status: '',
 })
-const filters = ref({
-  keyword: typeof route.query.keyword === 'string' ? route.query.keyword : '',
+const readFilters = () => ({
+  keyword:
+    typeof route.query.keyword === 'string'
+      ? route.query.keyword.trim().toLowerCase()
+      : '',
   from: typeof route.query.start === 'string' ? route.query.start : '',
   to: typeof route.query.end === 'string' ? route.query.end : '',
   scaleCode: typeof route.query.scale === 'string' ? route.query.scale : '',
   status: typeof route.query.status === 'string' ? route.query.status : '',
 })
+const filters = ref(readFilters())
 const applied = ref({ ...filters.value })
 const returnFilters = computed(() => ({
   scope: tab.value === 'all' ? 'all' : undefined,
@@ -116,6 +123,9 @@ async function readHistory(id: string, signal: AbortSignal) {
 watch(
   patientId,
   (id, _, onCleanup) => {
+    filters.value = readFilters()
+    applied.value = { ...filters.value }
+    tab.value = route.query.scope === 'all' ? 'all' : 'work'
     const controller = new AbortController()
     onCleanup(() => controller.abort())
     patient.value = undefined
@@ -180,6 +190,81 @@ function chooseTab(value: 'work' | 'all') {
   page.value = 1
   retainFilters()
 }
+const respondentLabels = {
+  staff: '医生填写',
+  self: '患者填写',
+  family: '家属填写',
+}
+const preview = ref<HTMLDialogElement>()
+const changed = computed(() =>
+  Object.entries(filters.value).some(
+    ([key, value]) =>
+      (key === 'keyword' ? value.trim().toLowerCase() : value) !==
+      applied.value[key as keyof ReturnType<typeof emptyFilters>],
+  ),
+)
+const canExport = computed(
+  () =>
+    clinicDemo && tab.value === 'all' && !changed.value && matching.value > 0,
+)
+const exportHeaders = [
+  '来源医院',
+  '本院患者编号',
+  '评估日期',
+  '量表',
+  '量表版本',
+  '状态',
+]
+const exportRows = ref<string[][]>([])
+
+function reviewQueue() {
+  tab.value = 'work'
+  filters.value = { ...emptyFilters(), status: 'PENDING_REVIEW' }
+  apply()
+}
+
+function openExport() {
+  const profile = patient.value
+  if (!canExport.value || !profile) return
+  const hospital =
+    identity.value?.hospitalRoles?.find(
+      (role) => role.hospitalId === profile.hospitalId,
+    )?.hospitalName ?? profile.hospitalId
+  exportRows.value = visible.value.map((row) => [
+    hospital,
+    profile.localNo,
+    row.day,
+    ordinaryScale(row.scaleCode)?.label ?? row.scaleCode,
+    row.scaleVersion,
+    recordStatus(row.status),
+  ])
+  preview.value?.showModal()
+}
+
+function csvCell(value: string) {
+  const safe =
+    /^[\s]*[=+@\x2d]/.test(value) || /^[\t\r\n]/.test(value)
+      ? "'" + value
+      : value
+  return '"' + safe.replaceAll('"', '""') + '"'
+}
+
+function downloadExport() {
+  if (!canExport.value || !exportRows.value.length) return
+  const csv = [exportHeaders, ...exportRows.value]
+    .map((row) => row.map(csvCell).join(','))
+    .join('\r\n')
+  const url = URL.createObjectURL(
+    new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }),
+  )
+  const link = document.createElement('a')
+  link.href = url
+  link.download = '量表记录-演示.csv'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 0)
+}
 </script>
 
 <template>
@@ -188,16 +273,18 @@ function chooseTab(value: 'work' | 'all') {
       <h1>量表记录</h1>
       <p v-if="patient">{{ patient.name }} · {{ patient.localNo }}</p>
     </div>
-    <RouterLink
-      class="button"
-      :to="{ name: 'patients', query: { view: 'records' } }"
-    >
-      {{ patientId ? '切换患者' : '选择患者' }}
-    </RouterLink>
+    <div v-if="patientId" class="actions">
+      <button v-if="patient" class="button" @click="reviewQueue">
+        查看待复核
+      </button>
+      <RouterLink class="button" :to="{ name: 'scales' }">切换患者</RouterLink>
+    </div>
   </header>
 
   <p v-if="loading" role="status">正在读取评估记录…</p>
   <p v-else-if="loadError" role="alert" class="error">{{ loadError }}</p>
+
+  <PatientsPage v-else-if="!patientId" picker />
 
   <section
     v-else-if="patient"
@@ -284,8 +371,22 @@ function chooseTab(value: 'work' | 'all') {
 
     <div class="section-heading report-result-heading">
       <h2 id="report-results">评估记录</h2>
-      <span role="status">共 {{ matching }} 条</span>
+      <div class="actions">
+        <span role="status">共 {{ matching }} 条</span>
+        <button
+          v-if="clinicDemo && tab === 'all'"
+          type="button"
+          class="button"
+          :disabled="!canExport"
+          @click="openExport"
+        >
+          预览导出
+        </button>
+      </div>
     </div>
+    <p v-if="clinicDemo && tab === 'all' && changed" role="status">
+      请先查询以应用筛选，再预览导出。
+    </p>
     <p v-if="!rows.length">没有符合条件的记录。</p>
     <div v-else class="table-scroll">
       <table>
@@ -294,6 +395,7 @@ function chooseTab(value: 'work' | 'all') {
             <th scope="col">患者 / 本院编号</th>
             <th scope="col">评估日期</th>
             <th scope="col">量表</th>
+            <th scope="col">填写人</th>
             <th scope="col">状态</th>
             <th scope="col">操作</th>
           </tr>
@@ -310,6 +412,15 @@ function chooseTab(value: 'work' | 'all') {
             <td>
               {{ ordinaryScale(row.scaleCode)?.label ?? row.scaleCode }}
               <span>· {{ row.scaleVersion }}</span>
+            </td>
+            <td>
+              {{
+                row.respondent
+                  ? respondentLabels[row.respondent]
+                  : clinicDemo
+                    ? '医生填写'
+                    : '待分配'
+              }}
             </td>
             <td>
               <span class="status">{{ recordStatus(row.status) }}</span>
@@ -348,5 +459,42 @@ function chooseTab(value: 'work' | 'all') {
         下一页
       </button>
     </div>
+    <dialog
+      ref="preview"
+      class="clinic-dialog records-export"
+      aria-labelledby="export-preview-heading"
+    >
+      <div class="stack">
+        <h2 id="export-preview-heading">演示导出预览</h2>
+        <p>
+          共 {{ exportRows.length }} 条，以下预览前
+          {{ Math.min(3, exportRows.length) }} 条。
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th v-for="header in exportHeaders" :key="header" scope="col">
+                  {{ header }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(row, index) in exportRows.slice(0, 3)" :key="index">
+                <td v-for="(value, column) in row" :key="column">
+                  {{ value }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <form method="dialog"><button class="button">取消</button></form>
+          <button class="button primary" type="button" @click="downloadExport">
+            下载 CSV
+          </button>
+        </div>
+      </div>
+    </dialog>
   </section>
 </template>

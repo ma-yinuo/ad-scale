@@ -983,3 +983,7 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+.records-export {
+  width: min(55rem, calc(100% - 2rem));
+}

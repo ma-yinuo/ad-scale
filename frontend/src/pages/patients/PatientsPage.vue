@@ -6,9 +6,12 @@ import PatientProfileForm from '../../components/PatientProfileForm.vue'
 import type { Page, Patient } from '../../api/assessment'
 import { identity, writableHospitals } from '../../api/session'
 
+const props = defineProps<{ picker?: boolean }>()
 const router = useRouter()
 const route = useRoute()
-const recordsMode = computed(() => route.query.view === 'records')
+const recordsMode = computed(
+  () => props.picker || route.query.view === 'records',
+)
 const result = ref<Page<Patient>>()
 const loading = ref(false)
 const listError = ref('')
@@ -68,7 +71,7 @@ onMounted(() => load())
 </script>
 
 <template>
-  <header class="page-heading">
+  <header v-if="!picker" class="page-heading">
     <h1>{{ recordsMode ? '量表记录' : '患者档案' }}</h1>
     <button
       v-if="!recordsMode && writableHospitals.length && !creating"
@@ -90,7 +93,7 @@ onMounted(() => load())
 
   <section class="panel" aria-labelledby="patient-list-heading">
     <div class="section-heading">
-      <h2 id="patient-list-heading">患者列表</h2>
+      <h2 id="patient-list-heading">{{ picker ? '选择患者' : '患者列表' }}</h2>
       <span v-if="result">共 {{ result.total }} 人</span>
     </div>
     <form class="actions patient-search" @submit.prevent="search">

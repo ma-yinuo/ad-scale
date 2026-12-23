@@ -21,6 +21,7 @@ export interface RecordSummary {
   scaleVersion: string
   status: string
   revision: number
+  respondent?: 'staff' | 'self' | 'family'
 }
 
 export interface Assessment {
