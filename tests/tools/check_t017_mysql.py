@@ -225,6 +225,9 @@ def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family,
     def counts():
         return sql("SELECT COUNT(*) FROM scale_response; SELECT COUNT(*) FROM scale_result;").splitlines()
 
+    def answer(field, state, value):
+        return dict(fieldId=field, occurrenceKey="default", answerState=state, value=value)
+
     payload = dict(assessedAt="2026-01-01T16:00:00Z", scales=[dict(scaleCode="MMSE", scaleVersion="1")])
     assert doctor(history)["total"] == 0
     reader(history, payload, 403)
@@ -270,6 +273,34 @@ def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family,
     reader(record + "/answers", patch, 200, "PATCH")
     assert reader(record)["scores"][0]["value"] == 0
     admin("/access-grants/" + grant + "/revoke", {})
+    # A real T-017 grant for only the retry field must expose its control field without widening access.
+    retries_record = "/scale-records/" + second["records"][0]["recordId"]
+    retrier_id = admin("/admin/accounts", dict(username="retrier", displayName="Retrier",
+                                               password="T017-demo"), 201)["accountId"]
+    retry_grant = admin("/access-grants", dict(accountId=retrier_id, hospitalId="1", role="STAFF",
+                                              actions=["READ", "ASSESS"],
+                                              scaleScope=["mmse.item_11.retries"]), 201)["grantId"]
+    retrier = Client(base, "retrier").request
+    retry_config = retrier(retries_record + "/configuration")
+    assert [field["fieldId"] for field in retry_config["fields"]] == [
+        "mmse.item_11.repeat_presented", "mmse.item_11.retries"]
+    assert retry_config["editableFieldIds"] == ["mmse.item_11.repeat_presented"]
+    assert retrier(retries_record)["editableFieldIds"] == ["mmse.item_11.repeat_presented"]
+    control = answer("mmse.item_11.repeat_presented", "ANSWERED", True)
+    retrier(retries_record + "/answers", dict(expectedRevision=0, changes=[control]), 200, "PATCH")
+    retry_config = retrier(retries_record + "/configuration")
+    assert retry_config["editableFieldIds"] == [
+        "mmse.item_11.repeat_presented", "mmse.item_11.retries"]
+    retry = answer("mmse.item_11.retries", "ANSWERED", ["虚构复述"])
+    retrier(retries_record + "/answers", dict(expectedRevision=1, changes=[retry]), 200, "PATCH")
+    saved = retrier(retries_record)
+    assert saved["answers"][0]["fieldId"] == "mmse.item_11.repeat_presented"
+    assert saved["answers"][0]["value"] is True
+    assert saved["answers"][1]["fieldId"] == "mmse.item_11.retries"
+    assert saved["answers"][1]["value"] == ["虚构复述"]
+    retrier(retries_record + "/answers", dict(expectedRevision=2, scoreChanges=[score(1)]), 403, "PATCH")
+    admin("/access-grants/" + retry_grant + "/revoke", {})
+    retrier(retries_record, status=404)
     remaining = dict(expectedRevision=1, scoreChanges=[score(i) for i in range(2, 31)])
     reader(record + "/answers", remaining, 403, "PATCH")
     doctor(record + "/answers", remaining, 200, "PATCH")
@@ -326,7 +357,8 @@ def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family,
     assert counts() == ["1", "30"]
     assert sql("SELECT response_id FROM scale_response WHERE hospital_id='A' AND revision=1") == rid
     assert sql("SELECT assessment_date FROM scale_response") == "2026-01-02"
-    assert sql("SELECT operation FROM scale_record_change ORDER BY revision").splitlines() == [
+    assert sql(f"SELECT operation FROM scale_record_change WHERE record_id='{rid}' "
+               "ORDER BY revision").splitlines() == [
         "SAVE", "SAVE", "SUBMIT", "RETURN", "SAVE", "SUBMIT", "APPROVE"]
     assert sql("""SELECT COUNT(*) FROM scale_result
                   WHERE (field_code='score_01' AND JSON_TYPE(value)='INTEGER' AND value=0)
