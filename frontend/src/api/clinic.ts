@@ -182,3 +182,5 @@ export async function updateThread(
 }
 
 export const clinicDemo = import.meta.env.VITE_CLINIC_DEMO === 'true'
+export const clinicServicesAvailable =
+  clinicDemo || import.meta.env.VITE_ENABLE_CLINIC_SERVICES === 'true'

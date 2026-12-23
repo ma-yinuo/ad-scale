@@ -8,7 +8,11 @@ import {
   signOut,
   writableHospitals,
 } from './api/session'
-import { inboxThreads, refreshInbox } from './api/clinic'
+import {
+  clinicServicesAvailable,
+  inboxThreads,
+  refreshInbox,
+} from './api/clinic'
 import LoginPage from './pages/auth/LoginPage.vue'
 
 const router = useRouter()
@@ -57,7 +61,8 @@ watch(
   () => identity.value?.accountId,
   () => {
     inboxThreads.value = []
-    if (medicalStaff.value) void refreshInbox().catch(() => {})
+    if (medicalStaff.value && clinicServicesAvailable)
+      void refreshInbox().catch(() => {})
   },
 )
 async function checkSession() {

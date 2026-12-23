@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { apiGet, apiWrite, errorMessage } from '../../api/client'
 import {
   clinicDemo,
+  clinicServicesAvailable,
   getVisits,
   visitStateLabel,
   type ClinicVisit,
@@ -206,7 +207,7 @@ function formatTime(value: string) {
 onMounted(async () => {
   await load()
   if (canManage.value && route.query.createAssessment === '1') openAssessment()
-  if (canManage.value) {
+  if (canManage.value && clinicServicesAvailable) {
     try {
       clinicVisits.value = await getVisits(new URLSearchParams({ patientId }))
     } catch {

@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { ScaleConfiguration, ScaleRecord } from '../../api/assessment'
+import {
+  mmseScale,
+  recordStatus,
+  type ScaleConfiguration,
+  type ScaleRecord,
+} from '../../api/assessment'
 import { fieldKey } from './formRules'
 
 const props = defineProps<{
@@ -49,6 +54,16 @@ const fields = computed(() =>
 </script>
 
 <template>
+  <header class="page-heading">
+    <div>
+      <h1>{{ mmseScale.label }}</h1>
+      <p class="muted">版本 {{ record.scaleVersion }}</p>
+    </div>
+    <div class="actions">
+      <span class="status">{{ recordStatus(record.status) }}</span>
+      <slot name="header-actions" />
+    </div>
+  </header>
   <section class="panel stack">
     <h2>MMSE 记录</h2>
     <p v-if="!fields.length">当前账号没有可查看的题目。</p>
@@ -69,4 +84,9 @@ const fields = computed(() =>
       </table>
     </div>
   </section>
+  <footer v-if="$slots['draft-actions']" class="panel save-bar">
+    <div class="actions">
+      <slot name="draft-actions" />
+    </div>
+  </footer>
 </template>

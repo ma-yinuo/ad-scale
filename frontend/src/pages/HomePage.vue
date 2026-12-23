@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { errorMessage } from '../api/client'
 import {
+  clinicServicesAvailable,
   getVisits,
   localDay,
   summaryState,
@@ -46,7 +47,9 @@ async function load() {
     loading.value = false
   }
 }
-onMounted(load)
+onMounted(() => {
+  if (clinicServicesAvailable) void load()
+})
 </script>
 
 <template>
@@ -70,11 +73,14 @@ onMounted(load)
     <section class="panel" aria-labelledby="clinic-home-heading">
       <div class="section-heading">
         <h2 id="clinic-home-heading">今日接诊</h2>
-        <span v-if="!loading && !error" class="status"
+        <span
+          v-if="clinicServicesAvailable && !loading && !error"
+          class="status"
           >{{ visits.length }} 人</span
         >
       </div>
-      <p v-if="loading" role="status" class="muted">正在读取今日接诊…</p>
+      <p v-if="!clinicServicesAvailable">当前环境暂未开放接诊服务。</p>
+      <p v-else-if="loading" role="status" class="muted">正在读取今日接诊…</p>
       <p v-else-if="error" role="alert" class="error">
         {{ error }} <button class="text-button" @click="load">重试</button>
       </p>

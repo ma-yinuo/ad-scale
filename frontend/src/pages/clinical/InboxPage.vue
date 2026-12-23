@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { errorMessage } from '../../api/client'
 import {
   clinicDemo,
+  clinicServicesAvailable,
   inboxThreads,
   refreshInbox,
   updateThread,
@@ -78,7 +79,9 @@ function reply() {
 watch(selected, (thread, prior) => {
   if (thread?.id !== prior?.id) notice.value = ''
 })
-onMounted(load)
+onMounted(() => {
+  if (clinicServicesAvailable) void load()
+})
 </script>
 
 <template>
@@ -91,7 +94,10 @@ onMounted(load)
     <button v-if="!loading" class="text-button" @click="load">重试</button>
   </p>
   <p v-if="loading" role="status" class="muted">正在读取会话…</p>
-  <div class="clinic-inbox">
+  <section v-if="!clinicServicesAvailable" class="panel">
+    <p>当前环境暂未开放消息服务。</p>
+  </section>
+  <div v-else class="clinic-inbox">
     <section class="panel" aria-labelledby="threads-heading">
       <h2 id="threads-heading">会话列表</h2>
       <div class="actions report-tabs" aria-label="筛选会话">

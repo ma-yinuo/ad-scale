@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { errorMessage } from '../../api/client'
 import {
+  clinicServicesAvailable,
   followUpHistory,
   followUpLabel,
   followUpState,
@@ -48,7 +49,9 @@ async function load() {
     loading.value = false
   }
 }
-onMounted(load)
+onMounted(() => {
+  if (clinicServicesAvailable) void load()
+})
 </script>
 
 <template>
@@ -56,7 +59,10 @@ onMounted(load)
     <h1>就诊摘要与随访</h1>
     <ClinicDemoNote />
   </header>
-  <section class="panel" aria-labelledby="care-records">
+  <section v-if="!clinicServicesAvailable" class="panel">
+    <p>当前环境暂未开放就诊摘要与随访服务。</p>
+  </section>
+  <section v-else class="panel" aria-labelledby="care-records">
     <div class="section-heading">
       <h2 id="care-records">摘要与随访记录</h2>
       <label

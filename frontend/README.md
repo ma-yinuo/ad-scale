@@ -56,7 +56,7 @@ FE2 独立验收时记录前后端提交、Node/npm 版本、实际代理目标�
 
 新建评估、历史评估、量表记录统一通过 scaleRecordRoute 打开 /patients/:patientId/scales/:recordId。新建时使用创建响应中的 recordId，回读时使用相同记录在历史响应中的 recordId。查询参数用于返回列表和保留筛选条件。
 
-ScalePage 根据详情中的 scaleCode 加载 MmseRecord，传入同一条记录的详情与字段配置。T-020 在 src/pages/forms/MmseRecord.vue 接入作答、评分、保存、提交和复核，写入时继续使用 record.recordId 与最新 revision。根据 effectiveActions 和 editableFieldIds 显示对应操作。现阶段入口标为「打开记录」，页面显示已保存的作答、评分和状态。
+ScalePage 根据详情中的 scaleCode 加载 MmseRecord，传入同一条记录的详情与字段配置。T-020 在 src/pages/forms/MmseRecord.vue 接入作答、评分、保存、提交和复核，写入时继续使用 record.recordId 与最新 revision。根据 effectiveActions 和 editableFieldIds 显示对应操作。页头状态旁的 header-actions 插槽预留给「继续填写」。填写中的「保存草稿」放在记录内容底部的 draft-actions 插槽。只在有相应操作时提供对应插槽，未提供时页面不渲染按钮或底部操作栏。现阶段入口标为「打开记录」，页面显示已保存的作答、评分和状态。
 
 ## T-019 普通表流程
 
@@ -93,4 +93,4 @@ T-012 明确了接口路径、草稿协议和授权规则。普通表配置采�
 
 在本机模拟验收服务中，医生登录后可进入工作台、患者档案、量表记录、就诊摘要与随访、消息和帮助。工作台的虚构接诊可保存草稿、推进状态并关联新建评估。摘要预览和发布、检查报告回传、随访登记及消息读写均通过本机模拟接口。演示数据随服务退出清空。
 
-就诊和消息页面使用 /api/clinic 下的本机接口，可在 src/api/clinic.ts 对接未来的正式服务。模拟发布和回复只写入本机演示数据。
+就诊和消息页面使用 /api/clinic 下的本机接口，可在 src/api/clinic.ts 对接未来的正式服务。模拟发布和回复只写入本机演示数据。T-017／T-018 首轮联调环境仅启用患者和量表流程，接诊、随访和消息显示各自的服务状态。部署了完整接诊和消息接口后，设置 VITE_ENABLE_CLINIC_SERVICES=true 并重启前端。

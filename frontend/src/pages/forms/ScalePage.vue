@@ -304,15 +304,9 @@ onBeforeRouteLeave(
     :to="{ name: 'encounter', params: { visitId: route.query.visit } }"
     >返回本次接诊</RouterLink
   >
-  <header class="page-heading">
+  <header v-if="record?.scaleCode !== mmseScale.code" class="page-heading">
     <div>
-      <h1>
-        {{
-          record?.scaleCode === mmseScale.code
-            ? mmseScale.label
-            : (scale?.label ?? '量表录入')
-        }}
-      </h1>
+      <h1>{{ scale?.label ?? '量表录入' }}</h1>
       <p class="muted">
         {{ scale?.description
         }}<template v-if="record">
