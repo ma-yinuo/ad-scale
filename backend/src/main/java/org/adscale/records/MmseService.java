@@ -63,7 +63,7 @@ public class MmseService {
     @Transactional(readOnly = true)
     public Map<String, Object> detail(Authentication actor, String recordId) {
         Record record = load(recordId, false);
-        Scope scope = scope(actor, record.patientId(), record.hospitalCode());
+        Scope scope = recordScope(actor, record);
         var result = summary(record.id(), record.status(), record.revision());
         result.putAll(groups(completeValues(record.draft()), scope));
         var effective = new LinkedHashSet<String>();
@@ -86,7 +86,7 @@ public class MmseService {
     @Transactional(readOnly = true)
     public Map<String, Object> configuration(Authentication actor, String recordId) {
         Record record = load(recordId, false);
-        Scope scope = scope(actor, record.patientId(), record.hospitalCode());
+        Scope scope = recordScope(actor, record);
         var result = summary(record.id(), record.status(), record.revision());
         result.put("fields", MmseFields.FIELDS.stream().filter(field -> scope.readableFields().contains(field.fieldId()))
                 .map(field -> Map.of("fieldId", field.fieldId(), "type", field.type().name(),
@@ -100,7 +100,7 @@ public class MmseService {
     @Transactional
     public Map<String, Object> save(Authentication actor, String recordId, SaveRequest request) {
         Record record = load(recordId, true);
-        Scope scope = scope(actor, record.patientId(), record.hospitalCode());
+        Scope scope = recordScope(actor, record);
         require(scope, Action.ASSESS);
         if (!editable(record)) {
             throw MmseFailure.state();
@@ -123,7 +123,7 @@ public class MmseService {
     @Transactional
     public Result submit(Authentication actor, String recordId, SubmitRequest request) {
         Record record = load(recordId, true);
-        Scope scope = scope(actor, record.patientId(), record.hospitalCode());
+        Scope scope = recordScope(actor, record);
         require(scope, Action.SUBMIT);
         if ("PENDING_REVIEW".equals(record.status())) {
             Submission current = store.latest(record).orElseThrow(MmseFailure::state);
@@ -152,7 +152,7 @@ public class MmseService {
     @Transactional(readOnly = true)
     public Map<String, Object> snapshot(Authentication actor, String recordId, String submissionId) {
         Record record = load(recordId, false);
-        Scope scope = scope(actor, record.patientId(), record.hospitalCode());
+        Scope scope = recordScope(actor, record);
         Submission submission = store.submission(record, submissionId).orElseThrow(MmseFailure::missing);
         var result = new LinkedHashMap<String, Object>();
         result.put("recordId", record.id());
@@ -175,7 +175,7 @@ public class MmseService {
     @Transactional
     public Result review(Authentication actor, String recordId, String submissionId, ReviewRequest request) {
         Record record = load(recordId, true);
-        Scope scope = scope(actor, record.patientId(), record.hospitalCode());
+        Scope scope = recordScope(actor, record);
         require(scope, Action.REVIEW);
         Submission submission = store.latest(record).orElseThrow(MmseFailure::state);
         if (!submissionId.equals(submission.id())) {
@@ -212,6 +212,14 @@ public class MmseService {
 
     private Record load(String recordId, boolean lock) {
         return store.find(recordId, lock).orElseThrow(MmseFailure::missing);
+    }
+
+    private Scope recordScope(Authentication actor, Record record) {
+        Scope current = scope(actor, record.patientId(), record.hospitalCode());
+        if (!record.publicPatientId().equals(current.publicPatientId())) {
+            throw MmseFailure.missing();
+        }
+        return current;
     }
 
     private Scope scope(Authentication actor, String patientId, String hospitalCode) {

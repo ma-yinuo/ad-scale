@@ -30,6 +30,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.Ordered;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -54,6 +55,7 @@ class MmseMysqlTest {
     private static final String DOCTOR = "fictional-doctor";
     private static final String VIEWER = "fictional-viewer";
     private static final String OUTSIDER = "fictional-outsider";
+    private static final String MISMATCHED_PATIENT = "fictional-doctor-mismatched-patient";
 
     @LocalServerPort
     int port;
@@ -69,6 +71,7 @@ class MmseMysqlTest {
         Browser doctor = new Browser(DOCTOR);
         Browser viewer = new Browser(VIEWER);
         Browser outsider = new Browser(OUTSIDER);
+        Browser mismatched = new Browser(MISMATCHED_PATIENT);
         String id = doctor.exchange("POST", "/patients/" + PATIENT + "/assessments",
                 Map.of("assessedAt", "2026-12-02T09:00:00+08:00", "scales",
                         List.of(Map.of("scaleCode", "MMSE", "scaleVersion", "1"))), 201)
@@ -82,6 +85,10 @@ class MmseMysqlTest {
                 "scoreChanges", List.of(answer("mmse.item_01.score", "ANSWERED", 0)));
         assertEquals("FORBIDDEN", viewer.exchange("PATCH", record + "/answers", initial, 403).get("code").asString());
         assertEquals("NOT_FOUND", outsider.exchange("GET", record, null, 404).get("code").asString());
+        assertNotFound(mismatched, "GET", record, null);
+        assertNotFound(mismatched, "GET", record + "/configuration", null);
+        assertNotFound(mismatched, "PATCH", record + "/answers", initial);
+        assertEquals(0, doctor.exchange("GET", record, null, 200).get("revision").asInt());
         doctor.exchange("PATCH", record + "/answers", initial, 200);
         assertEquals(0, score(doctor.exchange("GET", record, null, 200), "mmse.item_01.score")
                 .get("value").asInt());
@@ -96,10 +103,17 @@ class MmseMysqlTest {
                     item == 2 ? JsonNodeFactory.instance.nullNode() : 1));
         }
         doctor.exchange("PATCH", record + "/answers", Map.of("expectedRevision", 1, "scoreChanges", changes), 200);
+        assertNotFound(mismatched, "POST", record + "/submissions", Map.of("expectedRevision", 2));
+        assertEquals(0L, db.queryForObject("SELECT COUNT(*) FROM scale_submission WHERE record_id = ?", Long.class, id));
         String first = submit(doctor, record, 2, 201);
         assertEquals(first, submit(doctor, record, 2, 200));
         assertNoPublicResult(id);
         String firstSnapshot = record + "/submissions/" + first;
+        assertNotFound(mismatched, "GET", firstSnapshot, null);
+        assertNotFound(mismatched, "POST", firstSnapshot + "/review",
+                Map.of("expectedRevision", 3, "decision", "APPROVE"));
+        assertFalse(doctor.exchange("GET", firstSnapshot, null, 200).has("review"));
+        assertNoPublicResult(id);
         doctor.exchange("POST", firstSnapshot + "/review",
                 Map.of("expectedRevision", 3, "decision", "RETURN", "reason", "请复核施测记录"), 201);
         assertNoPublicResult(id);
@@ -179,6 +193,11 @@ class MmseMysqlTest {
         assertEquals(List.of("default", "response", "number", "unable", "SQL_NULL", ""), actual.get("score_02"));
         System.out.println("T-018 HTTP/MySQL: pre-approval 0/0; failed detail write rolled back; approved 1/30;"
                 + " snapshot match, numeric 0, SQL NULL and concurrent replay verified");
+        System.out.println("T-018 patient scope: six mismatched-patient requests returned 404; no revision or write");
+    }
+
+    private void assertNotFound(Browser browser, String method, String path, Object body) throws Exception {
+        assertEquals("NOT_FOUND", browser.exchange(method, path, body, 404).get("code").asString());
     }
 
     private String submit(Browser browser, String record, int revision, int status) throws Exception {
@@ -241,6 +260,7 @@ class MmseMysqlTest {
     @TestConfiguration
     static class Fixture {
         @Bean
+        @Primary
         MmseAccess testAccess() {
             Set<String> fields = MmseFields.FIELDS.stream().map(MmseFields.Field::fieldId).collect(Collectors.toSet());
             return (actor, patientId) -> {
@@ -250,6 +270,8 @@ class MmseMysqlTest {
                 return switch (actor.getName()) {
                     case DOCTOR -> Optional.of(new MmseAccess.Scope(HOSPITAL, PUBLIC_PATIENT, MmseAccess.Role.DOCTOR,
                             EnumSet.allOf(MmseAccess.Action.class), fields, fields));
+                    case MISMATCHED_PATIENT -> Optional.of(new MmseAccess.Scope(HOSPITAL, "synthetic-other",
+                            MmseAccess.Role.DOCTOR, EnumSet.allOf(MmseAccess.Action.class), fields, fields));
                     case VIEWER -> Optional.of(new MmseAccess.Scope(HOSPITAL, PUBLIC_PATIENT, MmseAccess.Role.STAFF,
                             Set.of(MmseAccess.Action.READ), fields, Set.of()));
                     default -> Optional.empty();
@@ -264,7 +286,7 @@ class MmseMysqlTest {
                 protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                                 FilterChain chain) throws ServletException, IOException {
                     String user = request.getHeader("X-Test-Account");
-                    if (user != null && Set.of(DOCTOR, VIEWER, OUTSIDER).contains(user)) {
+                    if (user != null && Set.of(DOCTOR, VIEWER, OUTSIDER, MISMATCHED_PATIENT).contains(user)) {
                         var context = SecurityContextHolder.createEmptyContext();
                         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(user, null, List.of()));
                         request.getSession(true).setAttribute(
