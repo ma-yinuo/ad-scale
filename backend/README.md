@@ -1,8 +1,28 @@
-# 后端工作区
+# AD 量表后端
+
+## 当前接入与验证 · 2026-12-23
+
+T-015 已合入 [#25](https://github.com/ma-yinuo/ad-scale/pull/25)，T-014 按[任务表](../docs/week1/next-steps.md)交接。T-017 提供会话、医院与账号管理、患者服务、历史入口、MMSE 授权和统一结果库 v1.0.0 迁移。匿名请求可取 CSRF 令牌并带令牌登录，业务接口需有效会话。BE1 评审 T-017，QA 在 T-022 验证真实页面与后端。
+
+按 [T-017 联调说明](../docs/week2/T-017.md)执行尚未应用的 010 至 013。013 与原包 `mysql.sql` 内容一致，已装同版公共表时不要重复执行。MMSE 评估服务与 001 迁移由 [#33](https://github.com/ma-yinuo/ad-scale/pull/33) 提供。T-017 可单独运行，缺评估表时已授权的历史请求返回 `409 CONFIGURATION_UNAVAILABLE`。
+
+BE2 在 MySQL 8.4.13 上复验。评审补正后，T-017 独立构建通过 13 项 JUnit、144 次 HTTP 请求。补正前与 #33 的 `2ad2ed1` 加[脱敏标识校验补丁](../docs/week2/T-018-public-patient-id.patch)组合，真实登录通过 182 次 HTTP 请求；BE1 已在 #33 另行补写同等身份校验，待合入后复验最新授权组合。公共表样例回滚后为 0/0，MMSE 经过退回、修订、重提和复核后为 1/30。详见 [T-017 本地复查](../docs/week2/T-017.md)。
+
+## T-015 初始化时的记录 · 2026-12-16（交接状态见上方）
 
 T-015 已在本地提前实施。依赖仍为 T-012 和 T-014，T-014 尚未完成。提前实施安排待 BE1 与 BE2 确认，BE2 独立验收单独记录。接口以已合并的[统一接口约定](../docs/week1/api.md)和[评审记录](../docs/week1/T-012-统一约定评审.md)为准。当前开放 `GET /api/auth/csrf`，其余请求受保护。T-017 接入登录、退出、账号与授权，T-018 实现评估业务。
 
 按[环境约定](../docs/技术栈与环境约定.md)，[pom.xml](pom.xml) 固定 Java 21、Spring Boot 4.0.5 和 MyBatis Starter 4.0.0。Spring Security、测试依赖及 MySQL Connector/J 由 Boot 管理。Wrapper 3.3.4 固定 Maven 3.9.11。
+
+### BE2 启动复核
+
+2026-12-16 在 Windows 11 复核 c10ec9c。Java 21.0.13.1、Wrapper Maven 3.9.11、MySQL 8.4.13。默认测试在 Mockito 动态附加时遇到管道权限错误，使用以下命令完成基线构建（PowerShell，backend 目录）。
+
+```powershell
+.\mvnw.cmd -B -ntp package "-DargLine=-javaagent:$HOME/.m2/repository/org/mockito/mockito-core/5.20.0/mockito-core-5.20.0.jar"
+```
+
+按下文启动 JAR，使用临时 MySQL 端口 33917、服务端口 18917，仅监听本机，独立测试库 ad_scale。MyBatis 启动检查通过，下文令牌及四项 HTTP 返回均符合预期。T-017 在 Surefire 中显式加载测试代理。
 
 ## BE2 本地复核
 
@@ -15,7 +35,7 @@ java -version
 .\mvnw.cmd -B -ntp clean package
 ```
 
-在 MySQL 8.4 使用已有开发库或让本地管理员初始化空库。以下 SQL 只用于尚未初始化的本机环境。账号已存在时保留原设置，勿重置密码。新建账号时把 MySQL 返回的随机密码保存到本地密码管理器。当前只需查询权限。
+在 MySQL 8.4 使用已有开发库或让本地管理员初始化空库。以下 SQL 只用于尚未初始化的本机环境。账号已存在时保留原设置，勿重置密码。新建账号时把 MySQL 返回的随机密码保存到本地密码管理器。仅检查 T-015 启动时只需查询权限。
 
 ```sql
 CREATE DATABASE IF NOT EXISTS ad_scale CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -54,7 +74,7 @@ $headers = @{'X-XSRF-TOKEN' = $csrf.token}
 
 [application.properties](src/main/resources/application.properties) 读取进程环境变量。默认 AD_SCALE_DB_HOST 为 127.0.0.1，AD_SCALE_DB_PORT 为 3306，AD_SCALE_DB_NAME 为 ad_scale，AD_SCALE_DB_USER 为 ad_scale_app。密码无默认值。可通过 SERVER_PORT 更换 8080 端口，AD_SCALE_UPLOAD_DIR 指定附件目录，HTTPS 部署设置 AD_SCALE_COOKIE_SECURE=true。不会自动加载 .env。
 
-数据库结构变更由两名后端协调编号，依次放入 `db/migrations/NNN_description.sql`。当前无业务迁移，空库可完成启动检查。新增脚本后由迁移账号在目标库显式按编号执行，例如在 MySQL 客户端从 backend 目录运行 `SOURCE db/migrations/001_example.sql`（示例文件名）。逐次记录库名、编号、校验值、执行人、时间及结果。失败先核查已生效的 DDL，已应用版本以新脚本修正。虚构种子在结构完成后按场景单独执行。后续业务按需授予应用账号相应表的数据操作权限。
+数据库结构变更由两名后端协调编号，依次放入 `db/migrations/NNN_description.sql`。空库只可完成启动检查。新增脚本后由迁移账号在目标库显式按编号执行，例如在 MySQL 客户端从 backend 目录运行 `SOURCE db/migrations/010_accounts_patients.sql`。逐次记录库名、编号、校验值、执行人、时间及结果。失败先核查已生效的 DDL，已应用版本以新脚本修正。虚构种子在结构完成后按场景单独执行。后续业务按需授予应用账号相应表的数据操作权限。
 
 ### 本地验证记录 · 2026-12-16
 
@@ -69,7 +89,7 @@ $headers = @{'X-XSRF-TOKEN' = $csrf.token}
 2. 重新创建本机隔离实例，执行 `mysql -h 127.0.0.1 -P 33384 -u ad_scale_app -p ad_scale -e "SELECT VERSION(), DATABASE(), @@collation_database"` 对应的查询，结果为 `8.4.13 / ad_scale / utf8mb4_0900_ai_ci`。应用账号只授予该库 SELECT 权限。
 3. 设置 AD_SCALE_DB_PORT=33384、SERVER_PORT=18085 和临时应用密码，按上文启动 JAR。日志显示 `Database check passed: MySQL 8.4.13`。将检查脚本的端口改为 18085，取令牌成功，其余四次请求依次返回 401、403、401、403，业务码均符合预期。临时服务已停止，临时数据目录已清理。
 
-本轮验证覆盖本机隔离 MySQL 上的实际连接和 HTTP 请求，未使用已有 3306 实例的凭据。BE2 独立验收仍需记录复核人、日期、使用的实例与结果。T-014 状态另见[任务表](../docs/week1/next-steps.md)。
+本轮验证覆盖本机隔离 MySQL 上的实际连接和 HTTP 请求，未使用已有 3306 实例的凭据。BE2 后续复核见本文开头，T-014 状态见[任务表](../docs/week1/next-steps.md)。
 
 ## 模块与负责人
 
