@@ -279,6 +279,18 @@ onBeforeRouteLeave(
       route.query.from === 'records' ? '返回量表记录' : '返回患者档案'
     }}</RouterLink
   >
+  <RouterLink
+    v-if="typeof route.query.thread === 'string'"
+    class="back-link clinic-return"
+    :to="{ name: 'inbox', query: { thread: route.query.thread } }"
+    >返回消息</RouterLink
+  >
+  <RouterLink
+    v-if="typeof route.query.visit === 'string'"
+    class="back-link clinic-return"
+    :to="{ name: 'encounter', params: { visitId: route.query.visit } }"
+    >返回本次接诊</RouterLink
+  >
   <header class="page-heading">
     <div>
       <h1>{{ scale?.label ?? '量表录入' }}</h1>

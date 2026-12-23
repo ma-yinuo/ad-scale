@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { apiGet, apiWrite, errorMessage } from '../../api/client'
+import { getVisits, visitStateLabel, type ClinicVisit } from '../../api/clinic'
 import PatientProfileForm from '../../components/PatientProfileForm.vue'
 import {
   patientPath,
@@ -20,6 +21,7 @@ const route = useRoute()
 const path = patientPath(patientId)
 const patient = ref<Patient>()
 const history = ref<Page<Assessment>>()
+const clinicVisits = ref<ClinicVisit[]>()
 const latestAssessment = ref('暂无评估')
 const loading = ref(false)
 const loadError = ref('')
@@ -95,6 +97,9 @@ async function createAssessment() {
       'POST',
       {
         assessedAt: time.toISOString(),
+        ...(typeof route.query.visit === 'string'
+          ? { visitId: route.query.visit }
+          : {}),
         confirmedProfileFields:
           reuseBirthDate.value && patient.value?.birthDate ? ['birthDate'] : [],
         scales: selected.map(({ code, version }) => ({
@@ -123,6 +128,7 @@ async function createAssessment() {
     await router.push({
       name: 'scale',
       params: { patientId, recordId: record.recordId },
+      query: { visit: route.query.visit, thread: route.query.thread },
     })
   } catch (error) {
     createError.value = errorMessage(error)
@@ -138,7 +144,17 @@ function formatTime(value: string) {
     : date.toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-onMounted(() => load())
+onMounted(async () => {
+  await load()
+  if (canManage.value && route.query.createAssessment === '1') openAssessment()
+  if (canManage.value) {
+    try {
+      clinicVisits.value = await getVisits(new URLSearchParams({ patientId }))
+    } catch {
+      /* Clinic history is independent of patient assessments. */
+    }
+  }
+})
 </script>
 
 <template>
@@ -154,6 +170,18 @@ onMounted(() => load())
   </div>
 
   <template v-if="patient">
+    <div v-if="route.query.thread || route.query.visit" class="actions">
+      <RouterLink
+        v-if="typeof route.query.thread === 'string'"
+        :to="{ name: 'inbox', query: { thread: route.query.thread } }"
+        >返回消息</RouterLink
+      >
+      <RouterLink
+        v-if="typeof route.query.visit === 'string'"
+        :to="{ name: 'encounter', params: { visitId: route.query.visit } }"
+        >返回本次接诊</RouterLink
+      >
+    </div>
     <header class="page-heading">
       <div>
         <h1>{{ patient.name }}</h1>
@@ -294,6 +322,25 @@ onMounted(() => load())
         </div>
       </dl>
     </section>
+    <section
+      v-if="clinicVisits"
+      class="panel"
+      aria-labelledby="clinic-history-heading"
+    >
+      <h2 id="clinic-history-heading">历次就诊</h2>
+      <p v-if="!clinicVisits.length" class="muted">暂无就诊记录。</p>
+      <ul v-else class="clinic-list">
+        <li v-for="visit in clinicVisits" :key="visit.id">
+          <span
+            >{{ visit.date }} {{ visit.time }} ·
+            {{ visitStateLabel[visit.state] }}</span
+          >
+          <RouterLink :to="{ name: 'encounter', params: { visitId: visit.id } }"
+            >查看接诊</RouterLink
+          >
+        </li>
+      </ul>
+    </section>
     <section v-if="history" class="panel" aria-labelledby="history-heading">
       <div class="section-heading">
         <h2 id="history-heading">历史评估</h2>
@@ -337,6 +384,10 @@ onMounted(() => load())
                     :to="{
                       name: 'scale',
                       params: { patientId, recordId: record.recordId },
+                      query: {
+                        visit: route.query.visit,
+                        thread: route.query.thread,
+                      },
                     }"
                   >
                     打开记录

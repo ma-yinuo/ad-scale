@@ -1,5 +1,6 @@
 // Local QA fixture with synthetic accounts and in-memory records.
 import { randomUUID } from 'node:crypto'
+import { clinicDemoHandler } from './clinic-demo.mjs'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -170,6 +171,33 @@ const familyFields = new Set([
 const patients = new Map()
 const assessments = new Map()
 const records = new Map()
+const clinic = clinicDemoHandler({
+  patients,
+  assessments,
+  seedScale(patientId) {
+    const assessmentId = randomUUID()
+    const recordId = randomUUID()
+    records.set(recordId, {
+      patientId,
+      recordId,
+      scaleCode: 'SCD-Q9',
+      scaleVersion: '1',
+      status: 'DRAFT',
+      revision: 0,
+      answers: [],
+      effectiveActions: ['READ', 'EDIT'],
+      editableFieldIds: configurations['SCD-Q9'].map(({ fieldId }) => fieldId),
+    })
+    assessments.set(patientId, [
+      {
+        assessmentId,
+        assessedAt: new Date().toISOString(),
+        recordIds: [recordId],
+      },
+    ])
+    return { recordId, assessmentId }
+  },
+})
 
 function list(values, url) {
   const page = Number(url.searchParams.get('page') || 1)
@@ -261,6 +289,8 @@ async function handle(req, res) {
       'Set-Cookie': 't019-session=; Max-Age=0; HttpOnly; SameSite=Lax; Path=/',
     })
   }
+  if (path.startsWith('/api/clinic/'))
+    return clinic.handle(req, url, body, { isFamily, send, error })
   if (path === '/api/patients') {
     if (req.method === 'GET') {
       const keyword =
@@ -347,6 +377,11 @@ async function handle(req, res) {
     ) {
       return error(422, 'VALIDATION_FAILED', '请选择可用量表和评估时间。')
     }
+    const visit = body.visitId
+      ? clinic.findVisit(body.visitId, patientId)
+      : undefined
+    if (body.visitId && !visit)
+      return error(404, 'NOT_FOUND', '未找到此患者可关联的接诊。')
     const created = scales.map((scale) => {
       const answers = []
       if (
@@ -382,6 +417,7 @@ async function handle(req, res) {
       recordIds: created.map((record) => record.recordId),
     }
     evaluations.unshift(assessment)
+    visit?.assessmentIds.push(assessment.assessmentId)
     return send(201, { ...assessment, records: created.map(summary) })
   }
   const recordRoute = path.match(
@@ -496,6 +532,7 @@ await new Promise((resolve, reject) => {
 const apiPort = fixture.address().port
 process.env.AD_SCALE_API_TARGET = 'http://127.0.0.1:' + apiPort
 const demoPort = Number(process.env.AD_SCALE_DEMO_PORT || 52921)
+process.env.VITE_CLINIC_DEMO = 'true'
 for (const code of ['SCD_Q9', 'DEMOGRAPHICS', 'MEDICAL_HISTORY', 'FAQ']) {
   process.env['VITE_' + code + '_VERSION'] = '1'
 }
