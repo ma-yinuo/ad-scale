@@ -1,0 +1,443 @@
+"""Run from any directory after backend/mvnw clean package. Uses only a disposable MySQL instance."""
+import argparse
+import hashlib
+import http.cookiejar
+import zipfile
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from http.cookies import SimpleCookie
+import json
+import os
+from pathlib import Path
+import secrets
+import socket
+import subprocess as sp
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+BACKEND = Path(__file__).resolve().parents[2] / "backend"
+
+
+def port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+class Client:
+    def __init__(self, base, name):
+        self.base = base
+        self.cookies = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}),
+                                                  urllib.request.HTTPCookieProcessor(self.cookies))
+        self.token = self.request("/auth/csrf")["token"]
+        self.request("/auth/login", {"username": name, "password": "T017-demo"})
+        self.request("/auth/logout", {}, 403)
+        self.token = self.request("/auth/csrf")["token"]
+
+    def request(self, path, body=None, status=200, method=None):
+        headers = {"Content-Type": "application/json"}
+        if body is not None:
+            headers["X-XSRF-TOKEN"] = self.token
+        data = None if body is None else json.dumps(body).encode()
+        try:
+            result = self.opener.open(urllib.request.Request(self.base + path, data, headers, method=method), timeout=12)
+        except urllib.error.HTTPError as error:
+            result = error
+        raw = result.read()
+        if result.code != status:
+            raise AssertionError((path, result.code, status, raw[:300]))
+        if path == "/auth/logout" and status == 200:
+            cookies = result.headers.get_all("Set-Cookie", [])
+            expired = SimpleCookie()
+            for header in cookies:
+                expired.load(header)
+            session = expired["JSESSIONID"]
+            assert session["path"] == "/"
+            # Tomcat may serialize a deletion using only an absolute expiry date.
+            if session["max-age"]:
+                assert int(session["max-age"]) <= 0
+            else:
+                assert parsedate_to_datetime(session["expires"]) < datetime.now(timezone.utc)
+            assert not any(cookie.name == "JSESSIONID" for cookie in self.cookies)
+        print(result.code, path, flush=True)
+        return json.loads(raw) if raw else None
+
+
+def exercise(base, sql, mmse, verify):
+    admin = Client(base, "admin").request
+    admin("/patients", status=403)
+    assert admin("/admin/hospitals", {"code": "B", "name": "Hospital B"}, 201)["hospitalId"] == "2"
+    assert admin("/admin/hospitals")["total"] == 2
+    for name in ("staff", "family", "reader", "other", "manager"):
+        admin("/admin/accounts", {"username": name, "displayName": name, "password": "T017-demo"}, 201)
+    accounts = admin("/admin/accounts")
+    assert accounts["total"] == 6 and "password" not in json.dumps(accounts).lower()
+    assert sql("SELECT COUNT(*) FROM account WHERE password_hash LIKE '{bcrypt}$2%'") == "6"
+
+    def grant(account, hospital, actions):
+        admin("/access-grants", dict(accountId=account, hospitalId=hospital, role="STAFF", actions=actions), 201)
+
+    grant("2", "1", ["READ", "EDIT", "GRANT"])
+    grant("4", "1", ["READ"])
+    grant("5", "2", ["READ", "EDIT", "GRANT"])
+    admin("/access-grants", dict(accountId="6", hospitalId="1", role="DATA_MANAGER", actions=["READ"]), 201)
+    staff_client = Client(base, "staff")
+    staff = staff_client.request
+    reader = Client(base, "reader").request
+    other = Client(base, "other").request
+    manager = Client(base, "manager").request
+    staff("/admin/accounts", status=403)
+    data = dict(hospitalId="1", localNo="P1", name="Demo", phone1="13800000001", idCard="110101200001011234")
+    data.update(gender="1", birthDate="1958-01-02", caseSource="2")
+    assert other("/patients", data, 404)["code"] == "NOT_FOUND"
+    assert staff("/patients", dict(data, hospitalId="999"), 404)["code"] == "NOT_FOUND"
+    assert reader("/patients", data, 403)["code"] == "FORBIDDEN"
+    assert manager("/patients", data, 404)["code"] == "NOT_FOUND"
+    assert sql("SELECT COUNT(*) FROM patient") == "0"
+    created = staff("/patients", data, 201)
+    assert created["patientId"] == "1" and created["revision"] == 0
+    for key in ("hospitalId", "localNo", "name", "gender", "birthDate", "caseSource"):
+        assert created[key] == data[key]
+    assert datetime.fromisoformat(created["createdAt"].replace("Z", "+00:00")).tzinfo is not None
+    assert set(created).isdisjoint({"idCard", "phone1", "phone2", "address", "wechat"})
+    assert staff("/patients", data, 409)["code"] == "LOCAL_NO_CONFLICT"
+    second = staff("/patients", dict(data, localNo="P2", name="Second"), 201)["patientId"]
+    outside = other("/patients", dict(data, hospitalId="2"), 201)["patientId"]
+    assert staff("/patients?keyword=Demo")["total"] == 1
+    assert staff("/patients?size=1&page=2")["items"][0]["name"] == "Second"
+    assert staff("/patients?hospitalId=2")["total"] == 0
+    staff("/patients?size=101", status=400)
+    path = "/patients/1"
+    for row in (manager(path), manager("/patients")["items"][0]):
+        assert row["idCard"] == "110101********1234"
+        assert row["phone1"] == "138****0001"
+    manager(path+"?reveal=true", status=403)
+    manager("/patients/"+outside, status=404)
+    other(path, status=404)
+    other(path, {"expectedRevision": 0, "name": "no"}, 404, "PATCH")
+    assert reader(path)["phone1"] == "138****0001"
+    reader(path+"?reveal=true", status=403)
+    reader(path, {"expectedRevision": 0, "name": "no"}, 403, "PATCH")
+    assert staff(path+"?reveal=true")["idCard"] == data["idCard"]
+    assert sql("SELECT COUNT(*) FROM sensitive_access_log") == "1"
+    assert staff(path, {"expectedRevision": 0, "name": "Updated"}, 200, "PATCH")["revision"] == 1
+    assert staff(path, {"expectedRevision": 0, "name": "Stale"}, 409, "PATCH")["code"] == "REVISION_CONFLICT"
+    staff(path, {"expectedRevision": 1, "phone1": "138****0001"}, 422, "PATCH")
+    staff(path, {"expectedRevision": 1, "hospitalId": "2"}, 400, "PATCH")
+    staff(path, {"expectedRevision": 1, "localNo": "P2"}, 409, "PATCH")
+    assert staff(path)["name"] == "Updated" and staff(path)["revision"] == 1
+    assert staff(path+"?reveal=true")["phone1"] == data["phone1"]
+
+    family_grant = dict(accountId="3", hospitalId="1", patientId="1", role="FAMILY",
+                        actions=["READ", "EDIT"], scaleScope=["demographics.a2"])
+    staff("/access-grants", dict(family_grant, role="DOCTOR"), 403)
+    staff("/access-grants", dict(family_grant, patientId=outside), 404)
+    staff("/access-grants", dict(family_grant, scaleScope=["demographics.phone_1"]), 422)
+    grant_id = staff("/access-grants", family_grant, 201)["grantId"]
+    assert staff("/access-grants")["items"][0]["actions"] == ["READ", "EDIT"]
+    assert other("/access-grants")["total"] == 0
+    family = Client(base, "family").request
+    listing = family("/patients")
+    assert listing["total"] == 1 and listing["items"][0].get("idCard") is None
+    assert family(path).get("idCard") is None
+    family("/patients/"+second, status=404)
+    family(path+"?reveal=true", status=403)
+    family(path, {"expectedRevision": 1, "name": "no"}, 403, "PATCH")
+    assert family("/patients", data, 404)["code"] == "NOT_FOUND"
+    for alias in ("01", "+1", "9223372036854775808"):
+        staff("/patients/" + alias, status=404)
+        staff("/patients/" + alias + "/assessments", status=404)
+        staff("/patients/" + alias, dict(expectedRevision=1, name="Invalid"), 404, "PATCH")
+    history = path + "/assessments"
+    assert staff(history, status=409)["code"] == "CONFIGURATION_UNAVAILABLE"
+    doctor_id = admin("/admin/accounts", dict(username="doctor", displayName="Doctor", password="T017-demo"), 201)["accountId"]
+    doctor_grant = admin("/access-grants", dict(accountId=doctor_id, hospitalId="1", role="DOCTOR",
+                         actions=["READ", "EDIT", "ASSESS", "SUBMIT", "REVIEW"]), 201)["grantId"]
+    doctor = Client(base, "doctor").request
+    assert doctor("/auth/me")["grants"][0]["role"] == "DOCTOR"
+    created = doctor("/patients", dict(data, localNo="D1", name="DoctorDemo"), 201)
+    doctor_path = "/patients/" + created["patientId"]
+    assert doctor(doctor_path)["name"] == "DoctorDemo"
+    assert doctor("/patients?keyword=DoctorDemo")["total"] == 1
+    assert other("/patients?keyword=DoctorDemo")["total"] == 0
+    other(doctor_path, status=404)
+    doctor("/patients/" + outside, status=404)
+    assert sql("SELECT COUNT(DISTINCT public_patient_id) FROM patient") == "4"
+    print("DOCTOR login, creation, query and two-hospital isolation passed")
+    if mmse:
+        sql((BACKEND / "db/migrations/001_assessment_mmse.sql").read_text(encoding="utf-8"))
+        exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family, history, verify)
+    else:
+        print("T-018 integration not requested (use --mmse with the combined backend)")
+    other(history, status=404)
+    revoke = "/access-grants/" + grant_id + "/revoke"
+    other(revoke, {}, 404)
+    staff(revoke, {})
+    family(history, status=404)
+    family(path, status=404)
+    assert not family("/auth/me")["grants"]
+    admin("/admin/accounts", dict(accountId="4", enabled=False), 200, "PATCH")
+    admin("/admin/accounts", dict(accountId="4", enabled=True), 200, "PATCH")
+    reader("/auth/me", status=401)
+    previous = next(c for c in staff_client.cookies if c.name == "JSESSIONID")
+    staff("/auth/logout", {})
+    staff("/auth/me", status=401)
+    staff_client.cookies.set_cookie(previous)
+    staff("/auth/me", status=401)
+
+
+def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family, history, verify):
+    def counts():
+        return sql("SELECT COUNT(*) FROM scale_response; SELECT COUNT(*) FROM scale_result;").splitlines()
+
+    payload = dict(assessedAt="2026-01-01T16:00:00Z", scales=[dict(scaleCode="MMSE", scaleVersion="1")])
+    assert doctor(history)["total"] == 0
+    reader(history, payload, 403)
+    other(history, payload, 404)
+    family(history, payload, 404)
+    doctor("/patients/01/assessments", payload, 404)
+    first = doctor(history, payload, 201)
+    second = doctor(history, dict(payload, assessedAt="2026-01-02T00:30:00+09:00"), 201)
+    rid = first["records"][0]["recordId"]
+    record = "/scale-records/" + rid
+    assert sql("""SELECT COUNT(*) FROM assessment a JOIN patient p ON p.id=a.patient_id
+                  WHERE a.hospital_code='A' AND a.public_patient_id=p.public_patient_id""") == "2"
+    assert doctor(history)["items"][0]["assessmentId"] == first["assessmentId"]
+    assert doctor(history + "?size=1&page=2")["items"][0]["assessmentId"] == second["assessmentId"]
+    assert doctor(history + "?from=2026-01-02&to=2026-01-02")["total"] == 1
+    assert family(history)["total"] == 0
+    family(record, status=404)
+    other(record, status=404)
+    config = doctor(record + "/configuration")
+    assert len(config["fields"]) == 64 and len(config["editableFieldIds"]) == 63
+    assert "mmse.total_score" not in config["editableFieldIds"]
+
+    def score(i):
+        return dict(fieldId=f"mmse.item_{i:02}.score", occurrenceKey="default",
+                    answerState="UNABLE_TO_COMPLETE" if i == 2 else "ANSWERED",
+                    value=None if i == 2 else int(i != 1))
+
+    patch = dict(expectedRevision=0, scoreChanges=[score(1)])
+    assert reader(record)["editableFieldIds"] == []
+    reader(record + "/answers", patch, 403, "PATCH")
+    scoped = dict(accountId="4", hospitalId="1", role="STAFF", actions=["READ", "ASSESS"])
+    admin("/access-grants", dict(scoped, scaleScope=["FAQ"]), 201)
+    reader(record + "/answers", patch, 403, "PATCH")
+    field = "mmse.item_01.score"
+    admin("/access-grants", dict(scoped, scaleScope=["mmse.total_score"]), 422)
+    grant = admin("/access-grants", dict(scoped, scaleScope=[field]), 201)["grantId"]
+    assert reader(record + "/configuration")["editableFieldIds"] == [field]
+    assert reader(record)["effectiveActions"] == ["READ", "ASSESS"]
+    reader(record + "/answers", dict(expectedRevision=0, scoreChanges=[score(1),score(3)]), 403, "PATCH")
+    assert reader(record)["revision"] == 0
+    reader(record + "/answers", patch, 200, "PATCH")
+    assert reader(record)["scores"][0]["value"] == 0
+    admin("/access-grants/" + grant + "/revoke", {})
+    remaining = dict(expectedRevision=1, scoreChanges=[score(i) for i in range(2, 31)])
+    reader(record + "/answers", remaining, 403, "PATCH")
+    doctor(record + "/answers", remaining, 200, "PATCH")
+    submission = doctor(record + "/submissions", dict(expectedRevision=2), 201)
+    original = record + "/submissions/" + submission["submissionId"]
+    # Mismatched historical identity must be invisible even with a known record ID.
+    sql("UPDATE assessment SET public_patient_id='mismatch' WHERE assessment_id IN "
+        "(SELECT assessment_id FROM scale_record WHERE status='PENDING_REVIEW')")
+    try:
+        assert doctor(history)["total"] == 1
+        doctor(record, status=404)
+        doctor(record + "/configuration", status=404)
+        doctor(record + "/answers", patch, 404, "PATCH")
+        doctor(record + "/submissions", dict(expectedRevision=2), 404)
+        doctor(original, status=404)
+        doctor(original + "/review", dict(expectedRevision=3, decision="APPROVE"), 404)
+        assert counts() == ["0", "0"]
+    finally:
+        sql("UPDATE assessment SET public_patient_id=(SELECT public_patient_id FROM patient WHERE id=1) "
+            "WHERE public_patient_id='mismatch'")
+    entry = doctor(history + "?status=PENDING_REVIEW")["items"][0]["records"][0]
+    assert entry["latestSubmissionId"] == submission["submissionId"] and entry["revision"] == 3
+    assert (entry["scaleVersion"], entry["ruleVersion"]) == ("1","ad-course-mmse-v1")
+    returned = doctor(original + "/review", dict(expectedRevision=3, decision="RETURN", reason="Check"), 201)
+    assert returned["revision"] == 4 and doctor(record)["status"] == "RETURNED"
+    assert counts() == ["0","0"]
+    doctor(record + "/answers", dict(expectedRevision=4, scoreChanges=[dict(score(3),value=0)]), 200, "PATCH")
+    revised = doctor(record + "/submissions", dict(expectedRevision=5), 201)
+    assert revised["submissionId"] != submission["submissionId"]
+    # A fresh session can discover the current submission from patient history.
+    doctor = Client(base, "doctor").request
+    latest = doctor(history + "?status=PENDING_REVIEW")["items"][0]["records"][0]
+    assert latest["latestSubmissionId"] == revised["submissionId"] and latest["revision"] == 6
+    review = record + "/submissions/" + latest["latestSubmissionId"] + "/review"
+    approve = dict(expectedRevision=latest["revision"], decision="APPROVE")
+    assert doctor(original)["review"]["decision"] == "RETURN"
+    assert doctor(original)["scores"][2]["value"] == 1
+    doctor(original + "/review", approve, 409)
+    reader(review, approve, 403)
+    assert counts() == ["0", "0"]
+    # Force the detail write to fail after review and header writes in this disposable database.
+    sql("ALTER TABLE scale_result ADD CONSTRAINT t017_fail CHECK (field_code <> 'score_02')")
+    try:
+        doctor(review, approve, 500)
+        assert counts() == ["0", "0"]
+        pending = doctor(record)
+        assert pending["status"] == "PENDING_REVIEW" and pending["revision"] == 6
+        assert sql("SELECT COUNT(*) FROM scale_submission WHERE decision='APPROVE'") == "0"
+    finally:
+        sql("ALTER TABLE scale_result DROP CHECK t017_fail")
+    accepted = doctor(review, approve, 201)
+    assert doctor(review, approve) == accepted
+    assert counts() == ["1", "30"]
+    assert sql("SELECT response_id FROM scale_response WHERE hospital_id='A' AND revision=1") == rid
+    assert sql("""SELECT COUNT(*) FROM scale_result
+                  WHERE (field_code='score_01' AND JSON_TYPE(value)='INTEGER' AND value=0)
+                     OR (field_code='score_02' AND answer_state='unable' AND value IS NULL)""") == "2"
+    assert sql("SELECT COUNT(*) FROM scale_result WHERE field_code='score_03' AND value=0") == "1"
+    assert sql("SELECT COUNT(*) FROM scale_response s JOIN patient p ON s.patient_id=p.public_patient_id"
+               " WHERE p.id=1 AND s.hospital_id='A'") == "1"
+    result = doctor(history + "?scaleCode=MMSE&status=APPROVED")
+    assert result["total"] == 1 and result["items"][0]["statusCounts"] == {"APPROVED": 1}
+    assert result["items"][0]["records"][0]["recordId"] == rid
+    # A non-MMSE record in the same assessment must not expose the MMSE count to family.
+    sql("""INSERT INTO scale_record
+           (record_id,assessment_id,scale_code,scale_version,rule_version,status,draft,updated_by)
+           SELECT 'dem-1',assessment_id,'DEMOGRAPHICS','1','fixture','DRAFT',JSON_ARRAY(),'fixture'
+           FROM scale_record WHERE status='APPROVED'""")
+    visible = family(history)
+    assert visible["total"] == 1 and visible["items"][0]["statusCounts"] == {"DRAFT": 1}
+    assert "MMSE" not in json.dumps(visible)
+    admin("/access-grants/" + doctor_grant + "/revoke", {})
+    doctor(record, status=404)
+    doctor(history, status=404)
+    print("MMSE with real sessions: approval replay, scope, history and revocation passed; public rows 1/30")
+    if verify:
+        issues = sql(verify.decode("utf-8"))
+        assert not issues, issues
+        print("v1.0.0 verify-mysql.sql: independent connection, 0 issues")
+    else:
+        print("External verify-mysql.sql not requested")
+
+
+@contextmanager
+def application(work, db_port, password):
+    web = port()
+    base = f"http://127.0.0.1:{web}/api"
+    log = work / "app.log"
+    with log.open("w") as out:
+        app = sp.Popen(["java", "-jar", str(BACKEND / "target/ad-scale-0.1.0-SNAPSHOT.jar"),
+                        "--server.address=127.0.0.1", f"--server.port={web}"], stdout=out, stderr=out, cwd=work,
+                        env=dict(os.environ, AD_SCALE_DB_HOST="127.0.0.1", AD_SCALE_DB_PORT=str(db_port),
+                                 AD_SCALE_DB_USER="app", AD_SCALE_DB_PASSWORD=password, AD_SCALE_DB_NAME="ad_scale_test"))
+        try:
+            for _ in range(90):
+                time.sleep(1)
+                if app.poll() is not None:
+                    raise RuntimeError("Application exited")
+                if "Database check passed" in log.read_text(errors="replace"):
+                    break
+            else:
+                raise RuntimeError("Application startup timeout")
+            yield base
+        except Exception:
+            print(log.read_text(errors="replace")[-12000:])
+            raise
+        finally:
+            app.terminate()
+            app.wait(timeout=30)
+
+
+def run(work, mmse, verify):
+    db_port = port()
+    password = secrets.token_hex(24)
+    # Independent datadir and random password. No commands target the workstation's MySQL service.
+    args = ["mysqld", "--no-defaults", "--datadir=" + str(work / "data"), "--console"]
+    sp.run(args + ["--initialize-insecure"], check=True, timeout=90)
+    init = work / "init.sql"
+    init.write_text(f"ALTER USER 'root'@'localhost' IDENTIFIED BY '{password}';\n"
+                    "CREATE DATABASE ad_scale_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;\n"
+                    f"CREATE USER 'app'@'localhost' IDENTIFIED BY '{password}';\n"
+                    "GRANT SELECT,INSERT,UPDATE ON ad_scale_test.* TO 'app'@'localhost';\n", encoding="ascii")
+    db = sp.Popen(args + ["--bind-address=127.0.0.1", f"--port={db_port}", "--mysqlx=OFF",
+                          "--init-file=" + str(init)])
+
+    def sql(statement):
+        cmd = ["mysql", "--no-defaults", "--connect-timeout=2", "-h127.0.0.1", f"-P{db_port}",
+               "-uroot", "-BN", "--default-character-set=utf8mb4", "ad_scale_test"]
+        return sp.check_output(cmd, input=statement.encode(), env=dict(os.environ, MYSQL_PWD=password),
+                               timeout=15).decode().strip()
+
+    ready = False
+    try:
+        for _ in range(30):
+            time.sleep(1)
+            if db.poll() is not None:
+                raise RuntimeError("MySQL exited")
+            try:
+                sql("SELECT 1")
+                ready = True
+                break
+            except sp.CalledProcessError:
+                continue
+        if not ready:
+            raise RuntimeError("MySQL startup timeout")
+        for name in ("010_accounts_patients.sql", "011_account_session_version.sql", "012_patient_public_id.sql",
+                     "013_public_results_v1_0_0.sql"):
+            source = (BACKEND / "db/migrations" / name).read_bytes()
+            if name.startswith("013"):
+                assert hashlib.sha256(source).hexdigest() == "d4112f700bff31eec9573e28098a46a9da459eb9752c405e9957ec49a54a3373"
+            sql(source.decode("utf-8"))
+        example = (Path(__file__).resolve().parents[1] / "fixtures/results-v1.0.0/example.sql").read_bytes()
+        assert hashlib.sha256(example).hexdigest() == "fedec7fe076ac7f534008b01515750bd494ffcf959007c111d90618e9c8dfa51"
+        output = sql(example.decode("utf-8")).splitlines()
+        assert [line.split("\t")[-1] for line in output] == ["4", "2", "5", "2", "5", "7"], output
+        assert sql("SELECT COUNT(*) FROM scale_response; SELECT COUNT(*) FROM scale_result;").splitlines() == ["0", "0"]
+        print("v1.0.0 example.sql: 4/2/5 -> 2/5 (7 details), rollback: 0/0")
+        sql("""
+            INSERT INTO hospital(code,name) VALUES('A','Hospital A');
+            INSERT INTO account(username,display_name,password_hash)
+            VALUES('admin','Admin','{bcrypt}$2b$12$.j0MRklGs1XQ3Lg9bmPyrubnzK6sKXiJzPSgI9wFFTgNIVmYG/Z0u');
+            INSERT INTO access_grant(account_id,hospital_id,role,actions) VALUES(1,1,'SYS_ADMIN','["GRANT"]');
+        """)
+        with application(work, db_port, password) as base:
+            exercise(base, sql, mmse, verify)
+        with application(work, db_port, password) as base:
+            staff = Client(base, "staff").request
+            assert staff("/patients/1")["name"] == "Updated"
+            if mmse:
+                result = staff("/patients/1/assessments?scaleCode=MMSE&status=APPROVED")
+                assert result["total"] == 1
+                rid = result["items"][0]["records"][0]["recordId"]
+                assert staff("/scale-records/" + rid)["status"] == "APPROVED"
+        print("T-017 HTTP/MySQL checks passed including application restart")
+    finally:
+        if db.poll() is None:
+            if ready:
+                sql("SHUTDOWN")
+            else:
+                db.terminate()
+            db.wait(timeout=30)
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("Run without -O to enable assertions")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mmse", action="store_true", help="Require T-018 migration and APIs in the built backend")
+    parser.add_argument("--results-zip", type=Path, help="Run verify-mysql.sql from the v1.0.0 package after MMSE approval")
+    parser.add_argument("--backend", type=Path, help="Use an isolated combined backend build")
+    options = parser.parse_args()
+    if options.backend:
+        BACKEND = options.backend.resolve()
+    verify = None
+    if options.results_zip:
+        if not options.mmse:
+            parser.error("--results-zip requires --mmse")
+        with zipfile.ZipFile(options.results_zip) as archive:
+            verify = archive.read("verify-mysql.sql")
+        assert hashlib.sha256(verify).hexdigest() == "3e50d8f865bfe6a1a228b17f5c299efb804a7ae16f05c9ecbca6cde54a569f9e"
+    runtime = BACKEND / "runtime"
+    runtime.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=runtime) as directory:
+        run(Path(directory), options.mmse, verify)
