@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>语音播报原型 · TTS 双轨</title>
+<style>
+  :root { --ink:#1f2937; --line:#d9dee7; --soft:#f5f7fb; --blue:#2563eb; --green:#047857; --amber:#b45309; --red:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; color:var(--ink); background:#eef1f6; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  .sub { color:#6b7280; margin: 0 0 18px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-top:14px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .chip { font-size:12px; border:1px solid var(--line); border-radius:999px; padding:2px 10px; background:var(--soft); }
+  .chip.ok { border-color:#a7d7c4; background:#ecfdf5; color:var(--green); }
+  .chip.warn { border-color:#f2c58b; background:#fffbeb; color:var(--amber); }
+  .chip.bad { border-color:#f3b4b4; background:#fef2f2; color:var(--red); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  input[type=text], select { border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; background:#fff; color:inherit; }
+  input[type=text] { flex:1 1 320px; }
+  button { border:0; border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer; background:var(--blue); color:#fff; }
+  button.ghost { background:#fff; color:var(--blue); border:1px solid #bcd0ff; }
+  button:disabled { opacity:.55; cursor:default; }
+  ul.items { list-style:none; padding:0; margin:0; }
+  ul.items li { display:flex; gap:10px; align-items:center; padding:8px 0; border-top:1px dashed var(--line); }
+  ul.items li:first-child { border-top:0; }
+  ul.items li .text { flex:1; }
+  .muted { color:#6b7280; font-size:13px; }
+  .status { min-height: 24px; margin-top:10px; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>语音播报原型 <span class="muted">TTS 双轨</span></h1>
+  <p class="sub">固定题目预生成（静态文件）+ 临时新题目在线合成，在线失败自动落回本地 Piper。演示用，未接正式后端。</p>
+
+  <div class="card">
+    <div class="chips" id="healthChips"><span class="chip">检查服务中…</span></div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>预生成题目（audio/manifest.json）</h2>
+    <ul class="items" id="items"><li class="muted">加载中…</li></ul>
+  </div>
+
+  <div class="card">
+    <h2>临时新题目（医生临时改问）</h2>
+    <div class="row">
+      <input type="text" id="text" maxlength="500" value="下面请跟着我重复这句话：小猫在桌子下面。" placeholder="输入要播报的题目">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <select id="voice">
+        <option value="zh-CN-XiaoxiaoNeural" selected>晓晓（女声）</option>
+        <option value="zh-CN-YunxiNeural">云希（男声）</option>
+        <option value="zh-CN-XiaoyiNeural">晓伊（女声）</option>
+        <option value="zh-CN-YunyangNeural">云扬（男声）</option>
+      </select>
+      <select id="engine">
+        <option value="auto" selected>自动：在线优先 → 本地兜底</option>
+        <option value="edge">仅在线 edge-tts</option>
+        <option value="piper">仅本地 Piper</option>
+      </select>
+      <button id="play">合成并播放</button>
+    </div>
+    <div class="status" id="dynStatus"></div>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let audio = null;
+
+function stop() { if (audio) { audio.pause(); audio = null; } }
+
+function setStatus(el, msg) { $(el).textContent = msg; }
+
+function play(src, label, onEnd) {
+  stop();
+  audio = new Audio(src);
+  audio.onended = () => { audio = null; if (onEnd) onEnd(); };
+  audio.onerror = () => { setStatus("dynStatus", "播放失败：" + label); };
+  audio.play().then(() => setStatus("dynStatus", "正在播放：" + label)).catch((e) => setStatus("dynStatus", "播放被浏览器阻止或失败：" + e.message));
+}
+
+async function loadHealth() {
+  try {
+    const r = await fetch("/api/speech/health");
+    const h = await r.json();
+    const chips = [];
+    chips.push(h.edge ? '<span class="chip ok">在线 edge-tts 可用</span>' : '<span class="chip bad">在线 edge-tts 不可用</span>');
+    chips.push(h.piper ? '<span class="chip ok">本地 Piper 依赖已安装</span>' : '<span class="chip bad">本地 Piper 未安装</span>');
+    if (h.piper && !h.piperModel) chips.push('<span class="chip warn">未设置 PIPER_MODEL，本地兜底不可用</span>');
+    if (h.piperError) chips.push('<span class="chip bad">Piper：' + h.piperError + '</span>');
+    $("healthChips").innerHTML = chips.join("");
+  } catch (e) {
+    $("healthChips").innerHTML = '<span class="chip bad">服务未启动</span>';
+  }
+}
+
+async function loadManifest() {
+  try {
+    const r = await fetch("/api/speech/manifest");
+    const m = await r.json();
+    const ul = $("items");
+    if (!m.items || !m.items.length) {
+      ul.innerHTML = '<li class="muted">还没有预生成文件：先运行 prewarm.py（见 README）。</li>';
+      return;
+    }
+    ul.innerHTML = m.items.map((it) => {
+      const label = it.id + " · " + it.text.replace(/</g, "&lt;");
+      return '<li><span class="text">' + label + '<br><span class="muted">来源:' + it.source + (it.duration_ms ? ' · ' + (it.duration_ms / 1000).toFixed(1) + ' 秒' : '') + '</span></span>' +
+        '<button class="ghost" data-file="audio/' + encodeURIComponent(it.file) + '" data-label="' + it.id + '">播放</button></li>';
+    }).join("");
+    ul.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      play("/" + b.dataset.file, b.dataset.label);
+    }));
+  } catch (e) {
+    $("items").innerHTML = '<li class="muted">清单加载失败</li>';
+  }
+}
+
+$("play").addEventListener("click", async () => {
+  const text = $("text").value.trim();
+  if (!text) { setStatus("dynStatus", "请输入题目"); return; }
+  const voice = $("voice").value;
+  const engine = $("engine").value;
+  const btn = $("play");
+  btn.disabled = true;
+  setStatus("dynStatus", "合成中…");
+  const started = performance.now();
+  try {
+    const url = "/api/speech/tts?text=" + encodeURIComponent(text) + "&voice=" + encodeURIComponent(voice) + "&engine=" + encodeURIComponent(engine);
+    const r = await fetch(url);
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      throw new Error((j.error || r.status) + " " + (j.message || ""));
+    }
+    const source = r.headers.get("X-TTS-Source") || "?";
+    const cache = r.headers.get("X-TTS-Cache") || "?";
+    const elapsed = Math.round(performance.now() - started) + " ms";
+    const blob = await r.blob();
+    const objUrl = URL.createObjectURL(blob);
+    play(objUrl, "动态题目（" + source + "）");
+    setStatus("dynStatus", "完成：来源=" + source + "，缓存=" + cache + "，客户端耗时=" + elapsed + (r.headers.get("X-TTS-Fallback") ? "，已从在线回退本地" : ""));
+    setTimeout(() => URL.revokeObjectURL(objUrl), 60000);
+  } catch (e) {
+    setStatus("dynStatus", "失败：" + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+loadHealth();
+loadManifest();
+</script>
+</body>
+</html>

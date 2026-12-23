@@ -1,0 +1,6 @@
+# 语音播报原型依赖（建议 Python 3.11）
+# 在线：edge-tts（需要网络；非官方公开接口，仅原型验证）
+edge-tts>=7.4,<8
+# 本地兜底：piper-tts（离线）。若 pip 依赖解析很慢，可改用
+#   pip install --no-deps piper-tts onnxruntime numpy sympy mpmath protobuf coloredlogs humanfriendly packaging flatbuffers
+piper-tts>=1.9.2,<2
