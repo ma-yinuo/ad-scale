@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AD 量表 · 患者端</title>
+  <link rel="stylesheet" href="assets/t004.css">
+  <link rel="stylesheet" href="assets/portal.css">
+</head>
+<body class="signed-in" data-portal="patient">
+  <p class="prototype">T-004 演示环境 · 患者端 · 所有数据均为虚构</p>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><span class="icon icon-brand" aria-hidden="true"></span></span>AD 量表 · 患者端</div>
+      <nav aria-label="患者端导航">
+        <button type="button" class="nav-button" data-view="assessments" aria-current="page"><span class="icon icon-document" aria-hidden="true"></span>我的评估</button>
+        <button type="button" class="nav-button" data-view="account"><span class="icon icon-user" aria-hidden="true"></span>账号管理</button>
+        <button type="button" class="nav-button" data-view="notifications"><span class="icon icon-bell" aria-hidden="true"></span>消息<span class="nav-badge" data-inbox-badge hidden>0</span></button>
+        <button type="button" class="nav-button" data-view="help"><span class="icon icon-help" aria-hidden="true"></span>帮助</button>
+      </nav>
+      <div class="account account-menu-wrap">
+        <button type="button" class="account-trigger" data-user-menu aria-haspopup="menu" aria-expanded="false">
+          <span class="avatar tone-0" aria-hidden="true">甲</span>
+          <span class="account-trigger-main"><span class="account-name" title="示例患者甲">示例患者甲</span><span class="account-role" title="患者 · P-001 · 示例一院">患者 · P-001 · 示例一院</span></span>
+          <span class="icon icon-more" aria-hidden="true"></span>
+        </button>
+        <div class="user-menu" role="menu" hidden>
+          <button type="button" class="user-menu-item" role="menuitem" data-action="open-security"><span class="icon icon-shield" aria-hidden="true"></span>安全管理</button>
+          <button type="button" class="user-menu-item" role="menuitem" data-action="logout"><span class="icon icon-logout" aria-hidden="true"></span>退出登录</button>
+          <button type="button" class="user-menu-item danger" role="menuitem" data-action="close-account"><span class="icon icon-alert" aria-hidden="true"></span>注销账号</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main id="app">
+    <section class="portal-view" data-view-panel="assessments">
+      <div class="page-head">
+        <div>
+          <h1 tabindex="-1">我的评估</h1>
+          <p class="subtitle">示例一院 · 查看收到的量表、填写进度与历史结果</p>
+        </div>
+        <span class="status done">已绑定医生</span>
+      </div>
+
+      <div class="portal-hero">
+        <div class="hero-copy">
+          <span class="role-chip"><span class="icon icon-user" aria-hidden="true"></span>患者端</span>
+          <h2>你好，示例患者甲</h2>
+          <p>张医生为你发送了 2 份待完成量表。完成后，复核通过的评分会出现在历史记录中。</p>
+          <div class="hero-actions">
+            <button type="button" class="button primary" data-action="demo" data-message="演示：打开 SCD-Q9 填写页。">继续填写 <span class="icon icon-arrow" aria-hidden="true"></span></button>
+            <button type="button" class="button ghost" data-action="open-question"><span class="icon icon-chat" aria-hidden="true"></span>联系医生</button>
+          </div>
+        </div>
+        <div class="hero-stats">
+          <div><span class="hero-metric">2</span><span>待完成</span></div>
+          <div><span class="hero-metric">3</span><span>已完成</span></div>
+          <div><span class="hero-metric">1</span><span>已退回</span></div>
+        </div>
+      </div>
+
+      <section class="portal-section" aria-labelledby="open-title">
+        <div class="section-title">
+          <div><h2 id="open-title">未完成的评估</h2><p class="hint">继续填写已保存的草稿，或开始新的量表。</p></div>
+          <span class="hint">2 份</span>
+        </div>
+        <div class="assessment-list">
+          <article class="assessment-card">
+            <div class="assessment-icon"><span class="icon icon-document" aria-hidden="true"></span></div>
+            <div class="assessment-main">
+              <div class="assessment-top">
+                <div><h3>SCD-Q9 认知自评</h3><p class="hint">发送医生：张医生 · 2026-12-10</p></div>
+                <span class="status draft">填写中</span>
+              </div>
+              <div class="progress-row">
+                <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="9" aria-valuenow="5" aria-label="SCD-Q9 作答进度"><span class="progress-fill" style="--portion:.56"></span></div>
+                <span class="hint">已答 5 / 9</span>
+              </div>
+              <div class="assessment-meta">
+                <span><span class="icon icon-clock" aria-hidden="true"></span>上次保存 12-12 18:40</span>
+                <span><span class="icon icon-file" aria-hidden="true"></span>历史版本 3 个</span>
+              </div>
+              <details class="version-details">
+                <summary>查看历史版本</summary>
+                <ul class="version-list">
+                  <li><span><b>v3</b> · 12-12 18:40</span><span>已答 5 题</span></li>
+                  <li><span><b>v2</b> · 12-11 20:15</span><span>已答 4 题</span></li>
+                  <li><span><b>v1</b> · 12-10 09:30</span><span>已答 1 题</span></li>
+                </ul>
+              </details>
+            </div>
+            <div class="assessment-actions">
+              <button type="button" class="button primary" data-action="demo" data-message="演示：打开 SCD-Q9 填写页。">继续填写</button>
+              <button type="button" class="link" data-action="open-question">有问题问医生</button>
+            </div>
+          </article>
+
+          <article class="assessment-card">
+            <div class="assessment-icon"><span class="icon icon-clipboard" aria-hidden="true"></span></div>
+            <div class="assessment-main">
+              <div class="assessment-top">
+                <div><h3>日常记忆随访（FAQ）</h3><p class="hint">发送医生：张医生 · 2026-12-13</p></div>
+                <span class="status waiting">未开始</span>
+              </div>
+              <div class="progress-row">
+                <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" aria-label="日常记忆随访作答进度"><span class="progress-fill" style="--portion:0"></span></div>
+                <span class="hint">已答 0 / 6</span>
+              </div>
+              <div class="assessment-meta">
+                <span><span class="icon icon-clock" aria-hidden="true"></span>预计用时约 5 分钟</span>
+                <span><span class="icon icon-file" aria-hidden="true"></span>暂无历史版本</span>
+              </div>
+            </div>
+            <div class="assessment-actions">
+              <button type="button" class="button primary" data-action="demo" data-message="演示：开始填写日常记忆随访。">开始填写</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="portal-section" aria-labelledby="done-title">
+        <div class="section-title">
+          <div><h2 id="done-title">已完成的评估</h2><p class="hint">复核通过后展示评分与结论。</p></div>
+          <span class="hint">3 份</span>
+        </div>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">量表</th><th scope="col">评估日期</th><th scope="col">评分</th><th scope="col">状态</th><th scope="col">操作</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><b>SCD-Q9 认知自评</b></td>
+                  <td class="code">2026-11-15</td>
+                  <td><b>4 分</b></td>
+                  <td><span class="status done">已通过</span></td>
+                  <td><button type="button" class="link" data-action="view-report">查看报告</button></td>
+                </tr>
+                <tr>
+                  <td><b>日常记忆随访（FAQ）</b></td>
+                  <td class="code">2026-11-28</td>
+                  <td>完成</td>
+                  <td><span class="status done">已通过</span></td>
+                  <td><button type="button" class="link" data-action="view-report">查看报告</button></td>
+                </tr>
+                <tr>
+                  <td><b>生活方式与病史</b></td>
+                  <td class="code">2026-10-30</td>
+                  <td>完成</td>
+                  <td><span class="status done">已通过</span></td>
+                  <td><button type="button" class="link" data-action="view-report">查看报告</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="portal-section" aria-labelledby="returned-title">
+        <div class="section-title">
+          <div><h2 id="returned-title">审核后被退回</h2><p class="hint">根据复核意见修改后重新提交。</p></div>
+          <span class="hint">1 份</span>
+        </div>
+        <div class="assessment-list">
+          <article class="assessment-card returned">
+            <div class="assessment-icon"><span class="icon icon-alert" aria-hidden="true"></span></div>
+            <div class="assessment-main">
+              <div class="assessment-top">
+                <div><h3>SCD-Q9 认知自评</h3><p class="hint">复核医生：张医生 · 退回时间 2026-12-08 10:20</p></div>
+                <span class="status returned">已退回</span>
+              </div>
+              <div class="inline-alert">
+                <span class="icon icon-alert" aria-hidden="true"></span>
+                <span>复核意见：第 4 题选择与既往记录不一致，请确认当时情况后重新提交。</span>
+              </div>
+              <div class="assessment-meta">
+                <span><span class="icon icon-file" aria-hidden="true"></span>评估编号 E-008</span>
+                <span><span class="icon icon-clock" aria-hidden="true"></span>需在 12-15 前处理</span>
+              </div>
+            </div>
+            <div class="assessment-actions">
+              <button type="button" class="button primary" data-action="demo" data-message="演示：打开退回内容并定位到第 4 题。">查看并修改</button>
+              <button type="button" class="link" data-action="open-question">联系复核医生</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <section class="portal-view" data-view-panel="notifications" hidden>
+      <div class="page-head">
+        <div><h1 tabindex="-1">消息中心</h1><p class="subtitle">评估、授权与系统通知都在这里。</p></div>
+        <span class="status review" data-inbox-summary>2 条未读</span>
+      </div>
+      <div class="inbox-layout">
+        <section class="panel inbox-panel" aria-label="通知列表">
+          <div class="inbox-toolbar">
+            <div class="inbox-filters" role="group" aria-label="筛选通知">
+              <button type="button" class="inbox-filter" data-inbox-filter="all" aria-pressed="true">全部</button>
+              <button type="button" class="inbox-filter" data-inbox-filter="unread" aria-pressed="false">未读</button>
+              <button type="button" class="inbox-filter" data-inbox-filter="assessment" aria-pressed="false">评估</button>
+              <button type="button" class="inbox-filter" data-inbox-filter="auth" aria-pressed="false">授权</button>
+              <button type="button" class="inbox-filter" data-inbox-filter="system" aria-pressed="false">系统</button>
+            </div>
+            <button type="button" class="link" data-inbox-read-all>全部已读</button>
+          </div>
+          <div class="inbox-list" data-inbox-list></div>
+        </section>
+        <section class="panel inbox-preview" data-inbox-preview aria-live="polite"></section>
+      </div>
+    </section>
+
+    <section class="portal-view" data-view-panel="account" hidden>
+      <div class="page-head">
+        <div><h1 tabindex="-1">账号管理</h1><p class="subtitle">查看绑定医生、家属授权和个人资料。</p></div>
+      </div>
+      <div class="portal-grid">
+        <div class="stack">
+          <section class="panel stack">
+            <div class="panel-title"><h2>个人信息</h2><span class="hint">患者账号</span></div>
+            <div class="profile-strip">
+              <span class="avatar tone-0" aria-hidden="true">甲</span>
+              <div><b id="account-profile-name">示例患者甲</b><span>P-001 · 示例一院</span></div>
+              <span class="status bound" style="margin-left:auto">正常</span>
+            </div>
+            <dl class="meta">
+              <div><dt>本院编号</dt><dd>P-001</dd></div>
+              <div><dt>绑定医院</dt><dd>示例一院</dd></div>
+              <div><dt>联系电话</dt><dd>138****1024</dd></div>
+              <div><dt>账号状态</dt><dd>正常</dd></div>
+            </dl>
+          </section>
+
+          <section class="panel stack">
+            <div class="panel-title"><h2>绑定医生</h2><span class="hint">1 位</span></div>
+            <div class="people-list">
+              <div class="person-row">
+                <span class="avatar tone-1" aria-hidden="true">张</span>
+                <div class="person-main"><b>张医生</b><span>主治医师 · 认知障碍门诊</span></div>
+                <span class="status bound">已绑定</span>
+                <div class="row"><button type="button" class="link" data-action="open-question">联系医生</button></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="panel stack">
+            <div class="panel-title"><h2>家属列表</h2><span class="hint">2 位</span></div>
+            <div class="people-list">
+              <div class="person-row">
+                <span class="avatar tone-2" aria-hidden="true">属</span>
+                <div class="person-main"><b>示例家属甲</b><span>子女 · 可查看评估进度与结果</span></div>
+                <span class="status bound">已授权</span>
+                <div class="row"><button type="button" class="link" data-action="open-chat" data-contact="示例家属甲" data-role="家属 · 子女 · 已授权">联系家属</button></div>
+              </div>
+              <div class="person-row">
+                <span class="avatar tone-0" aria-hidden="true">属</span>
+                <div class="person-main"><b>示例家属乙</b><span>配偶 · 等待确认授权</span></div>
+                <span class="status waiting">待确认</span>
+              </div>
+            </div>
+            <div class="note-card">
+              <span class="icon icon-shield" aria-hidden="true"></span>
+              <span>家属仅能查看你授权的评估进度与结果，代填内容需要家属再次核对后提交。</span>
+            </div>
+          </section>
+
+          <section class="panel stack">
+            <div class="panel-title"><h2>授权说明</h2><span class="hint">隐私控制</span></div>
+            <p class="hint" style="line-height:1.75">你可以随时调整家属的查看范围或撤销授权。正式版会在账号管理中保存授权记录和有效期。</p>
+            <div class="row"><button type="button" class="button" data-action="demo" data-message="演示：打开家属授权设置。">管理家属授权</button></div>
+          </section>
+        </div>
+      </div>
+
+
+    </section>
+
+    <section class="portal-view" data-view-panel="security" hidden>
+      <button type="button" class="back" data-view-link="account"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>返回账号管理</button>
+      <section class="portal-section" aria-labelledby="security-title">
+        <div class="section-title">
+          <div><h2 id="security-title">账号安全管理</h2><p class="hint">修改显示姓名、登录密码，或提交转院申请。</p></div>
+          <span class="status bound">安全状态良好</span>
+        </div>
+        <div class="portal-grid">
+          <div class="stack">
+            <section class="panel stack" aria-labelledby="profile-edit-title">
+              <div class="panel-title"><h2 id="profile-edit-title">基本资料</h2><span class="hint">显示姓名</span></div>
+              <form id="profile-form" class="stack" novalidate>
+                <label class="field" for="display-name">姓名 / 显示名称
+                  <input id="display-name" name="displayName" type="text" value="示例患者甲" autocomplete="name" required>
+                </label>
+                <p class="hint">姓名会显示在账号信息、消息中心以及医生/家属端。</p>
+                <p id="profile-error" class="field-error" role="alert" hidden></p>
+                <div class="row"><button type="submit" class="button primary">保存姓名</button></div>
+              </form>
+            </section>
+
+            <section class="panel stack" aria-labelledby="password-title">
+              <div class="panel-title"><h2 id="password-title">登录密码</h2><span class="hint">最近更新 2026-10-12</span></div>
+              <form id="password-form" class="stack" novalidate>
+                <label class="field" for="current-password">当前密码
+                  <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required>
+                </label>
+                <label class="field" for="new-password">新密码
+                  <input id="new-password" name="newPassword" type="password" minlength="8" autocomplete="new-password" required>
+                </label>
+                <label class="field" for="confirm-password">确认新密码
+                  <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" required>
+                </label>
+                <p class="hint">至少 8 位，建议包含字母、数字和符号。演示环境不会保存真实密码。</p>
+                <p id="password-error" class="field-error" role="alert" hidden></p>
+                <div class="row"><button type="submit" class="button primary">更新密码</button></div>
+              </form>
+            </section>
+          </div>
+
+          <div class="stack">
+            <section class="panel stack" aria-labelledby="transfer-title">
+              <div class="panel-title"><h2 id="transfer-title">转院申请</h2><span class="status waiting" id="transfer-status">未申请</span></div>
+              <div class="binding-card">
+                <dl class="meta">
+                  <div><dt>当前医院</dt><dd>示例一院</dd></div>
+                  <div><dt>绑定医生</dt><dd>张医生</dd></div>
+                </dl>
+              </div>
+              <form id="transfer-form" class="stack" novalidate>
+                <label class="field" for="target-hospital">转入医院
+                  <select id="target-hospital" name="hospital" required>
+                    <option value="">请选择转入医院</option>
+                    <option value="示例二院">示例二院</option>
+                    <option value="示例三院">示例三院</option>
+                    <option value="示例康复医院">示例康复医院</option>
+                  </select>
+                </label>
+                <label class="field" for="transfer-reason">转院原因
+                  <textarea id="transfer-reason" name="reason" rows="3" placeholder="请简要说明转院原因"></textarea>
+                </label>
+                <p class="hint">提交后需要原医院和目标医院确认，正式版会保留转院记录与授权变更。</p>
+                <p id="transfer-error" class="field-error" role="alert" hidden></p>
+                <div class="row"><button type="submit" class="button primary">提交转院申请</button></div>
+              </form>
+            </section>
+
+            <section class="panel stack" aria-labelledby="security-info-title">
+              <div class="panel-title"><h2 id="security-info-title">安全信息</h2><span class="hint">最近登录</span></div>
+              <div class="people-list">
+                <div class="person-row">
+                  <span class="avatar tone-0" aria-hidden="true">安</span>
+                  <div class="person-main"><b>绑定手机</b><span>138****1024</span></div>
+                  <span class="status bound">已验证</span>
+                </div>
+                <div class="person-row">
+                  <span class="avatar tone-1" aria-hidden="true">录</span>
+                  <div class="person-main"><b>最近登录</b><span>2026-12-14 16:20 · 当前设备</span></div>
+                  <span class="status waiting">本机</span>
+                </div>
+              </div>
+              <div class="note-card">
+                <span class="icon icon-shield" aria-hidden="true"></span>
+                <span>不要把密码告诉他人。修改密码或提交转院后，系统会通过消息中心通知你。</span>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="portal-view" data-view-panel="help" hidden>
+      <div class="page-head">
+        <div><h1 tabindex="-1">帮助</h1><p class="subtitle">诊疗方案、医患沟通和常见问题。</p></div>
+      </div>
+      <div class="portal-grid">
+        <section class="panel stack">
+          <div class="panel-title"><h2>诊疗方案</h2><span class="status done">随访中</span></div>
+          <ol class="timeline">
+            <li class="done"><b>医生发送评估</b><p>SCD-Q9 认知自评与日常记忆随访</p><span class="when">2026-12-10</span></li>
+            <li class="current"><b>完成自评</b><p>按医生说明填写量表，可随时暂存</p><span class="when">建议 12-18 前完成</span></li>
+            <li><b>医生复核</b><p>复核通过后评分同步到历史记录</p><span class="when">预计 12-20</span></li>
+            <li><b>查看结果</b><p>在「已完成的评估」查看报告与建议</p><span class="when">复核通过后</span></li>
+          </ol>
+        </section>
+
+        <section class="panel stack">
+          <div class="panel-title"><h2>医患沟通</h2><span class="hint">张医生</span></div>
+          <div class="chat-thread">
+            <div class="chat-bubble">你好，SCD-Q9 里第 4 题如果近期偶尔忘记重要日期，选「偶尔」即可。<span class="chat-meta">张医生 · 12-12 09:10</span></div>
+            <div class="chat-bubble mine">好的，我再确认一下最近半年的情况。<span class="chat-meta">我 · 12-12 09:18</span></div>
+            <div class="chat-bubble">有问题随时在这里留言。<span class="chat-meta">张医生 · 12-12 09:21</span></div>
+          </div>
+          <div class="row"><button type="button" class="button primary" data-action="open-question"><span class="icon icon-chat" aria-hidden="true"></span>向医生提问</button></div>
+        </section>
+      </div>
+
+      <section class="portal-section">
+        <div class="section-title"><div><h2>常见问题</h2><p class="hint">关于填写、退回与授权。</p></div></div>
+        <div class="faq-list">
+          <details><summary>填写到一半可以退出吗？</summary><p>可以。每题修改后会保存当前进度，重新进入评估即可继续。</p></details>
+          <details><summary>评估被退回后怎么办？</summary><p>打开「审核后被退回」中的记录，按复核意见修改后重新提交。退回原因会保留在记录中。</p></details>
+          <details><summary>家属可以看到我的全部记录吗？</summary><p>默认不可以。只有你或医生确认授权的评估进度与结果，家属才能查看；你也可以随时撤销授权。</p></details>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="chat-dialog" class="chat-dialog" aria-labelledby="chat-title">
+    <div class="chat-shell">
+      <header class="chat-head">
+        <span class="avatar tone-1" id="chat-avatar" aria-hidden="true">张</span>
+        <div class="chat-head-main"><h2 id="chat-title">张医生</h2><span id="chat-subtitle">主治医师 · 认知障碍门诊</span></div>
+        <button type="button" class="icon-button" data-chat-close aria-label="关闭聊天"><span class="icon icon-close" aria-hidden="true"></span></button>
+      </header>
+      <div class="chat-thread chat-log" id="chat-log" role="log" aria-live="polite"></div>
+      <div class="chat-quick" id="chat-quick" aria-label="常用问题"></div>
+      <form class="chat-composer" id="chat-form">
+        <label class="sr-only" for="chat-input">输入消息</label>
+        <textarea id="chat-input" rows="1" placeholder="输入消息…（演示）"></textarea>
+        <button type="submit" class="button primary"><span class="icon icon-arrow" aria-hidden="true"></span>发送</button>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="portal-dialog" aria-labelledby="portal-dialog-title">
+    <form method="dialog" class="dialog-body">
+      <div>
+        <h2 id="portal-dialog-title">演示操作</h2>
+        <p id="portal-dialog-copy" class="hint"></p>
+      </div>
+      <label class="field" id="portal-dialog-field">
+        <span id="portal-dialog-label">说明</span>
+        <textarea id="portal-dialog-input" rows="4"></textarea>
+      </label>
+      <div class="dialog-actions">
+        <button class="button" value="cancel" formnovalidate>取消</button>
+        <button class="button primary" value="confirm">提交</button>
+      </div>
+    </form>
+  </dialog>
+
+  <noscript><p class="prototype">请启用 JavaScript 以使用交互原型。</p></noscript>
+  <script src="assets/common.js"></script>
+  <script src="assets/portal.js"></script>
+</body>
+</html>
