@@ -15,4 +15,4 @@
 
 开工任务见 [任务表](../docs/week1/next-steps.md)。
 
-第一周产物：`cases/week1-acceptance-cases.csv`（26 条验收用例）与 `fixtures/two-hospital-dataset.md`（两院虚构数据方案）。
+第一周产物：`cases/week1-acceptance-cases.csv`（35 条验收用例）与 `fixtures/two-hospital-dataset.md`（两院虚构数据方案）。第二周：[T-022 首轮 MMSE 验收清单](cases/T-022-MMSE-首轮验收清单.md)（准备中，待 T-017～T-020 就绪后执行）。
