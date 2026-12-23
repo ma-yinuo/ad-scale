@@ -13,6 +13,7 @@ export interface Patient {
   gender?: string
   birthDate?: string
   caseSource?: string
+  revision?: number
 }
 
 export interface RecordSummary {
@@ -98,6 +99,11 @@ export const ordinaryScales = [
     version: import.meta.env.VITE_FAQ_VERSION || '1',
   },
 ]
+
+export const mmseScale = { code: 'MMSE', label: 'MMSE', version: '1' }
+export const assessmentScales = [mmseScale, ...ordinaryScales]
+export const assessmentScale = (code: string) =>
+  assessmentScales.find((scale) => scale.code === code)
 
 export const ordinaryScale = (code: string) =>
   ordinaryScales.find((scale) => scale.code === code)

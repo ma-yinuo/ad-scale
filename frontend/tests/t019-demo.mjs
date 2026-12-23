@@ -74,6 +74,29 @@ function fromDictionary(id) {
   }
 }
 const configurations = {
+  MMSE: Array.from({ length: 30 }, (_, index) => {
+    const prefix = 'mmse.item_' + String(index + 1).padStart(2, '0')
+    return [
+      { fieldId: prefix + '.answer', occurrenceKey: 'default', type: 'TEXT' },
+      { fieldId: prefix + '.score', occurrenceKey: 'default', type: 'SCORE' },
+      ...(index >= 10 && index <= 12
+        ? [
+            {
+              fieldId: prefix + '.retries',
+              occurrenceKey: 'default',
+              type: 'TEXTS',
+            },
+          ]
+        : []),
+    ]
+  })
+    .flat()
+    .concat({
+      fieldId: 'mmse.total_score',
+      occurrenceKey: 'default',
+      type: 'DERIVED',
+      readOnly: true,
+    }),
   'SCD-Q9': fields,
   DEMOGRAPHICS: [
     'a1',
@@ -370,6 +393,8 @@ async function handle(req, res) {
     if (
       !scales.length ||
       !body.assessedAt ||
+      (scales.some((scale) => scale.scaleCode === 'MMSE') &&
+        (scales.length !== 1 || body.confirmedProfileFields?.length)) ||
       scales.some(
         (scale) =>
           !configurations[scale.scaleCode] || scale.scaleVersion !== '1',

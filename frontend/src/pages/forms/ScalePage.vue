@@ -4,11 +4,13 @@ import { RouterLink, onBeforeRouteLeave, useRoute } from 'vue-router'
 import { ApiError, apiGet, apiWrite, errorMessage } from '../../api/client'
 import { identity } from '../../api/session'
 import ScaleFieldInput from '../../components/ScaleFieldInput.vue'
+import MmseRecord from './MmseRecord.vue'
 import { fieldKey as key, sameValue, visibleFields } from './formRules'
 import {
   recordPath,
   recordStatus,
   ordinaryScale,
+  mmseScale,
   type Answer,
   type AnswerValue,
   type DraftResult,
@@ -175,11 +177,11 @@ async function load(keepChanges = false) {
       apiGet<ScaleConfiguration>(path + '/configuration'),
       apiGet<ScaleRecord>(path),
     ])
-    if (!ordinaryScale(detail.scaleCode))
+    if (detail.scaleCode !== mmseScale.code && !ordinaryScale(detail.scaleCode))
       throw new Error('当前录入页不支持此量表。')
     if (
       !Array.isArray(configuration.fields) ||
-      configuration.fields.length === 0
+      (detail.scaleCode !== mmseScale.code && configuration.fields.length === 0)
     ) {
       throw new Error('未收到可用的题目配置。请检查接口配置后重试。')
     }
@@ -304,7 +306,13 @@ onBeforeRouteLeave(
   >
   <header class="page-heading">
     <div>
-      <h1>{{ scale?.label ?? '量表录入' }}</h1>
+      <h1>
+        {{
+          record?.scaleCode === mmseScale.code
+            ? mmseScale.label
+            : (scale?.label ?? '量表录入')
+        }}
+      </h1>
       <p class="muted">
         {{ scale?.description
         }}<template v-if="record">
@@ -322,7 +330,12 @@ onBeforeRouteLeave(
     <button v-if="!needsReload" class="button" @click="load()">重试</button>
   </div>
 
-  <div v-if="record" class="scale-workspace">
+  <MmseRecord
+    v-if="record?.scaleCode === mmseScale.code"
+    :record="record"
+    :fields="fields"
+  />
+  <div v-else-if="record" class="scale-workspace">
     <form class="scale-form" @submit.prevent="save">
       <p v-if="!canEdit" class="muted">此记录当前仅可查看。</p>
 

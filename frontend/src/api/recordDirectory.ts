@@ -66,7 +66,7 @@ interface CrossRecordFilters {
   status: string
 }
 
-async function demoRecords(
+async function recordsFromPatientHistories(
   filters: CrossRecordFilters,
   page: number,
   signal: AbortSignal,
@@ -117,7 +117,7 @@ export async function findCrossPatientRecords(
   page: number,
   signal: AbortSignal,
 ): Promise<Page<RecordRow>> {
-  if (clinicDemo) return demoRecords(filters, page, signal)
+  if (clinicDemo) return recordsFromPatientHistories(filters, page, signal)
 
   const query = new URLSearchParams({
     page: String(page),
@@ -125,10 +125,17 @@ export async function findCrossPatientRecords(
   })
   if (filters.scaleCode) query.set('scaleCode', filters.scaleCode)
   if (filters.status) query.set('status', filters.status)
-  const result = await apiGet<Page<Omit<RecordRow, 'day'>>>(
-    '/reports/records?' + query,
-    { signal },
-  )
+  let result: Page<Omit<RecordRow, 'day'>>
+  try {
+    result = await apiGet<Page<Omit<RecordRow, 'day'>>>(
+      '/reports/records?' + query,
+      { signal },
+    )
+  } catch (cause) {
+    if (cause instanceof ApiError && cause.status === 404)
+      return recordsFromPatientHistories(filters, page, signal)
+    throw cause
+  }
   const ids = [
     ...new Set(
       result.items

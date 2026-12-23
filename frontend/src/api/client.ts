@@ -43,7 +43,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error('无法连接服务，请稍后重试。')
   })
   if (response.status === 204) return undefined as T
-  const data = await response.json().catch(() => null)
+  const body = await response.text()
+  if (response.ok && path === '/auth/logout' && !body.trim()) {
+    return undefined as T
+  }
+  const data = await Promise.resolve()
+    .then(() => JSON.parse(body))
+    .catch(() => null)
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith('/auth/')) {
       resetCsrf()

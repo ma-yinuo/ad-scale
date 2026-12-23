@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RouterLink, type LocationQueryRaw } from 'vue-router'
-import { ordinaryScale, recordStatus } from '../api/assessment'
+import { assessmentScale, recordStatus } from '../api/assessment'
 import { clinicDemo } from '../api/clinic'
 import type { RecordRow } from '../api/recordDirectory'
 
@@ -35,7 +35,7 @@ const respondentLabels = {
           </td>
           <td>{{ row.day || '未登记' }}</td>
           <td>
-            {{ ordinaryScale(row.scaleCode)?.label ?? row.scaleCode }}
+            {{ assessmentScale(row.scaleCode)?.label ?? row.scaleCode }}
             <span>· {{ row.scaleVersion }}</span>
           </td>
           <td>
@@ -52,7 +52,7 @@ const respondentLabels = {
           </td>
           <td>
             <RouterLink
-              v-if="ordinaryScale(row.scaleCode)"
+              v-if="assessmentScale(row.scaleCode)"
               class="record-action"
               :to="{
                 name: 'scale',
@@ -60,11 +60,13 @@ const respondentLabels = {
                 query: { from: 'records', ...returnQuery },
               }"
               >{{
-                row.status === 'DRAFT'
-                  ? '继续填写'
-                  : row.status === 'RETURNED'
-                    ? '继续修订'
-                    : '查看记录'
+                row.scaleCode === 'MMSE'
+                  ? '打开记录'
+                  : row.status === 'DRAFT'
+                    ? '继续填写'
+                    : row.status === 'RETURNED'
+                      ? '继续修订'
+                      : '查看记录'
               }}</RouterLink
             >
           </td>

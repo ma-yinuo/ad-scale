@@ -2,12 +2,19 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { apiGet, apiWrite, errorMessage } from '../../api/client'
-import { getVisits, visitStateLabel, type ClinicVisit } from '../../api/clinic'
+import {
+  clinicDemo,
+  getVisits,
+  visitStateLabel,
+  type ClinicVisit,
+} from '../../api/clinic'
 import PatientProfileForm from '../../components/PatientProfileForm.vue'
 import {
   patientPath,
   recordStatus,
-  ordinaryScale,
+  assessmentScale,
+  assessmentScales,
+  mmseScale,
   ordinaryScales,
   type Assessment,
   type Page,
@@ -28,7 +35,26 @@ const loadError = ref('')
 const creating = ref(false)
 const saving = ref(false)
 const createError = ref('')
-const selectedScales = ref([ordinaryScales[0]!.code])
+const ordinaryEnabled =
+  clinicDemo || import.meta.env.VITE_ENABLE_ORDINARY_SCALES === 'true'
+const availableScales = ordinaryEnabled ? assessmentScales : [mmseScale]
+const selectedScales = ref([
+  clinicDemo ? ordinaryScales[0]!.code : mmseScale.code,
+])
+const selectingMmse = computed(() =>
+  selectedScales.value.includes(mmseScale.code),
+)
+
+function selectScale(code: string, checked: boolean) {
+  const otherScales = selectedScales.value.filter(
+    (selected) => selected !== code && selected !== mmseScale.code,
+  )
+  selectedScales.value = checked
+    ? code === mmseScale.code
+      ? [code]
+      : [...otherScales, code]
+    : selectedScales.value.filter((selected) => selected !== code)
+}
 const reuseBirthDate = ref(false)
 const editing = ref(false)
 const notice = ref('')
@@ -63,15 +89,37 @@ async function load(page = history.value?.page ?? 1) {
   }
 }
 
-function editSaved(updated: Patient) {
-  patient.value = updated
+async function editSaved(updated: Patient) {
   editing.value = false
+  editProfile.value = undefined
+  if (clinicDemo) patient.value = updated
+  else await load()
   notice.value = '档案已更新。'
 }
 
-function openEdit() {
-  editing.value = true
+const editProfile = ref<Patient>()
+const editError = ref('')
+const openingEdit = ref(false)
+
+function cancelEdit() {
+  editing.value = false
+  editProfile.value = undefined
+}
+
+async function openEdit() {
+  openingEdit.value = true
+  editError.value = ''
   notice.value = ''
+  try {
+    editProfile.value = clinicDemo
+      ? patient.value
+      : await apiGet<Patient>(path + '?reveal=true')
+    editing.value = Boolean(editProfile.value)
+  } catch (error) {
+    editError.value = errorMessage(error)
+  } finally {
+    openingEdit.value = false
+  }
 }
 
 function openAssessment() {
@@ -88,7 +136,7 @@ async function createAssessment() {
   createError.value = ''
   try {
     if (Number.isNaN(time.getTime())) throw new Error('请选择有效的评估时间。')
-    const selected = ordinaryScales.filter((scale) =>
+    const selected = availableScales.filter((scale) =>
       selectedScales.value.includes(scale.code),
     )
     if (!selected.length) throw new Error('请选择至少一张量表。')
@@ -97,11 +145,16 @@ async function createAssessment() {
       'POST',
       {
         assessedAt: time.toISOString(),
-        ...(typeof route.query.visit === 'string'
+        ...((clinicDemo || !selectingMmse.value) &&
+        typeof route.query.visit === 'string'
           ? { visitId: route.query.visit }
           : {}),
         confirmedProfileFields:
-          reuseBirthDate.value && patient.value?.birthDate ? ['birthDate'] : [],
+          !selectingMmse.value &&
+          reuseBirthDate.value &&
+          patient.value?.birthDate
+            ? ['birthDate']
+            : [],
         scales: selected.map(({ code, version }) => ({
           scaleCode: code,
           scaleVersion: version,
@@ -185,12 +238,15 @@ onMounted(async () => {
     <header class="page-heading">
       <h1>{{ patient.name }}</h1>
       <div v-if="canManage && !creating && !editing" class="actions">
-        <button class="button" @click="openEdit">编辑档案</button>
+        <button class="button" :disabled="openingEdit" @click="openEdit">
+          编辑档案
+        </button>
         <button class="button primary" @click="openAssessment">新建评估</button>
       </div>
     </header>
 
     <p v-if="notice" role="status">{{ notice }}</p>
+    <p v-if="editError" class="error" role="alert">{{ editError }}</p>
 
     <section
       v-if="editing"
@@ -199,9 +255,9 @@ onMounted(async () => {
     >
       <h2 id="edit-patient-heading">编辑档案</h2>
       <PatientProfileForm
-        :patient="patient"
+        :patient="editProfile"
         @saved="editSaved"
-        @cancel="editing = false"
+        @cancel="cancelEdit"
       />
     </section>
     <section v-if="creating" class="panel" aria-labelledby="assessment-heading">
@@ -216,21 +272,27 @@ onMounted(async () => {
           <legend>量表</legend>
           <div class="options">
             <label
-              v-for="scale in ordinaryScales"
+              v-for="scale in availableScales"
               :key="scale.code"
               class="option"
             >
               <input
-                v-model="selectedScales"
                 type="checkbox"
                 :value="scale.code"
+                :checked="selectedScales.includes(scale.code)"
+                @change="
+                  selectScale(
+                    scale.code,
+                    ($event.target as HTMLInputElement).checked,
+                  )
+                "
               />
               {{ scale.label }}
               <span>版本 {{ scale.version }}</span>
             </label>
           </div>
         </fieldset>
-        <label v-if="patient.birthDate" class="inline-choice">
+        <label v-if="patient.birthDate && !selectingMmse" class="inline-choice">
           <input v-model="reuseBirthDate" type="checkbox" :disabled="saving" />
           确认将档案出生日期 {{ patient.birthDate }} 用于本次评估
         </label>
@@ -361,7 +423,7 @@ onMounted(async () => {
                 <td>{{ formatTime(assessment.assessedAt) }}</td>
                 <td>
                   {{
-                    ordinaryScale(record.scaleCode)?.label ?? record.scaleCode
+                    assessmentScale(record.scaleCode)?.label ?? record.scaleCode
                   }}
                   · {{ record.scaleVersion }}
                 </td>
@@ -370,7 +432,7 @@ onMounted(async () => {
                 </td>
                 <td>
                   <RouterLink
-                    v-if="ordinaryScale(record.scaleCode)"
+                    v-if="assessmentScale(record.scaleCode)"
                     :to="{
                       name: 'scale',
                       params: { patientId, recordId: record.recordId },

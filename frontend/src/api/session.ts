@@ -12,18 +12,25 @@ interface HospitalRole {
   hospitalId: string
   hospitalName?: string
   role: string
+  patientId?: string | null
+  actions?: string[]
 }
 
 interface Identity {
   accountId: string
   displayName: string
   hospitalRoles?: HospitalRole[]
+  grants?: HospitalRole[]
 }
 
 export const identity = shallowRef<Identity | null>(null)
 export const writableHospitals = computed(() => {
-  const hospitals = (identity.value?.hospitalRoles ?? []).filter(({ role }) =>
-    ['DOCTOR', 'STAFF'].includes(role),
+  const hospitals = (identity.value?.hospitalRoles ?? []).filter(
+    ({ hospitalId, role, patientId, actions }) =>
+      hospitalId &&
+      !patientId &&
+      ['DOCTOR', 'STAFF'].includes(role) &&
+      (!actions || (actions.includes('READ') && actions.includes('EDIT'))),
   )
   return [
     ...new Map(
@@ -32,9 +39,13 @@ export const writableHospitals = computed(() => {
   ]
 })
 
+function setIdentity(user: Identity) {
+  identity.value = { ...user, hospitalRoles: user.grants ?? user.hospitalRoles }
+}
+
 export async function restoreSession() {
   try {
-    identity.value = await apiGet<Identity>('/auth/me')
+    setIdentity(await apiGet<Identity>('/auth/me'))
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error
     identity.value = null
@@ -49,7 +60,7 @@ export async function signIn(username: string, password: string) {
   })
   // The server rotates the Session ID on login. The next write needs a fresh token.
   resetCsrf()
-  identity.value = user
+  setIdentity(user)
   sessionExpired.value = false
   void refreshCsrf().catch(() => {
     // An interrupted refresh will be retried when the user next makes a write.

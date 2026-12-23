@@ -14,8 +14,8 @@ import RecordResultsTable from '../../components/RecordResultsTable.vue'
 import CrossPatientRecords from './CrossPatientRecords.vue'
 import PatientsPage from '../patients/PatientsPage.vue'
 import {
-  ordinaryScale,
-  ordinaryScales,
+  assessmentScale,
+  assessmentScales,
   patientPath,
   recordStatus,
   type Assessment,
@@ -231,7 +231,7 @@ function openExport() {
     hospital,
     profile.localNo,
     row.day,
-    ordinaryScale(row.scaleCode)?.label ?? row.scaleCode,
+    assessmentScale(row.scaleCode)?.label ?? row.scaleCode,
     row.scaleVersion,
     recordStatus(row.status),
   ])
@@ -368,7 +368,7 @@ function downloadExport() {
             <select v-model="filters.scaleCode">
               <option value="">全部量表</option>
               <option
-                v-for="scale in ordinaryScales"
+                v-for="scale in assessmentScales"
                 :key="scale.code"
                 :value="scale.code"
               >

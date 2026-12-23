@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ordinaryScales, recordStatus, type Page } from '../../api/assessment'
+import { assessmentScales, recordStatus, type Page } from '../../api/assessment'
 import { ApiError, errorMessage } from '../../api/client'
 import {
   findCrossPatientRecords,
@@ -18,7 +18,7 @@ const result = ref<Page<RecordRow>>()
 const busy = ref(false)
 const error = ref('')
 const refresh = ref(0)
-const scaleCodes = new Set(ordinaryScales.map(({ code }) => code))
+const scaleCodes = new Set(assessmentScales.map(({ code }) => code))
 const statuses = new Set<string>(recordStatuses)
 const applied = computed(() => {
   const scale = route.query.scale
@@ -117,7 +117,7 @@ function reset() {
           <select v-model="selected" required>
             <option value="">请选择量表</option>
             <option
-              v-for="scale in ordinaryScales"
+              v-for="scale in assessmentScales"
               :key="scale.code"
               :value="scale.code"
             >

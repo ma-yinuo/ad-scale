@@ -75,7 +75,15 @@ async function save() {
       const updated = await apiWrite<Patient | undefined>(
         patientPath(patient.patientId),
         'PATCH',
-        changes.value,
+        {
+          ...Object.fromEntries(
+            Object.entries(changes.value).map(([key, value]) => [
+              key,
+              value || null,
+            ]),
+          ),
+          expectedRevision: patient.revision,
+        },
       )
       emit('saved', { ...patient, ...changes.value, ...updated })
     } else {
