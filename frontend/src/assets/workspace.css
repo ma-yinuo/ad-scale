@@ -517,7 +517,6 @@ a.button {
   margin: 0;
 }
 .profile-meta dt {
-  color: var(--muted);
   font-size: 0.88rem;
 }
 .profile-meta dd {
@@ -589,12 +588,6 @@ a.button {
   .report-fields {
     grid-template-columns: 1fr;
   }
-}
-
-.assessment-id {
-  max-width: 15rem;
-  overflow-wrap: anywhere;
-  color: var(--muted);
 }
 
 .scale-workspace {

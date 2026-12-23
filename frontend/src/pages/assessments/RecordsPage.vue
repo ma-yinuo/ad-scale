@@ -186,9 +186,7 @@ function chooseTab(value: 'work' | 'all') {
   <header class="page-heading">
     <div>
       <h1>量表记录</h1>
-      <p v-if="patient" class="muted">
-        {{ patient.name }} · {{ patient.localNo }}
-      </p>
+      <p v-if="patient">{{ patient.name }} · {{ patient.localNo }}</p>
     </div>
     <RouterLink
       class="button"
@@ -198,13 +196,14 @@ function chooseTab(value: 'work' | 'all') {
     </RouterLink>
   </header>
 
-  <p v-if="loading" role="status" class="muted">正在读取评估记录…</p>
+  <p v-if="loading" role="status">正在读取评估记录…</p>
   <p v-else-if="loadError" role="alert" class="error">{{ loadError }}</p>
-  <p v-else-if="!patient" class="muted">
-    选择患者后可查看历史量表及待处理记录。
-  </p>
 
-  <section v-else class="panel record-report" aria-labelledby="report-results">
+  <section
+    v-else-if="patient"
+    class="panel record-report"
+    aria-labelledby="report-results"
+  >
     <div class="actions report-tabs" aria-label="量表记录范围">
       <button
         type="button"
@@ -285,9 +284,9 @@ function chooseTab(value: 'work' | 'all') {
 
     <div class="section-heading report-result-heading">
       <h2 id="report-results">评估记录</h2>
-      <span role="status" class="muted">共 {{ matching }} 条</span>
+      <span role="status">共 {{ matching }} 条</span>
     </div>
-    <p v-if="!rows.length" class="muted">没有符合条件的记录。</p>
+    <p v-if="!rows.length">没有符合条件的记录。</p>
     <div v-else class="table-scroll">
       <table>
         <thead>
@@ -303,14 +302,14 @@ function chooseTab(value: 'work' | 'all') {
           <tr v-for="row in rows" :key="row.recordId">
             <td>
               {{ patient.name }}
-              <span class="report-secondary muted">{{ patient.localNo }}</span>
+              <span class="report-secondary">{{ patient.localNo }}</span>
             </td>
             <td>
               {{ row.day || '未登记' }}
             </td>
             <td>
               {{ ordinaryScale(row.scaleCode)?.label ?? row.scaleCode }}
-              <span class="muted">· {{ row.scaleVersion }}</span>
+              <span>· {{ row.scaleVersion }}</span>
             </td>
             <td>
               <span class="status">{{ recordStatus(row.status) }}</span>

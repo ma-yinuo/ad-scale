@@ -69,16 +69,7 @@ onMounted(() => load())
 
 <template>
   <header class="page-heading">
-    <div>
-      <h1>{{ recordsMode ? '量表记录' : '患者档案' }}</h1>
-      <p class="muted">
-        {{
-          recordsMode
-            ? '选择患者，查看其历史评估和量表。'
-            : '打开患者档案，新建评估或继续填写草稿。'
-        }}
-      </p>
-    </div>
+    <h1>{{ recordsMode ? '量表记录' : '患者档案' }}</h1>
     <button
       v-if="!recordsMode && writableHospitals.length && !creating"
       class="button primary"
@@ -100,7 +91,7 @@ onMounted(() => load())
   <section class="panel" aria-labelledby="patient-list-heading">
     <div class="section-heading">
       <h2 id="patient-list-heading">患者列表</h2>
-      <span v-if="result" class="muted">共 {{ result.total }} 人</span>
+      <span v-if="result">共 {{ result.total }} 人</span>
     </div>
     <form class="actions patient-search" @submit.prevent="search">
       <input
@@ -119,13 +110,13 @@ onMounted(() => load())
         清除
       </button>
     </form>
-    <p v-if="loading" role="status" class="muted">正在加载患者…</p>
+    <p v-if="loading" role="status">正在加载患者…</p>
     <div v-if="listError" class="stack">
       <p class="error" role="alert">{{ listError }}</p>
       <button class="button" @click="load()">重试</button>
     </div>
     <template v-else-if="result">
-      <p v-if="!result.items.length && !loading" class="muted">
+      <p v-if="!result.items.length && !loading">
         {{
           appliedKeyword ? '没有找到匹配的患者。' : '当前没有可查看的患者档案。'
         }}
@@ -143,9 +134,7 @@ onMounted(() => load())
             <tr v-for="patient in result.items" :key="patient.patientId">
               <td>
                 {{ patient.name }}
-                <span class="report-secondary muted">{{
-                  patient.localNo
-                }}</span>
+                <span class="report-secondary">{{ patient.localNo }}</span>
               </td>
               <td>{{ hospitalLabel(patient.hospitalId) }}</td>
               <td>

@@ -163,7 +163,7 @@ onMounted(async () => {
     :to="{ name: route.query.view === 'records' ? 'scales' : 'patients' }"
     >返回患者列表</RouterLink
   >
-  <p v-if="loading" role="status" class="muted">正在加载档案…</p>
+  <p v-if="loading" role="status">正在加载档案…</p>
   <div v-if="loadError" class="stack">
     <p class="error" role="alert">{{ loadError }}</p>
     <button class="button" @click="load()">重试</button>
@@ -183,22 +183,14 @@ onMounted(async () => {
       >
     </div>
     <header class="page-heading">
-      <div>
-        <h1>{{ patient.name }}</h1>
-        <p class="muted">
-          患者编号 {{ patient.localNo
-          }}<template v-if="patient.birthDate">
-            · 出生日期 {{ patient.birthDate }}</template
-          >
-        </p>
-      </div>
+      <h1>{{ patient.name }}</h1>
       <div v-if="canManage && !creating && !editing" class="actions">
         <button class="button" @click="openEdit">编辑档案</button>
         <button class="button primary" @click="openAssessment">新建评估</button>
       </div>
     </header>
 
-    <p v-if="notice" role="status" class="muted">{{ notice }}</p>
+    <p v-if="notice" role="status">{{ notice }}</p>
 
     <section
       v-if="editing"
@@ -234,7 +226,7 @@ onMounted(async () => {
                 :value="scale.code"
               />
               {{ scale.label }}
-              <span class="muted">版本 {{ scale.version }}</span>
+              <span>版本 {{ scale.version }}</span>
             </label>
           </div>
         </fieldset>
@@ -328,7 +320,7 @@ onMounted(async () => {
       aria-labelledby="clinic-history-heading"
     >
       <h2 id="clinic-history-heading">历次就诊</h2>
-      <p v-if="!clinicVisits.length" class="muted">暂无就诊记录。</p>
+      <p v-if="!clinicVisits.length">暂无就诊记录。</p>
       <ul v-else class="clinic-list">
         <li v-for="visit in clinicVisits" :key="visit.id">
           <span
@@ -347,14 +339,13 @@ onMounted(async () => {
         <RouterLink :to="{ name: 'scales', query: { patientId } }"
           >查看量表记录</RouterLink
         >
-        <span class="muted">共 {{ history.total }} 次</span>
+        <span>共 {{ history.total }} 次</span>
       </div>
-      <p v-if="!history.items.length" class="muted">还没有历史评估。</p>
+      <p v-if="!history.items.length">还没有历史评估。</p>
       <div v-else class="table-scroll">
         <table>
           <thead>
             <tr>
-              <th scope="col">评估编号</th>
               <th scope="col">评估时间</th>
               <th scope="col">量表与版本</th>
               <th scope="col">状态</th>
@@ -367,7 +358,6 @@ onMounted(async () => {
               :key="assessment.assessmentId"
             >
               <tr v-for="record in assessment.records" :key="record.recordId">
-                <td class="assessment-id">{{ assessment.assessmentId }}</td>
                 <td>{{ formatTime(assessment.assessedAt) }}</td>
                 <td>
                   {{
@@ -395,9 +385,8 @@ onMounted(async () => {
                 </td>
               </tr>
               <tr v-if="!assessment.records?.length">
-                <td class="assessment-id">{{ assessment.assessmentId }}</td>
                 <td>{{ formatTime(assessment.assessedAt) }}</td>
-                <td colspan="3" class="muted">暂无可查看的量表记录</td>
+                <td colspan="3">暂无可查看的量表记录</td>
               </tr>
             </template>
           </tbody>
