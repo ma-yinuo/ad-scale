@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   fieldKey,
   normalizeScaleField,
+  reconcileDraftChanges,
   sameValue,
   toggleOption,
   visibleFields,
@@ -78,6 +79,65 @@ test('server display conditions match the numeric choice after save and reload',
   assert.deepEqual(visible(parent.options[0].value), [parent, child])
   assert.deepEqual(visible(1), [parent, child])
   assert.deepEqual(visible(2), [parent])
+})
+
+test('a field-only grant uses server applicability when the controlling field is absent', () => {
+  const child = normalizeScaleField({
+    fieldId: 'demographics.a7_other',
+    type: 'TEXT',
+    applicable: true,
+    displayCondition: {
+      fieldId: 'demographics.a7',
+      operator: 'EQUALS',
+      value: 5,
+    },
+  })
+  assert.deepEqual(
+    visibleFields([child], () => undefined),
+    [child],
+  )
+  assert.deepEqual(
+    visibleFields([{ ...child, applicable: false }], () => undefined),
+    [],
+  )
+  const parent = { fieldId: 'demographics.a7' }
+  assert.deepEqual(
+    visibleFields([parent, child], () => ({
+      answerState: 'ANSWERED',
+      value: 1,
+    })),
+    [parent],
+  )
+})
+
+test('draft reload detects only divergent edits and discards writes that lost permission', () => {
+  const answer = (value) => ({ value, answerState: 'ANSWERED' })
+  const old = {
+    same: answer(1),
+    overlap: answer(1),
+    local: answer(1),
+    revoked: answer(1),
+  }
+  const latest = { same: answer(2), overlap: answer(3), local: answer(1) }
+  const draft = {
+    same: answer(2),
+    overlap: answer(2),
+    local: answer(2),
+    revoked: answer(2),
+  }
+  assert.deepEqual(
+    reconcileDraftChanges(
+      old,
+      latest,
+      draft,
+      new Set(['same', 'overlap', 'local']),
+    ),
+    {
+      changes: { overlap: answer(2), local: answer(2) },
+      conflicts: ['overlap'],
+      discarded: 1,
+    },
+  )
 })
 
 test('a closed parent hides its entire follow-up chain even with a previous answer', () => {

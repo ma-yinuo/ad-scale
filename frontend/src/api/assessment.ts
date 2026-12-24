@@ -70,6 +70,7 @@ export interface ScaleField {
   type?: 'single' | 'multiple' | 'text' | 'integer' | 'number' | 'date'
   options?: { label: string; value: AnswerCode; exclusive?: boolean }[]
   readOnly?: boolean
+  applicable?: boolean
   section?: string
   visibleWhen?: FieldCondition[]
 }

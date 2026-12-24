@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, onBeforeRouteLeave, useRoute } from 'vue-router'
 import { ApiError, apiGet, apiWrite, errorMessage } from '../../api/client'
 import { identity } from '../../api/session'
@@ -8,7 +8,8 @@ import MmseRecord from './MmseRecord.vue'
 import {
   fieldKey as key,
   normalizeScaleField,
-  sameValue,
+  reconcileDraftChanges,
+  sameAnswer,
   visibleFields,
 } from './formRules'
 import {
@@ -52,6 +53,7 @@ const record = ref<ScaleRecord>()
 const fields = ref<ScaleField[]>([])
 const saved = ref<Record<string, Answer>>({})
 const changes = ref<Record<string, Answer>>({})
+const conflictKeys = ref<string[]>([])
 const errors = ref<Record<string, string>>({})
 const loading = ref(false)
 const loadError = ref('')
@@ -62,6 +64,9 @@ const savedMessage = ref('')
 const errorSummary = ref<HTMLElement>()
 const canEdit = computed(() => record.value?.effectiveActions.includes('EDIT'))
 const dirty = computed(() => Object.keys(changes.value).length > 0)
+const conflicts = computed(() =>
+  fields.value.filter((field) => conflictKeys.value.includes(key(field))),
+)
 const scale = computed(
   () => record.value && ordinaryScale(record.value.scaleCode),
 )
@@ -155,22 +160,39 @@ function editable(field: ScaleField) {
 function update(field: ScaleField, value: AnswerValue) {
   const fieldKey = key(field)
   const answerState = value === null ? 'UNANSWERED' : 'ANSWERED'
-  const previous = saved.value[fieldKey]
-  if (
-    (previous?.answerState ?? 'UNANSWERED') === answerState &&
-    sameValue(previous?.value ?? null, value)
-  ) {
+  const answer = {
+    fieldId: field.fieldId,
+    occurrenceKey: field.occurrenceKey ?? 'default',
+    answerState,
+    value,
+  }
+  if (sameAnswer(saved.value[fieldKey], answer)) {
     delete changes.value[fieldKey]
+    conflictKeys.value = conflictKeys.value.filter((id) => id !== fieldKey)
   } else {
-    changes.value[fieldKey] = {
-      fieldId: field.fieldId,
-      occurrenceKey: field.occurrenceKey ?? 'default',
-      answerState,
-      value,
-    }
+    changes.value[fieldKey] = answer
   }
   delete errors.value[fieldKey]
   savedMessage.value = ''
+}
+
+function describeAnswer(field: ScaleField, answer?: Answer) {
+  if (answer?.answerState === 'NOT_APPLICABLE') return '不适用'
+  if (answer?.value == null) return '未填写'
+  const values = Array.isArray(answer.value) ? answer.value : [answer.value]
+  return values
+    .map(
+      (value) =>
+        field.options?.find((option) => option.value === value)?.label ??
+        String(value),
+    )
+    .join('、')
+}
+
+function resolveConflict(field: ScaleField, keepMine: boolean) {
+  const id = key(field)
+  if (!keepMine) delete changes.value[id]
+  conflictKeys.value = conflictKeys.value.filter((fieldKey) => fieldKey !== id)
 }
 
 async function load(keepChanges = false) {
@@ -190,29 +212,44 @@ async function load(keepChanges = false) {
     ) {
       throw new Error('未收到可用的题目配置。请检查接口配置后重试。')
     }
-    fields.value = configuration.fields.map(normalizeScaleField)
-    record.value = detail
-    saved.value = Object.fromEntries(
+    const currentFields = configuration.fields.map(normalizeScaleField)
+    const latest = Object.fromEntries(
       [...detail.answers, ...(detail.scores ?? [])].map((answer) => [
         key(answer),
         answer,
       ]),
     )
-    if (!keepChanges) changes.value = {}
+    if (keepChanges) {
+      const editableKeys = new Set(
+        currentFields
+          .filter(
+            (field) =>
+              !field.readOnly &&
+              detail.editableFieldIds.includes(field.fieldId),
+          )
+          .map(key),
+      )
+      const draft = reconcileDraftChanges(
+        saved.value,
+        latest,
+        changes.value,
+        editableKeys,
+      )
+      changes.value = draft.changes
+      conflictKeys.value = draft.conflicts
+      savedMessage.value = draft.discarded
+        ? '已读取最新记录。不可再编辑的改动已丢弃，请核对其余改动。'
+        : '已读取最新记录。请核对本次改动。'
+    } else {
+      changes.value = {}
+      conflictKeys.value = []
+    }
+    fields.value = currentFields
+    record.value = detail
+    saved.value = latest
     errors.value = {}
     needsReload.value = false
     saveError.value = ''
-    if (keepChanges) {
-      for (const [fieldKey, answer] of Object.entries(changes.value)) {
-        if (
-          sameValue(saved.value[fieldKey]?.value ?? null, answer.value) &&
-          saved.value[fieldKey]?.answerState === answer.answerState
-        ) {
-          delete changes.value[fieldKey]
-        }
-      }
-      savedMessage.value = '已读入最新记录。请核对页面上的改动。'
-    }
   } catch (error) {
     loadError.value = errorMessage(error)
   } finally {
@@ -226,7 +263,8 @@ async function save() {
     !canEdit.value ||
     !writableChanges.value.length ||
     saving.value ||
-    needsReload.value
+    needsReload.value ||
+    conflictKeys.value.length
   )
     return
   saving.value = true
@@ -277,6 +315,18 @@ async function save() {
 }
 
 onMounted(() => load())
+
+function warnBeforeUnload(event: BeforeUnloadEvent) {
+  event.preventDefault()
+  event.returnValue = ''
+}
+
+watch(dirty, (hasChanges) => {
+  if (hasChanges) window.addEventListener('beforeunload', warnBeforeUnload)
+  else window.removeEventListener('beforeunload', warnBeforeUnload)
+})
+onUnmounted(() => window.removeEventListener('beforeunload', warnBeforeUnload))
+
 onBeforeRouteLeave(
   () =>
     !identity.value ||
@@ -337,6 +387,34 @@ onBeforeRouteLeave(
   <div v-else-if="record" class="scale-workspace">
     <form class="scale-form" @submit.prevent="save">
       <p v-if="!canEdit" class="muted">此记录当前仅可查看。</p>
+      <section
+        v-if="conflicts.length"
+        class="panel stack"
+        aria-labelledby="draft-conflicts"
+      >
+        <h2 id="draft-conflicts">请处理同时修改的答案</h2>
+        <div v-for="field in conflicts" :key="key(field)" class="stack">
+          <strong>{{ field.label }}</strong>
+          <p>服务端最新值为 {{ describeAnswer(field, saved[key(field)]) }}</p>
+          <p>我的改动为 {{ describeAnswer(field, changes[key(field)]) }}</p>
+          <div class="actions">
+            <button
+              type="button"
+              class="button"
+              @click="resolveConflict(field, false)"
+            >
+              采用服务端值
+            </button>
+            <button
+              type="button"
+              class="button"
+              @click="resolveConflict(field, true)"
+            >
+              保留我的改动
+            </button>
+          </div>
+        </div>
+      </section>
 
       <section v-for="group in groups" :key="group.title" class="panel">
         <h2 :id="group.id" class="form-section-title" tabindex="-1">
@@ -379,7 +457,11 @@ onBeforeRouteLeave(
             v-if="canEdit"
             class="button primary"
             :disabled="
-              saving || loading || !writableChanges.length || needsReload
+              saving ||
+              loading ||
+              !writableChanges.length ||
+              needsReload ||
+              conflictKeys.length > 0
             "
           >
             {{ saving ? '正在保存…' : '保存草稿' }}

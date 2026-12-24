@@ -73,6 +73,35 @@ export function sameValue(first: AnswerValue, second: AnswerValue) {
   return first === second
 }
 
+export function sameAnswer(first?: Answer, second?: Answer) {
+  return (
+    (first?.answerState ?? 'UNANSWERED') ===
+      (second?.answerState ?? 'UNANSWERED') &&
+    sameValue(first?.value ?? null, second?.value ?? null)
+  )
+}
+
+export function reconcileDraftChanges(
+  original: Record<string, Answer>,
+  latest: Record<string, Answer>,
+  draft: Record<string, Answer>,
+  editableKeys: ReadonlySet<string>,
+) {
+  const changes: Record<string, Answer> = {}
+  const conflicts: string[] = []
+  let discarded = 0
+  for (const [key, answer] of Object.entries(draft)) {
+    if (sameAnswer(latest[key], answer)) continue
+    if (!editableKeys.has(key)) {
+      discarded++
+      continue
+    }
+    changes[key] = answer
+    if (!sameAnswer(original[key], latest[key])) conflicts.push(key)
+  }
+  return { changes, conflicts, discarded }
+}
+
 export function visibleFields(
   fields: ScaleField[],
   answerFor: (field: ScaleField) => Answer | undefined,
@@ -86,9 +115,13 @@ export function visibleFields(
     if (previous !== undefined) return previous
     if (visiting.has(key)) return false
     visiting.add(key)
-    const result = (field.visibleWhen ?? []).every((rule) => {
+    const rules = field.visibleWhen ?? []
+    // If the configuration omits an unreadable controlling field, the server
+    // has already evaluated the condition without disclosing its answer.
+    const result = rules.every((rule) => {
       const dependency = byKey.get(fieldKey(rule))
-      if (!dependency || !applicable(dependency)) return false
+      if (!dependency) return field.applicable === true
+      if (!applicable(dependency)) return false
       const answer = answerFor(dependency)
       if (answer?.answerState !== 'ANSWERED' || answer.value === null)
         return false

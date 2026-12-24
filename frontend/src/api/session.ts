@@ -14,6 +14,7 @@ interface HospitalRole {
   role: string
   patientId?: string | null
   actions?: string[]
+  scaleScope?: string[] | null
 }
 
 interface Identity {
@@ -24,13 +25,23 @@ interface Identity {
 }
 
 export const identity = shallowRef<Identity | null>(null)
-export const writableHospitals = computed(() => {
-  const hospitals = (identity.value?.hospitalRoles ?? []).filter(
-    ({ hospitalId, role, patientId, actions }) =>
+const medicalGrants = computed(() =>
+  (identity.value?.hospitalRoles ?? []).filter(
+    ({ hospitalId, role, actions }) =>
       hospitalId &&
-      !patientId &&
       ['DOCTOR', 'STAFF'].includes(role) &&
-      (!actions || (actions.includes('READ') && actions.includes('EDIT'))),
+      (!actions || actions.includes('READ')),
+  ),
+)
+const medicalWriteGrants = computed(() =>
+  medicalGrants.value.filter(
+    ({ actions }) => !actions || actions.includes('EDIT'),
+  ),
+)
+
+export const writableHospitals = computed(() => {
+  const hospitals = medicalWriteGrants.value.filter(
+    ({ patientId, scaleScope }) => !patientId && scaleScope == null,
   )
   return [
     ...new Map(
@@ -38,6 +49,28 @@ export const writableHospitals = computed(() => {
     ).values(),
   ]
 })
+
+export function canReadPatientProfile(hospitalId: string) {
+  return medicalGrants.value.some(
+    (grant) =>
+      grant.hospitalId === hospitalId &&
+      !grant.patientId &&
+      grant.scaleScope == null,
+  )
+}
+
+export function canCreateScale(
+  hospitalId: string,
+  patientId: string,
+  scaleCode: string,
+) {
+  return medicalWriteGrants.value.some(
+    (grant) =>
+      grant.hospitalId === hospitalId &&
+      (!grant.patientId || grant.patientId === patientId) &&
+      (grant.scaleScope == null || grant.scaleScope.includes(scaleCode)),
+  )
+}
 
 function setIdentity(user: Identity) {
   identity.value = { ...user, hospitalRoles: user.grants ?? user.hospitalRoles }
