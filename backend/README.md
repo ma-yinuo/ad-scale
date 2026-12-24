@@ -1,8 +1,95 @@
-# 后端工作区
+# AD 量表后端
 
-状态：Java 包和资源目录已建立，Maven／Spring Boot 工程尚未初始化，没有可运行服务、数据库表或启动命令。
+## 当前接入与验证 · 2026-12-23
 
-采用 Java 21＋Spring Boot 4.x＋MyBatis Starter 4.0.x＋MySQL 8.4，登录使用 Spring Security＋Session，构建使用 Maven Wrapper。具体版本在初始化时锁定，见 [环境约定](../docs/技术栈与环境约定.md)。
+T-015 已合入 [#25](https://github.com/ma-yinuo/ad-scale/pull/25)，T-014 按[任务表](../docs/week1/next-steps.md)交接。T-017 提供会话、医院与账号管理、患者服务、历史入口、MMSE 授权和统一结果库 v1.0.0 迁移。匿名请求可取 CSRF 令牌并带令牌登录，业务接口需有效会话。BE1 评审 T-017，QA 在 T-022 验证真实页面与后端。
+
+按 [T-017 联调说明](../docs/week2/T-017.md)执行尚未应用的 010 至 013。013 与原包 `mysql.sql` 内容一致，已装同版公共表时不要重复执行。MMSE 评估服务与 001 迁移由 [#33](https://github.com/ma-yinuo/ad-scale/pull/33) 提供。T-017 可单独运行，缺评估表时已授权的历史请求返回 `409 CONFIGURATION_UNAVAILABLE`。
+
+BE2 在 MySQL 8.4.13 上复验。评审补正后，T-017 独立构建通过 13 项 JUnit、144 次 HTTP 请求。补正前与 #33 的 `2ad2ed1` 加[脱敏标识校验补丁](../docs/week2/T-018-public-patient-id.patch)组合，真实登录通过 182 次 HTTP 请求；BE1 已在 #33 另行补写同等身份校验，待合入后复验最新授权组合。公共表样例回滚后为 0/0，MMSE 经过退回、修订、重提和复核后为 1/30。详见 [T-017 本地复查](../docs/week2/T-017.md)。
+
+## T-015 初始化时的记录 · 2026-12-16（交接状态见上方）
+
+T-015 已在本地提前实施。依赖仍为 T-012 和 T-014，T-014 尚未完成。提前实施安排待 BE1 与 BE2 确认，BE2 独立验收单独记录。接口以已合并的[统一接口约定](../docs/week1/api.md)和[评审记录](../docs/week1/T-012-统一约定评审.md)为准。`GET /api/auth/csrf` 允许匿名取令牌，业务请求受会话保护。T-017 接入登录、退出、账号与授权。[T-018 首轮](#t-018-mmse-首次生效)实现 MMSE 评估和首次结果写入。
+
+按[环境约定](../docs/技术栈与环境约定.md)，[pom.xml](pom.xml) 固定 Java 21、Spring Boot 4.0.5 和 MyBatis Starter 4.0.0。Spring Security、测试依赖及 MySQL Connector/J 由 Boot 管理。Wrapper 3.3.4 固定 Maven 3.9.11。
+
+### BE2 启动复核
+
+2026-12-16 在 Windows 11 复核 c10ec9c。Java 21.0.13.1、Wrapper Maven 3.9.11、MySQL 8.4.13。默认测试在 Mockito 动态附加时遇到管道权限错误，使用以下命令完成基线构建（PowerShell，backend 目录）。
+
+```powershell
+.\mvnw.cmd -B -ntp package "-DargLine=-javaagent:$HOME/.m2/repository/org/mockito/mockito-core/5.20.0/mockito-core-5.20.0.jar"
+```
+
+按下文启动 JAR，使用临时 MySQL 端口 33917、服务端口 18917，仅监听本机，独立测试库 ad_scale。MyBatis 启动检查通过，下文令牌及四项 HTTP 返回均符合预期。T-017 在 Surefire 中显式加载测试代理。
+
+## BE2 本地复核
+
+在仓库根目录打开 PowerShell 7。首次构建需要访问 Maven Central，无需预装 Maven。普通测试替换了数据库启动检查，可独立运行。
+
+```powershell
+Set-Location backend
+java -version
+.\mvnw.cmd -v
+.\mvnw.cmd -B -ntp clean package
+```
+
+在 MySQL 8.4 使用已有开发库或让本地管理员初始化空库。以下 SQL 只用于尚未初始化的本机环境。账号已存在时保留原设置，勿重置密码。新建账号时把 MySQL 返回的随机密码保存到本地密码管理器。仅检查 T-015 启动时只需查询权限。
+
+```sql
+CREATE DATABASE IF NOT EXISTS ad_scale CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'ad_scale_app'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+GRANT SELECT ON ad_scale.* TO 'ad_scale_app'@'localhost';
+```
+
+用应用账号检查连接。选择的库应为 ad_scale，版本应为 8.4.x，库默认排序规则应为 utf8mb4_0900_ai_ci。程序启动时通过 MyBatis 检查版本、字符集和排序规则，检查失败会退出。已有库配置有差异时先核实目标库，程序不会自动修改。
+
+```powershell
+mysql -h 127.0.0.1 -P 3306 -u ad_scale_app -p ad_scale -e "SELECT VERSION(), DATABASE(), @@collation_database"
+$env:AD_SCALE_DB_PASSWORD = Read-Host 'MySQL 应用账号密码' -MaskInput
+try {
+    java -jar target/ad-scale-0.1.0-SNAPSHOT.jar
+} finally {
+    Remove-Item Env:AD_SCALE_DB_PASSWORD -ErrorAction SilentlyContinue
+}
+```
+
+看到 `Database check passed: MySQL 8.4.x` 后，在另一个终端执行以下检查。服务终端按 Ctrl+C 停止。
+
+```powershell
+$base = 'http://127.0.0.1:8080/api'
+$csrf = Invoke-RestMethod "$base/auth/csrf" -SessionVariable session
+$csrf.headerName
+(Invoke-WebRequest "$base/auth/me" -WebSession $session -SkipHttpErrorCheck).Content
+(Invoke-WebRequest "$base/patients" -Method Post -WebSession $session -SkipHttpErrorCheck).Content
+$headers = @{'X-XSRF-TOKEN' = $csrf.token}
+(Invoke-WebRequest "$base/patients" -Method Post -WebSession $session -Headers $headers -SkipHttpErrorCheck).Content
+(Invoke-WebRequest "$base/patients" -Method Post -Headers $headers -SkipHttpErrorCheck).Content
+```
+
+预期依次为 `X-XSRF-TOKEN`、401 `AUTH_REQUIRED`、403 `CSRF_INVALID`、401 `AUTH_REQUIRED`、403 `CSRF_INVALID`。同一会话携带有效令牌时通过 CSRF 校验，但尚未登录。最后一次请求只带令牌，缺少原会话，因此被拒。令牌由服务端 Session 保存，前端从 JSON 取值。Session 空闲 30 分钟失效，会话 Cookie 使用 HttpOnly 和 SameSite=Lax。T-017 登录成功后须更换 Session ID 并刷新令牌，FE1 重新调用取令牌接口。详见 [T-003 §2.6](../docs/week1/T-003-授权交换与环境核查.md)。
+
+### 配置与迁移
+
+[application.properties](src/main/resources/application.properties) 读取进程环境变量。默认 AD_SCALE_DB_HOST 为 127.0.0.1，AD_SCALE_DB_PORT 为 3306，AD_SCALE_DB_NAME 为 ad_scale，AD_SCALE_DB_USER 为 ad_scale_app。密码无默认值。可通过 SERVER_PORT 更换 8080 端口，AD_SCALE_UPLOAD_DIR 指定附件目录，HTTPS 部署设置 AD_SCALE_COOKIE_SECURE=true。不会自动加载 .env。
+
+数据库结构变更由两名后端协调编号，依次放入 `db/migrations/NNN_description.sql`。空库只可完成启动检查。新增脚本后由迁移账号在目标库显式按编号执行，例如在 MySQL 客户端从 backend 目录运行 `SOURCE db/migrations/010_accounts_patients.sql`。逐次记录库名、编号、校验值、执行人、时间及结果。失败先核查已生效的 DDL，已应用版本以新脚本修正。虚构种子在结构完成后按场景单独执行。后续业务按需授予应用账号相应表的数据操作权限。
+
+### 本地验证记录 · 2026-12-16
+
+- Windows，Temurin 21.0.13.1+2 LTS，Wrapper 启动 Maven 3.9.11，Connector/J 9.6.0。上述 clean package 成功，BootstrapTest 通过 1 项测试，覆盖取令牌、匿名访问、无令牌及有效令牌下的匿名写请求。
+- 本机默认 3306 未提供应用密码，未验证该实例登录。另用本机 MySQL 8.4.13 在 127.0.0.1:33384 建立隔离的 ad_scale 空库，以仅有该库 SELECT 权限的 ad_scale_app 启动上述 JAR。设置 AD_SCALE_DB_PORT=33384、SERVER_PORT=18085，日志确认 MyBatis 检查通过，实际请求 GET /api/auth/csrf 返回 X-XSRF-TOKEN。两个临时进程已停止，临时库已清理。
+
+### 合并基线后的本地复验 · 2026-12-16 16:17
+
+基于 `baa8804` 重新执行以下步骤。首次沙箱内测试遇到 Mockito 的 JVM 附加管道访问错误，随后在沙箱外使用本机依赖缓存离线完成复验。
+
+1. `.\mvnw.cmd -o -B -ntp clean package` 成功。BootstrapTest 运行 1 项，失败、错误和跳过均为 0，新增跨会话令牌和令牌 Cookie 缺失断言。
+2. 重新创建本机隔离实例，执行 `mysql -h 127.0.0.1 -P 33384 -u ad_scale_app -p ad_scale -e "SELECT VERSION(), DATABASE(), @@collation_database"` 对应的查询，结果为 `8.4.13 / ad_scale / utf8mb4_0900_ai_ci`。应用账号只授予该库 SELECT 权限。
+3. 设置 AD_SCALE_DB_PORT=33384、SERVER_PORT=18085 和临时应用密码，按上文启动 JAR。日志显示 `Database check passed: MySQL 8.4.13`。将检查脚本的端口改为 18085，取令牌成功，其余四次请求依次返回 401、403、401、403，业务码均符合预期。临时服务已停止，临时数据目录已清理。
+
+本轮验证覆盖本机隔离 MySQL 上的实际连接和 HTTP 请求，未使用已有 3306 实例的凭据。BE2 后续复核见本文开头，T-014 状态见[任务表](../docs/week1/next-steps.md)。
 
 ## 模块与负责人
 
@@ -21,8 +108,73 @@
 
 BE1 组织数据关系和接口确认，BE2 提供统一授权能力，两人各自接入自己的接口。导入必须调用统一保存校验，不能直接绕过 BE1 的业务规则写答案。
 
-初始化时创建真实 `pom.xml`、Wrapper、启动类和非敏感配置，记录 JDK、Maven、数据库实际版本和验证过的启动、检查命令；构建生成物留在 `target/`，不要提交。
+构建生成物留在 `target/`。运行数据库、上传文件和备份统一放到被忽略的 `runtime/`、`uploads/`、`backups/` 等目录。不要提交口令和运行数据。
 
-`db/migrations/` 存顺序执行的结构变更，`db/seeds/` 存显式执行的虚构种子数据。当前没有脚本或自动迁移器；后续需记录顺序、执行方式和已执行版本，不能假定 Spring Boot 自动扫描执行该目录。
+## T-018 MMSE 首次生效
 
-本地账号配置放在被忽略的 `.env` 或 `application-local.*` 中，提交配置示例时只写占位值。运行数据库、上传文件和备份统一放到被忽略的 `runtime/`、`uploads/`、`backups/` 等运行目录，避免散落到源码区。
+首轮使用 `MMSE` 版本 `1`、规则 `ad-course-mmse-v1`。后端从[统一 API](../docs/week1/api.md#2-接口目录)的评估创建、草稿、提交、复核入口提供服务。提交会保存不可变快照。医生通过当前快照时，复核结论、本地状态和两张公共结果表在同一 MySQL 事务落库。待复核或已退回的答卷在首次通过前没有公共记录。同一操作者重放相同提交或复核请求时，已完成的当前操作返回 `200` 及原 ID。
+
+### 建库和运行
+
+1. 在同一个 MySQL 业务库使用迁移账号执行 [001_assessment_mmse.sql](db/migrations/001_assessment_mmse.sql)、[002_scale_record_change.sql](db/migrations/002_scale_record_change.sql) 和 [T-017 的 010 至 013 迁移](../docs/week2/T-017.md)。已经执行 001 的库只补 002。013 与 v1.0.0 原包的 `mysql.sql` 一致，已安装同版公共表时沿用它们。应用账号需要查询和写入业务表，变更日志只需追加权限。
+2. 正式会话经 T-017 的 `PatientMmseAccess` 检查患者可见性、医院归属、账号角色、操作和字段权限，并取得稳定医院编码和脱敏患者标识。T-018 对照已有记录的医院编码和脱敏标识，任一不一致均返回 `404`。独立 JUnit 库测试使用测试源码内的虚构会话和授权，应用 JAR 内只包含正式实现。
+3. 在独立测试库配置 `AD_SCALE_DB_*` 后，从 `backend/` 运行 `mvnw.cmd -B -ntp verify`。启用真实数据库用例需设置 `AD_SCALE_MMSE_TEST=isolated`。该用例走真实 HTTP、Session、CSRF 和 MySQL，会临时加一条 CHECK 来验证写入失败后的事务回滚，因此只在可丢弃的空测试库运行。
+4. 保留测试数据，另起有创建临时表权限的 MySQL 连接，对同一测试库执行 v1.0.0 的 `verify-mysql.sql`。确认业务表有数据且问题查询返回零行。
+
+量表记录 ID 直接作为稳定的公共 `response_id`，公共修订号从 `1` 开始。MMSE 30 项评分映射为 `mmse / score_01` 至 `score_30`。实际 0 分是 JSON 数字 `0`，无法完成写 `unable` 和 SQL `NULL`。原答、观察和学习重试记录保留在本地，公共字典无对应项。30 项均有有效数字时，汇总为公共 `mmse / total`。首轮采用只读的 `APPROVED` 状态。
+
+历史筛选与首次生效的 MMSE 公共日期均按 Asia/Shanghai 计算。已保存的旧草稿在首次生效时从原评估时间计算日期。已经生效的公共结果仍按当前只读流程处理。
+
+每次成功保存、提交或复核，都在业务事务内追加一条 `scale_record_change`。以记录和修订号定位操作人、时间、前后状态和字段变化，提交与复核可通过提交 ID 关联快照。失败和幂等复验不增加日志。002 生效后开始留痕，历史版本没有逐次记录的旧数据不补造。日志仅保存在本组业务库，供授权审计使用。
+
+代表量表、档案与证据的后续实现见 [T-018 扩展](#t-018-代表量表档案与-mmse-证据)。页面联调及业务验收仍按 T-022 安排。
+
+### 首轮实测 · 2026-12-23
+
+- 在 MySQL 8.4.11 隔离库用一份虚构 MMSE 答卷验证保存、回读、缺项提交拒绝、退回、修订再提交和复核。复核通过前两张公共表均为 0 行。通过后为 1 条主记录和 30 条逐项明细，与通过快照逐项相符。第 1 项为实际 0 分，第 2 项为明确无法完成，未生成总分。
+- 强制第 2 项明细违反测试约束后，复核返回 `500`，复核结论未提交，状态仍为待复核，修订号不变，两张表仍为 0 行。撤掉测试约束后并发复核分别返回 `201` 和 `200`，两次返回同一复核 ID。
+- Maven `verify` 运行 2 项测试，失败、错误和跳过均为 0。另起 MySQL 连接执行同版 `verify-mysql.sql`，所有问题查询返回 0 行。
+
+### 脱敏患者标识回归 · 2026-12-23
+
+访问已有 MMSE 记录时，服务端核对记录保存的医院编码和脱敏患者标识，两项均需与本次授权一致。在 MySQL 8.4.11 隔离库使用同院且具备医务权限的测试会话，仅改变授权中的脱敏患者标识。详情、配置、保存、提交、快照和复核六个入口均返回 `404 NOT_FOUND`。原修订号未变，未生成提交、复核或公共结果。正确标识的会话仍可完成原有流程，公共表最终为 1 条答卷、30 条明细。独立 MySQL 连接运行 v1.0.0 `verify-mysql.sql` 返回零行问题。
+
+### T-017 正式授权组合复验 · 2026-12-23
+
+以 [#34 合入主干的提交](https://github.com/ma-yinuo/ad-scale/commit/6ad6e5492fd1c26f9aad567aab90ec0add318814)为基线，在 MySQL 8.4.11 隔离库运行 `python -B tests/tools/check_t017_mysql.py --mmse --results-zip <v1.0.0-zip>`，206 次请求全部通过。使用 T-017 正式接口登录、建档和授权，核对患者标识不一致时历史入口隐藏记录，详情和写入返回 `404`。匹配时验证了草稿、退回再提交、复核失败回滚、成功与重试、应用重启回读。公共结果为 1 条主记录、30 条评分明细，保留实际 0 分及明确无法完成，原版 `verify-mysql.sql` 在独立连接返回 0 行问题。页面验收由 T-022 执行。
+
+另在独立 MySQL 库启用 `AD_SCALE_MMSE_TEST=isolated` 执行 Maven `verify`，14 项 JUnit 全部通过，无跳过。测试确认标识不一致的六个入口均返回 `404` 且无写入。
+
+### BE2 评审补正复验 · 2026-12-23
+
+- T-017 正式会话的 206 次 HTTP 检查全部通过。跨上海零点的请求与历史筛选、公共日期一致。故障注入使复核、变更日志与结果回滚，正常重试仍只落一份。独立运行同版 `verify-mysql.sql` 返回零行问题。
+- 启用 `AD_SCALE_MMSE_TEST=isolated` 后，Maven `verify` 运行 15 项 JUnit，全部通过。覆盖重复项关闭、重开、字段前后值留痕和跨时区日期。两份虚构答卷分别产生 30 和 31 条明细。30 个有效分项的答卷在快照和公共 `mmse / total` 中均为 29 分。另开连接对这两份答卷运行原版校验，返回零行问题。
+
+### 验收补正复验 · 2026-12-23
+
+- 字段口径在 [T-011 汇总说明](../docs/week1/T-011-字段汇总说明.md) 和 [接口约定](../docs/week1/api.md#33-mmse-重复呈现与日期) 中明确：字典保留 65 条 MMSE 源字段；首轮配置 67 项 = 已实现的 64 条源字段（不含留待附件的 `mmse.item_30.evidence`）+ 3 个本地 `repeat_presented` 控制项。控制项不登记为源题字段，不单独授予权限。
+- [T-017 交接说明](../docs/week2/T-017.md#3-be1-交接) 已同步 67 项配置口径和重试控制项范围。#33 携带的 T-017 共享改动包括 `HistoryController` 的上海日期口径、`check_t017_mysql.py` 的组合回归、`api.md` 和 `backend/README.md`，由 T-017 负责人复核。
+- `python -B tests/tools/check_t017_mysql.py --mmse` 在 MySQL 8.4.13 隔离库通过 **221 次** HTTP 检查。新增账号只获 `mmse.item_11.retries` 授权：配置只返回该重试字段及其控制项，控制项可从修订 0 写入并在启用后写回重试列表；同一账号写评分仍为 `403`，撤销后详情为 `404`。原有审核、公共结果和重启回读断言继续通过。
+- `mvnw.cmd -B -ntp clean package` 运行 15 项 JUnit，2 项隔离库用例跳过、无失败。本补正未修改后端 Java，隔离库用例沿用 #33 `a56a0fe` 的通过记录。
+
+## T-018 代表量表、档案与 MMSE 证据
+
+在同时具有 001、002 及 T-017 010 至 013 的同一业务库补跑 [003](db/migrations/003_assessment_profile_and_evidence.sql)。新的档案快照、复用来源和附件表由本迁移提供，原 MMSE v1 评估和既有快照继续回读。应用账号需要评估表的新列读写权限，并获 `mmse_evidence` 的 SELECT、INSERT。按同库迁移约定执行与记录。
+
+### 版本与代表字段
+
+- 配置发布文件位于 [resources/scales](../resources/scales)，随构建进 JAR。创建时固定 `scaleCode`、`scaleVersion` 和 `ruleVersion`，详情、配置及保存校验均取记录绑定的版本。
+- SCD-Q9 v1 覆盖九道题及按 MAT-T009-02 汇总。FAQ v1 覆盖十项、提供者、知情者关系和总分，主动 `NA` 可提交。FAQ 只有十项均为数值时才计算总分。
+- 基本资料 v1 提供年龄、出生日期、身高、教育年数及职业代表字段。病史 v1 提供高血压病史及病程、B12 及其补充项。条件关闭时追问退出当前数据，重新开启时为空。普通字段走 EDIT，家属仍按既有白名单及患者授权，正式提交须获医务 SUBMIT。
+- SCD-Q9、FAQ 与 MMSE 在通过时各自同步公共结果。同一次评估同时选基本资料和病史时，两份本地记录分别复核，最后一份通过时以基本资料记录 ID 发布一份公共 `baseline_profile`。只选基本资料可独立发布。只选病史可本地复核，病史代表字段没有公共核心字段，公共库无单独的病史答卷。出生日期留在本地。
+
+### 档案与证据
+
+创建时可确认复用档案出生日期或评估年龄，也可明确选择同院同患者、同版本且已通过的既往记录字段。旧值与来源快照留存，后续修改档案不影响已建立的评估。请求形状、条件和授权见 [API §3.4](../docs/week1/api.md#34-代表量表档案复用与-mmse-证据)。
+
+MMSE v2 增加可选的 `mmse.item_30.evidence`。原 MMSE v1 保持原字段与规则。首轮证据仅接纳至多 1 MiB 的 PNG/JPEG，每条记录最多 8 个文件，通过同记录关联和医务权限校验。受控内容随附件元数据在本地 MySQL 保存，公共表只写评分。T-024 继续负责通用附件存储和运维约定。更正与作废按既有约定另做；其余全量字段和页面验收继续按 T-023 和 T-022 跟踪。
+
+### 扩展复验 · 2026-12-24
+
+- 隔离 MySQL 8.4.11 上启用 `AD_SCALE_MMSE_TEST=isolated` 运行 Maven `clean verify`，15 项 JUnit 全部通过。另行核对 35 个代表字段的原件定位、规则版本和适用的公共字段，现有字典合并测试 9 项通过。
+- 在另一套隔离库运行 `python -B tests/tools/check_t017_mysql.py --mmse --results-zip <v1.0.0-zip>`，300 次正式会话 HTTP 检查全部通过。覆盖 SCD-Q9 半分、FAQ 主动 NA 和 0 分、A/B 条件及合并发布、档案更改后旧快照保持、明确复用、证据格式与跨记录关联拒绝、MMSE v1/v2 重启回读。独立运行同版 `verify-mysql.sql` 返回零行问题。

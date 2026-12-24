@@ -11,6 +11,21 @@
   var HAS_SCORE = document.body.dataset.variant !== 'unscored';
   var PATIENT_FINAL = document.body.dataset.patientFinal === '1';
   var STORAGE_KEY = PATIENT_FINAL ? 'mmse-patient-final-record-v1' : 'mmse-t005-unscored-record-v1';
+  // 与 mmse-review.js 共用的记录状态（退回/通过/重新提交后的状态、退回原因、提交历史与上一版答卷）
+  var SHARED_KEY = 'mmse-t005-shared-record-v1';
+  // 患者版摄像头按镜像显示（自拍视角）；拍照输出同步镜像
+  var MIRROR_CAMERA = PATIENT_FINAL;
+  // 填完表格后返回 GitHub 仓库中的前端原型界面（docs/week1/prototype/，与仓库 main 一致）
+  var REPO_PROTOTYPE = '../../../docs/week1/prototype/';
+  var WORKBENCH_BASE = REPO_PROTOTYPE + 'index.html?demo-signed-in=1';
+  var LOGIN_URL = REPO_PROTOTYPE + 'login.html';
+  var PATIENT_PORTAL_BASE = REPO_PROTOTYPE + 'patient.html';
+  var PATIENT_PORTAL_URL = PATIENT_PORTAL_BASE + '#assessments';
+  var RETURN_DELAY = 1200;
+  function workbenchUrl(screen) {
+    return WORKBENCH_BASE + '&screen=' + screen;
+  }
+  var WORKBENCH_URL = workbenchUrl('evaluations');
   var D = window.MMSE;
   var PENTAGON_SVG = D.PENTAGON_SVG;
   var WATCH_SVG = D.WATCH_SVG, PENCIL_SVG = D.PENCIL_SVG;
@@ -20,12 +35,14 @@
   var ACCOUNTS = {
     zhang: {
       key: 'zhang', label: '录入员 01', role: '医务人员 · 示例一院',
-      actions: ['READ', 'EDIT', 'ASSESS', 'SUBMIT'],
+      // 后端 MmseService：MMSE 记录使用 ASSESS（不返回 EDIT）
+      actions: ['READ', 'ASSESS', 'SUBMIT'],
       canAssess: true, canSubmit: true, visible: true, preload: null
     },
     staff_mmse: {
       key: 'staff_mmse', label: '录入员 02', role: '医务人员 · 示例一院',
-      actions: ['READ', 'EDIT'],
+      // 有普通 EDIT、无 ASSESS：MMSE 字段不可写，后端 effectiveActions 仅 READ
+      actions: ['READ'],
       canAssess: false, canSubmit: false, visible: true,
       preload: { revision: 4, fields: { 1: { answer: '2049', score: 'ANSWERED:1' } } }
     },
@@ -64,7 +81,8 @@
     return {
       account: accountKey, status: 'DRAFT', revision: revision, submissionId: null,
       fields: fields, savedFields: clone(fields), dirty: false,
-      feedback: null, lastResponse: '', demoResult: '', doctorAudio: null, submittedSections: {}
+      feedback: null, returnLink: null, lastResponse: '', demoResult: '', doctorAudio: null, submittedSections: {},
+      returnReason: '', returnReviewer: '', editing: true, history: []
     };
   }
 
@@ -110,12 +128,73 @@
   }
 
   function clearDraft() {
-    try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(SHARED_KEY); } catch (e) { /* ignore */ }
+  }
+
+  // ---------- 与复核页共用的记录状态 ----------
+  function readShared() {
+    try {
+      var raw = localStorage.getItem(SHARED_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function formSnapshotFields() {
+    var fields = {};
+    for (var n = 1; n <= 30; n++) {
+      var f = state.fields[n];
+      fields[n] = { answer: f.answer, unable: !!f.unable, score: f.score, retries: f.retries || '' };
+    }
+    return fields;
+  }
+  function writeShared(patch) {
+    try {
+      var prev = readShared() || {};
+      var data = Object.assign({}, prev, patch || {});
+      data.fields = formSnapshotFields();
+      data.updatedAt = '2026-12-16 11:05';
+      localStorage.setItem(SHARED_KEY, JSON.stringify(data));
+    } catch (e) { /* ignore */ }
+  }
+  function applySharedRecord() {
+    var shared = readShared();
+    if (!shared || !shared.status) return false;
+    if (shared.history && shared.history.length) state.history = shared.history;
+    if (shared.status === 'DRAFT') return false;
+    state.status = shared.status;
+    if (typeof shared.revision === 'number') state.revision = shared.revision;
+    state.submissionId = shared.submissionId || state.submissionId;
+    state.returnReason = shared.returnReason || '';
+    state.returnReviewer = shared.returnReviewer || '';
+    if (shared.fields) {
+      Object.keys(shared.fields).forEach(function (n) {
+        if (!state.fields[n]) return;
+        var src = shared.fields[n];
+        state.fields[n].answer = src.answer == null ? '' : String(src.answer);
+        state.fields[n].unable = !!src.unable;
+        state.fields[n].score = src.score || 'UNANSWERED';
+        state.fields[n].retries = src.retries || '';
+      });
+    }
+    state.savedFields = clone(state.fields);
+    state.dirty = false;
+    state.editing = state.status !== 'RETURNED';
+    return true;
+  }
+
+  // 填完表格并提交成功后，返回 GitHub 仓库中的前端原型界面
+  // 医生/录入版 → 医生工作台「量表记录」（index.html…&screen=evaluations）；患者版 → 患者端「我的评估」（patient.html#assessments）
+  function returnTarget() {
+    return PATIENT_FINAL ? PATIENT_PORTAL_URL : WORKBENCH_URL;
+  }
+  function returnToRepoFrontend() {
+    var target = returnTarget();
+    window.setTimeout(function () { window.location.assign(target); }, RETURN_DELAY);
   }
 
   var state = freshState('zhang');
   var restoredDraft = restoreDraft();
   if (restoredDraft) state = restoredDraft;
+  applySharedRecord();
 
   var recordings = {};
   var captureDialog = null;
@@ -177,8 +256,8 @@
     var dis = editable ? '' : ' disabled';
     var isVideo = mediaKind === 'video';
     var fieldTag = isVideo
-      ? '动作视频附件（示意，字段以 T-023 配置为准）· mmse.item_' + p + '.video'
-      : '受试者临摹证据 · mmse.item_30.evidence';
+      ? '动作视频（原型演示；后端 MMSE v1/v2 暂无视频字段）· 2.' + item.n
+      : '受试者临摹证据 · mmse.item_30.evidence（MMSE v2）';
     var hintLabel = PATIENT_FINAL
       ? (isVideo ? '请上传执行视频（可从相册选择，也可拍摄录制）' : '请上传图片（可从相册选择，也可拍照上传）')
       : (isVideo
@@ -332,7 +411,7 @@
       : '<button type="button" class="button primary" data-capture="start-record">开始录制</button>' +
         '<button type="button" class="button" data-capture="stop-record" disabled>停止录制</button>';
     return '<div class="mmse-capture-head"><h2 id="capture-title">' + title + '</h2></div>' +
-      '<video class="mmse-capture-live" autoplay muted playsinline></video>' +
+      '<video class="mmse-capture-live' + (MIRROR_CAMERA ? ' is-mirrored' : '') + '" autoplay muted playsinline></video>' +
       '<div class="mmse-capture-actions">' + actions +
       '<button type="button" class="button" data-capture="cancel">取消</button>' +
       '<span class="hint" id="capture-status">' +
@@ -379,12 +458,22 @@
     });
   }
 
+  function stopMirrorCapture() {
+    if (!captureState) return;
+    if (captureState.mirrorFrame) {
+      try { cancelAnimationFrame(captureState.mirrorFrame); } catch (e) { /* ignore */ }
+      captureState.mirrorFrame = null;
+    }
+    captureState.mirrorCanvas = null;
+  }
+
   function closeCapture() {
     var dialog = ensureCaptureDialog();
     if (captureState) {
       if (captureState.mediaRecorder && captureState.mediaRecorder.state !== 'inactive') {
         try { captureState.mediaRecorder.onstop = null; captureState.mediaRecorder.stop(); } catch (e) { /* ignore */ }
       }
+      stopMirrorCapture();
       stopStream(captureState.stream);
       captureState = null;
     }
@@ -403,7 +492,11 @@
     var dataUrl = '';
     try {
       var ctx = canvas.getContext('2d');
-      if (ctx && video) ctx.drawImage(video, 0, 0, width, height);
+      if (ctx && video) {
+        // 患者版：拍照结果与镜像预览保持一致
+        if (MIRROR_CAMERA) { ctx.translate(width, 0); ctx.scale(-1, 1); }
+        ctx.drawImage(video, 0, 0, width, height);
+      }
       dataUrl = canvas.toDataURL('image/jpeg', 0.85);
     } catch (e) { dataUrl = ''; }
     var n = captureState.n;
@@ -431,9 +524,39 @@
       finishCaptureVideo('');
       return;
     }
+    var recordStream = captureState.stream;
+    // 患者版：录制结果同步镜像（与镜像预览一致）
+    if (MIRROR_CAMERA) {
+      try {
+        var live = dialog.querySelector('.mmse-capture-live');
+        var mw = live && live.videoWidth ? live.videoWidth : 640;
+        var mh = live && live.videoHeight ? live.videoHeight : 480;
+        var mirrorCanvas = document.createElement('canvas');
+        mirrorCanvas.width = mw; mirrorCanvas.height = mh;
+        var mirrorCtx = mirrorCanvas.getContext('2d');
+        var mirroredStream = mirrorCanvas.captureStream ? mirrorCanvas.captureStream(30) : null;
+        if (mirrorCtx && mirroredStream && live) {
+          captureState.stream.getAudioTracks().forEach(function (track) {
+            try { mirroredStream.addTrack(track); } catch (e) { /* ignore */ }
+          });
+          captureState.mirrorCanvas = mirrorCanvas;
+          var drawMirror = function () {
+            if (!captureState || captureState.mirrorCanvas !== mirrorCanvas) return;
+            mirrorCtx.save();
+            mirrorCtx.translate(mw, 0);
+            mirrorCtx.scale(-1, 1);
+            mirrorCtx.drawImage(live, 0, 0, mw, mh);
+            mirrorCtx.restore();
+            captureState.mirrorFrame = requestAnimationFrame(drawMirror);
+          };
+          captureState.mirrorFrame = requestAnimationFrame(drawMirror);
+          recordStream = mirroredStream;
+        }
+      } catch (e) { recordStream = captureState.stream; }
+    }
     var chunks = [];
     var recorder;
-    try { recorder = new MediaRecorder(captureState.stream); } catch (e) { finishCaptureVideo(''); return; }
+    try { recorder = new MediaRecorder(recordStream); } catch (e) { finishCaptureVideo(''); return; }
     recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
     recorder.onstop = function () {
       var url = '';
@@ -478,6 +601,7 @@
     if (recorder && recorder.state !== 'inactive') {
       try { recorder.onstop = null; recorder.stop(); } catch (e) { /* ignore */ }
     }
+    stopMirrorCapture();
     stopStream(stream);
     captureState = null;
     try { if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open'); } catch (e) { /* ignore */ }
@@ -491,11 +615,22 @@
   function account() { return ACCOUNTS[state.account]; }
   function canEdit() {
     return account().visible && account().canAssess &&
-      (state.status === 'DRAFT' || state.status === 'RETURNED');
+      (state.status === 'DRAFT' || (state.status === 'RETURNED' && state.editing));
   }
   function canSubmit() {
     return account().visible && account().canSubmit &&
-      (state.status === 'DRAFT' || state.status === 'RETURNED');
+      (state.status === 'DRAFT' || (state.status === 'RETURNED' && state.editing));
+  }
+  function isSerialGroup(sec) { return !!sec.serialGroup; }
+  function isDoctorVideoOnlyItem(n) {
+    if (PATIENT_FINAL) return false;
+    var item = findItem(n);
+    return !!(item && item.doctorVideoOnly);
+  }
+  function statusBadgeFor(status) {
+    var map = { DRAFT: ['', '草稿'], PENDING_REVIEW: ['pending', '待复核'], RETURNED: ['returned', '已退回'], APPROVED: ['done', '已通过'] };
+    var entry = map[status] || ['', status];
+    return '<span class="status ' + entry[0] + '">' + entry[1] + '</span>';
   }
 
   function answerDescriptor(f) {
@@ -513,7 +648,7 @@
   function summary() {
     var i, choice, descriptor;
     if (HAS_SCORE) {
-      var scored = 0, scoreUnable = 0, scoreUnanswered = 0, ones = 0;
+      var scored = 0, scoreUnable = 0, scoreUnanswered = 0, ones = 0, serialUnanswered = 0;
       for (i = 1; i <= 30; i++) {
         choice = state.fields[i].score;
         if (choice === 'UNANSWERED') scoreUnanswered++;
@@ -523,13 +658,23 @@
           else if (choice === 'ANSWERED:1') ones++;
         }
       }
+      for (i = 14; i <= 18; i++) {
+        if (answerDescriptor(state.fields[i]).answerState === 'UNANSWERED') serialUnanswered++;
+      }
       return {
-        done: scored, numeric: scored - scoreUnable, unable: scoreUnable, unanswered: scoreUnanswered,
-        total: (scored === 30 && scoreUnable === 0) ? ones : null
+        done: scored, numeric: scored - scoreUnable, unable: scoreUnable, unanswered: scoreUnanswered + serialUnanswered,
+        // 评分准则（总分 30 分）：“无法完成”按 0 分计；仅当 30 项全部已评时生成总分
+        total: scored === 30 ? ones : null
       };
     }
     var recorded = 0, answerUnable = 0, answerMissing = 0;
     for (i = 1; i <= 30; i++) {
+      // 医生端三步指令只保留执行视频：有视频即计为已记录
+      if (isDoctorVideoOnlyItem(i)) {
+        if (state.fields[i].evidence) recorded++;
+        else answerMissing++;
+        continue;
+      }
       descriptor = answerDescriptor(state.fields[i]);
       if (descriptor.answerState === 'UNANSWERED') answerMissing++;
       else {
@@ -541,9 +686,45 @@
   }
 
   function totalHint(s) {
-    if (s.total !== null) return '30 项评分均为有效数值（1 / 0），合计 ' + s.total + ' / 30。总分由服务端规则生成，此处为本地预估。';
+    if (s.total !== null) {
+      return '30 项均已评分' + (s.unable > 0 ? '（“无法完成”' + s.unable + ' 项按 0 分计）' : '') +
+        '，合计 ' + s.total + ' / 30。总分由服务端规则生成，此处为本地预估。';
+    }
     if (s.unanswered > 0) return '还有 ' + s.unanswered + ' 项未评：缺项不按 0 分计，不生成总分。';
-    return '有 ' + s.unable + ' 项“无法完成”：评分项不全为有效数值，不生成总分。';
+    return '评分未完成，不生成总分。';
+  }
+
+  // 后端 MmseFields：仅 2.11–2.13 有 retries / repeat_presented，且 retries 仅在
+  // repeat_presented=ANSWERED(true) 时适用（当前显示条件未满足会被 422 拒绝）。
+  function retryLines(text) {
+    return String(text || '').split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean).slice(0, 5);
+  }
+
+  // 暂存/保存当前进度（PATCH /answers）：返回已退回状态时状态保持 RETURNED；草稿允许缺项
+  function performDraftSave() {
+    if (!canEdit()) return null;
+    var request = buildPayload();
+    if (!request.changes && !request.scoreChanges) return null;
+    state.revision += 1;
+    state.savedFields = clone(state.fields);
+    state.dirty = false;
+    var response = Object.assign(summaryFields(), { status: state.status, revision: state.revision });
+    if (request.changes) response.answers = request.changes;
+    if (request.scoreChanges) response.scores = request.scoreChanges;
+    response.editableFieldIds = editableFieldIds();
+    state.lastResponse = 'PATCH /api/scale-records/rec-01/answers\n\nREQUEST\n' +
+      JSON.stringify(request, null, 2) + '\n\nRESPONSE 200\n' + JSON.stringify(response, null, 2);
+    if (state.status === 'DRAFT' && state.revision > 0 && !readShared()) {
+      // 草稿先不写入共享退回记录，避免覆盖复核页初始状态
+    }
+    if (state.status === 'RETURNED') {
+      writeShared({
+        status: 'RETURNED', revision: state.revision, submissionId: state.submissionId,
+        returnReason: state.returnReason, returnReviewer: state.returnReviewer, history: state.history
+      });
+    }
+    persistDraft();
+    return response;
   }
 
   function buildPayload() {
@@ -556,8 +737,11 @@
       if (curAns.answerState !== oldAns.answerState || curAns.value !== oldAns.value) {
         changes.push({ fieldId: 'mmse.item_' + p + '.answer', occurrenceKey: 'default', answerState: curAns.answerState, value: curAns.value });
       }
-      if (cur.retries !== old.retries) {
-        var lines = cur.retries.split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean).slice(0, 5);
+      if (n >= 11 && n <= 13 && cur.retries !== old.retries) {
+        var lines = retryLines(cur.retries), oldLines = retryLines(old.retries);
+        if (lines.length && !oldLines.length) {
+          changes.push({ fieldId: 'mmse.item_' + p + '.repeat_presented', occurrenceKey: 'default', answerState: 'ANSWERED', value: true });
+        }
         changes.push({ fieldId: 'mmse.item_' + p + '.retries', occurrenceKey: 'default', answerState: lines.length ? 'ANSWERED' : 'UNANSWERED', value: lines.length ? lines : null });
       }
       if (HAS_SCORE && cur.score !== old.score) {
@@ -568,6 +752,26 @@
     if (changes.length) payload.changes = changes;
     if (scoreChanges.length) payload.scoreChanges = scoreChanges;
     return payload;
+  }
+
+  function summaryFields() {
+    return { recordId: 'rec-01', scaleCode: 'MMSE', scaleVersion: '1', ruleVersion: 'ad-course-mmse-v1' };
+  }
+
+  // 后端 GET/PATCH 返回的可写字段清单（MMSE 使用 ASSESS；派生总分不可写）
+  function editableFieldIds() {
+    if (!canEdit()) return [];
+    var ids = [];
+    for (var n = 1; n <= 30; n++) {
+      var p = pad(n);
+      ids.push('mmse.item_' + p + '.answer');
+      ids.push('mmse.item_' + p + '.score');
+      if (n >= 11 && n <= 13) {
+        ids.push('mmse.item_' + p + '.repeat_presented');
+        if (retryLines(state.fields[n].retries).length) ids.push('mmse.item_' + p + '.retries');
+      }
+    }
+    return ids;
   }
 
   function statusBadgeHtml() {
@@ -586,42 +790,62 @@
 
   function topbarHtml() {
     var acc = account();
-    var back = '../../../docs/week1/prototype/t004-fe1.html';
-    var nav = [
-      ['工作台', 'clock', back, false],
-      ['患者档案', 'document', back, false],
-      ['量表记录', 'edit', 'index.html', true],
-      ['就诊摘要与随访', 'check', back, false],
-      ['消息', 'message', back, false],
-      ['帮助', 'help', back, false]
-    ];
-    return '<div class="brand"><span class="brand-mark" aria-hidden="true">' + icon('brand') + '</span>AD 量表工作台</div>' +
+    // 侧栏内容与 GitHub main 最新版前端一致：患者端与医生工作台各自的导航、账号区和退出文案
+    var nav;
+    var brandText, accountName, accountRole, logoutText;
+    if (PATIENT_FINAL) {
+      brandText = 'AD 量表 · 患者端';
+      nav = [
+        ['我的评估', 'document', PATIENT_PORTAL_BASE + '#assessments', true],
+        ['账号管理', 'user', PATIENT_PORTAL_BASE + '#account', false],
+        ['消息', 'bell', PATIENT_PORTAL_BASE + '#notifications', false],
+        ['帮助', 'help', PATIENT_PORTAL_BASE + '#help', false]
+      ];
+      accountName = '示例患者甲';
+      accountRole = '患者 · P-001 · 示例一院';
+      logoutText = '退出登录';
+    } else {
+      brandText = 'AD 量表工作台';
+      nav = [
+        ['工作台', 'clock', workbenchUrl('doctor-home'), false],
+        ['患者档案', 'document', workbenchUrl('patients'), false],
+        ['量表记录', 'edit', workbenchUrl('evaluations'), true],
+        ['就诊摘要与随访', 'check', workbenchUrl('care-plan'), false],
+        ['消息', 'message', workbenchUrl('doctor-inbox'), false],
+        ['帮助', 'help', workbenchUrl('doctor-help'), false]
+      ];
+      accountName = acc.label;
+      accountRole = acc.role;
+      logoutText = '退出当前用户';
+    }
+    return '<div class="brand"><span class="brand-mark" aria-hidden="true">' + icon('brand') + '</span>' + brandText + '</div>' +
       '<nav aria-label="主要导航">' + nav.map(function (entry) {
         return '<a class="nav-button" href="' + entry[2] + '"' + (entry[3] ? ' aria-current="page"' : '') + '>' + icon(entry[1]) + entry[0] + '</a>';
       }).join('') + '</nav>' +
-      '<div class="account"><div><span class="account-name">' + acc.label + '</span>' +
-      '<span class="account-role">' + acc.role + '</span></div>' +
-      '<a class="nav-button" href="' + back + '">' + icon('logout') + '退出当前用户</a></div>';
+      '<div class="account">' + (PATIENT_FINAL ? '<span class="account-avatar" aria-hidden="true">甲</span>' : '') +
+      '<div><span class="account-name">' + accountName + '</span>' +
+      '<span class="account-role">' + accountRole + '</span></div>' +
+      '<a class="nav-button" href="' + LOGIN_URL + '">' + icon('logout') + logoutText + '</a></div>';
   }
 
   function demoSummary(acc) {
     if (acc.key === 'zhang') {
       return HAS_SCORE
-        ? '有效操作 READ / EDIT / ASSESS / SUBMIT：已完成评分版，每题的评分控件直接写在原答旁边，可暂存草稿并提交待复核。'
-        : '有效操作 READ / EDIT / ASSESS / SUBMIT：未完成／未评分版，不显示评分模块，仅记录原始回答与观察。';
+        ? '有效操作 READ / ASSESS / SUBMIT：已完成评分版，每题的评分控件直接写在原答旁边，可暂存草稿并提交待复核。'
+        : '有效操作 READ / ASSESS / SUBMIT：未完成／未评分版，不显示评分模块，仅记录原始回答与观察。';
     }
     if (acc.key === 'staff_mmse') {
       return HAS_SCORE
-        ? '有效操作 READ / EDIT，缺少 ASSESS：MMSE 施测与评分字段只读（rec-01 修订号 4）；绕过前端写入评分返回 403 FORBIDDEN。'
-        : '有效操作 READ / EDIT，缺少 ASSESS：MMSE 施测记录字段只读（rec-01 修订号 4）。';
+        ? '有效操作 READ（MMSE 记录使用 ASSESS 而非 EDIT；该账号缺少 ASSESS，editableFieldIds 为空）：MMSE 施测与评分字段只读（rec-01 修订号 4）；绕过前端写入评分返回 403 FORBIDDEN。'
+        : '有效操作 READ（MMSE 记录使用 ASSESS 而非 EDIT；该账号缺少 ASSESS，editableFieldIds 为空）：MMSE 施测记录字段只读（rec-01 修订号 4）。';
     }
-    return '未获 rec-01 记录授权：读取与写入统一返回 404 NOT_FOUND，不显示任何患者或记录信息。';
+    return '未获 rec-01 记录授权：读取与写入统一返回 404 NOT_FOUND（记录不存在或不可见），不显示任何患者或记录信息。';
   }
 
   function demoBarHtml(acc) {
     var options = [
-      ['zhang', 'zhang（医生 · READ / EDIT / ASSESS / SUBMIT）'],
-      ['staff_mmse', 'staff_mmse（医务录入 · READ / EDIT，无 ASSESS）'],
+      ['zhang', 'zhang（医生 · READ / ASSESS / SUBMIT）'],
+      ['staff_mmse', 'staff_mmse（医务录入 · READ，无 ASSESS · MMSE 只读）'],
       ['li', 'li（家属 · 未获该记录授权）']
     ];
     return '<section class="notice mmse-demo" aria-label="演示控制">' +
@@ -633,18 +857,19 @@
       (HAS_SCORE && !acc.canAssess && acc.visible ? '<button type="button" class="link" data-action="bypass-score">模拟绕过前端写入评分 0（UC-03）</button>' : '') +
       '<button type="button" class="link" data-action="reset-demo">重置演示</button>' +
       '</div></div>' +
-      (HAS_SCORE ? '' : '<p class="hint">' + demoSummary(acc) + '</p>') + '</section>';
+      '<p class="hint">' + demoSummary(acc) + '</p></section>';
   }
 
   function profileHtml(acc) {
+    var filler = PATIENT_FINAL ? '患者自填（患者 · 示例一院）' : (acc.label + '（' + acc.key + '）');
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
       '<div><dt>患者</dt><dd>示例患者甲 · P-001</dd></div>' +
       '<div><dt>评估日期</dt><dd>2026-12-16</dd></div>' +
       '<div><dt>记录编号</dt><dd>rec-01</dd></div>' +
-      '<div><dt>量表版本</dt><dd>ad-course-mmse-v1</dd></div>' +
+      '<div><dt>量表版本</dt><dd>MMSE v1 · 规则版本 ad-course-mmse-v1</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml() + '</dd></div>' +
       '<div><dt>修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
-      '<div><dt>填报账号</dt><dd>' + acc.label + '（' + acc.key + '）</dd></div>' +
+      '<div><dt>填报账号</dt><dd>' + filler + '</dd></div>' +
       '</dl></section>';
   }
 
@@ -665,9 +890,9 @@
   function sectionNavLabel(sec) {
     return (PATIENT_FINAL && sec.finalNavLabel) ? sec.finalNavLabel : sec.navLabel;
   }
-  // 整节合并为一题提交的章节（未评分版的即刻记忆/延迟回忆；最终患者版的指令题也合并）
+  // 整节合并为一题提交的章节（即刻记忆 2.11–2.13、延迟回忆 2.19–2.21；患者版指令题也合并）
   function isGroupSection(sec) {
-    if (HAS_SCORE) return false;
+    if (HAS_SCORE) return !!sec.voiceGroup;
     return !!sec.voiceGroup || (PATIENT_FINAL && !!sec.finalVoiceGroup);
   }
   function itemQuestionText(item) {
@@ -692,6 +917,13 @@
     if (HAS_SCORE) return [n];
     for (var i = 0; i < SECTIONS.length; i++) {
       var sec = SECTIONS[i];
+      // 患者版连续减 7：5 次得数合并为一个连续作答（键入或语音输入共用同一回答）
+      if (PATIENT_FINAL && sec.serialGroup) {
+        for (var k = 0; k < sec.items.length; k++) {
+          if (sec.items[k].n === n) return sec.items.map(function (it) { return it.n; });
+        }
+        continue;
+      }
       if (!isGroupSection(sec)) continue;
       for (var j = 0; j < sec.items.length; j++) {
         if (sec.items[j].n === n) return sec.items.map(function (it) { return it.n; });
@@ -1033,6 +1265,144 @@
       '</div>';
   }
 
+  // 评分版（医生）：即刻记忆 / 延迟回忆与患者版一致，三个问题合并为一张题卡；
+  // 共用一个患者录音与录音转文字，三个 1 分评分项仍分别对应 mmse.item_11–13 / 19–21.score。
+  function groupTranscript(sec) {
+    if (sec.serialGroup) {
+      var whole = D.SPEECH.demoTranscript ? D.SPEECH.demoTranscript(sec.items[0].n) : '';
+      if (whole) return whole;
+    }
+    var parts = [];
+    sec.items.forEach(function (item) {
+      var text = D.SPEECH.demoTranscript ? D.SPEECH.demoTranscript(item.n) : '';
+      if (text) parts.push(text);
+    });
+    return parts.join('、');
+  }
+
+  function scoredVoiceGroupHtml(sec) {
+    var rep = sec.items[0];
+    var last = sec.items[sec.items.length - 1];
+    var p = pad(rep.n);
+    var editable = canEdit();
+    var dis = editable ? '' : ' disabled';
+    var range = '2.' + rep.n + (last.n !== rep.n ? '–2.' + last.n : '');
+    var groupTitle = sec.id === 'section-2' ? '复述三样东西' : (sec.id === 'section-4' ? '回忆刚才的三样东西' : sec.navLabel);
+    var scoreRows = sec.items.map(function (item) {
+      var ip = pad(item.n);
+      var f = state.fields[item.n];
+      var segs = SCORE_OPTIONS.map(function (entry) {
+        return '<label class="mmse-seg"><input type="radio" name="score-' + ip + '" value="' + entry[0] + '" data-score="' + item.n + '"' +
+          (f.score === entry[0] ? ' checked' : '') + dis + '>' + entry[1] + '</label>';
+      }).join('');
+      return '<div class="mmse-item mmse-group-score-row" id="item-' + ip + '">' +
+        '<div class="mmse-group-score-head"><span class="question-index">2.' + item.n + '</span>' + escapeHtml(item.text) + '</div>' +
+        '<div class="mmse-inline-score" id="score-' + ip + '" role="group" aria-label="2.' + item.n + ' 评定者评分" aria-describedby="score-' + ip + '-error">' +
+        '<span class="mmse-score-label">评分</span><div class="mmse-segmented">' + segs + '</div></div>' +
+        '<p class="field-error mmse-inline-error" id="score-' + ip + '-error" hidden></p>' +
+        '</div>';
+    }).join('');
+    return '<div class="question mmse-item mmse-voice-group mmse-scored-group" id="group-' + sec.id + '">' +
+      '<div class="mmse-item-head"><h3><span class="question-index">' + range + '</span>' + escapeHtml(groupTitle) + '</h3>' +
+      '<div class="row">' +
+      (PATIENT_FINAL ? '' : '<button type="button" class="link mmse-tts" data-action="speak" data-item="' + rep.n +
+        '" data-speak-text="' + escapeHtml(groupTitle + '：' + sec.items.map(function (item) { return item.text; }).join('、')) + '">朗读题目</button>') +
+      '</div></div>' +
+      (rep.hint ? '<p class="hint mmse-item-hint">' + escapeHtml(rep.hint) + '</p>' : '') +
+      '<div class="mmse-review-block" id="answer-' + p + '">' +
+      '<div class="mmse-review-row"><span class="mmse-track-label">患者录音</span>' + trackHtml(rep) + '</div>' +
+      '<div class="mmse-stt"><span class="mmse-answer-kind">录音转文字</span>' +
+      '<p class="mmse-stt-text" id="transcript-' + p + '">' + escapeHtml(groupTranscript(sec)) + '</p></div>' +
+      '</div>' +
+      '<div class="mmse-group-scores">' + scoreRows + '</div>' +
+      '</div>';
+  }
+
+  // 连续减 7（2.14–2.18）：合成一组，组头只显示并朗读一次完整指导语；
+  // 医生端保留「第 1 次得数」到「第 5 次得数」五个输入格，逐项记录并评分。
+  function serialInstruction(sec) {
+    if (PATIENT_FINAL) return sec.finalInstruction || sec.patientInstruction || sec.instruction || '';
+    if (!HAS_SCORE && sec.patientInstruction) return sec.patientInstruction;
+    return sec.instruction || '';
+  }
+
+  function serial7GroupHtml(sec) {
+    var rep = sec.items[0];
+    var last = sec.items[sec.items.length - 1];
+    var p = pad(rep.n);
+    var editable = canEdit();
+    var dis = editable ? '' : ' disabled';
+    var instruction = serialInstruction(sec);
+    var range = '2.' + rep.n + '–' + (last.n !== rep.n ? '2.' + last.n : '2.' + rep.n);
+    // 患者版：合并为一个题，患者连续进行（一个回答，可语音输入或键盘输入）
+    if (PATIENT_FINAL) {
+      var pf = state.fields[rep.n];
+      var groupIds = sec.items.map(function (item) { return item.n; }).join(',');
+      var ansDis = (!editable || pf.unable) ? ' disabled' : '';
+      return '<div class="question mmse-item mmse-serial-group mmse-serial-single" id="serial-group-14">' +
+        '<div class="mmse-item-head"><h3><span class="question-index">' + range + '</span>连续减 7</h3>' +
+        '<div class="row"><button type="button" class="link mmse-tts" data-action="speak" data-item="' + rep.n +
+        '" data-speak-text="' + escapeHtml(instruction) + '">朗读指导语</button></div></div>' +
+        '<div class="mmse-instruction mmse-serial-instruction"><p>' + escapeHtml(instruction) + '</p></div>' +
+        '<p class="hint mmse-serial-hint">可以点击“语音输入”连续说出每次得数，也可以在输入框里用键盘填写；一直算完（医生说“停”）为止。</p>' +
+        '<div class="mmse-answer-line mmse-serial-answer" id="answer-' + p + '">' +
+        '<input type="text" data-answer="' + rep.n + '" data-group="' + groupIds + '" value="' + escapeHtml(pf.answer) +
+        '" placeholder="请输入连续减 7 的每次得数，或点击“语音输入”录音"' + ansDis + '>' +
+        '<label class="mmse-unable"><input type="checkbox" data-unable="' + rep.n + '" data-group="' + groupIds + '"' +
+        (pf.unable ? ' checked' : '') + dis + '> 无法完成</label>' +
+        voiceBtnHtml(rep, pf) + '</div>' +
+        '<p class="field-error mmse-inline-error" id="answer-' + p + '-error" hidden></p>' +
+        voiceInfoHtml(rep, pf) +
+        '</div>';
+    }
+    var rows = sec.items.map(function (item, idx) {
+      var n = item.n, ip = pad(n);
+      var f = state.fields[n];
+      var label = item.attemptLabel || ('第 ' + (idx + 1) + ' 次得数');
+      var inputHtml = '<input type="text" data-answer="' + n + '" value="' + escapeHtml(f.answer) + '" placeholder="' +
+        (PATIENT_FINAL ? '请输入得数' : '记录受试者实际报出的数') + '"' + ((!editable || (!HAS_SCORE && f.unable)) ? ' disabled' : '') + '>';
+      if (HAS_SCORE) {
+        var segs = SCORE_OPTIONS.map(function (entry) {
+          return '<label class="mmse-seg"><input type="radio" name="score-' + ip + '" value="' + entry[0] + '" data-score="' + n + '"' +
+            (f.score === entry[0] ? ' checked' : '') + dis + '>' + entry[1] + '</label>';
+        }).join('');
+        return '<div class="mmse-item mmse-serial-row" id="item-' + ip + '">' +
+          '<div class="mmse-serial-head"><span class="question-index">2.' + n + '</span><strong>' + escapeHtml(label) + '</strong></div>' +
+          '<div class="mmse-answer-line mmse-serial-answer" id="answer-' + ip + '">' + inputHtml + '</div>' +
+          '<p class="field-error mmse-inline-error" id="answer-' + ip + '-error" hidden></p>' +
+          '<div class="mmse-inline-score" id="score-' + ip + '" role="group" aria-label="2.' + n + ' 评定者评分" aria-describedby="score-' + ip + '-error">' +
+          '<span class="mmse-score-label">评分</span><div class="mmse-segmented">' + segs + '</div></div>' +
+          '<p class="field-error mmse-inline-error" id="score-' + ip + '-error" hidden></p>' +
+          '</div>';
+      }
+      return '<div class="mmse-item mmse-serial-row" id="item-' + ip + '">' +
+        '<div class="mmse-serial-head"><span class="question-index">2.' + n + '</span><strong>' + escapeHtml(label) + '</strong></div>' +
+        (PATIENT_FINAL ? '' : '<span class="mmse-answer-kind">受试者原始回答</span>') +
+        '<div class="mmse-answer-line mmse-serial-answer" id="answer-' + ip + '">' + inputHtml +
+        '<label class="mmse-unable"><input type="checkbox" data-unable="' + n + '"' + (f.unable ? ' checked' : '') + dis + '> 无法完成</label>' +
+        voiceBtnHtml(item, f) + '</div>' +
+        '<p class="field-error mmse-inline-error" id="answer-' + ip + '-error" hidden></p>' +
+        voiceInfoHtml(item, f) +
+        '</div>';
+    }).join('');
+    return '<div class="question mmse-item mmse-serial-group" id="serial-group-14">' +
+      '<div class="mmse-item-head"><h3><span class="question-index">' + range + '</span>连续减 7</h3>' +
+      '<div class="row"><button type="button" class="link mmse-tts" data-action="speak" data-item="' + rep.n +
+      '" data-speak-text="' + escapeHtml(instruction) + '">朗读指导语</button></div></div>' +
+      '<div class="mmse-instruction mmse-serial-instruction"><p>' + escapeHtml(instruction) + '</p></div>' +
+      (HAS_SCORE
+        ? '<div class="mmse-review-block" id="serial-audio-' + p + '">' +
+          '<div class="mmse-review-row"><span class="mmse-track-label">患者录音</span>' + trackHtml(rep) + '</div>' +
+          '<div class="mmse-stt"><span class="mmse-answer-kind">录音转文字</span>' +
+          '<p class="mmse-stt-text" id="transcript-' + p + '">' + escapeHtml(groupTranscript(sec)) + '</p></div></div>'
+        : '') +
+      '<p class="hint mmse-serial-hint">' + (PATIENT_FINAL
+        ? '按医生要求依次填写每次算出的得数；医生口头说“停”后，剩余项可以留空。'
+        : '逐项 1 分：第 1 次以 100−7=93 判定；之后按受试者上一次实际报出的数再减 7 判定（如前一次报 90，本次报 83，第一步 0 分、第二步 1 分）。医生口头说“停”后，未报的项可留空并先保存草稿。') + '</p>' +
+      '<div class="mmse-serial-rows">' + rows + '</div>' +
+      '</div>';
+  }
+
   function itemHtml(item) {
     var p = pad(item.n);
     var f = state.fields[item.n];
@@ -1040,6 +1410,27 @@
     var dis = editable ? '' : ' disabled';
     var ansDis = (!editable || f.unable) ? ' disabled' : '';
     var kind = item.kind || 'raw';
+    // 医生端三步指令（2.26–2.28）：删除患者录音和输入，只保留执行视频（评分版保留评分）
+    if (!PATIENT_FINAL && item.doctorVideoOnly) {
+      var vScoreHtml = '';
+      if (HAS_SCORE) {
+        var vSegs = SCORE_OPTIONS.map(function (entry) {
+          return '<label class="mmse-seg"><input type="radio" name="score-' + p + '" value="' + entry[0] + '" data-score="' + item.n + '"' +
+            (f.score === entry[0] ? ' checked' : '') + dis + '>' + entry[1] + '</label>';
+        }).join('');
+        vScoreHtml = '<div class="mmse-review-score"><div class="mmse-inline-score" id="score-' + p + '" role="group" aria-label="2.' + item.n + ' 评定者评分" aria-describedby="score-' + p + '-error">' +
+          '<span class="mmse-score-label">评分</span><div class="mmse-segmented">' + vSegs + '</div></div></div>' +
+          '<p class="field-error mmse-inline-error" id="score-' + p + '-error" hidden></p>';
+      }
+      var vMedia = mediaBlockHtml(item, 'video');
+      return '<div class="question mmse-item" id="item-' + p + '">' +
+        '<div class="mmse-item-head"><h3><span class="question-index">2.' + item.n + '</span>' + escapeHtml(itemQuestionText(item)) + '</h3>' +
+        '<div class="row"></div></div>' +
+        (HAS_SCORE && item.hint ? '<p class="hint mmse-item-hint">' + escapeHtml(item.hint) + '</p>' : '') +
+        '<p class="hint mmse-video-only-hint">' + (HAS_SCORE ? '三步指令医生端仅保留患者执行视频，请观看视频后逐项评分。' : '三步指令仅上传并查看患者执行视频。') + '</p>' +
+        vMedia + vScoreHtml +
+        '</div>';
+    }
     var useTextarea = kind === 'sentence' || kind === 'draw';
     var fieldHint = HAS_SCORE
       ? 'mmse.item_' + p + '.answer · mmse.item_' + p + '.score'
@@ -1143,20 +1534,14 @@
       photoHtml + stimulusHtml + cardHtml + figureHtml +
       answerLine + retryHtml + mediaHtml +
       (mediaHtml && !PATIENT_FINAL && !HAS_SCORE ? '<p class="hint" style="margin-top:8px">' +
-        '动作题视频（2.25–2.28）通过附件接口上传并关联到本记录 rec-01，读取按记录归属授权；动作题视频在提交前须上传。</p>' : '') +
+        '后端附件接口（POST /api/attachments，multipart：recordId + file）目前仅支持 MMSE v2 的 mmse.item_30.evidence 临摹图片（PNG/JPEG，≤1 MiB、最多 8 份，需 ASSESS_EVIDENCE）；动作题视频为原型演示，后端暂无对应视频字段。</p>' : '') +
       '</div>';
   }
 
   function sectionHtml(sec) {
-    // 未评分版：已提交的章节收起为只读状态，不能再回到本节修改，但记录已保存在 state / 本地存储中
-    if (!HAS_SCORE && state.submittedSections[sec.id]) {
-      return '<section class="panel stack mmse-section is-submitted" id="' + sec.id + '" aria-labelledby="' + sec.id + '-title">' +
-        '<div class="section-title"><h2 id="' + sec.id + '-title">' + sectionTitle(sec) + '</h2>' +
-        '<span class="status done">' + (PATIENT_FINAL ? '已提交' : '已提交 · 不可回翻') + '</span></div></section>';
-    }
     // 最终患者版：不显示大题说明框；即刻记忆的「朗读题目」按钮放到标题行右侧
-    // 最终患者版不显示大题说明框；评分版（医生）去掉第一节题头说明
-    var instruction = (PATIENT_FINAL || (HAS_SCORE && sec.id === 'section-1')) ? '' : sectionInstruction(sec);
+    // 连续减 7 的完整指导语只在合并后的组头显示/朗读一次
+    var instruction = (PATIENT_FINAL || (HAS_SCORE && sec.id === 'section-1') || isSerialGroup(sec)) ? '' : sectionInstruction(sec);
     var speakBtn = (!HAS_SCORE && sec.speakInstruction && instruction)
       ? '<button type="button" class="link mmse-tts" data-action="speak-instruction" data-section="' + sec.id + '">朗读题目</button>'
       : '';
@@ -1168,14 +1553,15 @@
         ? '<div class="mmse-instruction mmse-instruction-say"><p>' + escapeHtml(instruction) + '</p>' + speakBtn + '</div>'
         : '<div class="mmse-instruction"><p>' + escapeHtml(instruction) + '</p></div>')
       : '';
-    var body = isGroupSection(sec) ? voiceGroupHtml(sec) : sec.items.map(itemHtml).join('');
+    var body;
+    if (isSerialGroup(sec)) body = serial7GroupHtml(sec);
+    else if (isGroupSection(sec)) body = HAS_SCORE ? scoredVoiceGroupHtml(sec) : voiceGroupHtml(sec);
+    else body = sec.items.map(itemHtml).join('');
     var promptHtml = (PATIENT_FINAL && sec.finalPrompt)
       ? '<p class="mmse-final-prompt">' + escapeHtml(sec.finalPrompt) + '</p>'
       : '';
-    var submitRow = !HAS_SCORE
-      ? '<div class="row mmse-section-actions">' +
-        '<button type="button" class="button" data-action="submit-section" data-section="' + sec.id + '">提交本节</button></div>'
-      : '';
+    var submitRow = '<div class="row mmse-section-actions">' +
+      '<button type="button" class="button" data-action="save-section" data-section="' + sec.id + '"' + (canEdit() ? '' : ' disabled') + '>保存并继续</button></div>';
     return '<section class="panel stack mmse-section" id="' + sec.id + '" aria-labelledby="' + sec.id + '-title">' +
       '<div class="section-title"><h2 id="' + sec.id + '-title">' + sectionTitle(sec) + '</h2>' +
       (PATIENT_FINAL ? titleSpeakBtn : '<span>' + sec.range + ' · 共 ' + sec.items.length + ' 题</span>') + '</div>' +
@@ -1186,24 +1572,51 @@
   function formHtml() {
     var editable = canEdit();
     var submit = canSubmit();
+    var isReturned = state.status === 'RETURNED';
+    var saveLabel = isReturned ? '保存' : (PATIENT_FINAL ? '暂存' : '暂存草稿');
+    var submitLabel = isReturned ? '重新提交' : '提交复核';
     var buttons = [
-      editable ? '<button type="submit" class="button" name="intent" value="save">' + (PATIENT_FINAL ? '暂存' : '暂存草稿') + '</button>' : '',
-      submit ? '<button type="submit" class="button primary" name="intent" value="submit">' + (PATIENT_FINAL ? '提交' : '提交待复核') + '</button>' : '',
-      editable ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT_FINAL ? '清空重填' : '重置表单') + '</button>' : ''
+      editable ? '<button type="submit" class="button" name="intent" value="save">' + saveLabel + '</button>' : '',
+      (submit && !HAS_SCORE) ? '<button type="submit" class="button primary" name="intent" value="submit">' + submitLabel + '</button>' : '',
+      (editable && state.status === 'DRAFT') ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT_FINAL ? '清空重填' : '重置表单') + '</button>' : ''
     ].filter(Boolean).join('');
     var hintText;
     if (state.status === 'PENDING_REVIEW') {
       hintText = '当前记录为待复核状态：只读展示已提交内容，复核由获 REVIEW 的医生在复核页处理。';
+    } else if (state.status === 'APPROVED') {
+      hintText = '记录已通过复核，当前为只读状态，不能修改或重新提交。';
+    } else if (state.status === 'RETURNED' && !state.editing) {
+      hintText = '记录已退回：请核对退回原因后点击「继续修改」。';
+    } else if (state.status === 'RETURNED') {
+      hintText = '记录已退回：按权限修改后点「保存」，状态仍为「已退回」；有提交权限的医务人员点「重新提交」后进入「待复核」并生成新的提交版本。';
     } else if (!account().canAssess) {
-      hintText = '当前账号缺少 ASSESS：MMSE 施测记录字段只读（有效操作仅 READ / EDIT）；提交需 SUBMIT 权限。';
+      hintText = '当前账号缺少 ASSESS：后端对 MMSE 记录使用 ASSESS 而非 EDIT，该账号 effectiveActions 仅为 READ、editableFieldIds 为空，施测记录字段只读；提交需 SUBMIT 权限。';
     } else if (HAS_SCORE) {
-      hintText = '评分版（医生）：每题查看患者录音与录音转文字后评分。草稿允许暂缺；提交时检查 30 项人工评分均已填写或显式选择“无法完成”。';
+      hintText = '评分版（医生）：每道题需先听患者录音、看录音转文字，再按题干下方的评分提示给分（每题 1 分，共 30 分）。每节可「保存并继续」暂存进度；整份填完后点击量表底部的「提交复核」。';
     } else {
-      hintText = '未完成／未评分版：本界面不含评分模块，仅记录原始回答、观察、语音转写辅助填写、动作视频（2.25–2.28）与临摹图片（2.30）。提交时检查 30 项原答／观察均已填写或勾选“无法完成”，并已上传所需的视频与图片。';
+      hintText = '未完成／未评分版：本界面不含评分模块，仅记录原始回答、观察、语音转写辅助填写、动作视频（2.25–2.28）与临摹图片（2.30）。每节「保存并继续」可暂存进度；整份填完后点击「提交复核」。';
     }
+    // 评分版（医生）：量表最后增加“提交复核 / 重新提交”按钮
+    var finalSubmit = HAS_SCORE
+      ? (canSubmit()
+        ? '<section class="panel mmse-final-submit" id="mmse-final-submit">' +
+          '<div class="row between"><div><h2>量表总提交</h2>' +
+          '<p class="hint" id="final-submit-hint"></p></div>' +
+          '<button type="submit" class="button primary mmse-final-submit-btn" name="intent" value="final-submit">' + submitLabel + '</button></div>' +
+          '</section>'
+        : '<section class="panel mmse-final-submit is-done" id="mmse-final-submit">' +
+          '<div class="row between"><div><h2>量表总提交</h2>' +
+          '<p class="hint">' + (state.status === 'PENDING_REVIEW'
+            ? '已提交待复核，如需修改请由复核页退回。'
+            : (state.status === 'RETURNED'
+              ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。'
+              : '记录已通过复核，只读。')) + '</p></div>' +
+          statusBadgeFor(state.status) + '</div>' +
+          '</section>')
+      : '';
     return '<form id="mmse-form" class="stack" novalidate>' +
       '<div id="form-errors" class="notice error" role="alert" tabindex="-1" hidden></div>' +
-      SECTIONS.map(sectionHtml).join('') +
+      SECTIONS.map(sectionHtml).join('') + finalSubmit +
       '<section class="panel stack form-actions" aria-label="表单操作">' +
       '<div class="row between"><p id="save-caption" class="save-caption" role="status"></p>' +
       '<div class="row">' + buttons + '</div></div>' +
@@ -1214,15 +1627,16 @@
   function asideHtml() {
     var links = SECTIONS.map(function (sec) {
       var navLabel = sectionNavLabel(sec);
-      if (!HAS_SCORE && state.submittedSections[sec.id]) {
-        return '<span class="section-link-done">' + navLabel + ' <span class="code">已提交</span></span>';
-      }
       return '<a href="#' + sec.id + '">' + navLabel + ' <span id="' + sec.id + '-count" class="code"></span></a>';
     }).join('');
-    var totalCard = PATIENT_FINAL ? '' : (HAS_SCORE
+    // 三个表单变体共用同一侧边栏结构：填写进度 + 预估总分 + 章节链接 + 接口预览
+    var totalCard = HAS_SCORE
       ? '<div class="mmse-total-card"><h3>预估总分</h3><p id="mmse-total" class="metric" style="font-size:28px">—</p>' +
-        '<p id="mmse-total-hint" class="hint"></p></div>'
-      : '<div class="mmse-total-card"><h3>评分状态</h3><p class="metric" style="font-size:22px">未评分</p></div>');
+        '<p id="mmse-total-hint" class="hint"></p>' +
+        '<p class="hint mmse-cutoff-hint">节点分数：17 分（文盲）· 20 分（1–6 年）· 24 分（&gt;6 年）</p></div>'
+      : '<div class="mmse-total-card"><h3>预估总分</h3><p id="mmse-total" class="metric" style="font-size:28px">—</p>' +
+        '<p id="mmse-total-hint" class="hint">未评分：本界面不显示评分模块，不生成总分。</p>' +
+        '<p class="hint mmse-cutoff-hint">节点分数：17 分（文盲）· 20 分（1–6 年）· 24 分（&gt;6 年）</p></div>';
     var nextAction = HAS_SCORE
       ? '<button type="button" class="link" data-action="next-unscored">跳到下一道未评题</button>'
       : '<button type="button" class="link" data-action="next-unrecorded">跳到下一道未填题</button>';
@@ -1233,39 +1647,68 @@
       '<span class="progress-fill"></span></div>' +
       totalCard +
       '<nav class="section-links" aria-label="表单章节">' + links + nextAction + '</nav>' +
-      (PATIENT_FINAL ? '' :
-        '<details class="mmse-preview"' + (state.lastResponse ? ' open' : '') + '><summary>接口数据预览（示意）</summary><pre id="payload-preview"></pre></details>' +
-        (state.lastResponse ? '<div class="mmse-result"><h3>最近一次模拟响应</h3><pre>' + escapeHtml(state.lastResponse) + '</pre></div>' : '') +
-        (state.demoResult ? '<div class="mmse-result"><h3>UC-03 模拟写入评分</h3><pre>' + escapeHtml(state.demoResult) + '</pre></div>' : '')) +
+      '<details class="mmse-preview"' + (state.lastResponse ? ' open' : '') + '><summary>接口数据预览（示意）</summary><pre id="payload-preview"></pre></details>' +
+      (state.lastResponse ? '<div class="mmse-result"><h3>最近一次模拟响应</h3><pre>' + escapeHtml(state.lastResponse) + '</pre></div>' : '') +
+      (state.demoResult ? '<div class="mmse-result"><h3>UC-03 模拟写入评分</h3><pre>' + escapeHtml(state.demoResult) + '</pre></div>' : '') +
+      historyInlineHtml() +
       '</aside>';
+  }
+
+  // 提交历史：保留上一版答卷与退回原因；重新提交后新增提交版本
+  function historyInlineHtml() {
+    if (!state.history || !state.history.length) return '';
+    var rows = state.history.map(function (h) {
+      return '<tr><td class="code">' + escapeHtml(h.submissionId || '—') + '</td>' +
+        '<td>' + statusBadgeFor(h.status) + '</td>' +
+        '<td>' + escapeHtml(h.reason || '—') + '</td>' +
+        '<td class="code">' + escapeHtml(h.revision != null ? String(h.revision) : '—') + '</td></tr>';
+    }).join('');
+    return '<div class="mmse-history-inline"><h3>提交历史与退回原因</h3>' +
+      '<div class="table-wrap"><table><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>修订号</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="hint">上一版答卷与退回原因保留在历史中；重新提交生成新的提交版本。</p></div>';
   }
 
   function render() {
     var topbarEl = document.getElementById('topbar');
     if (topbarEl) topbarEl.innerHTML = topbarHtml();
     var acc = account();
-    var html = PATIENT_FINAL ? '' :
-      ('<a class="back" href="index.html"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>返回 T-005 原型导航</a>' +
-        (HAS_SCORE ? demoBarHtml(acc) : ''));
+    // 医生版与患者版共用同一外壳：返回链接、页面标题、记录信息、左侧表单 + 右侧进度栏
+    var backHref = PATIENT_FINAL ? PATIENT_PORTAL_URL : WORKBENCH_URL;
+    var backLabel = PATIENT_FINAL ? '返回我的评估' : '返回医生工作台';
+    var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
+      (!PATIENT_FINAL ? demoBarHtml(acc) : '');
     if (!acc.visible) {
       html += pageHeadHtml('无权访问或不存在', '当前账号未获该记录授权 · 统一 404 响应', '<span class="status returned">404 NOT_FOUND</span>');
       html += '<section class="panel stack">' +
         '<p class="notice error">无权访问或不存在。当前账号未获 rec-01 的读取授权，页面不显示任何患者姓名、诊断或记录字段，也不说明记录是否存在。</p>' +
-        '<p class="hint">GET /api/scale-records/rec-01 与 PATCH /api/scale-records/rec-01/answers 均返回 404 NOT_FOUND。切换上方演示账号可查看 zhang 与 staff_mmse 的界面。</p>' +
+        '<p class="hint">GET /api/scale-records/rec-01 与 PATCH /api/scale-records/rec-01/answers 均返回 404 NOT_FOUND（记录不存在或不可见）。切换上方演示账号可查看 zhang 与 staff_mmse 的界面。</p>' +
         '</section>';
       app.innerHTML = html;
       return;
     }
-    if (PATIENT_FINAL) {
-      html += pageHeadHtml('简明精神状态检查（MMSE）', '', '');
-    } else {
-      var subtitle = HAS_SCORE ? '' : '来源 SRC-01 p14–15 · 未完成／未评分版（无评分模块）';
-      html += pageHeadHtml('简明精神状态检查（MMSE）', subtitle, statusBadgeHtml());
-    }
+    html += pageHeadHtml('简明精神状态检查（MMSE）', '', statusBadgeHtml());
     if (state.feedback) {
       html += '<p class="notice' + (state.feedback.type === 'info' ? '' : ' ' + state.feedback.type) + ' mmse-feedback" role="status">' + escapeHtml(state.feedback.text) + '</p>';
     }
-    if (HAS_SCORE) html += profileHtml(acc);
+    if (state.returnLink) {
+      html += '<p class="mmse-return-row"><a class="button primary mmse-return-link" href="' + escapeHtml(state.returnLink.url) + '">' + escapeHtml(state.returnLink.label) + '</a></p>';
+    }
+    html += profileHtml(acc);
+    if (state.status === 'RETURNED') {
+      html += '<section class="panel stack mmse-returned-banner" id="returned-banner" aria-labelledby="returned-title">' +
+        '<div class="row between"><div><h2 id="returned-title">已退回</h2>' +
+        '<p class="hint">' + (state.editing
+          ? '按权限修改后点「保存」，状态仍为「已退回」；有提交权限的医务人员点「重新提交」后，才进入「待复核」并生成新的提交版本。'
+          : '请核对退回原因后点击「继续修改」。') + '</p></div>' +
+        (state.editing ? '' : '<button type="button" class="button primary" data-action="continue-edit">继续修改</button>') +
+        '</div>' +
+        '<p class="notice error">退回原因：' + escapeHtml(state.returnReason || '（未填写）') +
+        (state.returnReviewer ? '（复核人：' + escapeHtml(state.returnReviewer) + '）' : '') + '</p>' +
+        '</section>';
+    }
+    if (state.status === 'APPROVED') {
+      html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
+    }
     html += '<div class="workspace">' + formHtml() + asideHtml() + '</div>';
     app.innerHTML = html;
     updateDerived();
@@ -1278,8 +1721,15 @@
   }
 
   function sectionDoneCount(sec) {
-    if (HAS_SCORE) return sec.items.filter(function (item) { return state.fields[item.n].score !== 'UNANSWERED'; }).length;
-    return sec.items.filter(function (item) { return answerDescriptor(state.fields[item.n]).answerState !== 'UNANSWERED'; }).length;
+    if (HAS_SCORE) return sec.items.filter(function (item) {
+      if (state.fields[item.n].score === 'UNANSWERED') return false;
+      if (item.n >= 14 && item.n <= 18 && answerDescriptor(state.fields[item.n]).answerState === 'UNANSWERED') return false;
+      return true;
+    }).length;
+    return sec.items.filter(function (item) {
+      if (!PATIENT_FINAL && item.doctorVideoOnly) return !!state.fields[item.n].evidence;
+      return answerDescriptor(state.fields[item.n]).answerState !== 'UNANSWERED';
+    }).length;
   }
 
   function updateDerived() {
@@ -1298,6 +1748,13 @@
     if (HAS_SCORE) {
       setText('#mmse-total', s.total === null ? '—' : String(s.total));
       setText('#mmse-total-hint', totalHint(s));
+      var finalHint = app.querySelector('#final-submit-hint');
+      if (finalHint) {
+        var resubmit = state.status === 'RETURNED';
+        finalHint.textContent = s.unanswered > 0
+          ? '已评 ' + s.done + ' / 30 项，还有 ' + s.unanswered + ' 项未完成，整份填完后才能' + (resubmit ? '重新提交' : '提交复核') + '。'
+          : '30 项评分已全部完成，审核无误后点击「' + (resubmit ? '重新提交' : '提交复核') + '」。';
+      }
     }
     SECTIONS.forEach(function (sec) {
       setText('#' + sec.id + '-count', sectionDoneCount(sec) + ' / ' + sec.items.length);
@@ -1305,7 +1762,9 @@
     var caption = app.querySelector('#save-caption');
     if (caption) {
       var text, mark = '';
-      if (state.status === 'PENDING_REVIEW') { text = PATIENT_FINAL ? '已提交' : '已提交待复核'; mark = 'saved'; }
+      if (state.status === 'PENDING_REVIEW') { text = PATIENT_FINAL ? '已提交待复核' : '已提交待复核'; mark = 'saved'; }
+      else if (state.status === 'APPROVED') { text = '已通过复核（只读）'; mark = 'saved'; }
+      else if (state.status === 'RETURNED') { text = state.dirty ? '已退回 · 有未保存的修改' : '已退回'; }
       else if (state.dirty) { text = '有未保存的修改'; }
       else if (state.revision > 0) { text = PATIENT_FINAL ? '已暂存' : '草稿已暂存'; mark = 'saved'; }
       else { text = PATIENT_FINAL ? '尚未保存' : '草稿（尚未保存）'; }
@@ -1330,6 +1789,9 @@
         var n = SECTIONS[i].items[j].n;
         if (HAS_SCORE) {
           if (state.fields[n].score === 'UNANSWERED') return n;
+          if (n >= 14 && n <= 18 && answerDescriptor(state.fields[n]).answerState === 'UNANSWERED') return n;
+        } else if (!PATIENT_FINAL && SECTIONS[i].items[j].doctorVideoOnly) {
+          if (!state.fields[n].evidence) return n;
         } else if (answerDescriptor(state.fields[n]).answerState === 'UNANSWERED') {
           return n;
         }
@@ -1344,6 +1806,8 @@
     if (group) group.setAttribute('aria-invalid', 'false');
     var error = app.querySelector('#score-' + p + '-error');
     if (error) { error.hidden = true; error.textContent = ''; }
+    var row = app.querySelector('#item-' + p);
+    if (row) row.classList.remove('mmse-row-invalid');
   }
   function clearAnswerError(n) {
     var p = pad(n);
@@ -1378,10 +1842,23 @@
         if (HAS_SCORE) {
           var group = app.querySelector('#score-' + p);
           if (group) group.setAttribute('aria-invalid', scoreSet[n] ? 'true' : 'false');
+          var rowEl = app.querySelector('#item-' + p);
+          if (rowEl) rowEl.classList.toggle('mmse-row-invalid', !!(scoreSet[n] || answerSet[n]));
           var scoreError = app.querySelector('#score-' + p + '-error');
           if (scoreError) {
             scoreError.hidden = !scoreSet[n];
             scoreError.textContent = scoreSet[n] ? '请选择评分（或显式选择“无法完成”）。' : '';
+          }
+          if (n >= 14 && n <= 18) {
+            var serialLine = app.querySelector('#answer-' + p);
+            var serialInput = app.querySelector('[data-answer="' + n + '"]');
+            if (serialLine) serialLine.classList.toggle('is-invalid', !!answerSet[n]);
+            if (serialInput) serialInput.setAttribute('aria-invalid', answerSet[n] ? 'true' : 'false');
+            var serialError = app.querySelector('#answer-' + p + '-error');
+            if (serialError) {
+              serialError.hidden = !answerSet[n];
+              serialError.textContent = answerSet[n] ? '请填写受试者实际报出的得数。' : '';
+            }
           }
         } else {
           var line = app.querySelector('#answer-' + p);
@@ -1433,6 +1910,24 @@
       return;
     }
     if (!box) return;
+    // 评分版（医生）：提交被拦截时不弹提示框，直接跳到第一行未评分题（各行已标红）
+    if (HAS_SCORE) {
+      box.hidden = true;
+      box.innerHTML = '';
+      if (!issues.length) return;
+      var firstIssue = issues[0];
+      var firstRow = document.getElementById('item-' + pad(firstIssue.n));
+      if (firstRow) {
+        firstRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        var firstField = firstIssue.kind === 'answer'
+          ? firstRow.querySelector('input[data-answer]')
+          : firstRow.querySelector('input[type="radio"]:not(:disabled)');
+        if (firstField) {
+          try { firstField.focus({ preventScroll: true }); } catch (e) { try { firstField.focus(); } catch (e2) { /* ignore */ } }
+        }
+      }
+      return;
+    }
     box.hidden = issues.length === 0;
     if (!issues.length) { box.innerHTML = ''; return; }
     box.innerHTML = '<strong>提交被拦截：还有 ' + issues.length + ' 项未完成</strong><ul>' +
@@ -1506,7 +2001,48 @@
   // 两个版本都检查该节动作题视频（2.25–2.28）与临摹图片（2.30）。
   function sectionIssues(sec) {
     var issues = [];
+    if (isSerialGroup(sec)) {
+      if (PATIENT_FINAL) {
+        var sRep = sec.items[0], sLast = sec.items[sec.items.length - 1];
+        if (answerDescriptor(state.fields[sRep.n]).answerState === 'UNANSWERED') {
+          issues.push({
+            n: sRep.n, kind: 'answer', id: 'answer-' + pad(sRep.n),
+            label: '2.' + sRep.n + (sLast.n !== sRep.n ? '–2.' + sLast.n : '') + ' 连续减 7 的回答未填写'
+          });
+        }
+        return issues;
+      }
+      sec.items.forEach(function (item) {
+        var n = item.n, f = state.fields[n];
+        var label = item.attemptLabel || item.text;
+        var answerMissing = answerDescriptor(f).answerState === 'UNANSWERED';
+        if (answerMissing) {
+          issues.push({
+            n: n, kind: 'answer', id: 'answer-' + pad(n),
+            label: '2.' + n + '「' + label + '」' + (PATIENT_FINAL ? '未填写' : (HAS_SCORE ? '的实际得数未记录' : '的原始回答未填写'))
+          });
+        }
+        if (HAS_SCORE && f.score === 'UNANSWERED') {
+          issues.push({
+            n: n, kind: 'score', id: 'score-' + pad(n),
+            label: '2.' + n + '「' + label + '」的评定者评分未填写'
+          });
+        }
+      });
+      return issues;
+    }
     if (isGroupSection(sec)) {
+      if (HAS_SCORE) {
+        sec.items.forEach(function (item) {
+          if (state.fields[item.n].score === 'UNANSWERED') {
+            issues.push({
+              n: item.n, kind: 'score', id: 'score-' + pad(item.n),
+              label: '2.' + item.n + '「' + shortText(item.text) + '」的评定者评分未填写'
+            });
+          }
+        });
+        return issues;
+      }
       var rep = sec.items[0];
       var last = sec.items[sec.items.length - 1];
       var rangeLabel = '2.' + rep.n + (last.n !== rep.n ? '–2.' + last.n : '');
@@ -1527,9 +2063,10 @@
     sec.items.forEach(function (item) {
       var f = state.fields[item.n];
       var drawPad = !HAS_SCORE && item.kind === 'draw';
+      var videoOnlyDoctor = !PATIENT_FINAL && item.doctorVideoOnly;
       var missing = HAS_SCORE
         ? f.score === 'UNANSWERED'
-        : (!drawPad && answerDescriptor(f).answerState === 'UNANSWERED');
+        : (!drawPad && !videoOnlyDoctor && answerDescriptor(f).answerState === 'UNANSWERED');
       var qtext = PATIENT_FINAL ? itemQuestionText(item) : item.text;
       if (missing) {
         issues.push({
@@ -1603,7 +2140,7 @@
         if (unable && unable.checked) unable.checked = false;
       }
       state.dirty = true;
-      if (!HAS_SCORE) clearAnswerError(n);
+      if (!HAS_SCORE || (n >= 14 && n <= 18)) clearAnswerError(n);
       revalidateIfShown();
       updateDerived();
     } else if (target.matches('[data-retries]')) {
@@ -1723,7 +2260,7 @@
           }
         }
       }
-      var result = D.SPEECH.tts(D.ttsText(ttsItem));
+      var result = D.SPEECH.tts(button.dataset.speakText || D.ttsText(ttsItem));
       if (HAS_SCORE) {
         state.feedback = {
           type: 'info',
@@ -1814,35 +2351,38 @@
       }
       return;
     }
-    if (action === 'submit-section') {
-      var submitSecId = button.dataset.section;
-      var submitSec = null;
-      var submitSecIdx = -1;
+    if (action === 'save-section') {
+      var saveSecId = button.dataset.section;
+      var saveSecIdx = -1;
       for (var si = 0; si < SECTIONS.length; si++) {
-        if (SECTIONS[si].id === submitSecId) { submitSec = SECTIONS[si]; submitSecIdx = si; break; }
+        if (SECTIONS[si].id === saveSecId) { saveSecIdx = si; break; }
       }
-      if (!submitSec || !canEdit() || state.submittedSections[submitSec.id]) return;
-      var secProblems = sectionIssues(submitSec);
-      if (secProblems.length) {
-        showValidationIssues(secProblems, true);
-        return;
-      }
+      if (saveSecIdx < 0 || !canEdit()) return;
       cancelDoctorAudio();
-      state.submittedSections[submitSec.id] = true;
-      state.revision += 1;
-      state.savedFields = clone(state.fields);
-      state.dirty = false;
-      state.feedback = { type: 'ok', text: PATIENT_FINAL ? '本节已提交，不能返回修改。' : '本节已提交，记录已保存；不能回翻本节。' };
-      persistDraft();
+      var savedResp = performDraftSave();
+      state.feedback = {
+        type: 'ok',
+        text: savedResp
+          ? (state.status === 'RETURNED'
+            ? '本节进度已保存（模拟）：状态保持「已退回」，revision → ' + state.revision + '，可继续修改下一节。'
+            : '本节进度已保存（模拟）：revision → ' + state.revision + '，可继续填写下一节。')
+          : '本节没有新的修改可保存，可继续填写下一节。'
+      };
       render();
-      // 自动定位到下一节未提交的部分
-      for (var ni = submitSecIdx + 1; ni < SECTIONS.length; ni++) {
-        if (!state.submittedSections[SECTIONS[ni].id]) {
-          var nextSecEl = document.getElementById(SECTIONS[ni].id);
-          if (nextSecEl) nextSecEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          break;
-        }
+      // 保存并继续：定位到下一节（最后一节则停留）
+      if (saveSecIdx + 1 < SECTIONS.length) {
+        var nextSecEl = document.getElementById(SECTIONS[saveSecIdx + 1].id);
+        if (nextSecEl) nextSecEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
+      return;
+    }
+    if (action === 'continue-edit') {
+      if (state.status !== 'RETURNED') return;
+      state.editing = true;
+      state.feedback = { type: 'info', text: '已进入修改状态：按权限编辑后点「保存」，状态保持「已退回」；有提交权限的医务人员可点「重新提交」。' };
+      render();
+      var firstInput = app.querySelector('[data-answer]:not(:disabled), [data-score]:not(:disabled), [data-retries]:not(:disabled)');
+      if (firstInput) { try { firstInput.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
       return;
     }
     if (action === 'reset-demo') {
@@ -1860,6 +2400,13 @@
           nextGroup.scrollIntoView({ behavior: 'smooth', block: 'center' });
           var nextRadio = nextGroup.querySelector('input[type="radio"]:not(:disabled)');
           if (nextRadio) nextRadio.focus();
+        }
+      } else if (isDoctorVideoOnlyItem(next)) {
+        var nextMedia = app.querySelector('#media-' + pad(next));
+        if (nextMedia) {
+          nextMedia.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          var nextMediaBtn = nextMedia.querySelector('button:not(:disabled)');
+          if (nextMediaBtn) nextMediaBtn.focus();
         }
       } else {
         var nextLine = app.querySelector('#answer-' + pad(next));
@@ -1887,10 +2434,10 @@
           { fieldId: 'mmse.item_01.score', occurrenceKey: 'default', answerState: 'ANSWERED', value: 0 }
         ]
       };
-      var response = { code: 'FORBIDDEN', message: '当前账号缺少该评分字段所需的 ASSESS 权限' };
+      var response = { code: 'FORBIDDEN', message: '当前账号无操作权限' };
       state.demoResult = 'PATCH /api/scale-records/rec-01/answers\n\nREQUEST\n' + JSON.stringify(request, null, 2) +
         '\n\nRESPONSE 403\n' + JSON.stringify(response, null, 2) +
-        '\n\n拒绝后：该评分字段仍为 1，修订号仍为 ' + state.revision + '，无本次请求对应的评分变更日志；页面保持原分值。';
+        '\n\n拒绝后：该评分字段仍为 1，修订号仍为 ' + state.revision + '，无本次请求对应的评分变更日志；页面保持原分值（该账号缺少 ASSESS 权限）。';
       render();
     }
   });
@@ -1901,26 +2448,23 @@
     var intent = event.submitter ? event.submitter.value : '';
     if (intent === 'save') {
       if (!canEdit()) return;
-      var request = buildPayload();
-      if (!request.changes && !request.scoreChanges) {
-        state.feedback = { type: 'info', text: PATIENT_FINAL ? '没有需要保存的修改。' : '没有需要暂存的修改，未递增修订号。' };
+      var wasReturned = state.status === 'RETURNED';
+      var saved = performDraftSave();
+      if (!saved) {
+        state.feedback = { type: 'info', text: PATIENT_FINAL ? '没有需要保存的修改。' : '没有需要保存的修改，未递增修订号。' };
         render();
         return;
       }
-      state.revision += 1;
-      state.savedFields = clone(state.fields);
-      state.dirty = false;
-      var response = { recordId: 'rec-01', status: state.status, revision: state.revision };
-      if (request.changes) response.answers = request.changes;
-      if (request.scoreChanges) response.scores = request.scoreChanges;
-      state.lastResponse = 'PATCH /api/scale-records/rec-01/answers\n\nREQUEST\n' +
-        JSON.stringify(request, null, 2) + '\n\nRESPONSE 200\n' + JSON.stringify(response, null, 2);
-      state.feedback = { type: 'ok', text: PATIENT_FINAL ? '已暂存。' : '草稿已暂存（模拟）：revision → ' + state.revision + '。浏览器演示，未接真实后端。' };
-      persistDraft();
+      state.feedback = {
+        type: 'ok',
+        text: wasReturned
+          ? '修改已保存（模拟）：状态保持「已退回」，revision → ' + state.revision + '。'
+          : (PATIENT_FINAL ? '已暂存。' : '草稿已暂存（模拟）：revision → ' + state.revision + '。浏览器演示，未接真实后端。')
+      };
       render();
       return;
     }
-    if (intent === 'submit') {
+    if (intent === 'submit' || (HAS_SCORE && intent === 'final-submit')) {
       if (!canSubmit()) return;
       var issues = currentIssues();
       showValidationIssues(issues, true);
@@ -1929,12 +2473,14 @@
         updateDerived();
         return;
       }
+      var wasReturned = state.status === 'RETURNED';
       var calls = [];
       var saveRequest = buildPayload();
       if (saveRequest.changes || saveRequest.scoreChanges) {
-        var patchResponse = { recordId: 'rec-01', status: state.status, revision: state.revision + 1 };
+        var patchResponse = Object.assign(summaryFields(), { status: state.status, revision: state.revision + 1 });
         if (saveRequest.changes) patchResponse.answers = saveRequest.changes;
         if (saveRequest.scoreChanges) patchResponse.scores = saveRequest.scoreChanges;
+        patchResponse.editableFieldIds = editableFieldIds();
         state.revision += 1;
         state.savedFields = clone(state.fields);
         calls.push('PATCH /api/scale-records/rec-01/answers\n\nREQUEST\n' + JSON.stringify(saveRequest, null, 2) +
@@ -1942,24 +2488,47 @@
       }
       var submitRequest = { expectedRevision: state.revision };
       state.revision += 1;
+      var history = (state.history || []).slice();
+      var newSub = (wasReturned || history.length) ? ('sub-' + pad(history.length + 1)) : 'sub-01';
+      var submitter = PATIENT_FINAL ? '患者自填' : (account().label + '（' + account().key + '）');
+      var newEntry = {
+        submissionId: newSub, revision: state.revision, status: 'PENDING_REVIEW',
+        submittedAt: '2026-12-16 11:05', submittedBy: submitter,
+        reason: '', reviewedBy: '', reviewId: '',
+        fields: formSnapshotFields()
+      };
+      if (wasReturned) newEntry.previousReason = state.returnReason || '';
+      history.push(newEntry);
       state.status = 'PENDING_REVIEW';
-      state.submissionId = 'sub-01';
+      state.submissionId = newSub;
+      state.history = history;
+      state.returnReason = '';
+      state.returnReviewer = '';
+      state.editing = false;
       state.dirty = false;
-      if (!HAS_SCORE) {
-        SECTIONS.forEach(function (sec) { state.submittedSections[sec.id] = true; });
-      }
+      state.submittedSections = {};
       persistDraft();
-      var submitResponse = { submissionId: 'sub-01', status: 'PENDING_REVIEW', revision: state.revision };
+      writeShared({
+        status: 'PENDING_REVIEW', revision: state.revision, submissionId: newSub,
+        returnReason: '', returnReviewer: '', history: state.history
+      });
+      var submitResponse = { recordId: 'rec-01', submissionId: newSub, status: 'PENDING_REVIEW', revision: state.revision };
       calls.push('POST /api/scale-records/rec-01/submissions\n\nREQUEST\n' + JSON.stringify(submitRequest, null, 2) +
         '\n\nRESPONSE 201\n' + JSON.stringify(submitResponse, null, 2));
       state.lastResponse = calls.join('\n\n────────\n\n');
       state.feedback = {
         type: 'ok',
-        text: PATIENT_FINAL ? '提交成功，感谢您的配合。' : (HAS_SCORE
-          ? '已提交待复核（模拟）：submissionId=sub-01，状态 PENDING_REVIEW，revision=' + state.revision + '。真实环境由后端校验必填项并保存快照。'
-          : '原始记录已提交待复核（未评分变体，模拟）：submissionId=sub-01，状态 PENDING_REVIEW，revision=' + state.revision + '。真实环境按 T-012 校验评分完整性，评分齐全后由获 ASSESS 的医务人员提交。')
+        text: wasReturned
+          ? '已重新提交（模拟）：生成新的提交版本 ' + newSub + '，状态 PENDING_REVIEW，revision=' + state.revision + '；上一版答卷与退回原因保留在历史中。即将返回…'
+          : (PATIENT_FINAL
+            ? '提交成功，感谢您的配合。即将返回患者端“我的评估”…'
+            : (HAS_SCORE
+              ? '已提交待复核（模拟）：submissionId=' + newSub + '，状态 PENDING_REVIEW，revision=' + state.revision + '。即将返回医生工作台“量表记录”…'
+              : '原始记录已提交待复核（未评分变体，模拟）：submissionId=' + newSub + '，状态 PENDING_REVIEW，revision=' + state.revision + '。即将返回医生工作台“量表记录”…'))
       };
+      state.returnLink = { url: returnTarget(), label: PATIENT_FINAL ? '返回患者端 · 我的评估' : '返回医生工作台 · 量表记录' };
       render();
+      returnToRepoFrontend();
     }
   });
 

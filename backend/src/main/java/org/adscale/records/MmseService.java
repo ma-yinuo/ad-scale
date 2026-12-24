@@ -1,0 +1,603 @@
+package org.adscale.records;
+
+import java.time.OffsetDateTime;
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import org.adscale.assessments.AssessmentDates;
+import org.adscale.assessments.MmseAccess;
+import org.adscale.assessments.MmseAccess.Action;
+import org.adscale.assessments.MmseAccess.Scope;
+import org.adscale.auth.AccessGuard;
+import org.adscale.records.MmseFailure.FieldError;
+import org.adscale.records.MmseFields.Entry;
+import org.adscale.records.MmseFields.Field;
+import org.adscale.records.MmseStore.Record;
+import org.adscale.records.MmseStore.Submission;
+import org.adscale.records.ScaleCatalog.Scale;
+import tools.jackson.databind.node.JsonNodeFactory;
+
+@Service
+public class MmseService {
+    private final MmseStore store;
+    private final ObjectProvider<MmseAccess> access;
+    private final AccessGuard guard;
+    private final ScaleCatalog catalog;
+
+    MmseService(MmseStore store, ObjectProvider<MmseAccess> access, AccessGuard guard, ScaleCatalog catalog) {
+        this.store = store;
+        this.access = access;
+        this.guard = guard;
+        this.catalog = catalog;
+    }
+
+    record ScaleSelection(String scaleCode, String scaleVersion) {}
+    record ReusedField(String sourceRecordId, String fieldId) {}
+    record CreateRequest(OffsetDateTime assessedAt, List<String> confirmedProfileFields, List<ScaleSelection> scales,
+                         List<ReusedField> reusedFields) {}
+    record SaveRequest(Long expectedRevision, List<Entry> changes, List<Entry> scoreChanges) {}
+    record SubmitRequest(Long expectedRevision) {}
+    record ReviewRequest(Long expectedRevision, String decision, String reason) {}
+    record Result(boolean created, Map<String, Object> body) {}
+
+    @Transactional
+    public Map<String, Object> create(Authentication actor, String patientId, CreateRequest request) {
+        int reportingYear = request.assessedAt() == null ? 0
+                : AssessmentDates.reportingDate(request.assessedAt().toInstant()).getYear();
+        if (reportingYear < 1000 || reportingYear > 9999) {
+            throw MmseFailure.parameter("assessedAt", "请提供有效的带时区偏移评估时间");
+        }
+        if (request.scales() == null || request.scales().isEmpty() || request.scales().size() > 5) {
+            throw MmseFailure.parameter("scales", "请选择一至五种量表版本");
+        }
+        var selected = new LinkedHashMap<String, Scale>();
+        var authorizations = new LinkedHashMap<String, Scope>();
+        for (ScaleSelection selection : request.scales()) {
+            Scale scale = selection == null ? null : catalog.find(selection.scaleCode(), selection.scaleVersion());
+            if (scale == null || selected.putIfAbsent(scale.code(), scale) != null) {
+                throw MmseFailure.parameter("scales", "量表版本不可用或重复选择");
+            }
+            Scope permission = scope(actor, patientId, scale);
+            require(permission, Action.CREATE);
+            authorizations.put(scale.code(), permission);
+        }
+        Scope scope = authorizations.sequencedValues().getFirst();
+        Instant assessedAt = request.assessedAt().toInstant();
+        LocalDate day = AssessmentDates.reportingDate(assessedAt);
+        var profile = guard.assessmentProfile(patientId, scope).orElse(null);
+        LocalDate birth = profile == null ? null : profile.birthDate();
+        Integer age = birth == null || birth.isAfter(day) ? null : Period.between(birth, day).getYears();
+        var confirmed = request.confirmedProfileFields() == null ? List.<String>of() : request.confirmedProfileFields();
+        if (confirmed.stream().anyMatch(field -> !"birthDate".equals(field) && !"age".equals(field))
+                || new LinkedHashSet<>(confirmed).size() != confirmed.size()) {
+            throw MmseFailure.parameter("confirmedProfileFields", "仅支持分别确认出生日期和评估年龄");
+        }
+        if (!confirmed.isEmpty()) require(scope, Action.READ_PROFILE);
+        var profileSnapshot = new LinkedHashMap<String, Object>();
+        var drafts = new LinkedHashMap<String, LinkedHashMap<String, Entry>>();
+        var sources = new LinkedHashMap<String, LinkedHashMap<String, Object>>();
+        selected.keySet().forEach(code -> {
+            drafts.put(code, new LinkedHashMap<>());
+            sources.put(code, new LinkedHashMap<>());
+        });
+        for (String field : confirmed) {
+            boolean isAge = "age".equals(field);
+            if (age == null || (isAge && age > 120)) {
+                throw MmseFailure.parameter("confirmedProfileFields", "所选档案字段不可用");
+            }
+            Object value = isAge ? age : birth.toString();
+            var source = Map.of("value", value, "source", "PATIENT_PROFILE", "sourceRevision", profile.revision(),
+                    "capturedAt", Instant.now().toString());
+            profileSnapshot.put(field, source);
+            if (selected.containsKey("DEMOGRAPHICS")) {
+                String fieldId = isAge ? "demographics.a2" : "demographics.a3";
+                Entry entry = new Entry(fieldId, MmseFields.DEFAULT, "ANSWERED", isAge
+                        ? JsonNodeFactory.instance.numberNode(age) : JsonNodeFactory.instance.stringNode(birth.toString()));
+                drafts.get("DEMOGRAPHICS").put(fieldId, entry);
+                sources.get("DEMOGRAPHICS").put(fieldId, source);
+            }
+        }
+        copyReusedFields(actor, patientId, scope, assessedAt, request.reusedFields(), selected, drafts, sources);
+        String assessmentId = UUID.randomUUID().toString();
+        store.createAssessment(assessmentId, patientId, request.assessedAt(), scope, profileSnapshot, age, actor.getName());
+        var records = new ArrayList<Map<String, Object>>();
+        for (Scale scale : selected.values()) {
+            var values = drafts.get(scale.code());
+            applyConditions(scale, values, values);
+            validateContext(values, day, age);
+            String recordId = UUID.randomUUID().toString();
+            store.createRecord(assessmentId, recordId, scale, List.copyOf(values.values()),
+                    sources.get(scale.code()), actor.getName());
+            records.add(summary(scale, recordId, "DRAFT", 0));
+        }
+        return Map.of("assessmentId", assessmentId, "records", records);
+    }
+
+    private void copyReusedFields(Authentication actor, String patientId, Scope scope, Instant assessedAt,
+                                  List<ReusedField> requested, Map<String, Scale> selected,
+                                  Map<String, LinkedHashMap<String, Entry>> drafts,
+                                  Map<String, LinkedHashMap<String, Object>> sources) {
+        if (requested == null) return;
+        if (requested.size() > 12) throw MmseFailure.invalid();
+        for (ReusedField reuse : requested) {
+            if (reuse == null || reuse.fieldId() == null || reuse.sourceRecordId() == null) throw MmseFailure.invalid();
+            Record source = load(reuse.sourceRecordId(), false);
+            Scope sourceScope = recordScope(actor, source);
+            if (!patientId.equals(source.patientId()) || !scope.hospitalCode().equals(source.hospitalCode())
+                    || !scope.publicPatientId().equals(source.publicPatientId())) throw MmseFailure.missing();
+            Scale scale = selected.get(source.scaleCode());
+            Field field = scale == null ? null : scale.field(reuse.fieldId());
+            if (field == null || field.spec() == null || !Boolean.TRUE.equals(field.spec().reusable())
+                    || !scale.version().equals(source.scaleVersion()) || !scale.ruleVersion().equals(source.ruleVersion())
+                    || !"APPROVED".equals(source.status()) || !source.assessedAt().isBefore(assessedAt)) {
+                throw MmseFailure.parameter("reusedFields", "仅可复用同版本、已通过的既往允许字段");
+            }
+            if (!canRead(field, sourceScope)) throw MmseFailure.missing();
+            Submission snapshot = store.latest(source).orElseThrow(MmseFailure::state);
+            Entry entry = byId(snapshot.snapshot()).get(reuse.fieldId());
+            if (!"APPROVE".equals(snapshot.decision()) || entry == null || !"ANSWERED".equals(entry.answerState())
+                    || !field.accepts(entry) || drafts.get(scale.code()).putIfAbsent(entry.fieldId(), entry) != null) {
+                throw MmseFailure.parameter("reusedFields", "所选旧值无效或重复");
+            }
+            sources.get(scale.code()).put(entry.fieldId(), Map.of("source", "APPROVED_ASSESSMENT", "value", entry.value(),
+                    "recordId", source.id(), "submissionId", snapshot.id(), "assessedAt", source.assessedAt().toString(),
+                    "capturedAt", Instant.now().toString()));
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> detail(Authentication actor, String recordId) {
+        Record record = load(recordId, false);
+        Scope scope = recordScope(actor, record);
+        Scale scale = bound(record);
+        var result = summary(scale, record.id(), record.status(), record.revision());
+        var values = draftValues(scale, record);
+        result.putAll(groups(scale, scale.withTotal(values), scope));
+        result.put("assessmentId", record.assessmentId());
+        if (scope.allows(Action.READ_PROFILE)) result.put("profileSnapshot", record.profileSnapshot());
+        var visibleSources = new LinkedHashMap<String, Object>();
+        for (Field field : scale.fields()) {
+            if (canRead(field, scope) && record.reuseSources().has(field.fieldId())) {
+                visibleSources.put(field.fieldId(), record.reuseSources().get(field.fieldId()));
+            }
+        }
+        result.put("reuseSources", visibleSources);
+        var effective = new LinkedHashSet<String>();
+        effective.add("READ");
+        List<String> editableFields = editableFields(scale, record, scope, values);
+        if (!editableFields.isEmpty()) {
+            effective.add(scale.mmse() ? "ASSESS" : "EDIT");
+        }
+        if (editable(record) && scope.allows(Action.SUBMIT)) {
+            effective.add("SUBMIT");
+        }
+        if ("PENDING_REVIEW".equals(record.status()) && scope.allows(Action.REVIEW)) {
+            effective.add("REVIEW");
+        }
+        result.put("effectiveActions", effective);
+        result.put("editableFieldIds", editableFields);
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> configuration(Authentication actor, String recordId) {
+        Record record = load(recordId, false);
+        Scope scope = recordScope(actor, record);
+        Scale scale = bound(record);
+        var result = summary(scale, record.id(), record.status(), record.revision());
+        var values = draftValues(scale, record);
+        result.put("fields", scale.fields().stream().filter(field -> canRead(field, scope))
+                .map(field -> fieldConfig(field, values))
+                .toList());
+        result.put("editableFieldIds", editableFields(scale, record, scope, values));
+        return result;
+    }
+
+    @Transactional
+    public Map<String, Object> save(Authentication actor, String recordId, SaveRequest request) {
+        Record record = load(recordId, true);
+        Scope scope = recordScope(actor, record);
+        Scale scale = bound(record);
+        require(scope, scale.mmse() ? Action.ASSESS : Action.EDIT);
+        if (!editable(record)) {
+            throw MmseFailure.state();
+        }
+        checkRevision(request.expectedRevision(), record);
+        var changes = new LinkedHashMap<String, Entry>();
+        validateChanges(scale, request.changes(), false, scope, changes);
+        validateChanges(scale, request.scoreChanges(), true, scope, changes);
+        if (changes.isEmpty()) {
+            throw MmseFailure.invalid();
+        }
+        var before = byId(scale.withTotal(byId(record.draft())));
+        var values = draftValues(scale, record);
+        values.putAll(changes);
+        applyConditions(scale, values, changes);
+        validateContext(values, record.assessmentDate(), record.ageAtAssessment());
+        verifyEvidence(record, changes.get(MmseFields.EVIDENCE));
+        var draft = List.copyOf(values.values());
+        var after = byId(scale.withTotal(values));
+        var affected = new LinkedHashSet<>(before.keySet());
+        affected.addAll(after.keySet());
+        affected.removeIf(id -> Objects.equals(before.get(id), after.get(id)));
+        store.save(record, draft, affected.stream().filter(before::containsKey).map(before::get).toList(),
+                affected.stream().filter(after::containsKey).map(after::get).toList(), actor.getName());
+        affected.addAll(changes.keySet());
+        var result = summary(scale, record.id(), record.status(), record.revision() + 1);
+        result.putAll(groups(scale, affected.stream().map(id -> after.getOrDefault(id, unanswered(id))).toList(), scope));
+        result.put("editableFieldIds", editableFields(scale, record, scope, values));
+        return result;
+    }
+
+    @Transactional
+    public Result submit(Authentication actor, String recordId, SubmitRequest request) {
+        Record record = load(recordId, true);
+        Scope scope = recordScope(actor, record);
+        Scale scale = bound(record);
+        require(scope, Action.SUBMIT);
+        if ("PENDING_REVIEW".equals(record.status())) {
+            Submission current = store.latest(record).orElseThrow(MmseFailure::state);
+            if (Objects.equals(request.expectedRevision(), current.sourceRevision())
+                    && actor.getName().equals(current.submittedBy())) {
+                return new Result(false, submitted(record, current.id(), record.revision()));
+            }
+        }
+        if (!editable(record)) {
+            throw MmseFailure.state();
+        }
+        checkRevision(request.expectedRevision(), record);
+        Map<String, Entry> answers = draftValues(scale, record);
+        List<FieldError> missing = scale.fields().stream().filter(field -> field.required() && field.applicable(answers)).filter(field -> {
+            Entry answer = answers.get(field.fieldId());
+            return answer == null || "UNANSWERED".equals(answer.answerState());
+        }).map(field -> fieldError(field.fieldId(), "请填写当前适用的必填字段")).toList();
+        if (!missing.isEmpty()) {
+            throw MmseFailure.validation(missing);
+        }
+        String submissionId = UUID.randomUUID().toString();
+        validateContext(answers, record.assessmentDate(), record.ageAtAssessment());
+        verifyEvidence(record, answers.get(MmseFields.EVIDENCE));
+        store.submit(record, submissionId, scale.withTotal(answers), actor.getName());
+        return new Result(true, submitted(record, submissionId, record.revision() + 1));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> snapshot(Authentication actor, String recordId, String submissionId) {
+        Record record = load(recordId, false);
+        Scope scope = recordScope(actor, record);
+        Submission submission = store.submission(record, submissionId).orElseThrow(MmseFailure::missing);
+        var result = new LinkedHashMap<String, Object>();
+        result.put("recordId", record.id());
+        result.put("submissionId", submission.id());
+        result.put("submittedAt", submission.submittedAt());
+        result.put("submittedBy", submission.submittedBy());
+        result.putAll(groups(bound(record), submission.snapshot(), scope));
+        if (submission.reviewId() != null) {
+            var review = new LinkedHashMap<String, Object>();
+            review.put("reviewId", submission.reviewId());
+            review.put("decision", submission.decision());
+            review.put("reason", submission.reason());
+            review.put("reviewedBy", submission.reviewedBy());
+            review.put("reviewedAt", submission.reviewedAt());
+            result.put("review", review);
+        }
+        return result;
+    }
+
+    @Transactional
+    public Result review(Authentication actor, String recordId, String submissionId, ReviewRequest request) {
+        Record record = load(recordId, true);
+        Scope scope = recordScope(actor, record);
+        Scale scale = bound(record);
+        require(scope, Action.REVIEW);
+        Submission submission = store.latest(record).orElseThrow(MmseFailure::state);
+        if (!submissionId.equals(submission.id())) {
+            throw MmseFailure.state();
+        }
+        String reason = request.reason() == null ? "" : request.reason().strip();
+        boolean approves = "APPROVE".equals(request.decision());
+        if (!approves && !"RETURN".equals(request.decision())) {
+            throw MmseFailure.parameter("decision", "请选择通过或退回");
+        }
+        if ((approves && !reason.isEmpty()) || (!approves && (reason.isEmpty() || reason.length() > 1000))) {
+            throw MmseFailure.parameter("reason", "仅退回时填写原因，长度为 1 至 1000 字符");
+        }
+        String status = approves ? "APPROVED" : "RETURNED";
+        String storedReason = approves ? null : reason;
+        if (status.equals(record.status()) && request.decision().equals(submission.decision())
+                && Objects.equals(storedReason, submission.reason())
+                && actor.getName().equals(submission.reviewedBy())
+                && Objects.equals(request.expectedRevision(), record.revision() - 1)
+                && record.revision() == submission.sourceRevision() + 2) {
+            return new Result(false, reviewed(record, submission.id(), submission.reviewId(), status, record.revision()));
+        }
+        if (!"PENDING_REVIEW".equals(record.status()) || submission.reviewId() != null) {
+            throw MmseFailure.state();
+        }
+        checkRevision(request.expectedRevision(), record);
+        String reviewId = UUID.randomUUID().toString();
+        store.review(record, submission, reviewId, request.decision(), storedReason, status, actor.getName());
+        if (approves) {
+            store.publish(record, scale, submission.snapshot());
+        }
+        return new Result(true, reviewed(record, submission.id(), reviewId, status, record.revision() + 1));
+    }
+
+    private Record load(String recordId, boolean lock) {
+        return store.find(recordId, lock).orElseThrow(MmseFailure::missing);
+    }
+
+    private Scope recordScope(Authentication actor, Record record) {
+        Scale scale = catalog.find(record.scaleCode(), record.scaleVersion());
+        var fields = scale == null ? List.<String>of() : scale.fields().stream().map(Field::fieldId).toList();
+        Scope current = scope(actor, record.patientId(), record.scaleCode(), fields);
+        if (!record.publicPatientId().equals(current.publicPatientId()) || !record.hospitalCode().equals(current.hospitalCode())) {
+            throw MmseFailure.missing();
+        }
+        return current;
+    }
+
+    private Scale bound(Record record) {
+        Scale scale = catalog.find(record.scaleCode(), record.scaleVersion());
+        if (scale == null || !scale.ruleVersion().equals(record.ruleVersion())) throw MmseFailure.configuration();
+        return scale;
+    }
+
+    private Scope scope(Authentication actor, String patientId, Scale scale) {
+        return scope(actor, patientId, scale.code(), scale.fields().stream().map(Field::fieldId).toList());
+    }
+
+    private Scope scope(Authentication actor, String patientId, String scaleCode, List<String> fields) {
+        MmseAccess provider = access.getIfAvailable();
+        if (provider == null || actor == null || !actor.isAuthenticated()) {
+            throw MmseFailure.missing();
+        }
+        Scope scope = (MmseFields.SCALE.equals(scaleCode) ? provider.lookup(actor, patientId)
+                : guard.ordinaryScaleScope(actor, patientId, scaleCode, fields)).orElseThrow(MmseFailure::missing);
+        if (!scope.allows(Action.READ)) {
+            throw MmseFailure.missing();
+        }
+        return scope;
+    }
+
+    private static void require(Scope scope, Action action) {
+        if (!scope.allows(action)) {
+            throw MmseFailure.forbidden();
+        }
+    }
+
+    private static void checkRevision(Long expected, Record record) {
+        if (expected == null || expected < 0) {
+            throw MmseFailure.invalid();
+        }
+        if (expected != record.revision()) {
+            throw MmseFailure.revision();
+        }
+    }
+
+    private static boolean editable(Record record) {
+        return "DRAFT".equals(record.status()) || "RETURNED".equals(record.status());
+    }
+
+    private static boolean canRead(Field field, Scope scope) {
+        return field.type() == MmseFields.Type.ATTACHMENT ? scope.allows(Action.READ_EVIDENCE)
+                : scope.readableFields().contains(field.permissionFieldId());
+    }
+
+    private static boolean canWrite(Scale scale, Field field, Scope scope) {
+        if (field.type() == MmseFields.Type.DERIVED) return false;
+        if (field.type() == MmseFields.Type.ATTACHMENT) return scope.allows(Action.ASSESS_EVIDENCE);
+        return scale.mmse() ? scope.canAssess(field.permissionFieldId()) : scope.canEdit(field.permissionFieldId());
+    }
+
+    private static List<String> editableFields(Scale scale, Record record, Scope scope, Map<String, Entry> values) {
+        return editable(record) ? scale.fields().stream()
+                .filter(field -> canWrite(scale, field, scope))
+                .filter(field -> field.applicable(values))
+                .map(MmseFields.Field::fieldId).toList() : List.of();
+    }
+
+    private static Map<String, Object> fieldConfig(Field field, Map<String, Entry> values) {
+        var config = new LinkedHashMap<String, Object>();
+        config.put("fieldId", field.fieldId());
+        config.put("type", field.type().name());
+        config.put("occurrenceKey", MmseFields.DEFAULT);
+        config.put("answerStates", field.answerStates());
+        config.put("requiredOnSubmit", field.required());
+        config.put("applicable", field.applicable(values));
+        if (field.type() == MmseFields.Type.BOOLEAN) {
+            config.put("label", "已实际重复呈现");
+        }
+        if (field.type() == MmseFields.Type.ATTACHMENT) config.put("label", "临摹作答附件");
+        if (field.spec() != null) {
+            config.put("label", field.spec().label());
+            config.put("source", field.spec().source());
+            if (field.spec().options() != null) config.put("options", field.spec().options());
+            if (field.spec().min() != null) {
+                config.put("minimum", field.spec().min());
+                config.put("maximum", field.spec().max());
+            }
+        }
+        if (field.conditionFieldId() != null) {
+            config.put("displayCondition", Map.of("fieldId", field.conditionFieldId(),
+                    "occurrenceKey", MmseFields.DEFAULT, "operator", "EQUALS", "value", field.conditionValue()));
+        }
+        return config;
+    }
+
+    private static LinkedHashMap<String, Entry> draftValues(Scale scale, Record record) {
+        var values = byId(record.draft());
+        for (Field field : scale.mmse() ? MmseFields.RETRIES : List.<Field>of()) {
+            Entry retry = values.get(field.fieldId());
+            // Older drafts had no control field. An actual recorded repeat is evidence of presentation.
+            if (retry != null && "ANSWERED".equals(retry.answerState()) && field.accepts(retry)) {
+                String control = field.conditionFieldId();
+                values.putIfAbsent(control, new Entry(control, MmseFields.DEFAULT, "ANSWERED",
+                        JsonNodeFactory.instance.booleanNode(true)));
+            }
+        }
+        applyConditions(scale, values, Map.of());
+        return values;
+    }
+
+    private static void applyConditions(Scale scale, Map<String, Entry> values, Map<String, Entry> changes) {
+        for (Field field : scale.fields()) {
+            if (field.conditionFieldId() == null) continue;
+            String id = field.fieldId();
+            Entry retry = values.get(id);
+            if (!field.applicable(values)) {
+                if (changes.containsKey(id)) {
+                    throw MmseFailure.validation(List.of(fieldError(id, "当前显示条件未满足")));
+                }
+                if (retry != null) {
+                    values.put(id, new Entry(id, MmseFields.DEFAULT, "NOT_APPLICABLE", null));
+                }
+            } else if (retry != null && "NOT_APPLICABLE".equals(retry.answerState())) {
+                values.put(id, unanswered(id));
+            }
+        }
+    }
+
+    private static Entry unanswered(String fieldId) {
+        return new Entry(fieldId, MmseFields.DEFAULT, "UNANSWERED", null);
+    }
+
+    private static void validateChanges(Scale scale, List<Entry> changes, boolean scores, Scope scope, Map<String, Entry> result) {
+        if (changes == null) {
+            return;
+        }
+        for (Entry entry : changes) {
+            if (entry == null || entry.fieldId() == null) {
+                throw MmseFailure.invalid();
+            }
+            var field = scale.field(entry.fieldId());
+            if (field == null || field.score() != scores || field.type() == MmseFields.Type.DERIVED) {
+                throw MmseFailure.validation(List.of(fieldError(entry.fieldId(), "字段不可在该分组写入")));
+            }
+            if (!canWrite(scale, field, scope)) {
+                throw MmseFailure.forbidden();
+            }
+            if (!field.accepts(entry) || "NOT_APPLICABLE".equals(entry.answerState())) {
+                throw MmseFailure.validation(List.of(fieldError(entry.fieldId(), "值、缺失状态或实例不合法")));
+            }
+            Entry normalized = field.type() == MmseFields.Type.CHOICE && entry.value() != null
+                    ? new Entry(entry.fieldId(), entry.occurrenceKey(), entry.answerState(), MmseFields.canonicalChoice(entry.value()))
+                    : entry;
+            if (result.putIfAbsent(entry.fieldId(), normalized) != null) {
+                throw MmseFailure.validation(List.of(fieldError(entry.fieldId(), "值、缺失状态或实例不合法")));
+            }
+        }
+    }
+
+    @Transactional
+    public Map<String, Object> uploadEvidence(Authentication actor, String recordId, MultipartFile file) {
+        Record record = load(recordId, true);
+        Scope scope = recordScope(actor, record);
+        if (bound(record).field(MmseFields.EVIDENCE) == null) throw MmseFailure.missing();
+        require(scope, Action.ASSESS_EVIDENCE);
+        if (!editable(record)) throw MmseFailure.state();
+        if (store.evidenceCount(record) >= 8) throw MmseFailure.parameter("file", "一份记录最多上传 8 个证据文件");
+        EvidenceImage image = EvidenceImage.read(file);
+        String id = UUID.randomUUID().toString();
+        store.addEvidence(id, record, image.mediaType(), image.bytes(), actor.getName());
+        return evidenceMetadata(new MmseStore.Evidence(id, recordId, image.mediaType(), image.bytes().length, null));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> evidenceMetadata(Authentication actor, String id) {
+        return evidenceMetadata(authorizedEvidence(actor, id));
+    }
+
+    @Transactional(readOnly = true)
+    public MmseStore.Evidence evidenceContent(Authentication actor, String id) {
+        authorizedEvidence(actor, id);
+        return store.evidence(id, true).orElseThrow(MmseFailure::missing);
+    }
+
+    private MmseStore.Evidence authorizedEvidence(Authentication actor, String id) {
+        var metadata = store.evidence(id, false).orElseThrow(MmseFailure::missing);
+        Record record = load(metadata.recordId(), false);
+        require(recordScope(actor, record), Action.READ_EVIDENCE);
+        return metadata;
+    }
+
+    private static Map<String, Object> evidenceMetadata(MmseStore.Evidence item) {
+        return Map.of("attachmentId", item.id(), "recordId", item.recordId(),
+                "mediaType", item.mediaType(), "byteCount", item.byteCount());
+    }
+
+    private void verifyEvidence(Record record, Entry entry) {
+        if (entry == null || !"ANSWERED".equals(entry.answerState())) return;
+        if (store.evidence(entry.value().asString(), false).filter(item -> record.id().equals(item.recordId())).isEmpty()) {
+            throw MmseFailure.validation(List.of(fieldError(entry.fieldId(), "附件不存在或不属于此记录")));
+        }
+    }
+
+    private static void validateContext(Map<String, Entry> values, LocalDate assessmentDate, Integer age) {
+        Entry birth = values.get("demographics.a3");
+        if (birth != null && "ANSWERED".equals(birth.answerState()) && LocalDate.parse(birth.value().asString()).isAfter(assessmentDate)) {
+            throw MmseFailure.validation(List.of(fieldError(birth.fieldId(), "出生日期不晚于评估日期")));
+        }
+        Entry duration = values.get("history.b2_1");
+        if (age != null && duration != null && "ANSWERED".equals(duration.answerState()) && duration.value().asInt() > age) {
+            throw MmseFailure.validation(List.of(fieldError(duration.fieldId(), "病程不得超过本次评估年龄")));
+        }
+    }
+
+    private static FieldError fieldError(String fieldId, String message) {
+        return new FieldError(fieldId, MmseFields.DEFAULT, null, message);
+    }
+
+    private static LinkedHashMap<String, Entry> byId(List<Entry> entries) {
+        var result = new LinkedHashMap<String, Entry>();
+        entries.forEach(entry -> result.put(entry.fieldId(), entry));
+        return result;
+    }
+
+    private static Map<String, Object> groups(Scale scale, List<Entry> entries, Scope scope) {
+        var answers = new ArrayList<Entry>();
+        var scores = new ArrayList<Entry>();
+        for (Entry entry : entries) {
+            Field field = scale.field(entry.fieldId());
+            if (canRead(field, scope)) {
+                (field.score() ? scores : answers).add(entry);
+            }
+        }
+        return Map.of("answers", answers, "scores", scores);
+    }
+
+    private static Map<String, Object> summary(Scale scale, String recordId, String status, long revision) {
+        var result = new LinkedHashMap<String, Object>();
+        result.put("recordId", recordId);
+        result.put("scaleCode", scale.code());
+        result.put("scaleVersion", scale.version());
+        result.put("ruleVersion", scale.ruleVersion());
+        result.put("status", status);
+        result.put("revision", revision);
+        return result;
+    }
+
+    private static Map<String, Object> submitted(Record record, String submissionId, long revision) {
+        return Map.of("recordId", record.id(), "submissionId", submissionId, "status", "PENDING_REVIEW", "revision", revision);
+    }
+
+    private static Map<String, Object> reviewed(Record record, String submissionId, String reviewId,
+                                                String status, long revision) {
+        return Map.of("recordId", record.id(), "submissionId", submissionId, "reviewId", reviewId,
+                "status", status, "revision", revision);
+    }
+}

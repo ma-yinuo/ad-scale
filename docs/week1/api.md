@@ -334,6 +334,20 @@
 
 `ANSWERED` 配合数值 `0` 是有效分数。`UNABLE_TO_COMPLETE` 的 `value` 必须为 `null`。MMSE 总分仅在所需评分均为有效数值时生成。
 
+### 3.3 MMSE 重复呈现与日期
+
+- 第 11 至 13 项的 `mmse.item_NN.repeat_presented` 是本地施测记录，按同项 `.retries` 的读写授权判断，取 JSON 布尔值。实际重复呈现后，在 `changes` 中以 `ANSWERED` 和 `true` 保存控制项。相应 `.retries` 可在同一次保存填写，值为最多 5 项的有序文本列表。这两类数据保留在本地。控制项由配置追加，不是源题字段，不登记在[字段总表](field-dictionary.csv)，也不进入公共结果；授权只能授同项 `.retries` 或整表，不能单独授予 `repeat_presented`。首轮配置有 67 项，`.evidence` 未进入，差异见 [T-011 汇总说明](T-011-字段汇总说明.md)。
+- 配置中的 `.retries` 返回 `displayCondition`，包含 `fieldId`、`occurrenceKey=default`、`operator=EQUALS` 和 `value=true`。前端按该条件控制显示，`applicable` 表示服务端当前判定。`editableFieldIds` 在配置、详情和保存响应中反映条件与授权。条件关闭时写入重试项返回 `422`。停用后旧值只保留在留痕，回读为 `NOT_APPLICABLE`，重新开启时为 `UNANSWERED`。同一请求开启后填写按合并后的值校验。
+- `assessedAt` 使用带偏移的 ISO 8601 时间。历史筛选和本组 MMSE 公共表的 `assessment_date` 均取该时刻在 Asia/Shanghai 的日历日期。例如 `2026-01-01T16:00:00Z` 归入 `2026-01-02`。
+
+### 3.4 代表量表、档案复用与 MMSE 证据
+
+- 创建评估的 `scales` 支持一次选择多份量表。同量表在同一评估只选一个版本。支持 `SCD-Q9`、`FAQ`、`DEMOGRAPHICS`、`MEDICAL-HISTORY` v1，以及 MMSE v1、v2。配置下发字段条件、原码与范围。可用数字原码或等值数字文本保存单选，回读数字原码为 JSON 数字，项目文本原码和 FAQ 的 `NA` 保留文本。普通作答用 `changes`，人工评分用 `scoreChanges`，派生分由服务端产生。
+- 创建时可传 `confirmedProfileFields`，支持分别确认 `birthDate` 和 `age`。后者从当时的档案出生日期与上海评估日推算。只有明确确认的值写入评估档案快照。对已选基本资料，分别预填 `demographics.a3`、`demographics.a2`。受授权的医务账号可在记录详情读取 `profileSnapshot`。
+- `reusedFields` 接收 `{ "sourceRecordId": "...", "fieldId": "demographics.a4" }` 列表。只能选择同院、同患者且身份一致的更早已通过快照，目标须为同量表同版本，并且该字段允许复用。依赖父项的字段要在目标评估中满足条件。记录详情的 `reuseSources` 按字段读取权限返回初始复用来源，后续保存仍按当前修订号处理。
+- MMSE v2 可用 `POST /api/attachments` 上传临摹证据，multipart 包含 `recordId` 与 `file`，响应含 `attachmentId`。在草稿 `changes` 中以 `mmse.item_30.evidence` 和该 ID 关联，只接受同一记录的附件。元数据与文件下载使用接口目录中对应 GET 路径。首轮支持 PNG、JPEG，单文件不超过 1 MiB。上传和关联须有整份 MMSE 施测权限，读取须有整份 MMSE 的医务读取权限。附件是可选项，既有 v1 记录的配置和快照按原版本读取。
+
+
 ## 4. 统计和交换
 
 ### 4.1 查询与统计

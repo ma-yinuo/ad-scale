@@ -122,10 +122,30 @@
 ### 6.1 权限与交互约定（落实 PR #19 FE2 回执、PR #23 UC-03）
 
 - **权限驱动页面。** 前端按 `effectiveActions` 控制 `SUBMIT`／`REVIEW` 等按钮，按 `editableFieldIds` 控制输入框；人工评分与专业证据需 `ASSESS` 和字段授权。保存、提交或复核后重新读取详情刷新状态与权限定界。
-- **MMSE 人工评分（UC-03）。** 医务账号 `staff_mmse` 对 `rec-01` 有 `READ` 和普通 `EDIT`、无 `ASSESS`：读取返回 `200`，`effectiveActions` 含 `READ`、`EDIT` 且缺少 `ASSESS`；提交 `scoreChanges` 把 `mmse.item_01.score` 从 `1` 改为 `0` 返回 `403 FORBIDDEN`，分值仍为 `1`、修订号不变、无评分变更日志。
-- **不可见记录（404）。** 家属 `li` 未获该 MMSE 记录授权：读取和写入统一返回 `404 NOT_FOUND`，页面提示“无权访问或不存在”，不显示任何字段值。
-- **评分写入与回读（UC-33）。** 评分通过 `scoreChanges` 写入，回读以 `answers` 与 `scores` 分列；实得 0 分为 `ANSWERED`／`0`，无法完成为 `UNABLE_TO_COMPLETE`／`null`；派生总分由服务端生成。
-- **附件与复核。** 附件按目标记录归属授权，一期家属无附件操作权限；复核限获 `REVIEW` 的医生处理当前待复核快照，退回原因去除首尾空白后必填，修订保存保持 `RETURNED`，重新提交生成新快照。
+- **MMSE 人工评分（UC-03）。** 医务账号 `staff_mmse` 对 `rec-01` 有 `READ` 和普通 `EDIT`、无 `ASSESS`：读取返回 `200`；后端对 MMSE 记录使用 `ASSESS` 而非 `EDIT`（`MmseService`：`editableFieldIds` 为空时 `effectiveActions` 仅含 `READ`），提交 `scoreChanges` 把 `mmse.item_01.score` 从 `1` 改为 `0` 返回 `403 FORBIDDEN`（`message: 当前账号无操作权限`），分值仍为 `1`、修订号不变、无评分变更日志。
+- **不可见记录（404）。** 家属 `li` 未获该 MMSE 记录授权：读取和写入统一返回 `404 NOT_FOUND`（`记录不存在或不可见`），页面提示“无权访问或不存在”，不显示任何字段值。
+- **评分写入与回读（UC-33）。** 评分通过 `scoreChanges` 写入，回读以 `answers` 与 `scores` 分列；实得 0 分为 `ANSWERED`／`0`，无法完成为 `UNABLE_TO_COMPLETE`／`null`；派生总分 `mmse.total_score` 由服务端生成，客户端不可写。
+- **附件与复核。** 附件按目标记录归属授权，一期家属无附件操作权限；复核限获 `REVIEW` 的医生处理当前待复核快照，退回原因去除首尾空白后必填（1–1000 字符，`path: "reason"`），通过时不得携带非空 `reason`；修订保存保持 `RETURNED`，重新提交生成新快照。
+
+### 6.2 与仓库前端对齐、摄像头镜像与返回入口
+
+- **返回仓库前端界面。** 医生评分版／未评分版顶栏的返回／导航／退出指向仓库 `main` 的 `docs/week1/prototype/index.html?demo-signed-in=1&screen=<screen>`（医生工作台，`screen` 支持 `doctor-home`、`patients`、`evaluations`、`review-queue`、`care-plan`、`doctor-inbox`、`doctor-help`）与 `login.html`；`mmse-review.html` 返回 `screen=review-queue`（医生工作台「量表复核」审核者界面）；`mmse-form-patient.html` 返回 `docs/week1/prototype/patient.html#assessments`（患者端「我的评估」）。`docs/week1/prototype/` 已同步为仓库 `main` 的 T-004 多角色原型（与 GitHub 上同 SHA）；本地 `assets/app.js` 仅补了 `screen` 查询参数入口以直达对应页面，界面与仓库一致。
+- **提交后跳转。** 医生评分版「审核后总提交」、复核页「通过复核／退回修改」、患者版底部「提交」成功后显示反馈与「返回…」按钮，并在约 1.2 秒后跳转到上述仓库前端界面（医生版 → 量表记录；复核 → 量表复核；患者版 → 我的评估）。
+- **医生版合并题卡。** 医生评分版（`mmse-form-scored.html`）的即刻记忆 `2.11–2.13` 与延迟回忆 `2.19–2.21` 与患者版一致，分别合并为一张题卡：共用一个患者录音与录音转文字，三个评分项仍各自对应 `mmse.item_NN.score`（每项 1 分），校验、进度与接口载荷不变。
+- **统一外壳（仅表单不同）。** `mmse-form-scored.html`、`mmse-form-unscored.html`、`mmse-form-patient.html` 与 `mmse-review.html` 共用同一外壳：左侧工作台导航栏、返回链接、页面标题与状态徽标、记录信息（患者/评估日期/记录编号/量表版本/状态/修订号/填报账号）、左侧主表单 + 右侧「填写进度 / 预估总分 / 章节链接 / 接口数据预览」侧边栏；各页仅主表单内容不同。复核页侧边栏显示提交快照的已评进度与 26/30 预估总分，章节链接定位到「二、量表评分结果」对应认知维度行。
+- **患者版摄像头镜像。** `mmse-form-patient.html` 的摄像头预览按自拍视角镜像（`scaleX(-1)`），拍照输出与录制视频同步镜像，保证预览与保存结果一致。
+- **后端接口核对（对照仓库 `main` 的 `MmseController`／`MmseService`／`MmseFields`）。**
+  - 端点与状态码一致：`GET /api/scale-records/{recordId}`、`GET .../configuration`、`PATCH .../answers`（200）、`POST .../submissions`（新建 201／重放 200）、`POST .../submissions/{submissionId}/review`（新建 201／重放 200）、`POST /api/attachments`（201）、`GET /api/attachments/{attachmentId}[/content]`（200）。
+  - 请求／响应字段已对齐：`expectedRevision`、`changes`、`scoreChanges`、`entry{fieldId, occurrenceKey, answerState, value}`；响应含 `recordId`、`scaleCode`、`scaleVersion`、`ruleVersion`、`status`、`revision`、`answers`、`scores`、`editableFieldIds`；提交返回 `recordId/submissionId/status/revision`，复核返回 `recordId/submissionId/reviewId/status/revision`；错误码与消息按 `MmseFailure`（403 `当前账号无操作权限`、404 `记录不存在或不可见`、409 `记录状态或提交对象不符`、422 `提交的数据未通过校验` 及 `fieldErrors[]`）。
+  - 补练字段：`mmse.item_11–13.retries` 为 `TEXTS`（最多 5 行）且仅在 `mmse.item_NN.repeat_presented` 为 `ANSWERED(true)` 时适用；载荷已在首次填写 retries 时同时发送 `repeat_presented`。
+  - **已知差异（原型演示保留，需 T-020/T-023/T-024 对齐）：** 后端 MMSE v1 无证据字段，v2（`MMSE_EVIDENCE`）只有 `mmse.item_30.evidence`（ATTACHMENT，PNG/JPEG，≤1 MiB，最多 8 份，需 `ASSESS_EVIDENCE`），**不支持动作题视频**；患者版提交在真实后端需要医务人员 `SUBMIT` 且 30 项评分必填，患者／家属账号直接提交会返回 `403`／`422`，正式接入需按角色与量表配置另行约定；复核报告的一至七节与签字为原型 UI，`review` 接口仅接收 `expectedRevision`、`decision`、`reason`。
+
+### 6.3 T-020 调整（二处）
+
+1. **MMSE 连续减 7（2.14–2.18）合并组。** 四个 MMSE 页面中 2.14–2.18 合并为「连续减 7」一组，组头只显示并朗读一次完整指导语（含“直到我说‘停’为止”），由医生口头说停；医生端（评分版与未评分版）保留「第 1 次得数」到「第 5 次得数」五个输入格，按顺序记录受试者实际报出的数并逐项评分（第 1 次按 100−7 判定，之后按受试者上一次实际报出的数再减 7 判定，例如先报 90、再报 83 则第一步 0 分、第二步 1 分）。医生提前结束时已记录的照常保存，剩余项留空暂存草稿；整份填完才提交复核。**患者版**（`mmse-form-patient.html`）将连续减 7 合并为一道题：患者从 100 开始连续减 7 直到算完，使用一个回答框，可点击「语音输入」录音（转写示例 `93、86、79、72、65` 自动填入）也可用键盘输入；同一回答同步到 2.14–2.18 五个字段。
+2. **保存并继续 / 提交复核。** 各节「提交本节」改为「保存并继续」（保存当前进度并可继续填写下一节，不再锁定本节，也不强制本节填完）；整份量表的提交按钮为「提交复核」（有提交权限时；已退回记录为「重新提交」）。
+3. **医生端三步指令仅保留视频。** `mmse-form-scored.html` 与 `mmse-form-unscored.html` 的 `2.26–2.28` 删除患者录音（音轨/转写）、文字输入与语音输入，只保留患者执行视频；评分版保留逐项评分，未评分版仅上传/查看执行视频（进度与校验改为按视频是否已上传计）；患者版 `mmse-form-patient.html` 不变。
+4. **退回后修改链路。** 复核页医生在待复核时点「退回」，在弹窗填写退回原因并「确认退回」（空白或超 1000 字符按 422 拦截）；系统写入共享记录状态。录入方重新打开同一份 MMSE 记录可看到「已退回」、退回原因和「继续修改」；点击「继续修改」后按权限编辑，点「保存」状态仍为「已退回」（修订号递增）；有提交权限的医务人员点「重新提交」后才进入「待复核」并生成新的提交版本（如 `sub-02`）。上一版答卷与退回原因保留在「提交历史与退回原因」中（复核页可展开查看上一版答卷）；已通过（`APPROVED`）的记录保持只读，无保存/重新提交入口。复核页与表单页通过浏览器本地存储共享记录状态（`mmse-t005-shared-record-v1`）。
 
 ---
 
