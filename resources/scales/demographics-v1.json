@@ -1,0 +1,100 @@
+{
+  "scaleCode": "DEMOGRAPHICS",
+  "version": "1",
+  "ruleVersion": "ad-course-main-records-v1",
+  "publicScale": "baseline_profile",
+  "fields": [
+    {
+      "id": "demographics.a2",
+      "type": "INTEGER",
+      "min": 0,
+      "max": 120,
+      "required": true,
+      "publicCode": "a2",
+      "label": "年龄（岁）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A2"
+      }
+    },
+    {
+      "id": "demographics.a3",
+      "type": "DATE",
+      "required": true,
+      "label": "出生日期",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A3"
+      }
+    },
+    {
+      "id": "demographics.a4",
+      "type": "INTEGER",
+      "min": 50,
+      "max": 250,
+      "required": true,
+      "reusable": true,
+      "publicCode": "a4",
+      "label": "身高（cm）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A4"
+      }
+    },
+    {
+      "id": "demographics.a6",
+      "type": "INTEGER",
+      "min": 0,
+      "max": 30,
+      "required": true,
+      "reusable": true,
+      "publicCode": "a6",
+      "label": "受教育年数",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A6"
+      }
+    },
+    {
+      "id": "demographics.a7",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "publicCode": "a7",
+      "options": {
+        "1": "干部",
+        "2": "工人",
+        "3": "农民",
+        "4": "个体商业人员",
+        "5": "其他"
+      },
+      "label": "职业",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A7"
+      }
+    },
+    {
+      "id": "demographics.a7_other",
+      "type": "TEXT",
+      "required": true,
+      "reusable": true,
+      "publicCode": "a7_other",
+      "when": {
+        "fieldId": "demographics.a7",
+        "value": "5"
+      },
+      "label": "其他职业说明",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A7-5横线"
+      }
+    }
+  ]
+}

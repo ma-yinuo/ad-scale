@@ -1,0 +1,7 @@
+{
+  "scaleCode": "MMSE",
+  "version": "1",
+  "ruleVersion": "ad-course-mmse-v1",
+  "publicScale": "mmse",
+  "builtin": "MMSE"
+}

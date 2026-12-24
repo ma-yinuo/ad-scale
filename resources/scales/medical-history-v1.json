@@ -1,0 +1,78 @@
+{
+  "scaleCode": "MEDICAL-HISTORY",
+  "version": "1",
+  "ruleVersion": "ad-course-main-records-v1",
+  "publicScale": "baseline_profile",
+  "fields": [
+    {
+      "id": "history.b2",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "publicCode": "b2",
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "label": "高血压病史",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B2"
+      }
+    },
+    {
+      "id": "history.b2_1",
+      "type": "INTEGER",
+      "min": 0,
+      "max": 99,
+      "required": true,
+      "reusable": true,
+      "publicCode": "b2_1",
+      "when": {
+        "fieldId": "history.b2",
+        "value": "1"
+      },
+      "label": "高血压病程（年）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B2.1"
+      }
+    },
+    {
+      "id": "history.b12",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "publicCode": "b12",
+      "options": {
+        "1": "无",
+        "2": "有"
+      },
+      "label": "是否有不能做 MRI 的情况",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "B12"
+      }
+    },
+    {
+      "id": "history.b12_1",
+      "type": "TEXT",
+      "required": true,
+      "reusable": true,
+      "publicCode": "b12_details",
+      "when": {
+        "fieldId": "history.b12",
+        "value": "2"
+      },
+      "label": "不能做 MRI 的情况说明",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "B12-有横线"
+      }
+    }
+  ]
+}
