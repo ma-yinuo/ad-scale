@@ -2,9 +2,15 @@ package org.adscale.auth;
 
 import java.security.Principal;
 import java.util.Collection;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.adscale.assessments.MmseAccess.Action;
+import org.adscale.assessments.MmseAccess.Role;
+import org.adscale.assessments.MmseAccess.Scope;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
@@ -114,6 +120,49 @@ public class AccessGuard {
                 g.covers(hospital, patient, "READ") && (g.role().equals("FAMILY") || g.permits("QUERY"))))
             return hospital;
         throw new Failure(403, "FORBIDDEN");
+    }
+
+    public Optional<Scope> ordinaryScaleScope(Authentication principal, String patientId,
+                                             String scaleCode, Collection<String> fields) {
+        Actor actor = current(principal);
+        Long id = patientKey(patientId);
+        var patient = id == null ? null : users.patientScope(id);
+        if (patient == null) return Optional.empty();
+        var actions = EnumSet.noneOf(Action.class);
+        var readable = new HashSet<String>();
+        var editable = new HashSet<String>();
+        Role role = Role.OTHER;
+        for (Grant grant : actor.grants()) {
+            if (!grant.covers(patient.hospitalId(), patientId, "READ")
+                    || !GrantPolicy.includes(grant, scaleCode, null)) continue;
+            actions.add(Action.READ);
+            for (String field : fields) {
+                if (!GrantPolicy.includes(grant, scaleCode, field)) continue;
+                readable.add(field);
+                if (grant.permits("EDIT")) editable.add(field);
+            }
+            if (!grant.medical()) continue;
+            if (grant.role().equals("DOCTOR")) role = Role.DOCTOR;
+            else if (role == Role.OTHER) role = Role.STAFF;
+            if (grant.permits("EDIT")) actions.add(Action.CREATE);
+            if (grant.permits("SUBMIT")) actions.add(Action.SUBMIT);
+            if (grant.permits("REVIEW")) actions.add(Action.REVIEW);
+        }
+        if (!actions.contains(Action.READ)) return Optional.empty();
+        if (!editable.isEmpty()) actions.add(Action.EDIT);
+        if (actor.medical(patient.hospitalId(), "READ")) actions.add(Action.READ_PROFILE);
+        return Optional.of(new Scope(patient.hospitalCode(), patient.publicPatientId(), role,
+                Set.copyOf(actions), Set.copyOf(readable), Set.of(), Set.copyOf(editable)));
+    }
+
+    public record AssessmentProfile(java.time.LocalDate birthDate, long revision) {}
+
+    public Optional<AssessmentProfile> assessmentProfile(String patientId, Scope scope) {
+        Long id = patientKey(patientId);
+        if (id == null) return Optional.empty();
+        var profile = users.patientProfile(id, scope.hospitalCode(), scope.publicPatientId());
+        return profile == null ? Optional.empty()
+                : Optional.of(new AssessmentProfile(profile.birthDate(), profile.revision()));
     }
 
     private boolean allows(Grant g, RecordScopeMapper.Row row, String action, String field) {
