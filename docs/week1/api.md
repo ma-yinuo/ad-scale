@@ -334,6 +334,12 @@
 
 `ANSWERED` 配合数值 `0` 是有效分数。`UNABLE_TO_COMPLETE` 的 `value` 必须为 `null`。MMSE 总分仅在所需评分均为有效数值时生成。
 
+### 3.3 MMSE 重复呈现与日期
+
+- 第 11 至 13 项的 `mmse.item_NN.repeat_presented` 是本地施测记录，按同项 `.retries` 的读写授权判断，取 JSON 布尔值。实际重复呈现后，在 `changes` 中以 `ANSWERED` 和 `true` 保存控制项。相应 `.retries` 可在同一次保存填写，值为最多 5 项的有序文本列表。这两类数据保留在本地。控制项由配置追加，不是源题字段，不登记在[字段总表](field-dictionary.csv)，也不进入公共结果；授权只能授同项 `.retries` 或整表，不能单独授予 `repeat_presented`。首轮配置有 67 项，`.evidence` 未进入，差异见 [T-011 汇总说明](T-011-字段汇总说明.md)。
+- 配置中的 `.retries` 返回 `displayCondition`，包含 `fieldId`、`occurrenceKey=default`、`operator=EQUALS` 和 `value=true`。前端按该条件控制显示，`applicable` 表示服务端当前判定。`editableFieldIds` 在配置、详情和保存响应中反映条件与授权。条件关闭时写入重试项返回 `422`。停用后旧值只保留在留痕，回读为 `NOT_APPLICABLE`，重新开启时为 `UNANSWERED`。同一请求开启后填写按合并后的值校验。
+- `assessedAt` 使用带偏移的 ISO 8601 时间。历史筛选和本组 MMSE 公共表的 `assessment_date` 均取该时刻在 Asia/Shanghai 的日历日期。例如 `2026-01-01T16:00:00Z` 归入 `2026-01-02`。
+
 ## 4. 统计和交换
 
 ### 4.1 查询与统计

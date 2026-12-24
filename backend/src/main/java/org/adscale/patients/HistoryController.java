@@ -4,8 +4,8 @@ import java.security.Principal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.*;
+import org.adscale.assessments.AssessmentDates;
 import org.adscale.auth.AccessGuard;
 import org.adscale.auth.AccessGuard.Failure;
 import org.adscale.auth.RecordScopeMapper;
@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 public class HistoryController {
-    private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
     private final AccessGuard guard;
     private final RecordScopeMapper records;
 
@@ -45,7 +44,7 @@ public class HistoryController {
         for (var row : records.history(patientId,Long.parseLong(hospital))) {
             if (!guard.canRead(actor,row)) continue;
             var instant = OffsetDateTime.parse(row.assessedAt()).toInstant();
-            var date = instant.atZone(ZONE).toLocalDate();
+            var date = AssessmentDates.reportingDate(instant);
             if ((from != null && date.isBefore(from)) || (to != null && date.isAfter(to))
                     || (scaleCode != null && !scaleCode.equals(row.scaleCode()))
                     || (status != null && !status.equals(row.status()))) continue;
