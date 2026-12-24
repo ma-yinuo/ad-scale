@@ -8,6 +8,7 @@ import MmseRecord from './MmseRecord.vue'
 import {
   fieldKey as key,
   normalizeScaleField,
+  readConsistentScale,
   reconcileDraftChanges,
   sameAnswer,
   visibleFields,
@@ -54,6 +55,7 @@ const fields = ref<ScaleField[]>([])
 const saved = ref<Record<string, Answer>>({})
 const changes = ref<Record<string, Answer>>({})
 const conflictKeys = ref<string[]>([])
+const deferredKeys = ref<string[]>([])
 const errors = ref<Record<string, string>>({})
 const loading = ref(false)
 const loadError = ref('')
@@ -195,15 +197,15 @@ function resolveConflict(field: ScaleField, keepMine: boolean) {
   conflictKeys.value = conflictKeys.value.filter((fieldKey) => fieldKey !== id)
 }
 
-async function load(keepChanges = false) {
+async function load(keepChanges = false, afterSave = false) {
   if (loading.value) return
   loading.value = true
   loadError.value = ''
   try {
-    const [configuration, detail] = await Promise.all([
-      apiGet<ScaleConfiguration>(path + '/configuration'),
-      apiGet<ScaleRecord>(path),
-    ])
+    const { configuration, record: detail } = await readConsistentScale(
+      () => apiGet<ScaleConfiguration>(path + '/configuration'),
+      () => apiGet<ScaleRecord>(path),
+    )
     if (detail.scaleCode !== mmseScale.code && !ordinaryScale(detail.scaleCode))
       throw new Error('当前录入页不支持此量表。')
     if (
@@ -234,15 +236,29 @@ async function load(keepChanges = false) {
         latest,
         changes.value,
         editableKeys,
+        new Set(
+          currentFields
+            .filter(
+              (field) =>
+                !field.readOnly &&
+                field.applicable === false &&
+                ['DRAFT', 'RETURNED'].includes(detail.status),
+            )
+            .map(key),
+        ),
       )
       changes.value = draft.changes
       conflictKeys.value = draft.conflicts
+      deferredKeys.value = draft.deferred
       savedMessage.value = draft.discarded
         ? '已读取最新记录。不可再编辑的改动已丢弃，请核对其余改动。'
-        : '已读取最新记录。请核对本次改动。'
+        : afterSave
+          ? '草稿已保存。'
+          : '已读取最新记录。请核对本次改动。'
     } else {
       changes.value = {}
       conflictKeys.value = []
+      deferredKeys.value = []
     }
     fields.value = currentFields
     record.value = detail
@@ -286,9 +302,13 @@ async function save() {
       revision: result.revision,
       status: result.status,
     }
-    changes.value = {}
+    changes.value = Object.fromEntries(
+      Object.entries(changes.value).filter(([id]) =>
+        deferredKeys.value.includes(id),
+      ),
+    )
     savedMessage.value = '草稿已保存。'
-    await load()
+    await load(dirty.value, true)
     if (loadError.value) needsReload.value = true
   } catch (error) {
     if (error instanceof ApiError) {
@@ -478,6 +498,9 @@ onBeforeRouteLeave(
           <span class="muted" role="status">{{
             savedMessage || (dirty ? '有未保存的改动' : '')
           }}</span>
+          <p v-if="deferredKeys.length" class="muted">
+            暂不适用的追问改动仍保留在本页。前置答案保存后可继续处理。
+          </p>
         </div>
       </footer>
     </form>

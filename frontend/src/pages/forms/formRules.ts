@@ -86,20 +86,44 @@ export function reconcileDraftChanges(
   latest: Record<string, Answer>,
   draft: Record<string, Answer>,
   editableKeys: ReadonlySet<string>,
+  deferredKeys: ReadonlySet<string> = new Set(),
 ) {
   const changes: Record<string, Answer> = {}
   const conflicts: string[] = []
+  const deferred: string[] = []
   let discarded = 0
   for (const [key, answer] of Object.entries(draft)) {
     if (sameAnswer(latest[key], answer)) continue
     if (!editableKeys.has(key)) {
-      discarded++
+      if (deferredKeys.has(key)) {
+        changes[key] = answer
+        deferred.push(key)
+      } else discarded++
       continue
     }
     changes[key] = answer
     if (!sameAnswer(original[key], latest[key])) conflicts.push(key)
   }
-  return { changes, conflicts, discarded }
+  return { changes, conflicts, deferred, discarded }
+}
+
+export async function readConsistentScale<
+  T extends { revision?: number },
+  R extends { revision: number },
+>(readConfiguration: () => Promise<T>, readRecord: () => Promise<R>) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const [configuration, record] = await Promise.all([
+      readConfiguration(),
+      readRecord(),
+    ])
+    if (
+      configuration.revision === undefined ||
+      configuration.revision === record.revision
+    ) {
+      return { configuration, record }
+    }
+  }
+  throw new Error('量表记录正在更新，请重新读取。')
 }
 
 export function visibleFields(

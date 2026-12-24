@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   fieldKey,
   normalizeScaleField,
+  readConsistentScale,
   reconcileDraftChanges,
   sameValue,
   toggleOption,
@@ -135,9 +136,35 @@ test('draft reload detects only divergent edits and discards writes that lost pe
     {
       changes: { overlap: answer(2), local: answer(2) },
       conflicts: ['overlap'],
+      deferred: [],
       discarded: 1,
     },
   )
+})
+
+test('a temporarily inapplicable answer survives a conflict reload', () => {
+  const answer = { answerState: 'ANSWERED', value: 12 }
+  const latest = { child: { answerState: 'NOT_APPLICABLE', value: null } }
+  const result = reconcileDraftChanges(
+    {},
+    latest,
+    { child: answer },
+    new Set(),
+    new Set(['child']),
+  )
+  assert.deepEqual(result.changes, { child: answer })
+  assert.deepEqual(result.deferred, ['child'])
+  assert.deepEqual(result.conflicts, [])
+})
+
+test('detail and configuration are read again when revisions disagree', async () => {
+  let reads = 0
+  const { configuration, record } = await readConsistentScale(
+    async () => ({ revision: ++reads }),
+    async () => ({ revision: 2 }),
+  )
+  assert.equal(configuration.revision, record.revision)
+  assert.equal(reads, 2)
 })
 
 test('a closed parent hides its entire follow-up chain even with a previous answer', () => {

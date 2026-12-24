@@ -83,6 +83,7 @@ export interface FieldCondition {
 
 export interface ScaleConfiguration {
   fields: ScaleConfigurationField[]
+  revision?: number
 }
 
 export interface ScaleConfigurationField extends Omit<
