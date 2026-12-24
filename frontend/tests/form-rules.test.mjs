@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   fieldKey,
+  normalizeScaleField,
   sameValue,
   toggleOption,
   visibleFields,
@@ -16,6 +17,68 @@ const detail = {
   fieldId: 'faq.informant_relation_detail',
   visibleWhen: [{ fieldId: relation.fieldId, values: [3] }],
 }
+
+test('ordinary scale configuration from T-018 yields typed inputs and original choice codes', () => {
+  const faq = normalizeScaleField({
+    fieldId: 'faq.item_01.answer',
+    label: '使用电话',
+    type: 'CHOICE',
+    options: { 0: '无困难', 1: '需指导监督', NA: '不适合或从不做' },
+  })
+  assert.equal(faq.type, 'single')
+  assert.deepEqual(faq.options, [
+    { value: 0, label: '无困难' },
+    { value: 1, label: '需指导监督' },
+    { value: 'NA', label: '不适合或从不做' },
+  ])
+  const field = { fieldId: 'sample' }
+  assert.equal(
+    normalizeScaleField({ ...field, type: 'INTEGER' }).type,
+    'integer',
+  )
+  assert.equal(normalizeScaleField({ ...field, type: 'DATE' }).type, 'date')
+  assert.equal(
+    normalizeScaleField({ ...field, type: 'DERIVED' }).readOnly,
+    true,
+  )
+
+  const legacy = normalizeScaleField({
+    ...field,
+    type: 'multiple',
+    options: [
+      { value: '02', label: '原码 02' },
+      { value: 'NA', label: '不适用', exclusive: true },
+    ],
+  })
+  assert.equal(legacy.type, 'multiple')
+  assert.deepEqual(toggleOption(legacy, ['02'], 'NA', true), ['NA'])
+})
+
+test('server display conditions match the numeric choice after save and reload', () => {
+  const parent = normalizeScaleField({
+    fieldId: 'history.b2',
+    occurrenceKey: 'default',
+    type: 'CHOICE',
+    options: { 1: '是', 2: '否' },
+  })
+  const child = normalizeScaleField({
+    fieldId: 'history.b2_1',
+    type: 'INTEGER',
+    displayCondition: {
+      fieldId: parent.fieldId,
+      occurrenceKey: 'default',
+      operator: 'EQUALS',
+      value: 1,
+    },
+  })
+  const visible = (value) =>
+    visibleFields([parent, child], (field) =>
+      field === parent ? { value, answerState: 'ANSWERED' } : undefined,
+    )
+  assert.deepEqual(visible(parent.options[0].value), [parent, child])
+  assert.deepEqual(visible(1), [parent, child])
+  assert.deepEqual(visible(2), [parent])
+})
 
 test('a closed parent hides its entire follow-up chain even with a previous answer', () => {
   const answers = new Map([

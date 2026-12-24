@@ -3,14 +3,14 @@ import { computed } from 'vue'
 import {
   mmseScale,
   recordStatus,
-  type ScaleConfiguration,
+  type ScaleField,
   type ScaleRecord,
 } from '../../api/assessment'
 import { fieldKey } from './formRules'
 
 const props = defineProps<{
   record: ScaleRecord
-  fields: ScaleConfiguration['fields']
+  fields: ScaleField[]
 }>()
 
 const entries = computed(

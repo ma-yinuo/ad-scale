@@ -81,7 +81,20 @@ export interface FieldCondition {
 }
 
 export interface ScaleConfiguration {
-  fields: ScaleField[]
+  fields: ScaleConfigurationField[]
+}
+
+export interface ScaleConfigurationField extends Omit<
+  ScaleField,
+  'label' | 'type' | 'options'
+> {
+  label?: string
+  type?: string
+  options?: ScaleField['options'] | Record<string, string>
+  displayCondition?: Omit<FieldCondition, 'values'> & {
+    operator: 'EQUALS'
+    value: AnswerCode
+  }
 }
 
 export const ordinaryScales = [

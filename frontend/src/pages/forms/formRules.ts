@@ -2,8 +2,58 @@ import type {
   Answer,
   AnswerCode,
   AnswerValue,
+  ScaleConfigurationField,
   ScaleField,
 } from '../../api/assessment'
+
+const inputTypes: Readonly<Record<string, ScaleField['type']>> = {
+  CHOICE: 'single',
+  INTEGER: 'integer',
+  DATE: 'date',
+  TEXT: 'text',
+  single: 'single',
+  multiple: 'multiple',
+  integer: 'integer',
+  number: 'number',
+  date: 'date',
+  text: 'text',
+}
+
+export function normalizeScaleField({
+  label,
+  type,
+  options,
+  displayCondition,
+  ...field
+}: ScaleConfigurationField): ScaleField {
+  const choices =
+    options && !Array.isArray(options)
+      ? Object.entries(options).map(([code, label]) => {
+          // T-018 returns these choice codes as JSON numbers in saved answers.
+          const value = /^(0|[1-9][0-9]{0,8})$/.test(code) ? Number(code) : code
+          return { label, value }
+        })
+      : options
+  const visibleWhen =
+    displayCondition?.operator === 'EQUALS'
+      ? [
+          {
+            fieldId: displayCondition.fieldId,
+            occurrenceKey: displayCondition.occurrenceKey,
+            values: [displayCondition.value],
+          },
+        ]
+      : field.visibleWhen
+
+  return {
+    ...field,
+    label: label ?? field.fieldId,
+    type: type ? inputTypes[type] : undefined,
+    options: choices,
+    visibleWhen,
+    readOnly: field.readOnly || type === 'DERIVED',
+  }
+}
 
 export const fieldKey = ({
   fieldId,

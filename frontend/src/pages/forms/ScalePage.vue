@@ -5,7 +5,12 @@ import { ApiError, apiGet, apiWrite, errorMessage } from '../../api/client'
 import { identity } from '../../api/session'
 import ScaleFieldInput from '../../components/ScaleFieldInput.vue'
 import MmseRecord from './MmseRecord.vue'
-import { fieldKey as key, sameValue, visibleFields } from './formRules'
+import {
+  fieldKey as key,
+  normalizeScaleField,
+  sameValue,
+  visibleFields,
+} from './formRules'
 import {
   recordPath,
   recordStatus,
@@ -185,7 +190,7 @@ async function load(keepChanges = false) {
     ) {
       throw new Error('未收到可用的题目配置。请检查接口配置后重试。')
     }
-    fields.value = configuration.fields
+    fields.value = configuration.fields.map(normalizeScaleField)
     record.value = detail
     saved.value = Object.fromEntries(
       [...detail.answers, ...(detail.scores ?? [])].map((answer) => [
