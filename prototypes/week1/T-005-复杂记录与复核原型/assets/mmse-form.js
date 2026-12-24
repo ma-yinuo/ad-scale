@@ -1663,9 +1663,24 @@
         '<td>' + escapeHtml(h.reason || '—') + '</td>' +
         '<td class="code">' + escapeHtml(h.revision != null ? String(h.revision) : '—') + '</td></tr>';
     }).join('');
+    var details = state.history.map(function (h) {
+      if (!h.fields) return '';
+      var parts = [];
+      for (var n = 1; n <= 30; n++) {
+        var f = h.fields[n] || {};
+        var scoreText = '';
+        if (f.score && f.score !== 'UNANSWERED') {
+          scoreText = '（' + (f.score === 'ANSWERED:1' ? '正确 1' : (f.score === 'ANSWERED:0' ? '错误 0' : (f.score === 'UNABLE_TO_COMPLETE' ? '无法完成' : '未填'))) + '）';
+        }
+        parts.push('2.' + n + '：' + escapeHtml(f.answer || (f.unable ? '无法完成' : '未填')) + scoreText);
+      }
+      return '<details class="mmse-history-details"><summary>' + escapeHtml(h.submissionId || '—') + ' 答卷' +
+        (h.reason ? '（退回原因：' + escapeHtml(h.reason) + '）' : '') + '</summary>' +
+        '<p class="hint mmse-history-answers">' + parts.join('；') + '</p></details>';
+    }).join('');
     return '<div class="mmse-history-inline"><h3>提交历史与退回原因</h3>' +
       '<div class="table-wrap"><table><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>修订号</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<p class="hint">上一版答卷与退回原因保留在历史中；重新提交生成新的提交版本。</p></div>';
+      '<p class="hint">上一版答卷与退回原因保留在历史中；重新提交生成新的提交版本。</p>' + details + '</div>';
   }
 
   function render() {

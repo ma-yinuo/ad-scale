@@ -170,6 +170,19 @@
     for (var i = state.snapshots.length - 1; i >= 0; i--) {
       if (state.snapshots[i].submissionId === state.currentSub) return state.snapshots[i];
     }
+    // 从共享状态加载的新提交版本（如重新提交生成的 sub-02）从提交历史构造当前快照信息
+    if (state.history && state.history.length) {
+      for (var j = state.history.length - 1; j >= 0; j--) {
+        if (state.history[j].submissionId === state.currentSub) {
+          var h = state.history[j];
+          return {
+            submissionId: h.submissionId, revision: h.revision, status: h.status,
+            submittedAt: h.submittedAt || '—', submittedBy: h.submittedBy || '—',
+            reviewId: h.reviewId || '—', reviewer: h.reviewedBy || '—', reason: h.reason || '—'
+          };
+        }
+      }
+    }
     return state.snapshots[0];
   }
   function canReviewNow() {
@@ -971,14 +984,16 @@
     snap.reviewId = reviewId;
     snap.reviewer = acc.key;
     if (decision === 'RETURN') snap.reason = reasonText;
-    // 更新提交历史：保留上一版答卷与退回原因
+    // 更新提交历史：保留上一版答卷与退回原因（优先使用录入方提交时写入的共享答卷，而非静态示例）
+    var sharedBefore = readShared();
+    var previousFields = (sharedBefore && sharedBefore.fields) ? sharedBefore.fields : reviewSnapshotFields();
     var hist = (state.history || []).slice();
     var hit = -1;
     for (var hi = hist.length - 1; hi >= 0; hi--) {
       if (hist[hi].submissionId === state.currentSub) { hit = hi; break; }
     }
     if (hit < 0) {
-      hist.push({ submissionId: state.currentSub, revision: state.revision - 1, status: state.status, fields: reviewSnapshotFields() });
+      hist.push({ submissionId: state.currentSub, revision: state.revision - 1, status: state.status, fields: previousFields });
       hit = hist.length - 1;
     }
     hist[hit].status = state.status;
@@ -986,7 +1001,7 @@
     hist[hit].reviewedBy = reviewerLabel;
     hist[hit].reason = reasonText;
     hist[hit].reviewedAt = '2026-12-16 11:02';
-    if (!hist[hit].fields) hist[hit].fields = reviewSnapshotFields();
+    if (!hist[hit].fields) hist[hit].fields = previousFields;
     state.history = hist;
     writeShared({
       status: state.status, revision: state.revision, submissionId: state.currentSub,
