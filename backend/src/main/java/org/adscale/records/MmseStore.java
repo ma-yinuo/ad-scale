@@ -1,9 +1,12 @@
 package org.adscale.records;
 
 import java.time.LocalDate;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -13,55 +16,76 @@ import tools.jackson.databind.json.JsonMapper;
 import org.adscale.assessments.AssessmentDates;
 import org.adscale.assessments.MmseAccess.Scope;
 import org.adscale.records.MmseFields.Entry;
+import org.adscale.records.ScaleCatalog.Scale;
+import tools.jackson.databind.JsonNode;
 
 @Repository
 class MmseStore {
     private final JdbcTemplate db;
     private final JsonMapper json;
+    private final ScaleCatalog catalog;
 
-    MmseStore(JdbcTemplate db, JsonMapper json) {
+    MmseStore(JdbcTemplate db, JsonMapper json, ScaleCatalog catalog) {
         this.db = db;
         this.json = json;
+        this.catalog = catalog;
     }
 
-    record Record(String id, String patientId, String hospitalCode, String publicPatientId,
-                  LocalDate assessmentDate, String status, long revision, List<Entry> draft) {}
+    record Record(String id, String assessmentId, String patientId, String hospitalCode, String publicPatientId,
+                  Instant assessedAt, String scaleCode, String scaleVersion, String ruleVersion,
+                  String status, long revision, List<Entry> draft, JsonNode profileSnapshot,
+                  JsonNode reuseSources, Integer ageAtAssessment) {
+        LocalDate assessmentDate() { return AssessmentDates.reportingDate(assessedAt); }
+    }
+
+    record Evidence(String id, String recordId, String mediaType, int byteCount, byte[] content) {}
 
     record Submission(String id, long sourceRevision, List<Entry> snapshot, String reviewId,
                       String decision, String reason, String submittedBy, String reviewedBy,
                       String submittedAt, String reviewedAt) {}
 
-    void create(String assessmentId, String recordId, String patientId, OffsetDateTime assessedAt,
-                Scope scope, String account) {
+    void createAssessment(String assessmentId, String patientId, OffsetDateTime assessedAt, Scope scope,
+                          Map<String, ?> profileSnapshot, Integer age, String account) {
         db.update("""
                 INSERT INTO assessment
-                  (assessment_id, hospital_code, patient_id, public_patient_id, assessed_at, assessment_date, created_by)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                  (assessment_id, hospital_code, patient_id, public_patient_id, assessed_at, assessment_date,
+                   profile_snapshot, age_at_assessment, created_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, assessmentId, scope.hospitalCode(), patientId, scope.publicPatientId(), assessedAt.toString(),
-                AssessmentDates.reportingDate(assessedAt.toInstant()), account);
+                AssessmentDates.reportingDate(assessedAt.toInstant()), json.writeValueAsString(profileSnapshot), age, account);
+    }
+
+    void createRecord(String assessmentId, String recordId, Scale scale, List<Entry> draft,
+                      Map<String, ?> reuseSources, String account) {
         db.update("""
                 INSERT INTO scale_record
-                  (record_id, assessment_id, scale_code, scale_version, rule_version, status, draft, updated_by)
-                VALUES (?, ?, ?, ?, ?, 'DRAFT', JSON_ARRAY(), ?)
-                """, recordId, assessmentId, MmseFields.SCALE, MmseFields.VERSION, MmseFields.RULE, account);
+                  (record_id, assessment_id, scale_code, scale_version, rule_version, status, draft, reuse_sources, updated_by)
+                VALUES (?, ?, ?, ?, ?, 'DRAFT', ?, ?, ?)
+                """, recordId, assessmentId, scale.code(), scale.version(), scale.ruleVersion(),
+                json.writeValueAsString(draft), json.writeValueAsString(reuseSources), account);
     }
 
     Optional<Record> find(String id, boolean lock) {
         String sql = """
-                SELECT r.record_id, r.status, r.revision, r.draft,
-                       a.patient_id, a.hospital_code, a.public_patient_id, a.assessed_at
+                SELECT r.record_id, r.assessment_id, r.scale_code, r.scale_version, r.rule_version,
+                       r.status, r.revision, r.draft, r.reuse_sources,
+                       a.patient_id, a.hospital_code, a.public_patient_id, a.assessed_at,
+                       a.profile_snapshot, a.age_at_assessment
                 FROM scale_record r JOIN assessment a ON a.assessment_id = r.assessment_id
-                WHERE r.record_id = ? AND r.scale_code = ? AND r.scale_version = ? AND r.rule_version = ?
+                WHERE r.record_id = ?
                 """;
         if (lock) {
             sql += " FOR UPDATE";
         }
-        return db.query(sql, (rs, row) -> new Record(rs.getString("record_id"), rs.getString("patient_id"),
+        return db.query(sql, (rs, row) -> new Record(rs.getString("record_id"), rs.getString("assessment_id"),
+                rs.getString("patient_id"),
                 rs.getString("hospital_code"), rs.getString("public_patient_id"),
-                AssessmentDates.reportingDate(OffsetDateTime.parse(rs.getString("assessed_at")).toInstant()),
+                OffsetDateTime.parse(rs.getString("assessed_at")).toInstant(), rs.getString("scale_code"),
+                rs.getString("scale_version"), rs.getString("rule_version"),
                 rs.getString("status"),
-                rs.getLong("revision"), entries(rs.getString("draft"))),
-                id, MmseFields.SCALE, MmseFields.VERSION, MmseFields.RULE).stream().findFirst();
+                rs.getLong("revision"), entries(rs.getString("draft")), jsonTree(rs.getString("profile_snapshot")),
+                jsonTree(rs.getString("reuse_sources")), rs.getObject("age_at_assessment", Integer.class)),
+                id).stream().findFirst();
     }
 
     Optional<Submission> latest(Record record) {
@@ -130,33 +154,108 @@ class MmseStore {
                 submissionId, json.writeValueAsString(previousFields), json.writeValueAsString(currentFields));
     }
 
-    void publish(Record record, List<Entry> snapshot) {
+    private record BaselinePart(String id, String code, String version, String status, String snapshot) {}
+    private record PublishedField(MmseFields.Field field, Entry entry) {}
+
+    void publish(Record record, Scale scale, List<Entry> snapshot) {
+        var fields = new ArrayList<PublishedField>();
+        String responseId = record.id();
+        if ("baseline_profile".equals(scale.publicScale())) {
+            // The common dictionary combines A and B in one response and only A contains a core field.
+            var parts = db.query("""
+                    SELECT r.record_id, r.scale_code, r.scale_version, r.status,
+                           (SELECT s.snapshot FROM scale_submission s
+                            WHERE s.record_id=r.record_id AND s.decision='APPROVE'
+                            ORDER BY s.submitted_from_revision DESC LIMIT 1) AS snapshot
+                    FROM scale_record r WHERE r.assessment_id=? AND r.scale_code IN ('DEMOGRAPHICS','MEDICAL-HISTORY')
+                    ORDER BY r.scale_code
+                    """, (rs, row) -> new BaselinePart(rs.getString(1), rs.getString(2), rs.getString(3),
+                    rs.getString(4), rs.getString(5)), record.assessmentId());
+            if (parts.isEmpty() || !"DEMOGRAPHICS".equals(parts.getFirst().code())
+                    || parts.stream().anyMatch(part -> !"APPROVED".equals(part.status()))) {
+                return;
+            }
+            responseId = parts.getFirst().id();
+            for (var part : parts) {
+                addPublicFields(fields, catalog.find(part.code(), part.version()), entries(part.snapshot()));
+            }
+        } else {
+            addPublicFields(fields, scale, snapshot);
+        }
         db.update("""
                 INSERT INTO scale_response
                   (hospital_id, response_id, patient_id, scale_code, assessment_date, revision)
-                VALUES (?, ?, ?, 'mmse', ?, 1)
-                """, record.hospitalCode(), record.id(), record.publicPatientId(), record.assessmentDate());
+                VALUES (?, ?, ?, ?, ?, 1)
+                """, record.hospitalCode(), responseId, record.publicPatientId(), scale.publicScale(), record.assessmentDate());
 
-        var parameters = new java.util.ArrayList<Object[]>();
-        for (Entry entry : snapshot) {
-            var field = MmseFields.field(entry.fieldId());
-            if (field.publicCode() == null || "UNANSWERED".equals(entry.answerState())) {
-                continue;
-            }
+        var parameters = new ArrayList<Object[]>();
+        for (var pair : fields) {
+            var field = pair.field();
+            Entry entry = pair.entry();
             String state = switch (entry.answerState()) {
                 case "ANSWERED" -> "answered";
                 case "UNABLE_TO_COMPLETE" -> "unable";
                 default -> throw new IllegalStateException("Unsupported MMSE public result state");
             };
-            parameters.add(new Object[]{record.hospitalCode(), record.id(), field.publicCode(),
+            String option = null;
+            if ("answered".equals(state) && field.spec() != null && field.spec().publicMissingOptions() != null) {
+                String missing = field.spec().publicMissingOptions().get(MmseFields.choiceCode(entry.value()));
+                if (missing != null) {
+                    state = missing;
+                    option = MmseFields.choiceCode(entry.value());
+                }
+            }
+            String valueType = switch (field.type()) {
+                case CHOICE -> "choice";
+                case TEXT -> "text";
+                case DATE -> "date";
+                default -> "number";
+            };
+            Object value = "choice".equals(valueType) && entry.value() != null
+                    ? MmseFields.choiceCode(entry.value()) : entry.value();
+            parameters.add(new Object[]{record.hospitalCode(), responseId, field.publicCode(),
                     field.type() == MmseFields.Type.DERIVED ? "derived" : "response",
-                    "answered".equals(state) ? json.writeValueAsString(entry.value()) : null, state});
+                    valueType, "answered".equals(state) ? json.writeValueAsString(value) : null, state, option});
         }
         db.batchUpdate("""
                 INSERT INTO scale_result
-                  (hospital_id, response_id, field_code, purpose, value_type, value, answer_state)
-                VALUES (?, ?, ?, ?, 'number', ?, ?)
+                  (hospital_id, response_id, field_code, purpose, value_type, value, answer_state, option_code)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """, parameters);
+    }
+
+    private void addPublicFields(List<PublishedField> fields, Scale scale, List<Entry> entries) {
+        for (Entry entry : entries) {
+            var field = scale.field(entry.fieldId());
+            if (field.publicCode() != null && ("ANSWERED".equals(entry.answerState())
+                    || "UNABLE_TO_COMPLETE".equals(entry.answerState()))) {
+                fields.add(new PublishedField(field, entry));
+            }
+        }
+    }
+
+    void addEvidence(String id, Record record, String mediaType, byte[] bytes, String account) {
+        db.update("""
+                INSERT INTO mmse_evidence (attachment_id, record_id, media_type, byte_count, content, uploaded_by)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """, id, record.id(), mediaType, bytes.length, bytes, account);
+    }
+
+    Optional<Evidence> evidence(String id, boolean includeContent) {
+        return db.query("""
+                SELECT attachment_id, record_id, media_type, byte_count,
+                       CASE WHEN ? THEN content ELSE NULL END AS content
+                FROM mmse_evidence WHERE attachment_id = ?
+                """, (rs, row) -> new Evidence(rs.getString(1), rs.getString(2), rs.getString(3),
+                rs.getInt(4), rs.getBytes(5)), includeContent, id).stream().findFirst();
+    }
+
+    int evidenceCount(Record record) {
+        return db.queryForObject("SELECT COUNT(*) FROM mmse_evidence WHERE record_id = ?", Integer.class, record.id());
+    }
+
+    private JsonNode jsonTree(String value) {
+        return value == null ? json.createObjectNode() : json.readTree(value);
     }
 
     private List<Entry> entries(String value) {

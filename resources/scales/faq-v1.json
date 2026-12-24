@@ -1,0 +1,367 @@
+{
+  "scaleCode": "FAQ",
+  "version": "1",
+  "ruleVersion": "ad-course-faq10-h9-v1",
+  "publicScale": "faq",
+  "fields": [
+    {
+      "id": "faq.respondent_source",
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "受试者": "受试者",
+        "知情者": "知情者",
+        "共同提供": "共同提供"
+      },
+      "label": "实际信息提供者",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "表前说明"
+      }
+    },
+    {
+      "id": "faq.informant_present",
+      "type": "CHOICE",
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "informant_present",
+      "label": "知情者是否在场",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "前置"
+      }
+    },
+    {
+      "id": "faq.informant_relation",
+      "type": "CHOICE",
+      "options": {
+        "1": "老伴",
+        "2": "子女",
+        "3": "其他（原文补充）"
+      },
+      "publicCode": "informant_relation",
+      "required": true,
+      "when": {
+        "fieldId": "faq.informant_present",
+        "value": "1"
+      },
+      "label": "知情者关系",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "前置"
+      }
+    },
+    {
+      "id": "faq.informant_relation_detail",
+      "type": "TEXT",
+      "publicCode": "informant_relation_other",
+      "required": true,
+      "when": {
+        "fieldId": "faq.informant_relation",
+        "value": "3"
+      },
+      "label": "知情者关系说明",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "前置"
+      }
+    },
+    {
+      "id": "faq.item_01.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q1",
+      "options": {
+        "0": "无困难",
+        "1": "需指导监督",
+        "2": "需帮助",
+        "3": "完全依赖",
+        "NA": "不适合或从不做"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicMissingOptions": {
+        "NA": "na"
+      },
+      "label": "使用电话",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "1"
+      }
+    },
+    {
+      "id": "faq.item_02.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q2",
+      "options": {
+        "0": "无困难",
+        "1": "需指导监督",
+        "2": "需帮助",
+        "3": "完全依赖",
+        "NA": "不适合或从不做"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicMissingOptions": {
+        "NA": "na"
+      },
+      "label": "整理家庭物品",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "2"
+      }
+    },
+    {
+      "id": "faq.item_03.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q3",
+      "options": {
+        "0": "无困难",
+        "1": "需指导监督",
+        "2": "需帮助",
+        "3": "完全依赖",
+        "NA": "不适合或从不做"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicMissingOptions": {
+        "NA": "na"
+      },
+      "label": "自行购物",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "3"
+      }
+    },
+    {
+      "id": "faq.item_04.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q4",
+      "options": {
+        "0": "无困难",
+        "1": "需指导监督",
+        "2": "需帮助",
+        "3": "完全依赖",
+        "NA": "不适合或从不做"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicMissingOptions": {
+        "NA": "na"
+      },
+      "label": "参与技巧性活动",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "4"
+      }
+    },
+    {
+      "id": "faq.item_05.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q5",
+      "options": {
+        "0": "无困难",
+        "1": "需指导监督",
+        "2": "需帮助",
+        "3": "完全依赖",
+        "NA": "不适合或从不做"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicMissingOptions": {
+        "NA": "na"
+      },
+      "label": "使用电器",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "5"
+      }
+    },
+    {
+      "id": "faq.item_06.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q6",
+      "options": {
+        "0": "无困难",
+        "1": "需指导监督",
+        "2": "需帮助",
+        "3": "完全依赖",
+        "NA": "不适合或从不做"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicMissingOptions": {
+        "NA": "na"
+      },
+      "label": "准备饭菜",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      }
+    },
+    {
+      "id": "faq.item_07.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q7",
+      "options": {
+        "0": "无困难",
+        "1": "需指导监督",
+        "2": "需帮助",
+        "3": "完全依赖",
+        "NA": "不适合或从不做"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicMissingOptions": {
+        "NA": "na"
+      },
+      "label": "了解新鲜事物",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "7"
+      }
+    },
+    {
+      "id": "faq.item_08.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q8",
+      "options": {
+        "0": "无困难",
+        "1": "需指导监督",
+        "2": "需帮助",
+        "3": "完全依赖",
+        "NA": "不适合或从不做"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicMissingOptions": {
+        "NA": "na"
+      },
+      "label": "持续专注并理解内容",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "8"
+      }
+    },
+    {
+      "id": "faq.item_09.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q9",
+      "options": {
+        "0": "无困难",
+        "1": "需指导监督",
+        "2": "需帮助",
+        "3": "完全依赖",
+        "NA": "不适合或从不做"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicMissingOptions": {
+        "NA": "na"
+      },
+      "label": "记得重要时间",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "9"
+      }
+    },
+    {
+      "id": "faq.item_10.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q10",
+      "options": {
+        "0": "无困难",
+        "1": "需指导监督",
+        "2": "需帮助",
+        "3": "完全依赖",
+        "NA": "不适合或从不做"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicMissingOptions": {
+        "NA": "na"
+      },
+      "label": "独自外出",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "10"
+      }
+    },
+    {
+      "id": "faq.total_score",
+      "type": "DERIVED",
+      "publicCode": "total",
+      "label": "FAQ 总分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "总分"
+      }
+    }
+  ]
+}

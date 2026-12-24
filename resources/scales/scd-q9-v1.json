@@ -1,0 +1,205 @@
+{
+  "scaleCode": "SCD-Q9",
+  "version": "1",
+  "ruleVersion": "ad-course-scdq9-v1",
+  "publicScale": "scd_q9",
+  "fields": [
+    {
+      "id": "scdq9.item_01.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q1",
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "points": {
+        "1": 1,
+        "2": 0
+      },
+      "label": "自觉有记忆问题",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "7",
+        "item": "1"
+      }
+    },
+    {
+      "id": "scdq9.item_02.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q2",
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "points": {
+        "1": 1,
+        "2": 0
+      },
+      "label": "回忆数天前对话困难",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "7",
+        "item": "2"
+      }
+    },
+    {
+      "id": "scdq9.item_03.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q3",
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "points": {
+        "1": 1,
+        "2": 0
+      },
+      "label": "近两年有记忆问题",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "7",
+        "item": "3"
+      }
+    },
+    {
+      "id": "scdq9.item_04.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q4",
+      "options": {
+        "1": "经常",
+        "2": "偶尔",
+        "3": "从未"
+      },
+      "points": {
+        "1": 1,
+        "2": 0.5,
+        "3": 0
+      },
+      "label": "忘记重要日期",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "7",
+        "item": "4"
+      }
+    },
+    {
+      "id": "scdq9.item_05.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q5",
+      "options": {
+        "1": "经常",
+        "2": "偶尔",
+        "3": "从未"
+      },
+      "points": {
+        "1": 1,
+        "2": 0.5,
+        "3": 0
+      },
+      "label": "忘记常用号码",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "7",
+        "item": "5"
+      }
+    },
+    {
+      "id": "scdq9.item_06.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q6",
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "points": {
+        "1": 1,
+        "2": 0
+      },
+      "label": "容易忘记想做或想说的事",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "7",
+        "item": "6"
+      }
+    },
+    {
+      "id": "scdq9.item_07.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q7",
+      "options": {
+        "1": "经常",
+        "2": "偶尔",
+        "3": "从未"
+      },
+      "points": {
+        "1": 1,
+        "2": 0.5,
+        "3": 0
+      },
+      "label": "忘记购物内容",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "7",
+        "item": "7"
+      }
+    },
+    {
+      "id": "scdq9.item_08.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q8",
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "points": {
+        "1": 1,
+        "2": 0
+      },
+      "label": "记忆力比五年前差",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "7",
+        "item": "8"
+      }
+    },
+    {
+      "id": "scdq9.item_09.answer",
+      "type": "CHOICE",
+      "required": true,
+      "publicCode": "q9",
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "points": {
+        "1": 1,
+        "2": 0
+      },
+      "label": "忘记物品放置位置",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "7",
+        "item": "9"
+      }
+    },
+    {
+      "id": "scdq9.total_score",
+      "type": "DERIVED",
+      "publicCode": "total",
+      "label": "SCD-Q9 总分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "7",
+        "item": "总分"
+      }
+    }
+  ]
+}

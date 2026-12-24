@@ -36,6 +36,10 @@ final class MmseFailure extends RuntimeException {
         return new MmseFailure(409, "REVISION_CONFLICT", "记录修订号已变更", List.of());
     }
 
+    static MmseFailure configuration() {
+        return new MmseFailure(409, "CONFIGURATION_UNAVAILABLE", "记录绑定的量表配置不可用", List.of());
+    }
+
     static MmseFailure validation(List<FieldError> issues) {
         return new MmseFailure(422, "VALIDATION_FAILED", "提交的数据未通过校验", List.copyOf(issues));
     }

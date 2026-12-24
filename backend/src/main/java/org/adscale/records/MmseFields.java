@@ -1,5 +1,7 @@
 package org.adscale.records;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,17 +15,24 @@ final class MmseFields {
     static final String VERSION = "1";
     static final String RULE = "ad-course-mmse-v1";
     static final String TOTAL = "mmse.total_score";
+    static final String EVIDENCE = "mmse.item_30.evidence";
     static final String DEFAULT = "default";
     static final List<Field> FIELDS = fields();
     static final List<Field> ITEMS = FIELDS.stream().filter(field -> field.type() == Type.SCORE).toList();
     static final List<Field> RETRIES = FIELDS.stream().filter(field -> field.conditionFieldId() != null).toList();
     private static final Map<String, Field> BY_ID = index();
 
-    enum Type { TEXT, TEXTS, BOOLEAN, SCORE, DERIVED }
+    enum Type { TEXT, TEXTS, BOOLEAN, SCORE, DERIVED, CHOICE, INTEGER, DATE, ATTACHMENT }
 
-    record Field(String fieldId, Type type, String publicCode, String permissionFieldId, String conditionFieldId) {
+    record Field(String fieldId, Type type, String publicCode, String permissionFieldId, String conditionFieldId,
+                 ScaleCatalog.Spec spec) {
         Field(String fieldId, Type type, String publicCode) {
-            this(fieldId, type, publicCode, fieldId, null);
+            this(fieldId, type, publicCode, fieldId, null, null);
+        }
+
+        Field(ScaleCatalog.Spec spec) {
+            this(spec.id(), spec.type(), spec.publicCode(), spec.id(),
+                    spec.when() == null ? null : spec.when().fieldId(), spec);
         }
 
         List<String> answerStates() {
@@ -31,6 +40,9 @@ final class MmseFields {
                 return List.of("ANSWERED", "UNANSWERED", "UNABLE_TO_COMPLETE", "NOT_APPLICABLE");
             }
             if (type == Type.BOOLEAN) {
+                return List.of("ANSWERED", "UNANSWERED");
+            }
+            if (spec != null) {
                 return List.of("ANSWERED", "UNANSWERED");
             }
             return List.of("ANSWERED", "UNANSWERED", "UNABLE_TO_COMPLETE");
@@ -53,6 +65,11 @@ final class MmseFields {
                 case TEXT -> validText(value);
                 case TEXTS -> value.isArray() && !value.isEmpty() && value.size() <= 5 && validTexts(value);
                 case BOOLEAN -> value.isBoolean();
+                case CHOICE -> (value.isString() || value.isIntegralNumber()) && spec.options().containsKey(choiceCode(value));
+                case INTEGER -> value.isIntegralNumber() && value.canConvertToInt()
+                        && value.asInt() >= spec.min() && value.asInt() <= spec.max();
+                case DATE -> value.isString() && validDate(value.asString());
+                case ATTACHMENT -> value.isString() && value.asString().matches("[0-9a-f-]{36}");
                 case DERIVED -> false;
             };
         }
@@ -67,7 +84,23 @@ final class MmseFields {
             }
             Entry control = values.get(conditionFieldId);
             return control != null && "ANSWERED".equals(control.answerState())
-                    && control.value() != null && control.value().asBoolean();
+                    && control.value() != null && conditionValue().equals(control.value());
+        }
+
+        JsonNode conditionValue() {
+            return spec == null ? JsonNodeFactory.instance.booleanNode(true) : canonicalChoice(spec.when().value());
+        }
+
+        boolean required() {
+            return spec == null ? type == Type.SCORE : Boolean.TRUE.equals(spec.required());
+        }
+
+        private static boolean validDate(String date) {
+            try {
+                return date.length() == 10 && LocalDate.parse(date).getYear() >= 1000;
+            } catch (DateTimeParseException invalid) {
+                return false;
+            }
         }
 
         private static boolean validTexts(JsonNode value) {
@@ -96,6 +129,17 @@ final class MmseFields {
         }
     }
 
+    static String choiceCode(JsonNode value) {
+        return value.isString() ? value.asString() : value.toString();
+    }
+
+    static JsonNode canonicalChoice(JsonNode value) {
+        if (value.isString() && value.asString().matches("0|[1-9][0-9]{0,8}")) {
+            return JsonNodeFactory.instance.numberNode(Integer.parseInt(value.asString()));
+        }
+        return value;
+    }
+
     static Field field(String id) {
         return BY_ID.get(id);
     }
@@ -110,8 +154,8 @@ final class MmseFields {
             if (item >= 11 && item <= 13) {
                 String retries = prefix + ".retries";
                 String repeated = prefix + ".repeat_presented";
-                fields.add(new Field(repeated, Type.BOOLEAN, null, retries, null));
-                fields.add(new Field(retries, Type.TEXTS, null, retries, repeated));
+                fields.add(new Field(repeated, Type.BOOLEAN, null, retries, null, null));
+                fields.add(new Field(retries, Type.TEXTS, null, retries, repeated, null));
             }
         });
         fields.add(new Field(TOTAL, Type.DERIVED, "total"));

@@ -43,6 +43,22 @@ class Client:
         if body is not None:
             headers["X-XSRF-TOKEN"] = self.token
         data = None if body is None else json.dumps(body).encode()
+        raw, response_headers = self.exchange(path, data, headers, status, method)
+        if path == "/auth/logout" and status == 200:
+            cookies = response_headers.get_all("Set-Cookie", [])
+            expired = SimpleCookie()
+            for header in cookies:
+                expired.load(header)
+            session = expired["JSESSIONID"]
+            assert session["path"] == "/"
+            if session["max-age"]:
+                assert int(session["max-age"]) <= 0
+            else:
+                assert parsedate_to_datetime(session["expires"]) < datetime.now(timezone.utc)
+            assert not any(cookie.name == "JSESSIONID" for cookie in self.cookies)
+        return json.loads(raw) if raw else None
+
+    def exchange(self, path, data, headers, status, method=None):
         try:
             result = self.opener.open(urllib.request.Request(self.base + path, data, headers, method=method), timeout=12)
         except urllib.error.HTTPError as error:
@@ -50,21 +66,20 @@ class Client:
         raw = result.read()
         if result.code != status:
             raise AssertionError((path, result.code, status, raw[:300]))
-        if path == "/auth/logout" and status == 200:
-            cookies = result.headers.get_all("Set-Cookie", [])
-            expired = SimpleCookie()
-            for header in cookies:
-                expired.load(header)
-            session = expired["JSESSIONID"]
-            assert session["path"] == "/"
-            # Tomcat may serialize a deletion using only an absolute expiry date.
-            if session["max-age"]:
-                assert int(session["max-age"]) <= 0
-            else:
-                assert parsedate_to_datetime(session["expires"]) < datetime.now(timezone.utc)
-            assert not any(cookie.name == "JSESSIONID" for cookie in self.cookies)
         print(result.code, path, flush=True)
-        return json.loads(raw) if raw else None
+        return raw, result.headers
+
+    def raw(self, path, data, headers, status, method=None):
+        return self.exchange(path, data, headers, status, method)[0]
+
+    def upload(self, record_id, image, status):
+        boundary = secrets.token_hex(16)
+        form = (f'--{boundary}\r\nContent-Disposition: form-data; name="recordId"\r\n\r\n'
+                f'{record_id}\r\n--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="evidence.png"\r\n'
+                'Content-Type: image/png\r\n\r\n').encode() + image + f'\r\n--{boundary}--\r\n'.encode()
+        return json.loads(self.raw("/attachments", form, {
+            "Content-Type": f"multipart/form-data; boundary={boundary}", "X-XSRF-TOKEN": self.token
+        }, status, "POST"))
 
 
 def exercise(base, sql, mmse, verify):
@@ -199,7 +214,7 @@ def exercise(base, sql, mmse, verify):
     assert sql("SELECT COUNT(DISTINCT public_patient_id) FROM patient") == "4"
     print("DOCTOR login, creation, query and two-hospital isolation passed")
     if mmse:
-        for name in ("001_assessment_mmse.sql", "002_scale_record_change.sql"):
+        for name in ("001_assessment_mmse.sql", "002_scale_record_change.sql", "003_assessment_profile_and_evidence.sql"):
             sql((BACKEND / "db/migrations" / name).read_text(encoding="utf-8"))
         exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family, history, verify)
     else:
@@ -377,6 +392,7 @@ def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family,
     visible = family(history)
     assert visible["total"] == 1 and visible["items"][0]["statusCounts"] == {"DRAFT": 1}
     assert "MMSE" not in json.dumps(visible)
+    exercise_representative(base, sql, admin, doctor, other, family)
     admin("/access-grants/" + doctor_grant + "/revoke", {})
     doctor(record, status=404)
     doctor(history, status=404)
@@ -387,6 +403,150 @@ def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family,
         print("v1.0.0 verify-mysql.sql: independent connection, 0 issues")
     else:
         print("External verify-mysql.sql not requested")
+
+
+def exercise_representative(base, sql, admin, doctor, other, family):
+    def entry(field, value):
+        return dict(fieldId=field, occurrenceKey="default", answerState="ANSWERED", value=value)
+
+    def answer_map(record):
+        return {field["fieldId"]: field for field in record["answers"]}
+
+    def write(path, revision, changes=(), scores=(), status=200):
+        return doctor(path + "/answers", dict(expectedRevision=revision, changes=list(changes),
+                                               scoreChanges=list(scores)), status, "PATCH")
+
+    def approve(path, revision):
+        submission = doctor(path + "/submissions", dict(expectedRevision=revision), 201)
+        url = path + "/submissions/" + submission["submissionId"]
+        approval = dict(expectedRevision=revision + 1, decision="APPROVE")
+        accepted = doctor(url + "/review", approval, 201)
+        assert doctor(url + "/review", approval) == accepted
+        return doctor(url)
+
+    def patient_assessment(code, version="1"):
+        return dict(scaleCode=code, scaleVersion=version)
+
+    def paths(result):
+        return {record["scaleCode"]: "/scale-records/" + record["recordId"] for record in result["records"]}
+
+    history = "/patients/1/assessments"
+    base_scales = [patient_assessment(code) for code in ("DEMOGRAPHICS", "MEDICAL-HISTORY", "SCD-Q9", "FAQ")]
+    doctor(history, dict(assessedAt="2026-01-03T08:00:00+08:00",
+                         scales=[patient_assessment("SCD-Q9", "99")]), 422)
+    records = paths(doctor(history, dict(assessedAt="2026-01-03T08:00:00+08:00",
+                          scales=base_scales + [patient_assessment("MMSE", "2")],
+                          confirmedProfileFields=["birthDate", "age"]), 201))
+    demographics = records["DEMOGRAPHICS"]
+    history_record = records["MEDICAL-HISTORY"]
+    scd, faq, mmse = (records[code] for code in ("SCD-Q9", "FAQ", "MMSE"))
+    demographics_id = demographics.rsplit("/", 1)[-1]
+
+    assert doctor(demographics)["profileSnapshot"]["birthDate"]["value"] == "1958-01-02"
+    assert answer_map(doctor(demographics))["demographics.a2"]["value"] == 68
+    family_grant = admin("/access-grants", dict(accountId="3", hospitalId="1", patientId="1", role="FAMILY",
+                                            actions=["READ", "EDIT"], scaleScope=["demographics.a4"]), 201)["grantId"]
+    family_detail = family(demographics)
+    assert family_detail["editableFieldIds"] == ["demographics.a2", "demographics.a4"]
+    assert "profileSnapshot" not in family_detail and set(answer_map(family_detail)) == {"demographics.a2"}
+    family(demographics + "/answers", dict(expectedRevision=0, changes=[entry("demographics.a4", 172)]), 200, "PATCH")
+    family(demographics + "/submissions", dict(expectedRevision=1), 403)
+    write(demographics, 1, [entry("demographics.a6", 12), entry("demographics.a7", 5),
+                            entry("demographics.a7_other", "虚构职业")])
+    approve(demographics, 2)
+    assert sql("SELECT COUNT(*) FROM scale_response WHERE scale_code='baseline_profile'") == "0"
+
+    write(history_record, 0, [entry("history.b2", 1), entry("history.b2_1", 69)], status=422)
+    write(history_record, 0, [entry("history.b2", 1), entry("history.b2_1", 3),
+                               entry("history.b12", 2), entry("history.b12_1", "虚构说明")])
+    write(history_record, 1, [entry("history.b12", 1)])
+    assert answer_map(doctor(history_record))["history.b12_1"]["answerState"] == "NOT_APPLICABLE"
+    write(history_record, 2, [entry("history.b12", 2)])
+    assert answer_map(doctor(history_record))["history.b12_1"]["answerState"] == "UNANSWERED"
+    doctor(history_record + "/submissions", dict(expectedRevision=3), 422)
+    write(history_record, 3, [entry("history.b12", 1)])
+    approve(history_record, 4)
+    assert sql("SELECT response_id FROM scale_response WHERE scale_code='baseline_profile'") == demographics_id
+    assert sql("SELECT COUNT(*) FROM scale_result WHERE response_id="
+               f"'{demographics_id}' AND field_code IN ('a2','b2_1','b12')") == "3"
+    assert sql("SELECT COUNT(*) FROM scale_result WHERE response_id="
+               f"'{demographics_id}' AND field_code IN ('a3','b12_details')") == "0"
+
+    write(scd, 0, [entry("scdq9.item_01.answer", 3)], status=422)
+    doctor(scd + "/submissions", dict(expectedRevision=0), 422)
+    write(scd, 0, [entry(f"scdq9.item_{i:02}.answer", 3 if i in (5, 7) else 2) for i in range(1, 10)])
+    assert approve(scd, 1)["scores"][0]["value"] == 0.5
+    assert sql("SELECT CAST(value AS CHAR) FROM scale_result r JOIN scale_response s USING(hospital_id,response_id)"
+               " WHERE s.scale_code='scd_q9' AND r.field_code='total'") == "0.5"
+
+    write(faq, 0, [entry(f"faq.item_{i:02}.answer", "NA" if i == 1 else 0) for i in range(1, 11)]
+          + [entry("faq.respondent_source", "知情者"), entry("faq.informant_present", 1),
+             entry("faq.informant_relation", 3)])
+    doctor(faq + "/submissions", dict(expectedRevision=1), 422)
+    write(faq, 1, [entry("faq.informant_relation_detail", "虚构关系说明")])
+    assert approve(faq, 2)["scores"] == []
+    assert sql("SELECT COUNT(*) FROM scale_result r JOIN scale_response s USING(hospital_id,response_id)"
+               " WHERE s.scale_code='faq' AND r.field_code='q1' AND r.answer_state='na'"
+               " AND r.value IS NULL AND r.option_code='NA'") == "1"
+    assert sql("SELECT COUNT(*) FROM scale_result r JOIN scale_response s USING(hospital_id,response_id)"
+               " WHERE s.scale_code='faq' AND r.field_code='q2' AND JSON_UNQUOTE(r.value)='0'") == "1"
+
+    doctor_client = Client(base, "doctor")
+    mmse_id = mmse.rsplit("/", 1)[-1]
+    Client(base, "other").upload(mmse_id, fake_evidence_png(), 404)
+    doctor_client.upload(mmse_id, b"not an image", 422)
+    image = fake_evidence_png()
+    attached = doctor_client.upload(mmse_id, image, 201)["attachmentId"]
+    attachment_path = "/attachments/" + attached
+    assert doctor(attachment_path)["recordId"] == mmse_id
+    assert doctor_client.raw(attachment_path + "/content", None, {}, 200) == image
+    other(attachment_path, status=404)
+    family(attachment_path, status=404)
+    write(mmse, 0, [entry("mmse.item_30.evidence", attached)],
+          [entry(f"mmse.item_{i:02}.score", 0) for i in range(1, 31)])
+    assert answer_map(approve(mmse, 1))["mmse.item_30.evidence"]["value"] == attached
+    assert sql("SELECT COUNT(*) FROM scale_result WHERE field_code LIKE '%evidence%'") == "0"
+
+    profile_revision = doctor("/patients/1")["revision"]
+    doctor("/patients/1", dict(expectedRevision=profile_revision, birthDate="1960-01-02"), 200, "PATCH")
+    assert doctor(demographics)["profileSnapshot"]["birthDate"]["value"] == "1958-01-02"
+    later = paths(doctor(history, dict(assessedAt="2026-01-04T08:00:00+08:00",
+                        scales=[patient_assessment("DEMOGRAPHICS"), patient_assessment("MMSE", "2")],
+                        confirmedProfileFields=["birthDate", "age"],
+                        reusedFields=[dict(sourceRecordId=demographics_id, fieldId="demographics.a4")]), 201))
+    fresh = doctor(later["DEMOGRAPHICS"])
+    assert fresh["profileSnapshot"]["birthDate"]["value"] == "1960-01-02"
+    assert answer_map(fresh)["demographics.a2"]["value"] == 66
+    assert answer_map(fresh)["demographics.a4"]["value"] == 172
+    assert fresh["reuseSources"]["demographics.a4"]["recordId"] == demographics_id
+    assert "demographics.a6" not in answer_map(fresh)
+    assert answer_map(doctor(later["MMSE"])) == {}
+    write(later["MMSE"], 0, [entry("mmse.item_30.evidence", attached)], status=422)
+    remaining = paths(doctor(history, dict(assessedAt="2026-01-05T08:00:00+08:00",
+                               scales=[patient_assessment("MEDICAL-HISTORY"), patient_assessment("FAQ")]), 201))
+    isolated_history = remaining["MEDICAL-HISTORY"]
+    zero_faq = remaining["FAQ"]
+    write(isolated_history, 0, [entry("history.b2", 2), entry("history.b12", 1)])
+    approve(isolated_history, 1)
+    assert sql("SELECT COUNT(*) FROM scale_response WHERE scale_code='baseline_profile'") == "1"
+    write(zero_faq, 0, [entry(f"faq.item_{i:02}.answer", 0) for i in range(1, 11)]
+          + [entry("faq.respondent_source", "受试者")])
+    assert approve(zero_faq, 1)["scores"][0]["value"] == 0
+    assert sql("SELECT COUNT(*) FROM scale_result r JOIN scale_response s USING(hospital_id,response_id)"
+               " WHERE s.scale_code='faq' AND r.field_code='total' AND JSON_UNQUOTE(r.value)='0'") == "1"
+    admin("/access-grants/" + family_grant + "/revoke", {})
+    print("T-018 representatives: SCD-Q9, FAQ, A/B rules, profile snapshot, reuse and MMSE evidence passed")
+
+
+def fake_evidence_png():
+    import struct
+    import zlib
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(b"\x00\x00\x00\x00")) + chunk(b"IEND", b""))
 
 
 @contextmanager
@@ -476,9 +636,11 @@ def run(work, mmse, verify):
             assert staff("/patients/1")["name"] == "Updated"
             if mmse:
                 result = staff("/patients/1/assessments?scaleCode=MMSE&status=APPROVED")
-                assert result["total"] == 1
-                rid = result["items"][0]["records"][0]["recordId"]
-                assert staff("/scale-records/" + rid)["status"] == "APPROVED"
+                assert result["total"] == 2
+                approved = [item["records"][0] for item in result["items"]]
+                assert {record["scaleVersion"] for record in approved} == {"1", "2"}
+                for record in approved:
+                    assert staff("/scale-records/" + record["recordId"])["status"] == "APPROVED"
         print("T-017 HTTP/MySQL checks passed including application restart")
     finally:
         if db.poll() is None:

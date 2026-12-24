@@ -50,12 +50,15 @@ final class PatientMmseAccess implements MmseAccess {
             if (g.role().equals("DOCTOR")) role = Role.DOCTOR;
             else if (role == Role.OTHER) role = Role.STAFF;
             if (!wholeScale) continue;
+            actions.add(Action.READ_EVIDENCE);
+            if (g.permits("ASSESS")) actions.add(Action.ASSESS_EVIDENCE);
             // T-003 没有独立 CREATE 动作，按同院、同量表的医务 EDIT 判断。
             if (g.permits("EDIT")) actions.add(Action.CREATE);
             if (g.permits("SUBMIT")) actions.add(Action.SUBMIT);
             if (g.permits("REVIEW")) actions.add(Action.REVIEW);
         }
         if (!actions.contains(Action.READ)) return Optional.empty();
+        if (actor.medical(patient.hospitalId(), "READ")) actions.add(Action.READ_PROFILE);
         if (!assessable.isEmpty()) actions.add(Action.ASSESS);
         return Optional.of(new Scope(patient.hospitalCode(), patient.publicPatientId(), role,
                 Set.copyOf(actions), Set.copyOf(readable), Set.copyOf(assessable)));
