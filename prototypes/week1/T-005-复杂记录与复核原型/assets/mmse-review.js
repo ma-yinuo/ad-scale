@@ -11,6 +11,12 @@
   var pad = D.pad, escapeHtml = D.escapeHtml, icon = D.icon;
   var answerLabel = D.answerLabel;
 
+  // T-020：URL 带 recordId（及 submissionId）时启用 T-018 真实复核接口；否则保持原型本地演示
+  var API = window.MMSE_API && window.MMSE_API.enabled ? window.MMSE_API : null;
+  var apiLoading = !!API, apiError = '';
+  var apiAccount = { key: 'api', accountName: '审核账号', role: '', hasReview: false, hasEdit: false, hasSubmit: false, visible: true };
+  var apiInfo = { patient: '—', date: '—', record: '', submittedBy: '' };
+
   // 复核完成后返回 GitHub 仓库中的前端原型界面（医生工作台「量表复核」队列，与仓库 main 一致）
   var REPO_PROTOTYPE = '../../../docs/week1/prototype/';
   var WORKBENCH_BASE = REPO_PROTOTYPE + 'index.html?demo-signed-in=1';
@@ -25,6 +31,7 @@
     window.setTimeout(function () { window.location.assign(WORKBENCH_URL); }, RETURN_DELAY);
   }
   function readShared() {
+    if (API) return null;
     try {
       var raw = localStorage.getItem(SHARED_KEY);
       return raw ? JSON.parse(raw) : null;
@@ -44,6 +51,7 @@
     return fields;
   }
   function writeShared(patch) {
+    if (API) return;
     try {
       var prev = readShared() || {};
       var data = Object.assign({}, prev, patch || {});
@@ -165,7 +173,7 @@
 
   var state = baseline();
 
-  function account() { return ACCOUNTS[state.account]; }
+  function account() { return API ? apiAccount : ACCOUNTS[state.account]; }
   function currentSnapshot() {
     for (var i = state.snapshots.length - 1; i >= 0; i--) {
       if (state.snapshots[i].submissionId === state.currentSub) return state.snapshots[i];
@@ -288,8 +296,8 @@
   function profileHtml(acc) {
     var snap = currentSnapshot();
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
-      '<div><dt>患者</dt><dd>示例患者甲 · P-001</dd></div>' +
-      '<div><dt>记录编号</dt><dd>rec-01</dd></div>' +
+      '<div><dt>患者</dt><dd>' + escapeHtml(API ? apiInfo.patient : '示例患者甲 · P-001') + '</dd></div>' +
+      '<div><dt>记录编号</dt><dd>' + escapeHtml(API ? apiInfo.record : 'rec-01') + '</dd></div>' +
       '<div><dt>当前提交</dt><dd class="code">' + state.currentSub + '</dd></div>' +
       '<div><dt>提交时修订号</dt><dd class="code">' + snap.revision + '</dd></div>' +
       '<div><dt>当前修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
@@ -843,13 +851,13 @@
   // 与医生版 mmse-form-scored.html 同一外壳：记录信息 + 左侧复核表单 + 右侧填写进度栏
   function reviewProfileHtml(acc) {
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
-      '<div><dt>患者</dt><dd>示例患者甲 · P-001</dd></div>' +
-      '<div><dt>评估日期</dt><dd>2026-12-16</dd></div>' +
-      '<div><dt>记录编号</dt><dd>rec-01</dd></div>' +
+      '<div><dt>患者</dt><dd>' + escapeHtml(API ? apiInfo.patient : '示例患者甲 · P-001') + '</dd></div>' +
+      '<div><dt>评估日期</dt><dd>' + escapeHtml(API ? apiInfo.date : '2026-12-16') + '</dd></div>' +
+      '<div><dt>记录编号</dt><dd>' + escapeHtml(API ? apiInfo.record : 'rec-01') + '</dd></div>' +
       '<div><dt>量表版本</dt><dd>MMSE v1 · 规则版本 ad-course-mmse-v1</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml(state.status) + '</dd></div>' +
       '<div><dt>修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
-      '<div><dt>填报账号</dt><dd>录入员 01（zhang）</dd></div>' +
+      '<div><dt>填报账号</dt><dd>' + (API ? escapeHtml(apiInfo.submittedBy || '—') : '录入员 01（zhang）') + '</dd></div>' +
       '<div><dt>复核账号</dt><dd>' + escapeHtml(acc.accountName) + '（' + acc.key + '）</dd></div>' +
       '</dl></section>';
   }
@@ -885,6 +893,12 @@
   }
 
   function render() {
+    if (API && (apiLoading || apiError)) {
+      app.innerHTML = apiError
+        ? '<section class="panel stack" role="alert"><h2>无法打开 MMSE 复核记录</h2><p class="error">' + escapeHtml(apiError) + '</p><p class="hint"><a href="/patients">返回患者档案</a></p></section>'
+        : '<p class="muted" role="status">正在读取 MMSE 复核记录…</p>';
+      return;
+    }
     document.getElementById('topbar').innerHTML = topbarHtml();
     var acc = account();
     var html = '<a class="back" href="' + WORKBENCH_URL + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>返回量表复核</a>';
@@ -968,6 +982,53 @@
         }, null, 2);
       state.feedback = { type: 'error', text: '退回被拦截：422 VALIDATION_FAILED，状态与修订号保持 待复核／' + state.revision + '，补填原因后可重试。' };
       render();
+      return;
+    }
+
+    if (API) {
+      state.opinionError = '';
+      state.demoResult = '';
+      var apiReq = { expectedRevision: state.revision, decision: decision };
+      if (decision === 'RETURN') apiReq.reason = String(req.reason || '').trim();
+      API.post('/scale-records/' + encodeURIComponent(API.recordId) + '/submissions/' +
+        encodeURIComponent(state.currentSub) + '/review', apiReq).then(function (result) {
+        state.revision = result.revision;
+        state.status = result.status;
+        var snapNow = currentSnapshot();
+        snapNow.status = state.status;
+        snapNow.reviewId = result.reviewId || '—';
+        snapNow.reviewer = account().accountName;
+        if (decision === 'RETURN') snapNow.reason = String(apiReq.reason || '');
+        var histNow = (state.history || []).slice();
+        for (var hi = histNow.length - 1; hi >= 0; hi--) {
+          if (histNow[hi].submissionId === state.currentSub) {
+            histNow[hi].status = state.status;
+            histNow[hi].reviewId = result.reviewId || '';
+            histNow[hi].reviewedBy = account().accountName;
+            histNow[hi].reason = decision === 'RETURN' ? String(apiReq.reason || '') : '';
+            break;
+          }
+        }
+        state.history = histNow;
+        state.returnReason = decision === 'RETURN' ? String(apiReq.reason || '') : '';
+        state.returnReviewer = account().accountName;
+        state.lastResponse = 'POST /api/scale-records/' + API.recordId + '/submissions/' + state.currentSub + '/review\n\nREQUEST\n' +
+          JSON.stringify(apiReq, null, 2) + '\n\nRESPONSE 201\n' + JSON.stringify(result, null, 2);
+        state.feedback = {
+          type: 'ok',
+          text: decision === 'APPROVE'
+            ? '复核通过：reviewId=' + (result.reviewId || '—') + '，状态 APPROVED，revision=' + result.revision + '。'
+            : '已退回：reviewId=' + (result.reviewId || '—') + '，状态 RETURNED，revision=' + result.revision + '。'
+        };
+        state.returnLink = { url: '/scales', label: '返回量表记录' };
+        addAudit(decision === 'APPROVE' ? '复核通过' : '复核退回',
+          (decision === 'RETURN' ? '原因：' + String(apiReq.reason || '') + '；' : '') +
+          '生成复核结论 ' + (result.reviewId || '—') + '，revision ' + result.revision);
+        render();
+      }).catch(function (error) {
+        state.feedback = { type: 'error', text: '复核请求失败：' + API.errorText(error) };
+        render();
+      });
       return;
     }
 
@@ -1199,6 +1260,108 @@
     }
   });
 
+  // ---------- T-020：真实接口模式（recordId + submissionId 来自 URL） ----------
+  function applyApiRecord(detail, snapshot) {
+    Object.keys(SNAPSHOT).forEach(function (k) { delete SNAPSHOT[k]; });
+    for (var n = 1; n <= 30; n++) SNAPSHOT[n] = { answer: '', score: 'UNANSWERED' };
+    if (snapshot) {
+      (snapshot.answers || []).forEach(function (entry) {
+        var m = /^mmse\.item_(\d+)\.answer$/.exec(entry.fieldId || '');
+        if (!m) return;
+        var d = SNAPSHOT[Number(m[1])];
+        if (!d) return;
+        if (entry.answerState === 'UNABLE_TO_COMPLETE') d.answerState = 'UNABLE_TO_COMPLETE';
+        else if (entry.answerState === 'ANSWERED' && entry.value != null) d.answer = String(entry.value);
+      });
+      (snapshot.scores || []).forEach(function (entry) {
+        var m = /^mmse\.item_(\d+)\.score$/.exec(entry.fieldId || '');
+        if (!m) return;
+        var d = SNAPSHOT[Number(m[1])];
+        if (!d) return;
+        if (entry.answerState === 'UNABLE_TO_COMPLETE') d.score = 'UNABLE_TO_COMPLETE';
+        else if (entry.answerState === 'ANSWERED' && (entry.value === 0 || entry.value === 1)) d.score = 'ANSWERED:' + entry.value;
+        else d.score = 'UNANSWERED';
+      });
+    }
+    state.status = detail.status || 'DRAFT';
+    state.revision = typeof detail.revision === 'number' ? detail.revision : 0;
+    state.currentSub = (snapshot && snapshot.submissionId) || API.submissionId || '—';
+    apiAccount.hasReview = (detail.effectiveActions || []).indexOf('REVIEW') >= 0;
+    apiAccount.hasEdit = false;
+    apiAccount.hasSubmit = false;
+    apiAccount.visible = true;
+    var review = snapshot && snapshot.review;
+    apiInfo.record = API.recordId;
+    apiInfo.submittedBy = (snapshot && snapshot.submittedBy) || '—';
+    state.returnReason = review ? (review.reason || '') : '';
+    state.returnReviewer = review ? (review.reviewedBy || '') : '';
+    state.snapshots = [{
+      submissionId: state.currentSub,
+      revision: state.revision,
+      submittedAt: (snapshot && snapshot.submittedAt) || '—',
+      submittedBy: (snapshot && snapshot.submittedBy) || '—',
+      status: state.status,
+      reviewId: review ? (review.reviewId || '—') : '—',
+      reviewer: review ? (review.reviewedBy || '—') : '—',
+      reason: review ? (review.reason || '—') : '—'
+    }];
+    state.history = [{
+      submissionId: state.currentSub,
+      revision: state.revision,
+      status: state.status,
+      reason: review ? (review.reason || '') : '',
+      reviewedBy: review ? (review.reviewedBy || '') : '',
+      submittedAt: (snapshot && snapshot.submittedAt) || '—',
+      submittedBy: (snapshot && snapshot.submittedBy) || '—',
+      reviewId: review ? (review.reviewId || '') : ''
+    }];
+    state.audit = [{
+      time: (snapshot && snapshot.submittedAt) || '—',
+      who: (snapshot && snapshot.submittedBy) || '—',
+      action: '提交',
+      note: '生成快照 ' + state.currentSub + '，状态待复核，revision ' + state.revision
+    }];
+    if (review) {
+      state.audit.push({
+        time: review.reviewedAt || '—',
+        who: review.reviewedBy || '—',
+        action: review.decision === 'APPROVE' ? '复核通过' : '复核退回',
+        note: (review.reason ? '原因：' + review.reason + '；' : '') + '生成复核结论 ' + (review.reviewId || '—')
+      });
+    }
+  }
+  function loadApiReview() {
+    if (!API) return;
+    apiLoading = true;
+    apiError = '';
+    var detailReq = API.get('/scale-records/' + encodeURIComponent(API.recordId));
+    var meReq = API.get('/auth/me').catch(function () { return null; });
+    var patientReq = API.patientId
+      ? API.get('/patients/' + encodeURIComponent(API.patientId)).catch(function () { return null; })
+      : Promise.resolve(null);
+    var snapshotReq = API.submissionId
+      ? API.get('/scale-records/' + encodeURIComponent(API.recordId) + '/submissions/' + encodeURIComponent(API.submissionId))
+      : Promise.resolve(null);
+    Promise.all([detailReq, snapshotReq, meReq, patientReq]).then(function (results) {
+      var detail = results[0] || {};
+      var snapshot = results[1];
+      var me = results[2];
+      var patient = results[3];
+      if (me && me.displayName) apiAccount.accountName = me.displayName;
+      if (API.assessedAt) apiInfo.date = String(API.assessedAt).slice(0, 10);
+      if (patient) apiInfo.patient = (patient.name || '患者') + (patient.localNo ? ' · ' + patient.localNo : '');
+      else if (API.patientId) apiInfo.patient = '患者 ' + API.patientId;
+      applyApiRecord(detail, snapshot);
+      if (!snapshot) state.feedback = { type: 'info', text: '未找到提交快照（缺少 submissionId）：请从评估历史打开待复核记录。' };
+      apiLoading = false;
+      render();
+    }).catch(function (error) {
+      apiLoading = false;
+      apiError = API.errorText(error);
+      render();
+    });
+  }
+
   // 读取录入方/复核方共享的记录状态（重新提交后的新版本、退回原因、提交历史）
   (function applySharedToReview() {
     var shared = readShared();
@@ -1212,4 +1375,5 @@
   })();
 
   render();
+  if (API) loadApiReview();
 })();

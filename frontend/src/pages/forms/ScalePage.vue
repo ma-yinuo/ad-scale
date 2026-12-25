@@ -4,7 +4,10 @@ import { RouterLink, onBeforeRouteLeave, useRoute } from 'vue-router'
 import { ApiError, apiGet, apiWrite, errorMessage } from '../../api/client'
 import { identity } from '../../api/session'
 import ScaleFieldInput from '../../components/ScaleFieldInput.vue'
-import { mmsePrototypeUrl } from '../../router/mmsePrototype'
+import {
+  mmsePrototypeUrl,
+  type MmsePrototypeQuery,
+} from '../../router/mmsePrototype'
 import {
   fieldKey as key,
   normalizeScaleField,
@@ -18,6 +21,8 @@ import {
   recordStatus,
   ordinaryScale,
   mmseScale,
+  type Assessment,
+  type Page,
   type Answer,
   type AnswerValue,
   type DraftResult,
@@ -207,8 +212,27 @@ async function load(keepChanges = false, afterSave = false) {
       () => apiGet<ScaleRecord>(path),
     )
     // MMSE 记录直接整页打开 T-005 原型页（新窗口 / 重定向），不在本页内嵌。
+    // 链接携带真实 recordId；复核页还需要提交快照 submissionId（从评估历史条目取得）。
     if (detail.scaleCode === mmseScale.code) {
-      window.location.replace(mmsePrototypeUrl(detail.status))
+      const query: MmsePrototypeQuery = { recordId: detail.recordId, patientId }
+      if (detail.status === 'PENDING_REVIEW') {
+        try {
+          const history = await apiGet<Page<Assessment>>(
+            '/patients/' + encodeURIComponent(patientId) + '/assessments?page=1&size=100',
+          )
+          for (const item of history.items) {
+            for (const entry of item.records) {
+              if (entry.recordId === detail.recordId && entry.latestSubmissionId) {
+                query.submissionId = entry.latestSubmissionId
+                query.assessedAt = item.assessedAt
+              }
+            }
+          }
+        } catch {
+          // 取不到提交号时，复核页会提示缺少 submissionId
+        }
+      }
+      window.location.replace(mmsePrototypeUrl(detail.status, query))
       return
     }
     if (!ordinaryScale(detail.scaleCode))

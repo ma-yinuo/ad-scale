@@ -20,7 +20,6 @@ export interface RecordRow extends RecordSummary {
 export const recordStatuses = [
   'DRAFT',
   'RETURNED',
-  'PENDING_SCORE',
   'PENDING_REVIEW',
   'APPROVED',
 ] as const

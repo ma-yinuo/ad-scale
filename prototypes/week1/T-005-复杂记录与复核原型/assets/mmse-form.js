@@ -27,6 +27,11 @@
   }
   var WORKBENCH_URL = workbenchUrl('evaluations');
   var D = window.MMSE;
+  // T-020：URL 带 recordId 时启用 T-018 真实接口模式；否则保持原型本地演示
+  var API = window.MMSE_API && window.MMSE_API.enabled ? window.MMSE_API : null;
+  var apiLoading = !!API, apiError = '', apiEditable = {};
+  var apiAccount = { key: 'api', label: '当前账号', role: '', actions: [], canAssess: false, canSubmit: false, visible: true };
+  var apiPatientLabel = '', apiDateLabel = '';
   var PENTAGON_SVG = D.PENTAGON_SVG;
   var WATCH_SVG = D.WATCH_SVG, PENCIL_SVG = D.PENCIL_SVG;
   var SECTIONS = D.SECTIONS;
@@ -88,7 +93,7 @@
 
   // 未评分版：提交记录 / 暂存的草稿保存在浏览器本地（localStorage），刷新后仍可回读
   function persistDraft() {
-    if (HAS_SCORE) return;
+    if (HAS_SCORE || API) return;
     try {
       var fields = {};
       Object.keys(state.fields).forEach(function (n) {
@@ -108,7 +113,7 @@
   }
 
   function restoreDraft() {
-    if (HAS_SCORE) return null;
+    if (HAS_SCORE || API) return null;
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
@@ -147,6 +152,7 @@
     return fields;
   }
   function writeShared(patch) {
+    if (API) return;
     try {
       var prev = readShared() || {};
       var data = Object.assign({}, prev, patch || {});
@@ -156,6 +162,7 @@
     } catch (e) { /* ignore */ }
   }
   function applySharedRecord() {
+    if (API) return false;
     var shared = readShared();
     if (!shared || !shared.status) return false;
     if (shared.history && shared.history.length) state.history = shared.history;
@@ -184,6 +191,7 @@
   // 填完表格并提交成功后，返回 GitHub 仓库中的前端原型界面
   // 医生/录入版 → 医生工作台「量表记录」（index.html…&screen=evaluations）；患者版 → 患者端「我的评估」（patient.html#assessments）
   function returnTarget() {
+    if (API) return PATIENT_FINAL ? '/patients' : '/scales';
     return PATIENT_FINAL ? PATIENT_PORTAL_URL : WORKBENCH_URL;
   }
   function returnToRepoFrontend() {
@@ -192,9 +200,13 @@
   }
 
   var state = freshState('zhang');
-  var restoredDraft = restoreDraft();
-  if (restoredDraft) state = restoredDraft;
-  applySharedRecord();
+  if (API) {
+    state.account = 'api';
+  } else {
+    var restoredDraft = restoreDraft();
+    if (restoredDraft) state = restoredDraft;
+    applySharedRecord();
+  }
 
   var recordings = {};
   var captureDialog = null;
@@ -612,7 +624,7 @@
   }
 
 
-  function account() { return ACCOUNTS[state.account]; }
+  function account() { return API ? apiAccount : ACCOUNTS[state.account]; }
   function canEdit() {
     return account().visible && account().canAssess &&
       (state.status === 'DRAFT' || (state.status === 'RETURNED' && state.editing));
@@ -700,6 +712,130 @@
     return String(text || '').split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean).slice(0, 5);
   }
 
+  // ---------- T-020：真实接口模式（recordId 来自 URL） ----------
+  function applyApiEffective(actions) {
+    apiAccount.actions = actions || [];
+    apiAccount.canAssess = apiAccount.actions.indexOf('ASSESS') >= 0;
+    apiAccount.canSubmit = apiAccount.actions.indexOf('SUBMIT') >= 0;
+  }
+  function applyApiEditable(ids) {
+    apiEditable = {};
+    (ids || []).forEach(function (id) { apiEditable[id] = true; });
+  }
+  function applyApiDetail(detail) {
+    state.status = detail.status || 'DRAFT';
+    state.revision = typeof detail.revision === 'number' ? detail.revision : 0;
+    state.editing = state.status === 'DRAFT' || state.status === 'RETURNED';
+    state.returnReason = '';
+    state.returnReviewer = '';
+    applyApiEffective(detail.effectiveActions);
+    applyApiEditable(detail.editableFieldIds);
+    var fields = blankFields();
+    (detail.answers || []).forEach(function (entry) {
+      var m = /^mmse\.item_(\d+)\.(answer|retries)$/.exec(entry.fieldId || '');
+      if (!m) return;
+      var f = fields[Number(m[1])];
+      if (!f) return;
+      if (m[2] === 'answer') {
+        if (entry.answerState === 'UNABLE_TO_COMPLETE') f.unable = true;
+        else if (entry.answerState === 'ANSWERED' && entry.value != null) f.answer = String(entry.value);
+      } else if (entry.answerState === 'ANSWERED' && Array.isArray(entry.value)) {
+        f.retries = entry.value.join('\n');
+      }
+    });
+    (detail.scores || []).forEach(function (entry) {
+      var m = /^mmse\.item_(\d+)\.score$/.exec(entry.fieldId || '');
+      if (!m) return;
+      var f = fields[Number(m[1])];
+      if (!f) return;
+      if (entry.answerState === 'UNABLE_TO_COMPLETE') f.score = 'UNABLE_TO_COMPLETE';
+      else if (entry.answerState === 'ANSWERED' && (entry.value === 0 || entry.value === 1)) f.score = 'ANSWERED:' + entry.value;
+      else f.score = 'UNANSWERED';
+    });
+    state.fields = fields;
+    state.savedFields = clone(fields);
+    state.dirty = false;
+  }
+  function apiFail(error) {
+    state.feedback = { type: 'error', text: '请求失败：' + API.errorText(error) };
+    render();
+  }
+  function apiSave() {
+    var request = buildPayload();
+    if (!request.changes && !request.scoreChanges) {
+      state.feedback = { type: 'info', text: '没有需要保存的修改。' };
+      render();
+      return;
+    }
+    API.patch('/scale-records/' + encodeURIComponent(API.recordId) + '/answers', request).then(function (result) {
+      state.revision = result.revision;
+      state.status = result.status || state.status;
+      state.savedFields = clone(state.fields);
+      state.dirty = false;
+      if (result.editableFieldIds) applyApiEditable(result.editableFieldIds);
+      state.lastResponse = 'PATCH /api/scale-records/' + API.recordId + '/answers\n\nREQUEST\n' +
+        JSON.stringify(request, null, 2) + '\n\nRESPONSE 200\n' + JSON.stringify(result, null, 2);
+      state.feedback = { type: 'ok', text: '草稿已保存：revision → ' + state.revision + '。' };
+      render();
+    }).catch(apiFail);
+  }
+  function apiSubmit() {
+    var request = buildPayload();
+    var chain = Promise.resolve();
+    if (request.changes || request.scoreChanges) {
+      chain = API.patch('/scale-records/' + encodeURIComponent(API.recordId) + '/answers', request).then(function (result) {
+        state.revision = result.revision;
+        state.status = result.status || state.status;
+        state.savedFields = clone(state.fields);
+        state.dirty = false;
+        if (result.editableFieldIds) applyApiEditable(result.editableFieldIds);
+      });
+    }
+    chain.then(function () {
+      return API.post('/scale-records/' + encodeURIComponent(API.recordId) + '/submissions', { expectedRevision: state.revision });
+    }).then(function (result) {
+      state.status = result.status || 'PENDING_REVIEW';
+      state.submissionId = result.submissionId;
+      state.revision = result.revision;
+      state.editing = false;
+      state.dirty = false;
+      state.lastResponse = 'POST /api/scale-records/' + API.recordId + '/submissions\n\nRESPONSE 201\n' + JSON.stringify(result, null, 2);
+      state.feedback = { type: 'ok', text: '已提交待复核：submissionId=' + result.submissionId + '，状态 PENDING_REVIEW，revision=' + state.revision + '。' };
+      state.returnLink = { url: PATIENT_FINAL ? '/patients' : '/scales', label: PATIENT_FINAL ? '返回患者端' : '返回量表记录' };
+      render();
+    }).catch(apiFail);
+  }
+  function loadApiRecord() {
+    if (!API) return;
+    apiLoading = true;
+    apiError = '';
+    var patientReq = API.patientId
+      ? API.get('/patients/' + encodeURIComponent(API.patientId)).catch(function () { return null; })
+      : Promise.resolve(null);
+    var meReq = API.get('/auth/me').catch(function () { return null; });
+    Promise.all([
+      API.get('/scale-records/' + encodeURIComponent(API.recordId)),
+      meReq,
+      patientReq
+    ]).then(function (results) {
+      var detail = results[0] || {};
+      var me = results[1];
+      var patient = results[2];
+      if (me && me.displayName) apiAccount.label = me.displayName;
+      apiDateLabel = API.assessedAt ? String(API.assessedAt).slice(0, 10) : '—';
+      apiPatientLabel = patient
+        ? (patient.name || '患者') + (patient.localNo ? ' · ' + patient.localNo : '')
+        : (API.patientId ? '患者 ' + API.patientId : '—');
+      applyApiDetail(detail);
+      apiLoading = false;
+      render();
+    }).catch(function (error) {
+      apiLoading = false;
+      apiError = API.errorText(error);
+      render();
+    });
+  }
+
   // 暂存/保存当前进度（PATCH /answers）：返回已退回状态时状态保持 RETURNED；草稿允许缺项
   function performDraftSave() {
     if (!canEdit()) return null;
@@ -749,6 +885,12 @@
         scoreChanges.push({ fieldId: 'mmse.item_' + p + '.score', occurrenceKey: 'default', answerState: curScore.answerState, value: curScore.value });
       }
     }
+    if (API) {
+      changes = changes.filter(function (item) {
+        return /\.retries$|\.repeat_presented$/.test(item.fieldId) || apiEditable[item.fieldId];
+      });
+      scoreChanges = scoreChanges.filter(function (item) { return apiEditable[item.fieldId]; });
+    }
     if (changes.length) payload.changes = changes;
     if (scoreChanges.length) payload.scoreChanges = scoreChanges;
     return payload;
@@ -760,6 +902,7 @@
 
   // 后端 GET/PATCH 返回的可写字段清单（MMSE 使用 ASSESS；派生总分不可写）
   function editableFieldIds() {
+    if (API) return Object.keys(apiEditable);
     if (!canEdit()) return [];
     var ids = [];
     for (var n = 1; n <= 30; n++) {
@@ -861,11 +1004,14 @@
   }
 
   function profileHtml(acc) {
-    var filler = PATIENT_FINAL ? '患者自填（患者 · 示例一院）' : (acc.label + '（' + acc.key + '）');
+    var filler = API ? (acc.label || '当前账号') : (PATIENT_FINAL ? '患者自填（患者 · 示例一院）' : (acc.label + '（' + acc.key + '）'));
+    var patientLabel = API ? (apiPatientLabel || '—') : '示例患者甲 · P-001';
+    var dateLabel = API ? (apiDateLabel || '—') : '2026-12-16';
+    var recordLabel = API ? API.recordId : 'rec-01';
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
-      '<div><dt>患者</dt><dd>示例患者甲 · P-001</dd></div>' +
-      '<div><dt>评估日期</dt><dd>2026-12-16</dd></div>' +
-      '<div><dt>记录编号</dt><dd>rec-01</dd></div>' +
+      '<div><dt>患者</dt><dd>' + escapeHtml(patientLabel) + '</dd></div>' +
+      '<div><dt>评估日期</dt><dd>' + escapeHtml(dateLabel) + '</dd></div>' +
+      '<div><dt>记录编号</dt><dd>' + escapeHtml(recordLabel) + '</dd></div>' +
       '<div><dt>量表版本</dt><dd>MMSE v1 · 规则版本 ad-course-mmse-v1</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml() + '</dd></div>' +
       '<div><dt>修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
@@ -1581,7 +1727,7 @@
     var buttons = [
       editable ? '<button type="submit" class="button" name="intent" value="save">' + saveLabel + '</button>' : '',
       (submit && !HAS_SCORE) ? '<button type="submit" class="button primary" name="intent" value="submit">' + submitLabel + '</button>' : '',
-      (editable && state.status === 'DRAFT') ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT_FINAL ? '清空重填' : '重置表单') + '</button>' : ''
+      (editable && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT_FINAL ? '清空重填' : '重置表单') + '</button>' : ''
     ].filter(Boolean).join('');
     var hintText;
     if (state.status === 'PENDING_REVIEW') {
@@ -1687,6 +1833,12 @@
   }
 
   function render() {
+    if (API && (apiLoading || apiError)) {
+      app.innerHTML = apiError
+        ? '<section class="panel stack" role="alert"><h2>无法打开 MMSE 记录</h2><p class="error">' + escapeHtml(apiError) + '</p><p class="hint"><a href="/patients">返回患者档案</a></p></section>'
+        : '<p class="muted" role="status">正在读取 MMSE 记录…</p>';
+      return;
+    }
     var topbarEl = document.getElementById('topbar');
     if (topbarEl) topbarEl.innerHTML = topbarHtml();
     var acc = account();
@@ -1694,7 +1846,7 @@
     var backHref = PATIENT_FINAL ? PATIENT_PORTAL_URL : WORKBENCH_URL;
     var backLabel = PATIENT_FINAL ? '返回我的评估' : '返回医生工作台';
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
-      (!PATIENT_FINAL ? demoBarHtml(acc) : '');
+      (!PATIENT_FINAL && !API ? demoBarHtml(acc) : '');
     if (!acc.visible) {
       html += pageHeadHtml('无权访问或不存在', '当前账号未获该记录授权 · 统一 404 响应', '<span class="status returned">404 NOT_FOUND</span>');
       html += '<section class="panel stack">' +
@@ -2480,6 +2632,7 @@
     var intent = event.submitter ? event.submitter.value : '';
     if (intent === 'save') {
       if (!canEdit()) return;
+      if (API) { apiSave(); return; }
       var wasReturned = state.status === 'RETURNED';
       var saved = performDraftSave();
       if (!saved) {
@@ -2505,6 +2658,7 @@
         updateDerived();
         return;
       }
+      if (API) { apiSubmit(); return; }
       var wasReturned = state.status === 'RETURNED';
       var calls = [];
       var saveRequest = buildPayload();
@@ -2569,4 +2723,5 @@
   }
 
   render();
+  if (API) loadApiRecord();
 })();
