@@ -319,6 +319,7 @@
   }
 
   function returnedWorkHtml(acc) {
+    if (API) return '';
     if (state.status !== 'RETURNED') return '';
     var canRevise = canReviseNow();
     var canResubmit = canResubmitNow();
@@ -420,7 +421,7 @@
       '<div class="table-wrap"><table><thead><tr><th>submissionId</th><th>提交时修订号</th><th>结论状态</th>' +
       '<th>复核 ID</th><th>复核人</th><th>退回原因</th><th>提交时间</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<p class="hint">每次提交最多一条复核结论；旧快照（如 sub-01 的退回结论与当时内容）仍可按授权回读。重复复核同一快照返回 409 STATE_CONFLICT，修订号过期返回 409 REVISION_CONFLICT。</p>' +
-      (hasDecided ? '<div><button type="button" class="link" data-action="bypass-repeat">模拟重复复核已处理快照（应返回 409）</button></div>' : '') +
+      (hasDecided && !API ? '<div><button type="button" class="link" data-action="bypass-repeat">模拟重复复核已处理快照（应返回 409）</button></div>' : '') +
       '</section>';
   }
 
