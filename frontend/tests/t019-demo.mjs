@@ -167,14 +167,6 @@ function validValue(field, value) {
   if (field.type === 'integer') return Number.isInteger(value)
   if (field.type === 'number')
     return typeof value === 'number' && Number.isFinite(value)
-  if (field.type === 'SCORE')
-    return Number.isInteger(value) && value >= 0 && value <= 10
-  if (field.type === 'TEXTS')
-    return (
-      Array.isArray(value) &&
-      value.length <= 5 &&
-      value.every((entry) => typeof entry === 'string')
-    )
   return typeof value === 'string'
 }
 const account = {
@@ -199,8 +191,6 @@ const familyFields = new Set([
   'demographics.a7',
   'demographics.a7_other',
 ])
-// 家属/患者账号可见的量表：基本资料（白名单字段）与 MMSE（答题）。
-const familyScales = ['DEMOGRAPHICS', 'MMSE']
 const patients = new Map()
 const assessments = new Map()
 const records = new Map()
@@ -231,75 +221,6 @@ const clinic = clinicDemoHandler({
     return { recordId, assessmentId }
   },
 })
-
-// 预置演示患者与 MMSE 评估：家属/患者登录后可从「评估协助」直接点进去作答。
-const seededPatientId = randomUUID()
-patients.set(seededPatientId, {
-  patientId: seededPatientId,
-  hospitalId: 'h1',
-  localNo: 'T019-001',
-  name: '演示患者',
-  gender: '女',
-  birthDate: '1950-03-12',
-  caseSource: '社区筛查',
-})
-const seededRecordId = randomUUID()
-records.set(seededRecordId, {
-  patientId: seededPatientId,
-  recordId: seededRecordId,
-  scaleCode: 'MMSE',
-  scaleVersion: '1',
-  status: 'DRAFT',
-  revision: 0,
-  answers: [],
-  effectiveActions: ['READ', 'EDIT'],
-  editableFieldIds: configurations.MMSE.filter(
-    (field) => !field.readOnly && !field.visibleWhen?.length,
-  ).map(({ fieldId }) => fieldId),
-})
-// 另预置一份待评分（患者已作答、医生待评分）与一份待复核的 MMSE 记录，
-// 医生点「打开记录」即可分别看到评分版与复核版原型页。
-const seededScoreRecordId = randomUUID()
-records.set(seededScoreRecordId, {
-  patientId: seededPatientId,
-  recordId: seededScoreRecordId,
-  scaleCode: 'MMSE',
-  scaleVersion: '1',
-  status: 'PENDING_SCORE',
-  revision: 1,
-  answers: [],
-  effectiveActions: ['READ', 'ASSESS', 'SUBMIT'],
-  editableFieldIds: [],
-})
-const seededReviewRecordId = randomUUID()
-records.set(seededReviewRecordId, {
-  patientId: seededPatientId,
-  recordId: seededReviewRecordId,
-  scaleCode: 'MMSE',
-  scaleVersion: '1',
-  status: 'PENDING_REVIEW',
-  revision: 1,
-  answers: [],
-  effectiveActions: ['READ', 'REVIEW'],
-  editableFieldIds: [],
-})
-assessments.set(seededPatientId, [
-  {
-    assessmentId: randomUUID(),
-    assessedAt: new Date().toISOString(),
-    recordIds: [seededRecordId],
-  },
-  {
-    assessmentId: randomUUID(),
-    assessedAt: new Date(Date.now() - 86400000).toISOString(),
-    recordIds: [seededReviewRecordId],
-  },
-  {
-    assessmentId: randomUUID(),
-    assessedAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-    recordIds: [seededScoreRecordId],
-  },
-])
 
 function list(values, url) {
   const page = Number(url.searchParams.get('page') || 1)
@@ -460,8 +381,7 @@ async function handle(req, res) {
           records: item.recordIds
             .map((id) => records.get(id))
             .filter(
-              (record) =>
-                !isFamily || familyScales.includes(record.scaleCode),
+              (record) => !isFamily || record.scaleCode === 'DEMOGRAPHICS',
             )
             .map(summary),
         }))
@@ -534,28 +454,16 @@ async function handle(req, res) {
     if (
       !record ||
       (isFamily &&
-        (!familyScales.includes(record.scaleCode) ||
+        (record.scaleCode !== 'DEMOGRAPHICS' ||
           patients.get(record.patientId)?.localNo !== 'T019-001'))
     ) {
       return error(404, 'NOT_FOUND', '未找到量表记录。')
     }
-    const canReadField = ({ fieldId }) =>
-      !isFamily ||
-      record.scaleCode === 'MMSE' ||
-      familyFields.has(fieldId)
-    // 家属在 MMSE 记录里只能填写原答与重试，评分仅可查看。
-    const editableIds =
-      isFamily && record.scaleCode === 'MMSE'
-        ? record.editableFieldIds.filter(
-            (fieldId) => !fieldId.endsWith('.score'),
-          )
-        : record.editableFieldIds
-    const canEditField = (fieldId) =>
-      editableIds.includes(fieldId) && canReadField({ fieldId })
+    const canReadField = ({ fieldId }) => !isFamily || familyFields.has(fieldId)
     if (!endpoint)
       return send(200, {
         ...record,
-        editableFieldIds: editableIds.filter((fieldId) =>
+        editableFieldIds: record.editableFieldIds.filter((fieldId) =>
           canReadField({ fieldId }),
         ),
         answers: record.answers.filter(canReadField),
@@ -571,7 +479,7 @@ async function handle(req, res) {
       return (
         !field ||
         !canReadField(field) ||
-        !canEditField(answer.fieldId) ||
+        !record.editableFieldIds.includes(answer.fieldId) ||
         answer.occurrenceKey !== 'default' ||
         !(
           (answer.answerState === 'ANSWERED' &&
