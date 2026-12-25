@@ -25,7 +25,11 @@ import {
   type Page,
   type Patient,
 } from '../../api/assessment'
-import { writableHospitals } from '../../api/session'
+import {
+  canCreateScale,
+  canReadPatientProfile,
+  writableHospitals,
+} from '../../api/session'
 
 const { patientId } = defineProps<{ patientId: string }>()
 const router = useRouter()
@@ -42,10 +46,14 @@ const saving = ref(false)
 const createError = ref('')
 const ordinaryEnabled =
   clinicDemo || import.meta.env.VITE_ENABLE_ORDINARY_SCALES === 'true'
-const availableScales = ordinaryEnabled ? assessmentScales : [mmseScale]
-const selectedScales = ref([
-  clinicDemo ? ordinaryScales[0]!.code : mmseScale.code,
-])
+const availableScales = computed(() => {
+  const hospitalId = patient.value?.hospitalId
+  if (!hospitalId) return []
+  return (ordinaryEnabled ? assessmentScales : [mmseScale]).filter(({ code }) =>
+    canCreateScale(hospitalId, patientId, code),
+  )
+})
+const selectedScales = ref<string[]>([])
 const selectingMmse = computed(() =>
   selectedScales.value.includes(mmseScale.code),
 )
@@ -68,9 +76,14 @@ const canManage = computed(() =>
     ({ hospitalId }) => hospitalId === patient.value?.hospitalId,
   ),
 )
-const localDate = new Date()
-localDate.setMinutes(localDate.getMinutes() - localDate.getTimezoneOffset())
-const assessedAt = ref(localDate.toISOString().slice(0, 16))
+const canReuseBirthDate = computed(() =>
+  Boolean(
+    patient.value?.birthDate &&
+    canReadPatientProfile(patient.value.hospitalId) &&
+    !selectingMmse.value,
+  ),
+)
+const assessedAt = ref('')
 
 async function load(page = history.value?.page ?? 1) {
   if (loading.value) return
@@ -133,6 +146,14 @@ function openAssessment() {
   createError.value = ''
   notice.value = ''
   reuseBirthDate.value = false
+  const localDate = new Date()
+  localDate.setMinutes(localDate.getMinutes() - localDate.getTimezoneOffset())
+  assessedAt.value = localDate.toISOString().slice(0, 16)
+  const preferred = clinicDemo ? ordinaryScales[0]!.code : mmseScale.code
+  const initial =
+    availableScales.value.find(({ code }) => code === preferred) ??
+    availableScales.value[0]
+  selectedScales.value = initial ? [initial.code] : []
   creating.value = true
 }
 
@@ -143,7 +164,7 @@ async function createAssessment() {
   createError.value = ''
   try {
     if (Number.isNaN(time.getTime())) throw new Error('请选择有效的评估时间。')
-    const selected = availableScales.filter((scale) =>
+    const selected = availableScales.value.filter((scale) =>
       selectedScales.value.includes(scale.code),
     )
     if (!selected.length) throw new Error('请选择至少一张量表。')
@@ -157,11 +178,7 @@ async function createAssessment() {
           ? { visitId: route.query.visit }
           : {}),
         confirmedProfileFields:
-          !selectingMmse.value &&
-          reuseBirthDate.value &&
-          patient.value?.birthDate
-            ? ['birthDate']
-            : [],
+          canReuseBirthDate.value && reuseBirthDate.value ? ['birthDate'] : [],
         scales: selected.map(({ code, version }) => ({
           scaleCode: code,
           scaleVersion: version,
@@ -207,7 +224,8 @@ function formatTime(value: string) {
 
 onMounted(async () => {
   await load()
-  if (canManage.value && route.query.createAssessment === '1') openAssessment()
+  if (availableScales.value.length && route.query.createAssessment === '1')
+    openAssessment()
   if (canManage.value && clinicServicesAvailable) {
     try {
       clinicVisits.value = await getVisits(new URLSearchParams({ patientId }))
@@ -245,11 +263,25 @@ onMounted(async () => {
     </div>
     <header class="page-heading">
       <h1>{{ patient.name }}</h1>
-      <div v-if="canManage && !creating && !editing" class="actions">
-        <button class="button" :disabled="openingEdit" @click="openEdit">
+      <div
+        v-if="(canManage || availableScales.length) && !creating && !editing"
+        class="actions"
+      >
+        <button
+          v-if="canManage"
+          class="button"
+          :disabled="openingEdit"
+          @click="openEdit"
+        >
           编辑档案
         </button>
-        <button class="button primary" @click="openAssessment">新建评估</button>
+        <button
+          v-if="availableScales.length"
+          class="button primary"
+          @click="openAssessment"
+        >
+          新建评估
+        </button>
       </div>
     </header>
 
@@ -300,7 +332,7 @@ onMounted(async () => {
             </label>
           </div>
         </fieldset>
-        <label v-if="patient.birthDate && !selectingMmse" class="inline-choice">
+        <label v-if="canReuseBirthDate" class="inline-choice">
           <input v-model="reuseBirthDate" type="checkbox" :disabled="saving" />
           确认将档案出生日期 {{ patient.birthDate }} 用于本次评估
         </label>

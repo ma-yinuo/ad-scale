@@ -80,15 +80,19 @@ const returnFilters = computed(() => ({
   end: applied.value.to || undefined,
   scale: applied.value.scaleCode || undefined,
   status: applied.value.status || undefined,
+  page: page.value > 1 ? String(page.value) : undefined,
 }))
-function retainFilters() {
+function retainFilters(nextPage: number) {
   void router.replace({
     name: 'scales',
-    query: { patientId: patientId.value, ...returnFilters.value },
+    query: {
+      patientId: patientId.value,
+      ...returnFilters.value,
+      page: nextPage > 1 ? String(nextPage) : undefined,
+    },
   })
 }
 const filterError = ref('')
-const page = ref(1)
 const pageSize = recordsPageSize
 const statuses: readonly string[] = recordStatuses
 const workStatuses = statuses.slice(0, 3)
@@ -120,6 +124,13 @@ const visible = computed(() => {
     )
 })
 const matching = computed(() => visible.value.length)
+const page = computed(() => {
+  const requested =
+    typeof route.query.page === 'string' ? Number(route.query.page) : 1
+  return Number.isSafeInteger(requested) && requested > 1
+    ? Math.min(requested, Math.max(1, Math.ceil(matching.value / pageSize)))
+    : 1
+})
 const rows = computed(() =>
   visible.value.slice((page.value - 1) * pageSize, page.value * pageSize),
 )
@@ -136,7 +147,6 @@ watch(
     history.value = []
     loadError.value = ''
     filterError.value = ''
-    page.value = 1
     loading.value = Boolean(id)
     if (!id) return
     Promise.all([
@@ -178,8 +188,7 @@ function apply() {
     ...filters.value,
     keyword: filters.value.keyword.trim().toLowerCase(),
   }
-  page.value = 1
-  retainFilters()
+  retainFilters(1)
 }
 
 function reset() {
@@ -193,8 +202,7 @@ function chooseTab(value: 'work' | 'all') {
     filters.value.status = ''
   if (value === 'work' && applied.value.status === 'APPROVED')
     applied.value.status = ''
-  page.value = 1
-  retainFilters()
+  retainFilters(1)
 }
 const preview = ref<HTMLDialogElement>()
 const changed = computed(() =>
@@ -409,14 +417,18 @@ function downloadExport() {
     <p v-if="!rows.length">没有符合条件的记录。</p>
     <RecordResultsTable v-else :rows="rows" :return-query="returnFilters" />
     <div v-if="matching > pageSize" class="actions pagination">
-      <button class="button" :disabled="page === 1" @click="page--">
+      <button
+        class="button"
+        :disabled="page === 1"
+        @click="retainFilters(page - 1)"
+      >
         上一页
       </button>
       <span>第 {{ page }} 页</span>
       <button
         class="button"
         :disabled="page * pageSize >= matching"
-        @click="page++"
+        @click="retainFilters(page + 1)"
       >
         下一页
       </button>

@@ -70,6 +70,7 @@ export interface ScaleField {
   type?: 'single' | 'multiple' | 'text' | 'integer' | 'number' | 'date'
   options?: { label: string; value: AnswerCode; exclusive?: boolean }[]
   readOnly?: boolean
+  applicable?: boolean
   section?: string
   visibleWhen?: FieldCondition[]
 }
@@ -81,7 +82,21 @@ export interface FieldCondition {
 }
 
 export interface ScaleConfiguration {
-  fields: ScaleField[]
+  fields: ScaleConfigurationField[]
+  revision?: number
+}
+
+export interface ScaleConfigurationField extends Omit<
+  ScaleField,
+  'label' | 'type' | 'options'
+> {
+  label?: string
+  type?: string
+  options?: ScaleField['options'] | Record<string, string>
+  displayCondition?: Omit<FieldCondition, 'values'> & {
+    operator: 'EQUALS'
+    value: AnswerCode
+  }
 }
 
 export const ordinaryScales = [
