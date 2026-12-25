@@ -61,11 +61,11 @@ ScalePage 根据详情中的 scaleCode 加载 MmseRecord，传入同一条记录
 ### MMSE 原型页接入（本机演示）
 
 - `node tests/t019-demo.mjs` 启动时预置编号 `T019-001` 的虚构患者，含三份 MMSE 记录：草稿、待复核（`PENDING_REVIEW`）和待评分（`PENDING_SCORE`）。用 `family` / `test-fixture` 登录后从「评估协助」打开该患者，在「历史评估」点击「打开记录」，MMSE 记录直接以**整页新窗口**打开原型页（患者档案与量表记录列表中的 MMSE 链接指向 `/mmse-prototype/...`，`target="_blank"`），不使用 iframe 内嵌，滚动条就是页面自身的滚动条。
-- 按角色与状态选页（`src/router/mmsePrototype.ts`）：家属 → 患者版 `mmse-form-patient.html`；医生草稿/退回 → 未评分版 `mmse-form-unscored.html`；医生待评分（`PENDING_SCORE`）→ 评分版 `mmse-form-scored.html`；待复核（`PENDING_REVIEW`）→ 复核版 `mmse-review.html`。经站内路由（如消息里的「查看关联评估」）到达的 MMSE 记录，`ScalePage.vue` 会 `location.replace` 到同一整页地址。
+- 按角色与 T-018 后端状态选页（`src/router/mmsePrototype.ts`；后端状态为 `DRAFT`／`PENDING_REVIEW`／`RETURNED`／`APPROVED`）：家属 → 患者版 `mmse-form-patient.html`；医生 `PENDING_REVIEW` → 复核版 `mmse-review.html`；医生其余状态（`DRAFT`／`RETURNED` 对应待评分/评分，`APPROVED` 只读；演示服务的 `PENDING_SCORE` 亦同）→ 评分版 `mmse-form-scored.html`。未评分版 `mmse-form-unscored.html` 仅作原型页直接打开——T-018 提交校验要求 30 项评分必填，未评分提交会返回 422。经站内路由（如消息里的「查看关联评估」）到达的 MMSE 记录，`ScalePage.vue` 会 `location.replace` 到同一整页地址。
 - 新窗口的导航与主平台一致：`vite.config.ts` 的插件在提供原型 MMSE 页时注入 `prototype-chrome/platform-chrome.css` 与 `platform-chrome.js`（导航注入在返回时完成，不改原型页面文件）。脚本通过 `/api/auth/me` 取当前身份，把原型页自带顶栏/宽屏左侧栏的内容替换为主平台的导航项（工作台/患者档案/量表记录/就诊摘要与随访/消息/帮助，家属为「评估协助」）与真实账号区，「退出当前用户」走真实登出；原型 `render()` 重写顶栏后会自动重新套用；构建时同样注入并复制到 `dist/mmse-prototype/`。
 - **模拟患者问卷**（`prototype-chrome/simulated-questionnaire.json`）：患者版页面右下角有「填入模拟患者问卷」按钮，一键填入 30 项模拟原答（分组题合并填入）、上传样例动作视频（2.25 / 2.26）并在 2.30 画布上画出临摹图形，核对后点页面上的「提交复核」。医生评分版（`mmse-form-scored.html`）右下角有「填入模拟患者问卷原答」按钮，一键填入原答供医生逐题评分后提交复核。
 - 医生复核页（`mmse-review.html`）显示的就是这份模拟患者问卷：插件在返回 `assets/mmse-review.js` 前把提交快照 `SNAPSHOT`、患者信息（演示患者 · T019-001）、提交人（演示患者 · T019-001 患者自填）和评估日期替换为模拟问卷（28 / 30 分，2.4 日期与 2.17 连续减 7 得数评 0 分），不改 `mmse-review.js` 源文件，构建时同步处理 `dist/` 下的副本。
-- 医生评分版（`mmse-form-scored.html`，对应「待评分」记录）在原型 `assets/mmse-form.js` 内置两处调整：① 评分未完成点「提交复核」时弹窗（列出未评分/未记录得数的题目），点「确认并定位」或条目后再滚动并聚焦到相应题目；② 2.30 临摹交叉五边形题不再显示「患者录音」音轨与「录音转文字」。
+- 医生评分版（`mmse-form-scored.html`，对应后端 `DRAFT`／`RETURNED` 的待评分记录）在原型 `assets/mmse-form.js` 内置两处调整：① 评分未完成点「提交复核」时弹窗（列出未评分/未记录得数的题目），点「确认并定位」或条目后再滚动并聚焦到相应题目；② 2.30 临摹交叉五边形题不再显示「患者录音」音轨与「录音转文字」。
 - 原型页自身仍用浏览器 localStorage 模拟保存/提交，未接后端接口（接真实保存/提交/复核接口属 T-020 后续工作）。
 - 接口层仍按既有权限：家属在 MMSE 记录上只能编辑原答与重试（`mmse.item_NN.answer`），评分只读；`mmse.item_NN.score` 的写入要求施测授权，家属提交会被服务端拒绝（422）。
 
