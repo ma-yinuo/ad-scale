@@ -1460,14 +1460,17 @@
     var doctorAudioBtn = voiceOnly ? doctorAudioBtnHtml(item.n) : '';
     var drawPad = !HAS_SCORE && kind === 'draw';
 
-    // 评分版（医生）：答题块换成审核块——患者录音 + 录音转文字，医生据此评分
+    // 评分版（医生）：答题块换成审核块——患者录音 + 录音转文字，医生据此评分；
+    // 2.30 临摹五边形为书写作答，不提供录音与转写。
     var reviewBlock = HAS_SCORE
-      ? '<div class="mmse-review-block" id="answer-' + p + '">' +
-        '<div class="mmse-review-row"><span class="mmse-track-label">患者录音</span>' + trackHtml(item) + '</div>' +
-        '<div class="mmse-stt"><span class="mmse-answer-kind">录音转文字</span>' +
-        '<p class="mmse-stt-text" id="transcript-' + p + '">' + escapeHtml(D.SPEECH.demoTranscript ? D.SPEECH.demoTranscript(item.n) : '') + '</p></div>' +
-        '</div>' +
-        '<div class="mmse-review-score">' + scoreHtml + '</div>' + errorHtml
+      ? (kind === 'draw'
+        ? '<div class="mmse-review-score">' + scoreHtml + '</div>' + errorHtml
+        : '<div class="mmse-review-block" id="answer-' + p + '">' +
+          '<div class="mmse-review-row"><span class="mmse-track-label">患者录音</span>' + trackHtml(item) + '</div>' +
+          '<div class="mmse-stt"><span class="mmse-answer-kind">录音转文字</span>' +
+          '<p class="mmse-stt-text" id="transcript-' + p + '">' + escapeHtml(D.SPEECH.demoTranscript ? D.SPEECH.demoTranscript(item.n) : '') + '</p></div>' +
+          '</div>' +
+          '<div class="mmse-review-score">' + scoreHtml + '</div>' + errorHtml)
       : '';
 
     var answerLine = drawPad
@@ -1925,22 +1928,15 @@
       return;
     }
     if (!box) return;
-    // 评分版（医生）：提交被拦截时不弹提示框，直接跳到第一行未评分题（各行已标红）
+    // 评分版（医生）：评分未完成时先弹窗提示，确认后再定位到相应题目（各行已标红）
     if (HAS_SCORE) {
       box.hidden = true;
       box.innerHTML = '';
-      if (!issues.length) return;
-      var firstIssue = issues[0];
-      var firstRow = document.getElementById('item-' + pad(firstIssue.n));
-      if (firstRow) {
-        firstRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        var firstField = firstIssue.kind === 'answer'
-          ? firstRow.querySelector('input[data-answer]')
-          : firstRow.querySelector('input[type="radio"]:not(:disabled)');
-        if (firstField) {
-          try { firstField.focus({ preventScroll: true }); } catch (e) { try { firstField.focus(); } catch (e2) { /* ignore */ } }
-        }
+      if (!issues.length) {
+        if (alertDialog && alertDialog.hasAttribute('open')) closeAlertDialog('');
+        return;
       }
+      showScoreAlertDialog(issues);
       return;
     }
     box.hidden = issues.length === 0;
@@ -2004,6 +2000,27 @@
       }).join('') +
       '</ul>' +
       '<div class="row mmse-alert-actions"><button type="button" class="button primary mmse-alert-ok" data-alert-close>知道了，去完成</button></div>' +
+      '</div>';
+    if (typeof dlg.showModal === 'function') {
+      try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); }
+    } else {
+      dlg.setAttribute('open', '');
+    }
+  }
+
+  // 评分版（医生）：评分未完成弹窗，确认后定位到相应题目
+  function showScoreAlertDialog(issues) {
+    var dlg = ensureAlertDialog();
+    dlg.dataset.jump = issues[0] ? issues[0].id : '';
+    dlg.innerHTML = '<div class="mmse-alert-card" role="alertdialog" aria-modal="true" aria-label="评分未完成提醒">' +
+      '<h2 class="mmse-alert-title">评分未完成</h2>' +
+      '<p class="mmse-alert-sub">还有 ' + issues.length + ' 项未完成（未评分或未记录得数），确认后定位到相应题目：</p>' +
+      '<ul class="mmse-alert-list">' +
+      issues.map(function (issue) {
+        return '<li><a href="#' + issue.id + '" data-alert-jump="' + issue.id + '">' + escapeHtml(issue.label) + '</a></li>';
+      }).join('') +
+      '</ul>' +
+      '<div class="row mmse-alert-actions"><button type="button" class="button primary mmse-alert-ok" data-alert-close>确认并定位</button></div>' +
       '</div>';
     if (typeof dlg.showModal === 'function') {
       try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); }
