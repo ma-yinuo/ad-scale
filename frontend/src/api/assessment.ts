@@ -139,6 +139,7 @@ export function recordStatus(status: string) {
   const labels: Record<string, string> = {
     DRAFT: '草稿',
     RETURNED: '已退回',
+    PENDING_SCORE: '待评分',
     PENDING_REVIEW: '待复核',
     APPROVED: '已通过',
   }

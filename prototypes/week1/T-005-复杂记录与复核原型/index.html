@@ -23,7 +23,8 @@
     <p class="muted">本目录是 <code>docs/week1/prototype/</code> 的候选低保真稿，覆盖 T-005：
       <b>复杂量表记录示例</b>（题图/指导语、患者回答、评定者评分分区）与
       <b>提交/复核/退回</b>。依据 <code>next-steps.md</code> T-005 与
-      <code>requirements.md</code> REQ-005/007/008/009。</p>
+      <code>requirements.md</code> REQ-005/007/008/009，并按
+      <a href="../../../docs/week1/api.md">T-012 统一接口</a>与 PR #23（UC-03 MMSE 评分权限前置）补全交互。</p>
     <div class="legend">
       <span><i class="dot" style="background:#2563eb"></i>蓝色 = 接真实接口（第二周 T-020 实现）</span>
       <span><i class="dot" style="background:#d97706"></i>橙色虚线 = 浏览器模拟，不代表后端已保存</span>
@@ -34,19 +35,52 @@
   <div class="nav-cards">
     <a class="nav-card" href="complex-record.html">
       <h3>① 复杂量表记录示例 →</h3>
-      <p class="small muted">MMSE 三区（题图/指导语、患者原始回答、评定者评分）＋ AVLT 多轮回忆矩阵＋条件追问＋缺失态＋错误态。</p>
+      <p class="small muted">MMSE 三区（题图/指导语、患者原始回答、评定者评分）＋ AVLT 多轮回忆矩阵＋条件追问＋缺失态＋错误态。按 <code>effectiveActions</code>／<code>editableFieldIds</code> 驱动输入与按钮：staff_mmse 无 ASSESS 写评分 403、家属 li 404、zhang 写评分与 scoreChanges 回读。</p>
       <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span></p>
     </a>
     <a class="nav-card" href="review.html">
       <h3>② 提交 · 复核 · 退回 →</h3>
-      <p class="small muted">状态机、缺项/越界定位、复核意见、带原因退回、审计轨迹、无权限态。</p>
+      <p class="small muted">状态机（退回修订保持 RETURNED、重新提交生成新快照）、缺项/越界定位、复核意见、带原因退回（空白 422）、审计轨迹、REVIEW/SUBMIT 权限驱动、重复复核 409。</p>
       <p class="small"><span class="req">REQ-009</span></p>
     </a>
     <a class="nav-card" href="attachment.html">
       <h3>③ 纸面作答附件 →</h3>
-      <p class="small muted">上传中/成功/失败（保留已填）/格式不符被拒/越权读取 403 五种态。</p>
+      <p class="small muted">按记录归属授权；上传中/成功/失败（保留已填）/格式不符被拒/可见无权 403/不可见 404 六种态；一期家属无附件权限。</p>
       <p class="small"><span class="req">REQ-008</span></p>
     </a>
+    <a class="nav-card" href="mmse-form-scored.html">
+      <h3>④ MMSE 表单 · 已完成（评分内联） →</h3>
+      <p class="small muted">与登录页／医生工作台同一设计语言的 MMSE（H2）完整表单：30 项原答、专业观察；评分直接写在每题旁边（未填／正确 1／错误 0／无法完成），不使用独立评分模块。每题保留原文字并附“朗读题目”（TTS 接口预留）与“语音输入”（语音转文字接口预留 faster-whisper，辅助键盘填写）；动作题 2.25–2.28 需上传执行视频（本地上传／申请摄像权限录制），临摹题 2.30 需上传图片（本地上传／申请拍照权限）。含补练记录、文字卡与交叉五边形题图、预估总分、暂存草稿与提交待复核、ASSESS／SUBMIT 权限与 403／404 演示。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="mmse-form-unscored.html">
+      <h3>⑤ MMSE 表单 · 未完成／未评分（无评分模块） →</h3>
+      <p class="small muted">同一设计语言的未评分版本：不显示任何评分控件与总分，只记录原始回答、专业观察、语音转写辅助填写、动作视频（2.25–2.28）与临摹图片（2.30）；进度按原答／观察记录数统计，接口载荷仅含 changes（无 scoreChanges）；暂存草稿与提交待复核按原答／观察完整性及视频、图片上传校验。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="mmse-review.html">
+      <h3>⑥ MMSE 复核表单（提交快照复核） →</h3>
+      <p class="small muted">同一设计语言的复核页：只读展示提交快照 30 项原答／观察与内联评分徽标、总分 26/30 与正确／错误统计；展示医生端保存的患者语音、原始语音转文字内容（Agents 文字简化接口预留）、动作视频与临摹图片；获 REVIEW 的医生通过或带原因退回（空白 422），退回后修订保持 RETURNED、重新提交生成 sub-02 新快照，重复复核 409，无 REVIEW 403，家属 404。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
+  </div>
+
+  <div class="card">
+    <h2>与 T-012 统一约定 / PR #23 的对齐点</h2>
+    <table>
+      <thead><tr><th>约定</th><th>原型落点</th></tr></thead>
+      <tbody>
+        <tr><td><code>effectiveActions</code>／<code>editableFieldIds</code> 驱动记录详情、输入框与按钮（api.md §3.1）</td><td><a href="complex-record.html">complex-record.html</a> 记录详情面板、原答与评分的可编辑性；<a href="review.html">review.html</a> 的 REVIEW/SUBMIT 按钮</td></tr>
+        <tr><td>UC-03：<code>staff_mmse</code> 有 READ 与 EDIT、无 ASSESS；提交 <code>scoreChanges</code> 返回 <code>403 FORBIDDEN</code>，分值 1、修订号与评分变更日志不变</td><td><a href="complex-record.html">complex-record.html</a> 选 staff_mmse 后使用“模拟绕过前端写入评分 0（UC-03）”</td></tr>
+        <tr><td>家属 <code>li</code> 未获 MMSE 记录授权：读取与写入统一 <code>404 NOT_FOUND</code>，不泄露记录信息</td><td><a href="complex-record.html">complex-record.html</a> 选 li；<a href="attachment.html">attachment.html</a> 404 态</td></tr>
+        <tr><td>人工评分通过 <code>scoreChanges</code> 写入，以 <code>answers</code>／<code>scores</code> 分别回读；<code>ANSWERED</code>／<code>0</code> 与 <code>UNABLE_TO_COMPLETE</code>／<code>null</code> 可区分（api.md §3.2、UC-33）</td><td><a href="complex-record.html">complex-record.html</a> 选 zhang 修改评分并保存</td></tr>
+        <tr><td>状态机：退回修订保存保持 <code>RETURNED</code>，重新提交生成新 <code>submissionId</code> 快照；旧快照可回读（design.md §2–§4）</td><td><a href="review.html">review.html</a> 退回→保存修订→重新提交</td></tr>
+        <tr><td>退回原因去除首尾空白后必填；重复复核 <code>409</code>；过期 <code>expectedRevision</code> <code>409 REVISION_CONFLICT</code></td><td><a href="review.html">review.html</a>；<a href="complex-record.html">complex-record.html</a> 过期修订号演示</td></tr>
+        <tr><td>附件按目标记录归属授权，一期家属无附件权限；不可见 404、可见无权 403（T-012 §2）</td><td><a href="attachment.html">attachment.html</a></td></tr>
+        <tr><td>多轮/矩阵按 <code>fieldId + occurrenceKey</code> 定位；CDR 第 3 题 <code>trial-1/2/3</code>、第 10 题 <code>default</code>；零项正确 <code>ANSWERED</code>／<code>[]</code></td><td><a href="complex-record.html">complex-record.html</a> AVLT 矩阵说明</td></tr>
+      </tbody>
+    </table>
+    <p class="small muted">用例与虚构数据见 <a href="../../../tests/cases/week1-acceptance-cases.csv">week1-acceptance-cases.csv</a>（UC-03、UC-12、UC-21、UC-33）与 <a href="../../../tests/fixtures/two-hospital-dataset.md">two-hospital-dataset.md</a>。</p>
   </div>
 
   <div class="card">

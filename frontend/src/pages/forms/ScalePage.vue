@@ -4,7 +4,7 @@ import { RouterLink, onBeforeRouteLeave, useRoute } from 'vue-router'
 import { ApiError, apiGet, apiWrite, errorMessage } from '../../api/client'
 import { identity } from '../../api/session'
 import ScaleFieldInput from '../../components/ScaleFieldInput.vue'
-import MmseRecord from './MmseRecord.vue'
+import { mmsePrototypeUrl } from '../../router/mmsePrototype'
 import {
   fieldKey as key,
   normalizeScaleField,
@@ -206,11 +206,16 @@ async function load(keepChanges = false, afterSave = false) {
       () => apiGet<ScaleConfiguration>(path + '/configuration'),
       () => apiGet<ScaleRecord>(path),
     )
-    if (detail.scaleCode !== mmseScale.code && !ordinaryScale(detail.scaleCode))
+    // MMSE 记录直接整页打开 T-005 原型页（新窗口 / 重定向），不在本页内嵌。
+    if (detail.scaleCode === mmseScale.code) {
+      window.location.replace(mmsePrototypeUrl(detail.status))
+      return
+    }
+    if (!ordinaryScale(detail.scaleCode))
       throw new Error('当前录入页不支持此量表。')
     if (
       !Array.isArray(configuration.fields) ||
-      (detail.scaleCode !== mmseScale.code && configuration.fields.length === 0)
+      configuration.fields.length === 0
     ) {
       throw new Error('未收到可用的题目配置。请检查接口配置后重试。')
     }
@@ -379,7 +384,7 @@ onBeforeRouteLeave(
     :to="{ name: 'encounter', params: { visitId: route.query.visit } }"
     >返回本次接诊</RouterLink
   >
-  <header v-if="record?.scaleCode !== mmseScale.code" class="page-heading">
+  <header v-if="record" class="page-heading">
     <div>
       <h1>{{ scale?.label ?? '量表录入' }}</h1>
       <p class="muted">
@@ -399,12 +404,7 @@ onBeforeRouteLeave(
     <button v-if="!needsReload" class="button" @click="load()">重试</button>
   </div>
 
-  <MmseRecord
-    v-if="record?.scaleCode === mmseScale.code"
-    :record="record"
-    :fields="fields"
-  />
-  <div v-else-if="record" class="scale-workspace">
+  <div v-if="record" class="scale-workspace">
     <form class="scale-form" @submit.prevent="save">
       <p v-if="!canEdit" class="muted">此记录当前仅可查看。</p>
       <section

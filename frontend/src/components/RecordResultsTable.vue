@@ -4,6 +4,7 @@ import { assessmentScale, recordStatus } from '../api/assessment'
 import { clinicDemo } from '../api/clinic'
 import type { RecordRow } from '../api/recordDirectory'
 import { scaleRecordRoute } from '../router/scaleRecordRoute'
+import { mmsePrototypeUrl } from '../router/mmsePrototype'
 
 defineProps<{ rows: RecordRow[]; returnQuery: LocationQueryRaw }>()
 const respondentLabels = {
@@ -52,8 +53,16 @@ const respondentLabels = {
             <span class="status">{{ recordStatus(row.status) }}</span>
           </td>
           <td>
+            <a
+              v-if="row.scaleCode === 'MMSE' && assessmentScale(row.scaleCode)"
+              class="record-action"
+              :href="mmsePrototypeUrl(row.status)"
+              target="_blank"
+              rel="noopener"
+              >打开记录</a
+            >
             <RouterLink
-              v-if="assessmentScale(row.scaleCode)"
+              v-else-if="assessmentScale(row.scaleCode)"
               class="record-action"
               :to="
                 scaleRecordRoute(row.patientId, row.recordId, {
@@ -62,13 +71,11 @@ const respondentLabels = {
                 })
               "
               >{{
-                row.scaleCode === 'MMSE'
-                  ? '打开记录'
-                  : row.status === 'DRAFT'
-                    ? '继续填写'
-                    : row.status === 'RETURNED'
-                      ? '继续修订'
-                      : '查看记录'
+                row.status === 'DRAFT'
+                  ? '继续填写'
+                  : row.status === 'RETURNED'
+                    ? '继续修订'
+                    : '查看记录'
               }}</RouterLink
             >
           </td>

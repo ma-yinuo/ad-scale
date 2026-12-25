@@ -1,0 +1,57 @@
+{
+  "patient": {
+    "name": "演示患者",
+    "localNo": "T019-001",
+    "age": "72岁",
+    "sex": "女",
+    "education": "小学",
+    "recordLabel": "rec-T019-001"
+  },
+  "submitter": "演示患者 · T019-001（患者自填）",
+  "items": {
+    "1": { "answer": "2026", "score": "ANSWERED:1", "voice": "患者语音-01（示意）", "transcript": "2026" },
+    "2": { "answer": "冬季", "score": "ANSWERED:1" },
+    "3": { "answer": "12 月", "score": "ANSWERED:1" },
+    "4": { "answer": "24 号", "score": "ANSWERED:0" },
+    "5": { "answer": "星期五", "score": "ANSWERED:1" },
+    "6": { "answer": "青岛市", "score": "ANSWERED:1" },
+    "7": { "answer": "市南区", "score": "ANSWERED:1" },
+    "8": { "answer": "大学路", "score": "ANSWERED:1" },
+    "9": { "answer": "二楼", "score": "ANSWERED:1" },
+    "10": { "answer": "医院诊室", "score": "ANSWERED:1" },
+    "11": { "answer": "皮球", "score": "ANSWERED:1" },
+    "12": { "answer": "国旗", "score": "ANSWERED:1" },
+    "13": { "answer": "树木", "score": "ANSWERED:1" },
+    "14": { "answer": "93", "score": "ANSWERED:1" },
+    "15": { "answer": "86", "score": "ANSWERED:1" },
+    "16": { "answer": "79", "score": "ANSWERED:1" },
+    "17": { "answer": "73", "score": "ANSWERED:0" },
+    "18": { "answer": "66", "score": "ANSWERED:1" },
+    "19": { "answer": "皮球", "score": "ANSWERED:1" },
+    "20": { "answer": "国旗", "score": "ANSWERED:1" },
+    "21": { "answer": "树木", "score": "ANSWERED:1" },
+    "22": { "answer": "手表", "score": "ANSWERED:1" },
+    "23": { "answer": "铅笔", "score": "ANSWERED:1" },
+    "24": {
+      "answer": "大家齐心协力拉紧绳",
+      "score": "ANSWERED:1",
+      "voice": "患者语音-24（示意）",
+      "transcript": "大家齐心协力拉紧绳"
+    },
+    "25": { "answer": "朗读正确，并做出闭眼动作", "score": "ANSWERED:1", "video": "患者执行视频-25（示意）" },
+    "26": { "answer": "右手拿纸", "score": "ANSWERED:1", "video": "患者执行视频-26（示意）" },
+    "27": { "answer": "双手对折", "score": "ANSWERED:1", "video": "患者执行视频-27（示意）" },
+    "28": { "answer": "放到左腿上", "score": "ANSWERED:1", "video": "患者执行视频-28（示意）" },
+    "29": {
+      "answer": "今天天气很好。",
+      "score": "ANSWERED:1",
+      "voice": "患者语音-29（示意）",
+      "transcript": "今天天气很好"
+    },
+    "30": {
+      "answer": "画出两个交叉五边形，交集呈四边形",
+      "score": "ANSWERED:1",
+      "evidence": "MMSE-临摹-演示患者-T019-001.png（att-01）"
+    }
+  }
+}
