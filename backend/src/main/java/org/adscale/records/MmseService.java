@@ -168,6 +168,11 @@ public class MmseService {
         var values = draftValues(scale, record);
         result.putAll(groups(scale, scale.withTotal(values), scope));
         result.put("assessmentId", record.assessmentId());
+        if ("RETURNED".equals(record.status())) {
+            store.latest(record).filter(submission -> "RETURN".equals(submission.decision()))
+                    .ifPresent(submission -> result.put("returnReview", Map.of(
+                            "reason", submission.reason(), "reviewedBy", submission.reviewedBy())));
+        }
         if (scope.allows(Action.READ_PROFILE)) result.put("profileSnapshot", record.profileSnapshot());
         var visibleSources = new LinkedHashMap<String, Object>();
         for (Field field : scale.fields()) {

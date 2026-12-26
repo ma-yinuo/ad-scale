@@ -636,6 +636,9 @@ async function handle(req, res) {
       editableIds.includes(fieldId) && canReadField({ fieldId })
     if (!endpoint) {
       const split = splitEntries(record)
+      const returned = record.status === 'RETURNED'
+        ? record.submissions?.find((item) => item.submissionId === record.latestSubmissionId)
+        : undefined
       return send(200, {
         recordId: record.recordId,
         scaleCode: record.scaleCode,
@@ -645,6 +648,10 @@ async function handle(req, res) {
         revision: record.revision,
         latestSubmissionId: record.latestSubmissionId,
         assessmentId: record.assessmentId,
+        returnReview: returned && {
+          reason: returned.reason,
+          reviewedBy: returned.reviewedBy,
+        },
         answers: split.answers.filter(canReadField),
         scores: split.scores.filter(canReadField),
         effectiveActions: perms.effectiveActions,
