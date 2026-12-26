@@ -1,6 +1,6 @@
 # T-021 两院 SCD-Q9 交换验证
 
-2026-12-26 · BE2 开发自测通过，待 BE1 评审、QA 按 T-022 后续阶段复验。关联 REQ-002、REQ-012、REQ-013 和 [UC-17／18／19](../../tests/cases/week1-acceptance-cases.csv)。
+2026-12-27 · BE2 开发自测通过，待 BE1 评审、QA 按 T-022 后续阶段复验。关联 REQ-002、REQ-012、REQ-013 和 [UC-17／18／19](../../tests/cases/week1-acceptance-cases.csv)。
 
 ## 复现
 
@@ -20,6 +20,20 @@
 | `sourceRecordId`、版本、状态 | 取乙院记录 ID，绑定 [SCD-Q9 v1](../../resources/scales/scd-q9-v1.json) 和 `ad-course-scdq9-v1`。已通过记录从提交快照取值，来源状态保存在 `exchange_identity.source_snapshot.status`。甲院本地状态独立，历史标为 IMPORT。 |
 | `answers` | 九个 `scdq9.item_01.answer` 至 `scdq9.item_09.answer`，实例均为 default。本例原码依次为 1、2、1、2、3、1、2、2、1。复用正式选项、实例和提交完整性校验。总分由本地规则重算。 |
 | 身份和冲突 | 唯一键由来源编码、记录类型和对应源 ID 组成。每个身份只绑定一个接收院。每行在独立事务内占用唯一键、锁定并比较规范化指纹，完成本地写入、绑定和结果登记。重复比较已接收的源快照，冲突保留来件和原指纹，按身份及来件指纹复用冲突 ID。 |
+
+## P1 跨批次补传复验（c9ab2b2）
+
+2026-12-27，BE2 在 `24ed333` 上先用虚构数据复现。甲院已接收乙院患者和一份未带量表的评估。乙院以同一患者 ID 改姓名和出生日期，再发送患者、评估和量表，三行分别得到 `CONFLICT`、`ERROR`、`ERROR`。另起批次只发量表时旧版返回 `CREATED`，SQL 确认量表挂到了原档案。
+
+修复后在两个独立的临时 MySQL 8.4.13 实例执行验证。第一个实例按 001–003、010–014 建表，启用 `AD_SCALE_MMSE_TEST=isolated` 后执行 `mvnw.cmd -o -B -ntp clean verify`，19 项 JUnit 通过，无跳过。第二个实例由 `python -B tests/tools/check_t017_mysql.py --exchange` 创建，435 次 HTTP 请求符合预期，含 UC-17／18／19、并发、撤权、空值往返和重启。UC-17 计数与首轮一致。本次未执行外部 v1.0.0 原包的 `verify-mysql.sql`。
+
+| 复验场景 | 实际结果 |
+|---|---|
+| 应用重启后换包 ID 补传 | 只发量表、冲突档案与量表省略评估、量表先于患者、重复声明中夹有冲突均被拦截。量表返回 `PARENT_NOT_ACCEPTED`，路径为 `/sourcePatientId`。SQL 确认无量表和身份占位，同批无关记录仍判重复。 |
+| 核对归属后补传 | 单独重传正确患者不能放行下一批。按已接收的患者、评估、量表顺序同批重传得到 `DUPLICATE`、`DUPLICATE`、`CREATED`。SQL 确认归属正确，重放未新增量表，患者冲突仍为 `OPEN`。 |
+| 已接收的评估改指尚未导入的患者 | 评估行保留 `MISSING_PARENT` 错误并附冲突编号，重放复用编号。下一批只发量表被拦截，路径为 `/sourceAssessmentId`。携带已接收评估重传后创建成功。 |
+
+QA 可核对脚本的 `Patient conflict` 和 `Parent conflict` 输出。补传规则和错误计数见 [API §4.2](../week1/api.md#42-导入导出与冲突)。本次修复沿用 014，不新增迁移。已发生的错挂需要单独核查，修复不会改写历史数据。
 
 ## 修复后复验（9f9d335）
 
