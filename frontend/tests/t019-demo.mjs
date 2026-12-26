@@ -82,11 +82,6 @@ const configurations = {
       ...(index >= 10 && index <= 12
         ? [
             {
-              fieldId: prefix + '.repeat_presented',
-              occurrenceKey: 'default',
-              type: 'BOOLEAN',
-            },
-            {
               fieldId: prefix + '.retries',
               occurrenceKey: 'default',
               type: 'TEXTS',
@@ -172,15 +167,6 @@ function validValue(field, value) {
   if (field.type === 'integer') return Number.isInteger(value)
   if (field.type === 'number')
     return typeof value === 'number' && Number.isFinite(value)
-  if (field.type === 'BOOLEAN') return typeof value === 'boolean'
-  if (field.type === 'SCORE')
-    return Number.isInteger(value) && value >= 0 && value <= 1
-  if (field.type === 'TEXTS')
-    return (
-      Array.isArray(value) &&
-      value.length <= 5 &&
-      value.every((entry) => typeof entry === 'string')
-    )
   return typeof value === 'string'
 }
 const account = {
@@ -205,8 +191,6 @@ const familyFields = new Set([
   'demographics.a7',
   'demographics.a7_other',
 ])
-// 家属/患者账号可见的量表：基本资料（白名单字段）与 MMSE（答题）。
-const familyScales = ['DEMOGRAPHICS', 'MMSE']
 const patients = new Map()
 const assessments = new Map()
 const records = new Map()
@@ -238,156 +222,6 @@ const clinic = clinicDemoHandler({
   },
 })
 
-// 模拟患者问卷（与复核页显示一致）：预置待复核记录的提交快照
-const simulatedQuestionnaire = JSON.parse(
-  await readFile('prototype-chrome/simulated-questionnaire.json', 'utf8'),
-)
-function questionnaireEntries() {
-  const answers = []
-  const scores = []
-  for (let n = 1; n <= 30; n++) {
-    const item = simulatedQuestionnaire.items[String(n)]
-    if (!item) continue
-    const p = String(n).padStart(2, '0')
-    if (item.answer) {
-      answers.push({
-        fieldId: `mmse.item_${p}.answer`,
-        occurrenceKey: 'default',
-        answerState: 'ANSWERED',
-        value: item.answer,
-      })
-    }
-    if (item.score === 'ANSWERED:1' || item.score === 'ANSWERED:0') {
-      scores.push({
-        fieldId: `mmse.item_${p}.score`,
-        occurrenceKey: 'default',
-        answerState: 'ANSWERED',
-        value: item.score === 'ANSWERED:1' ? 1 : 0,
-      })
-    } else if (item.score === 'UNABLE_TO_COMPLETE') {
-      scores.push({
-        fieldId: `mmse.item_${p}.score`,
-        occurrenceKey: 'default',
-        answerState: 'UNABLE_TO_COMPLETE',
-        value: null,
-      })
-    } else {
-      scores.push({
-        fieldId: `mmse.item_${p}.score`,
-        occurrenceKey: 'default',
-        answerState: 'UNANSWERED',
-        value: null,
-      })
-    }
-  }
-  return { answers, scores }
-}
-const isScoreFieldId = (fieldId) => /\.score$/.test(fieldId)
-function splitEntries(record) {
-  const all = record.answers ?? []
-  return {
-    answers: all.filter((entry) => !isScoreFieldId(entry.fieldId)),
-    scores: all.filter((entry) => isScoreFieldId(entry.fieldId)),
-  }
-}
-// 按 T-018 后端语义计算当前账号在记录上的操作权限
-function recordPermissions(record, isFamily) {
-  if (record.scaleCode === 'MMSE') {
-    if (isFamily) return { effectiveActions: ['READ'], editableFieldIds: [] }
-    if (record.status === 'PENDING_REVIEW')
-      return { effectiveActions: ['READ', 'REVIEW'], editableFieldIds: [] }
-    if (record.status === 'APPROVED')
-      return { effectiveActions: ['READ'], editableFieldIds: [] }
-    const editable = configurations.MMSE
-      .filter((field) => !field.readOnly)
-      .map((field) => field.fieldId)
-    return {
-      effectiveActions: ['READ', 'ASSESS', 'SUBMIT'],
-      editableFieldIds: editable,
-    }
-  }
-  const editable =
-    record.editableFieldIds ??
-    configurations[record.scaleCode]
-      .filter((field) => !field.readOnly && !field.visibleWhen?.length)
-      .map((field) => field.fieldId)
-  if (isFamily) {
-    const familyEditable = editable.filter((fieldId) =>
-      familyFields.has(fieldId),
-    )
-    return {
-      effectiveActions: familyEditable.length ? ['READ', 'EDIT'] : ['READ'],
-      editableFieldIds: familyEditable,
-    }
-  }
-  return { effectiveActions: ['READ', 'EDIT'], editableFieldIds: editable }
-}
-
-// 预置演示患者与 MMSE 评估：家属/患者登录后可从「评估协助」直接点进去作答。
-const seededPatientId = randomUUID()
-patients.set(seededPatientId, {
-  patientId: seededPatientId,
-  hospitalId: 'h1',
-  localNo: 'T019-001',
-  name: '演示患者',
-  gender: '女',
-  birthDate: '1950-03-12',
-  caseSource: '社区筛查',
-})
-const seededRecordId = randomUUID()
-records.set(seededRecordId, {
-  patientId: seededPatientId,
-  recordId: seededRecordId,
-  scaleCode: 'MMSE',
-  scaleVersion: '1',
-  status: 'DRAFT',
-  revision: 0,
-  answers: [],
-})
-// 另预置一份待复核的 MMSE 记录：待复核快照来自模拟患者问卷（28 / 30 分）。
-const seededEntries = questionnaireEntries()
-const seededReviewRecordId = randomUUID()
-const seededSubmissionId = 'sub-' + randomUUID().slice(0, 8)
-records.set(seededReviewRecordId, {
-  patientId: seededPatientId,
-  recordId: seededReviewRecordId,
-  scaleCode: 'MMSE',
-  scaleVersion: '1',
-  status: 'PENDING_REVIEW',
-  revision: 2,
-  answers: [...seededEntries.answers, ...seededEntries.scores],
-  latestSubmissionId: seededSubmissionId,
-  submissions: [
-    {
-      submissionId: seededSubmissionId,
-      sourceRevision: 1,
-      submittedAt: new Date(Date.now() - 86400000 + 3600000).toISOString(),
-      submittedBy: '演示医生',
-      snapshot: {
-        answers: seededEntries.answers,
-        scores: seededEntries.scores,
-      },
-      reviewId: null,
-      decision: null,
-      reason: null,
-      reviewedBy: null,
-      reviewedAt: null,
-    },
-  ],
-})
-assessments.set(seededPatientId, [
-  {
-    assessmentId: randomUUID(),
-    assessedAt: new Date().toISOString(),
-    recordIds: [seededRecordId],
-  },
-  {
-    assessmentId: randomUUID(),
-    assessedAt: new Date(Date.now() - 86400000).toISOString(),
-    recordIds: [seededReviewRecordId],
-  },
-])
-
 function list(values, url) {
   const page = Number(url.searchParams.get('page') || 1)
   const size = Number(url.searchParams.get('size') || 20)
@@ -398,7 +232,7 @@ function list(values, url) {
     size,
   }
 }
-function summary({ answers, submissions, ...record }) {
+function summary({ answers, effectiveActions, editableFieldIds, ...record }) {
   return record
 }
 
@@ -547,8 +381,7 @@ async function handle(req, res) {
           records: item.recordIds
             .map((id) => records.get(id))
             .filter(
-              (record) =>
-                !isFamily || familyScales.includes(record.scaleCode),
+              (record) => !isFamily || record.scaleCode === 'DEMOGRAPHICS',
             )
             .map(summary),
         }))
@@ -621,143 +454,23 @@ async function handle(req, res) {
     if (
       !record ||
       (isFamily &&
-        (!familyScales.includes(record.scaleCode) ||
+        (record.scaleCode !== 'DEMOGRAPHICS' ||
           patients.get(record.patientId)?.localNo !== 'T019-001'))
     ) {
       return error(404, 'NOT_FOUND', '未找到量表记录。')
     }
-    const canReadField = ({ fieldId }) =>
-      !isFamily ||
-      record.scaleCode === 'MMSE' ||
-      familyFields.has(fieldId)
-    const perms = recordPermissions(record, isFamily)
-    const editableIds = perms.editableFieldIds
-    const canEditField = (fieldId) =>
-      editableIds.includes(fieldId) && canReadField({ fieldId })
-    if (!endpoint) {
-      const split = splitEntries(record)
+    const canReadField = ({ fieldId }) => !isFamily || familyFields.has(fieldId)
+    if (!endpoint)
       return send(200, {
-        recordId: record.recordId,
-        scaleCode: record.scaleCode,
-        scaleVersion: record.scaleVersion,
-        ruleVersion: record.scaleCode === 'MMSE' ? 'ad-course-mmse-v1' : undefined,
-        status: record.status,
-        revision: record.revision,
-        latestSubmissionId: record.latestSubmissionId,
-        assessmentId: record.assessmentId,
-        answers: split.answers.filter(canReadField),
-        scores: split.scores.filter(canReadField),
-        effectiveActions: perms.effectiveActions,
-        editableFieldIds: editableIds.filter((fieldId) =>
+        ...record,
+        editableFieldIds: record.editableFieldIds.filter((fieldId) =>
           canReadField({ fieldId }),
         ),
+        answers: record.answers.filter(canReadField),
       })
-    }
     const config = configurations[record.scaleCode]
     if (endpoint === 'configuration')
-      return send(200, {
-        revisions: record.revision,
-        revision: record.revision,
-        fields: config.filter(canReadField),
-      })
-    // T-020：MMSE 记录按 T-018 语义保存（changes 原答/重试 + scoreChanges 评分）
-    if (record.scaleCode === 'MMSE') {
-      if (isFamily) return error(403, 'FORBIDDEN', '当前账号无操作权限')
-      if (record.status !== 'DRAFT' && record.status !== 'RETURNED')
-        return error(409, 'STATE_CONFLICT', '记录状态或提交对象不符')
-      if (body.expectedRevision !== record.revision)
-        return error(409, 'REVISION_CONFLICT', '记录修订号已变更')
-      const changes = Array.isArray(body.changes) ? body.changes : []
-      const scoreChanges = Array.isArray(body.scoreChanges)
-        ? body.scoreChanges
-        : []
-      if (!changes.length && !scoreChanges.length)
-        return error(400, 'INVALID_REQUEST', '请求格式有误')
-      const validEntry = (answer, scoreGroup) => {
-        const field = config.find(({ fieldId }) => fieldId === answer.fieldId)
-        if (
-          !field ||
-          !canEditField(answer.fieldId) ||
-          isScoreFieldId(answer.fieldId) !== scoreGroup ||
-          answer.occurrenceKey !== 'default'
-        )
-          return false
-        if (answer.answerState === 'ANSWERED')
-          return validValue(field, answer.value)
-        if (answer.answerState === 'UNANSWERED') return answer.value === null
-        if (answer.answerState === 'UNABLE_TO_COMPLETE')
-          return answer.value === null && field.type !== 'BOOLEAN'
-        return false
-      }
-      const combined = [
-        ...changes.map((answer) => ({ answer, scoreGroup: false })),
-        ...scoreChanges.map((answer) => ({ answer, scoreGroup: true })),
-      ]
-      const invalid = combined.find(
-        ({ answer, scoreGroup }) => !validEntry(answer, scoreGroup),
-      )
-      if (invalid) {
-        const fieldId = invalid.answer?.fieldId
-        return error(422, 'VALIDATION_FAILED', '提交的数据未通过校验', {
-          fieldErrors: [
-            {
-              fieldId,
-              occurrenceKey: invalid.answer?.occurrenceKey ?? null,
-              path: null,
-              message: '值、缺失状态或实例不合法',
-            },
-          ],
-        })
-      }
-      const incoming = combined.map(({ answer }) => answer)
-      // 同一请求开启重复呈现并填写重试（repeat_presented + retries）
-      const byField = new Map(incoming.map((entry) => [entry.fieldId, entry]))
-      const nextRetries = []
-      for (const entry of incoming) {
-        if (entry.fieldId.endsWith('.retries')) {
-          const control = entry.fieldId.replace(/\.retries$/, '.repeat_presented')
-          const presented = byField.get(control)
-          const current = (record.answers ?? []).find(
-            (prior) => prior.fieldId === control,
-          )
-          const active =
-            (presented ?? current)?.answerState === 'ANSWERED' &&
-            (presented ?? current)?.value === true
-          if (!active)
-            return error(422, 'VALIDATION_FAILED', '提交的数据未通过校验', {
-              fieldErrors: [
-                {
-                  fieldId: entry.fieldId,
-                  occurrenceKey: 'default',
-                  path: null,
-                  message: '当前显示条件未满足',
-                },
-              ],
-            })
-        }
-      }
-      record.answers = (record.answers ?? [])
-        .filter(
-          (prior) =>
-            !incoming.some(({ fieldId }) => prior.fieldId === fieldId),
-        )
-        .concat(incoming)
-      record.revision++
-      const split = splitEntries(record)
-      return send(200, {
-        recordId: record.recordId,
-        scaleCode: record.scaleCode,
-        scaleVersion: record.scaleVersion,
-        ruleVersion: 'ad-course-mmse-v1',
-        status: record.status,
-        revision: record.revision,
-        answers: incoming.filter((entry) => !isScoreFieldId(entry.fieldId)),
-        scores: incoming.filter((entry) => isScoreFieldId(entry.fieldId)),
-        editableFieldIds: editableIds.filter((fieldId) =>
-          canReadField({ fieldId }),
-        ),
-      })
-    }
+      return send(200, { fields: config.filter(canReadField) })
     if (body.expectedRevision !== record.revision)
       return error(409, 'REVISION_CONFLICT', '记录已更新，请读取最新草稿。')
     const changes = Array.isArray(body.changes) ? body.changes : []
@@ -766,7 +479,7 @@ async function handle(req, res) {
       return (
         !field ||
         !canReadField(field) ||
-        !canEditField(answer.fieldId) ||
+        !record.editableFieldIds.includes(answer.fieldId) ||
         answer.occurrenceKey !== 'default' ||
         !(
           (answer.answerState === 'ANSWERED' &&
@@ -823,164 +536,6 @@ async function handle(req, res) {
       status: record.status,
       answers: affected.filter(canReadField),
     })
-  }
-  // T-020：真实提交、快照与复核（API 模式原型页使用）
-  const reviewRoute = path.match(
-    /^\/api\/scale-records\/([^/]+)\/submissions\/([^/]+)\/review$/,
-  )
-  if (reviewRoute && req.method === 'POST') {
-    const [, id, submissionId] = reviewRoute
-    const record = records.get(id)
-    if (!record || record.scaleCode !== 'MMSE')
-      return error(404, 'NOT_FOUND', '未找到量表记录。')
-    if (isFamily) return error(403, 'FORBIDDEN', '当前账号无操作权限')
-    const submission = (record.submissions ?? []).find(
-      (item) => item.submissionId === submissionId,
-    )
-    if (
-      !submission ||
-      record.status !== 'PENDING_REVIEW' ||
-      submission.reviewId
-    )
-      return error(409, 'STATE_CONFLICT', '记录状态或提交对象不符')
-    if (body.expectedRevision !== record.revision)
-      return error(409, 'REVISION_CONFLICT', '记录修订号已变更')
-    const decision = body.decision
-    if (decision !== 'APPROVE' && decision !== 'RETURN')
-      return error(422, 'VALIDATION_FAILED', '提交的数据未通过校验', {
-        fieldErrors: [
-          {
-            fieldId: null,
-            occurrenceKey: null,
-            path: 'decision',
-            message: '请选择通过或退回',
-          },
-        ],
-      })
-    const reason = String(body.reason ?? '').trim()
-    if (
-      (decision === 'APPROVE' && reason !== '') ||
-      (decision === 'RETURN' && (reason === '' || reason.length > 1000))
-    )
-      return error(422, 'VALIDATION_FAILED', '提交的数据未通过校验', {
-        fieldErrors: [
-          {
-            fieldId: null,
-            occurrenceKey: null,
-            path: 'reason',
-            message: '仅退回时填写原因，长度为 1 至 1000 字符',
-          },
-        ],
-      })
-    const reviewId = 'rev-' + randomUUID().slice(0, 8)
-    submission.reviewId = reviewId
-    submission.decision = decision
-    submission.reason = decision === 'RETURN' ? reason : null
-    submission.reviewedBy = session.identity.displayName
-    submission.reviewedAt = new Date().toISOString()
-    record.status = decision === 'APPROVE' ? 'APPROVED' : 'RETURNED'
-    record.revision++
-    return send(201, {
-      recordId: record.recordId,
-      submissionId,
-      reviewId,
-      status: record.status,
-      revision: record.revision,
-    })
-  }
-  const submissionRoute = path.match(
-    /^\/api\/scale-records\/([^/]+)\/submissions(?:\/([^/]+))?$/,
-  )
-  if (submissionRoute) {
-    const [, id, submissionId] = submissionRoute
-    const record = records.get(id)
-    if (
-      !record ||
-      record.scaleCode !== 'MMSE' ||
-      (isFamily &&
-        patients.get(record.patientId)?.localNo !== 'T019-001')
-    )
-      return error(404, 'NOT_FOUND', '未找到量表记录。')
-    if (req.method === 'POST' && !submissionId) {
-      if (isFamily) return error(403, 'FORBIDDEN', '当前账号无操作权限')
-      if (record.status !== 'DRAFT' && record.status !== 'RETURNED')
-        return error(409, 'STATE_CONFLICT', '记录状态或提交对象不符')
-      if (body.expectedRevision !== record.revision)
-        return error(409, 'REVISION_CONFLICT', '记录修订号已变更')
-      const split = splitEntries(record)
-      const missing = []
-      for (let n = 1; n <= 30; n++) {
-        const fieldId =
-          'mmse.item_' + String(n).padStart(2, '0') + '.score'
-        const entry = split.scores.find((item) => item.fieldId === fieldId)
-        const scored =
-          entry &&
-          (entry.answerState === 'UNABLE_TO_COMPLETE' ||
-            (entry.answerState === 'ANSWERED' &&
-              (entry.value === 0 || entry.value === 1)))
-        if (!scored)
-          missing.push({
-            fieldId,
-            occurrenceKey: 'default',
-            path: null,
-            message: '请填写当前适用的必填字段',
-          })
-      }
-      if (missing.length)
-        return error(422, 'VALIDATION_FAILED', '提交的数据未通过校验', {
-          fieldErrors: missing,
-        })
-      const newSubmissionId = 'sub-' + randomUUID().slice(0, 8)
-      record.submissions = record.submissions ?? []
-      record.submissions.unshift({
-        submissionId: newSubmissionId,
-        sourceRevision: record.revision,
-        submittedAt: new Date().toISOString(),
-        submittedBy: session.identity.displayName,
-        snapshot: split,
-        reviewId: null,
-        decision: null,
-        reason: null,
-        reviewedBy: null,
-        reviewedAt: null,
-      })
-      record.latestSubmissionId = newSubmissionId
-      record.status = 'PENDING_REVIEW'
-      record.revision++
-      return send(201, {
-        recordId: record.recordId,
-        submissionId: newSubmissionId,
-        status: 'PENDING_REVIEW',
-        revision: record.revision,
-      })
-    }
-    if (req.method === 'GET' && submissionId) {
-      const submission = (record.submissions ?? []).find(
-        (item) => item.submissionId === submissionId,
-      )
-      if (!submission) return error(404, 'NOT_FOUND', '未找到提交快照。')
-      const out = {
-        recordId: record.recordId,
-        submissionId,
-        submittedAt: submission.submittedAt,
-        submittedBy: submission.submittedBy,
-        answers: (submission.snapshot?.answers ?? []).filter(
-          (entry) => !isScoreFieldId(entry.fieldId),
-        ),
-        scores: (submission.snapshot?.scores ?? []).filter(
-          (entry) => isScoreFieldId(entry.fieldId),
-        ),
-      }
-      if (submission.reviewId)
-        out.review = {
-          reviewId: submission.reviewId,
-          decision: submission.decision,
-          reason: submission.reason,
-          reviewedBy: submission.reviewedBy,
-          reviewedAt: submission.reviewedAt,
-        }
-      return send(200, out)
-    }
   }
   return error(404, 'NOT_FOUND', '未找到接口。')
 }
