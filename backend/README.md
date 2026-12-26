@@ -110,6 +110,21 @@ BE1 组织数据关系和接口确认，BE2 提供统一授权能力，两人各
 
 构建生成物留在 `target/`。运行数据库、上传文件和备份统一放到被忽略的 `runtime/`、`uploads/`、`backups/` 等目录。不要提交口令和运行数据。
 
+## T-021 跨院交换与升级
+
+当前版本的历史查询和导出需要 [014_exchange.sql](db/migrations/014_exchange.sql)。空库按 001–003、010–014 执行。已有 T-018 代表量表库备份后只补 014，确认四张 InnoDB 表和唯一键均已建好再启动新版。应用账号沿用本地业务读写权限，对新增四表授予 SELECT、INSERT，对 `exchange_identity`、`exchange_conflict` 另授 UPDATE。记录库名、时间、执行人、脚本校验值和结果。014 不修改既有表，MySQL DDL 不随业务事务回滚。中途失败时核查已建对象并补齐，或恢复备份。已有导入数据时需同时恢复本地记录及来源映射，不能只删交换表或切回把导入数据视为本地数据的旧版。
+
+在仓库根目录执行以下命令。需 Java 21、Python 3、MySQL 8.4 的 `mysql` 和 `mysqld` 在 PATH 中。脚本自建临时库、使用真实登录与 CSRF、重启应用，退出后清理，不连接工作站原有实例。
+
+```powershell
+Set-Location backend
+.\mvnw.cmd -B -ntp clean verify
+Set-Location ..
+python -B tests/tools/check_t017_mysql.py --exchange
+```
+
+`--exchange` 包含 `--mmse`。有统一结果 v1.0.0 原包时可追加 `--results-zip <zip路径>`。接口范围见 [API §4.2](../docs/week1/api.md#42-导入导出与冲突)，字段对应、实际结果和 T-022 复验步骤见 [T-021 验证记录](../docs/testing/t021-exchange.md)。
+
 ## T-018 MMSE 首次生效
 
 首轮使用 `MMSE` 版本 `1`、规则 `ad-course-mmse-v1`。后端从[统一 API](../docs/week1/api.md#2-接口目录)的评估创建、草稿、提交、复核入口提供服务。提交会保存不可变快照。医生通过当前快照时，复核结论、本地状态和两张公共结果表在同一 MySQL 事务落库。待复核或已退回的答卷在首次通过前没有公共记录。同一操作者重放相同提交或复核请求时，已完成的当前操作返回 `200` 及原 ID。

@@ -113,7 +113,8 @@ public class MmseService {
         }
         copyReusedFields(actor, patientId, scope, assessedAt, request.reusedFields(), selected, drafts, sources);
         String assessmentId = UUID.randomUUID().toString();
-        store.createAssessment(assessmentId, patientId, request.assessedAt(), scope, profileSnapshot, age, actor.getName());
+        store.createAssessment(assessmentId, patientId, request.assessedAt(), scope.hospitalCode(),
+                scope.publicPatientId(), profileSnapshot, age, actor.getName());
         var records = new ArrayList<Map<String, Object>>();
         for (Scale scale : selected.values()) {
             var values = drafts.get(scale.code());
@@ -266,6 +267,15 @@ public class MmseService {
         }
         checkRevision(request.expectedRevision(), record);
         Map<String, Entry> answers = draftValues(scale, record);
+        requireComplete(scale, answers);
+        String submissionId = UUID.randomUUID().toString();
+        validateContext(answers, record.assessmentDate(), record.ageAtAssessment());
+        verifyEvidence(record, answers.get(MmseFields.EVIDENCE));
+        store.submit(record, submissionId, scale.withTotal(answers), actor.getName());
+        return new Result(true, submitted(record, submissionId, record.revision() + 1));
+    }
+
+    static void requireComplete(Scale scale, Map<String, Entry> answers) {
         List<FieldError> missing = scale.fields().stream().filter(field -> field.required() && field.applicable(answers)).filter(field -> {
             Entry answer = answers.get(field.fieldId());
             return answer == null || "UNANSWERED".equals(answer.answerState());
@@ -273,11 +283,6 @@ public class MmseService {
         if (!missing.isEmpty()) {
             throw MmseFailure.validation(missing);
         }
-        String submissionId = UUID.randomUUID().toString();
-        validateContext(answers, record.assessmentDate(), record.ageAtAssessment());
-        verifyEvidence(record, answers.get(MmseFields.EVIDENCE));
-        store.submit(record, submissionId, scale.withTotal(answers), actor.getName());
-        return new Result(true, submitted(record, submissionId, record.revision() + 1));
     }
 
     @Transactional(readOnly = true)
@@ -496,15 +501,19 @@ public class MmseService {
             if (!canWrite(scale, field, scope)) {
                 throw MmseFailure.forbidden();
             }
-            if (!field.accepts(entry) || "NOT_APPLICABLE".equals(entry.answerState())) {
-                throw MmseFailure.validation(List.of(fieldError(entry.fieldId(), "值、缺失状态或实例不合法")));
-            }
-            Entry normalized = field.type() == MmseFields.Type.CHOICE && entry.value() != null
-                    ? new Entry(entry.fieldId(), entry.occurrenceKey(), entry.answerState(), MmseFields.canonicalChoice(entry.value()))
-                    : entry;
-            if (result.putIfAbsent(entry.fieldId(), normalized) != null) {
-                throw MmseFailure.validation(List.of(fieldError(entry.fieldId(), "值、缺失状态或实例不合法")));
-            }
+            addValidated(field, entry, result);
+        }
+    }
+
+    static void addValidated(Field field, Entry entry, Map<String, Entry> result) {
+        if (!field.accepts(entry) || "NOT_APPLICABLE".equals(entry.answerState())) {
+            throw MmseFailure.validation(List.of(fieldError(entry.fieldId(), "值、缺失状态或实例不合法")));
+        }
+        Entry normalized = field.type() == MmseFields.Type.CHOICE && entry.value() != null
+                ? new Entry(entry.fieldId(), entry.occurrenceKey(), entry.answerState(), MmseFields.canonicalChoice(entry.value()))
+                : entry;
+        if (result.putIfAbsent(entry.fieldId(), normalized) != null) {
+            throw MmseFailure.validation(List.of(fieldError(entry.fieldId(), "值、缺失状态或实例不合法")));
         }
     }
 

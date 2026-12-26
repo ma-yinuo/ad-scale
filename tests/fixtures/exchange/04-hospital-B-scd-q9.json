@@ -1,0 +1,40 @@
+{
+  "formatVersion": "0.1-draft",
+  "packageId": "PACK-OK",
+  "sourceHospital": { "code": "B" },
+  "dictionaryVersion": "ad-course-main-records-v1",
+  "exportedAt": "2026-12-26T08:00:00Z",
+  "records": [
+    {
+      "recordType": "patient",
+      "sourcePatientId": "P3",
+      "patient": { "localNo": "B-P3", "name": "王芳", "gender": "2", "birthDate": "1948-11-20", "caseSource": "1" }
+    },
+    {
+      "recordType": "assessment",
+      "sourcePatientId": "P3",
+      "sourceAssessmentId": "P3-E1",
+      "assessedAt": "2026-12-25T16:30:00Z"
+    },
+    {
+      "recordType": "scaleRecord",
+      "sourceAssessmentId": "P3-E1",
+      "sourceRecordId": "rec-P3-scdq9-01",
+      "scaleCode": "SCD-Q9",
+      "scaleVersion": "1",
+      "ruleVersion": "ad-course-scdq9-v1",
+      "status": "APPROVED",
+      "answers": [
+        { "fieldId": "scdq9.item_01.answer", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
+        { "fieldId": "scdq9.item_02.answer", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "scdq9.item_03.answer", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
+        { "fieldId": "scdq9.item_04.answer", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "scdq9.item_05.answer", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 3 },
+        { "fieldId": "scdq9.item_06.answer", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 },
+        { "fieldId": "scdq9.item_07.answer", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "scdq9.item_08.answer", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
+        { "fieldId": "scdq9.item_09.answer", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 1 }
+      ]
+    }
+  ]
+}
