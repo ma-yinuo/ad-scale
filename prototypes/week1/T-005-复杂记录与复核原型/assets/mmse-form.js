@@ -32,6 +32,8 @@
   var apiLoading = !!API, apiError = '', apiEditable = {};
   var apiAccount = { key: 'api', label: '当前账号', role: '', actions: [], canAssess: false, canSubmit: false, visible: true };
   var apiPatientLabel = '', apiDateLabel = '';
+  var apiScaleVersion = '', apiRuleVersion = '', apiHasEvidence = false, apiFieldsById = {};
+  var apiEvidenceUrls = {};
   var PENTAGON_SVG = D.PENTAGON_SVG;
   var WATCH_SVG = D.WATCH_SVG, PENCIL_SVG = D.PENCIL_SVG;
   var SECTIONS = D.SECTIONS;
@@ -64,7 +66,7 @@
     var fields = {};
     for (var n = 1; n <= 30; n++) {
       fields[n] = {
-        answer: '', unable: false, retries: '', score: 'UNANSWERED',
+        answer: '', unable: false, retries: '', repeatPresented: false, score: 'UNANSWERED',
         evidence: '', evidenceUrl: '', evidenceKind: '', mediaStatus: '',
         recording: false, voiceSaved: false, voiceName: '', voiceUrl: '', voiceSource: '',
         rawTranscript: '', simplifiedNote: '', drawing: ''
@@ -309,8 +311,38 @@
       '</div>';
   }
 
-  // 评分版（医生）：患者上传的执行视频 / 临摹图片在此查看（先放示例，真实环境替换为患者端提交的文件）
+  // 真实接口模式（MMSE v2）临摹附件：正式上传 / 关联 mmse.item_30.evidence / 回读；v1 无此字段不显示
+  function apiEvidenceBlockHtml(item) {
+    var p = pad(item.n);
+    var f = state.fields[item.n];
+    if (!apiHasEvidence) return '';
+    var fieldId = 'mmse.item_30.evidence';
+    var canUp = canEditField(fieldId);
+    var view = f.evidence
+      ? (f.evidenceUrl
+        ? '<img class="mmse-patient-drawing" alt="2.' + item.n + ' 临摹作答图片" src="' + escapeHtml(f.evidenceUrl) + '">'
+        : '<span class="hint">已关联附件 ' + escapeHtml(f.evidence) + '（正在读取图片…）</span>')
+      : '<span class="hint">尚未上传临摹图片</span>';
+    var upload = canUp
+      ? '<div class="row mmse-evidence-actions"><label class="button mmse-evidence-upload">上传临摹图片' +
+        '<input type="file" class="hidden-file" accept="image/png,image/jpeg" data-evidence-file="' + item.n + '"></label>' +
+        '<span class="hint">仅支持 PNG/JPEG，≤ 1 MiB；上传后关联 mmse.item_30.evidence</span></div>'
+      : '<span class="hint">当前账号无 ASSESS_EVIDENCE 权限或记录不可编辑，仅可查看。</span>';
+    return '<div class="mmse-media mmse-patient-media" id="media-' + p + '">' +
+      '<span class="mmse-answer-kind">患者临摹图片 · mmse.item_30.evidence（MMSE v' + escapeHtml(apiScaleVersion || '?') + '）</span>' +
+      '<div class="mmse-patient-media-view">' + view + '</div>' + upload +
+      '<span class="hint" id="media-status-' + p + '">' + escapeHtml(f.mediaStatus || '') + '</span>' +
+      '<p class="field-error" id="media-' + p + '-error" hidden></p>' +
+      '</div>';
+  }
+
+  // 评分版（医生）：患者上传的执行视频 / 临摹图片在此查看（示例仅演示模式；真实接口模式仅显示当前原答与已上传附件）
   function mediaBlockHtml(item, mediaKind) {
+    if (API) {
+      if (mediaKind === 'video') return '';
+      if (item.evidence) return apiEvidenceBlockHtml(item);
+      return '';
+    }
     if (!HAS_SCORE) return wechatMediaBlockHtml(item, mediaKind);
     var p = pad(item.n);
     var isVideo = mediaKind === 'video';
@@ -625,6 +657,12 @@
 
 
   function account() { return API ? apiAccount : ACCOUNTS[state.account]; }
+  // 真实接口模式下按 editableFieldIds 做字段级权限控制（部分字段授权时其余字段只读）
+  function canEditField(fieldId) {
+    if (!canEdit()) return false;
+    if (API) return !!apiEditable[fieldId];
+    return true;
+  }
   function canEdit() {
     return account().visible && account().canAssess &&
       (state.status === 'DRAFT' || (state.status === 'RETURNED' && state.editing));
@@ -635,7 +673,7 @@
   }
   function isSerialGroup(sec) { return !!sec.serialGroup; }
   function isDoctorVideoOnlyItem(n) {
-    if (PATIENT_FINAL) return false;
+    if (PATIENT_FINAL || API) return false;
     var item = findItem(n);
     return !!(item && item.doctorVideoOnly);
   }
@@ -660,7 +698,7 @@
   function summary() {
     var i, choice, descriptor;
     if (HAS_SCORE) {
-      var scored = 0, scoreUnable = 0, scoreUnanswered = 0, ones = 0, serialUnanswered = 0;
+      var scored = 0, scoreUnable = 0, scoreUnanswered = 0, ones = 0;
       for (i = 1; i <= 30; i++) {
         choice = state.fields[i].score;
         if (choice === 'UNANSWERED') scoreUnanswered++;
@@ -670,11 +708,8 @@
           else if (choice === 'ANSWERED:1') ones++;
         }
       }
-      for (i = 14; i <= 18; i++) {
-        if (answerDescriptor(state.fields[i]).answerState === 'UNANSWERED') serialUnanswered++;
-      }
       return {
-        done: scored, numeric: scored - scoreUnable, unable: scoreUnable, unanswered: scoreUnanswered + serialUnanswered,
+        done: scored, numeric: scored - scoreUnable, unable: scoreUnable, unanswered: scoreUnanswered,
         // 评分准则（总分 30 分）：“无法完成”按 0 分计；仅当 30 项全部已评时生成总分
         total: scored === 30 ? ones : null
       };
@@ -728,19 +763,33 @@
     state.editing = state.status === 'DRAFT' || state.status === 'RETURNED';
     state.returnReason = '';
     state.returnReviewer = '';
+    if (detail.scaleVersion) apiScaleVersion = String(detail.scaleVersion);
+    if (detail.ruleVersion) apiRuleVersion = String(detail.ruleVersion);
     applyApiEffective(detail.effectiveActions);
     applyApiEditable(detail.editableFieldIds);
     var fields = blankFields();
     (detail.answers || []).forEach(function (entry) {
-      var m = /^mmse\.item_(\d+)\.(answer|retries)$/.exec(entry.fieldId || '');
+      var m = /^mmse\.item_(\d+)\.(answer|retries|repeat_presented|evidence)$/.exec(entry.fieldId || '');
       if (!m) return;
       var f = fields[Number(m[1])];
       if (!f) return;
       if (m[2] === 'answer') {
         if (entry.answerState === 'UNABLE_TO_COMPLETE') f.unable = true;
         else if (entry.answerState === 'ANSWERED' && entry.value != null) f.answer = String(entry.value);
-      } else if (entry.answerState === 'ANSWERED' && Array.isArray(entry.value)) {
-        f.retries = entry.value.join('\n');
+      } else if (m[2] === 'retries') {
+        if (entry.answerState === 'ANSWERED' && Array.isArray(entry.value)) {
+          f.retries = entry.value.join('\n');
+          f.repeatPresented = true;
+        }
+      } else if (m[2] === 'repeat_presented') {
+        if (entry.answerState === 'ANSWERED' && entry.value === true) f.repeatPresented = true;
+      } else if (m[2] === 'evidence') {
+        if (entry.answerState === 'ANSWERED' && entry.value != null) {
+          f.evidence = String(entry.value);
+          f.evidenceKind = 'image';
+          f.evidenceUrl = apiEvidenceUrls[f.evidence] || '';
+          f.mediaStatus = '已上传临摹附件';
+        }
       }
     });
     (detail.scores || []).forEach(function (entry) {
@@ -755,6 +804,19 @@
     state.fields = fields;
     state.savedFields = clone(fields);
     state.dirty = false;
+    if (fields[30] && fields[30].evidence && !fields[30].evidenceUrl) hydrateApiEvidence(fields[30].evidence);
+  }
+  function hydrateApiEvidence(attachmentId) {
+    if (!API || !API.blobUrl || !attachmentId) return;
+    if (apiEvidenceUrls[attachmentId]) return;
+    API.blobUrl('/attachments/' + encodeURIComponent(attachmentId) + '/content').then(function (url) {
+      apiEvidenceUrls[attachmentId] = url;
+      if (state.fields[30] && state.fields[30].evidence === attachmentId) {
+        state.fields[30].evidenceUrl = url;
+        if (state.savedFields && state.savedFields[30]) state.savedFields[30].evidenceUrl = url;
+        render();
+      }
+    }).catch(function () { /* keep uuid text fallback */ });
   }
   function apiFail(error) {
     state.feedback = { type: 'error', text: '请求失败：' + API.errorText(error) };
@@ -778,6 +840,55 @@
       state.feedback = { type: 'ok', text: '草稿已保存：revision → ' + state.revision + '。' };
       render();
     }).catch(apiFail);
+  }
+  function apiUploadEvidence(file) {
+    if (!API || !file) return;
+    var f = state.fields[30];
+    if (!/^image\/(png|jpeg)$/.test(file.type)) {
+      f.mediaStatus = '格式不符：仅支持 PNG 或 JPEG 图片';
+      state.feedback = { type: 'error', text: '上传失败：仅支持 PNG 或 JPEG 图片。' };
+      render();
+      return;
+    }
+    if (file.size > 1048576) {
+      f.mediaStatus = '文件过大：图片不能超过 1 MiB';
+      state.feedback = { type: 'error', text: '上传失败：图片大小不能超过 1 MiB。' };
+      render();
+      return;
+    }
+    f.mediaStatus = '正在上传临摹图片…';
+    render();
+    var fd = new FormData();
+    fd.append('recordId', API.recordId);
+    fd.append('file', file);
+    API.upload('/attachments', fd).then(function (meta) {
+      var attachmentId = meta && meta.attachmentId;
+      if (!attachmentId) throw new Error('响应缺少 attachmentId');
+      return API.patch('/scale-records/' + encodeURIComponent(API.recordId) + '/answers', {
+        expectedRevision: state.revision,
+        changes: [{ fieldId: 'mmse.item_30.evidence', occurrenceKey: 'default', answerState: 'ANSWERED', value: attachmentId }]
+      }).then(function (result) { return { meta: meta, result: result }; });
+    }).then(function (out) {
+      var id = out.meta.attachmentId;
+      state.revision = out.result.revision;
+      state.status = out.result.status || state.status;
+      if (out.result.editableFieldIds) applyApiEditable(out.result.editableFieldIds);
+      state.fields[30].evidence = id;
+      state.fields[30].evidenceKind = 'image';
+      state.fields[30].mediaStatus = '已上传临摹附件';
+      var url = '';
+      try { url = URL.createObjectURL(file); } catch (e) { url = ''; }
+      apiEvidenceUrls[id] = url;
+      state.fields[30].evidenceUrl = url;
+      state.savedFields = clone(state.fields);
+      state.dirty = false;
+      state.feedback = { type: 'ok', text: '临摹图片已上传并关联 mmse.item_30.evidence（附件 ' + id + '）。' };
+      render();
+      loadApiRecord();
+    }).catch(function (error) {
+      state.fields[30].mediaStatus = '上传失败：' + API.errorText(error);
+      apiFail(error);
+    });
   }
   function apiSubmit() {
     var request = buildPayload();
@@ -809,23 +920,37 @@
     if (!API) return;
     apiLoading = true;
     apiError = '';
+    var base = '/scale-records/' + encodeURIComponent(API.recordId);
     var patientReq = API.patientId
       ? API.get('/patients/' + encodeURIComponent(API.patientId)).catch(function () { return null; })
       : Promise.resolve(null);
     var meReq = API.get('/auth/me').catch(function () { return null; });
+    var configReq = API.get(base + '/configuration').catch(function () { return null; });
     Promise.all([
-      API.get('/scale-records/' + encodeURIComponent(API.recordId)),
+      API.get(base),
       meReq,
-      patientReq
+      patientReq,
+      configReq
     ]).then(function (results) {
       var detail = results[0] || {};
       var me = results[1];
       var patient = results[2];
+      var config = results[3];
       if (me && me.displayName) apiAccount.label = me.displayName;
       apiDateLabel = API.assessedAt ? String(API.assessedAt).slice(0, 10) : '—';
       apiPatientLabel = patient
         ? (patient.name || '患者') + (patient.localNo ? ' · ' + patient.localNo : '')
         : (API.patientId ? '患者 ' + API.patientId : '—');
+      apiFieldsById = {};
+      apiHasEvidence = false;
+      if (config && Array.isArray(config.fields)) {
+        config.fields.forEach(function (f) {
+          if (f && f.fieldId) apiFieldsById[f.fieldId] = f;
+        });
+        apiHasEvidence = !!apiFieldsById['mmse.item_30.evidence'];
+      } else {
+        apiHasEvidence = String(detail.scaleVersion || '') === '2';
+      }
       applyApiDetail(detail);
       apiLoading = false;
       render();
@@ -873,12 +998,30 @@
       if (curAns.answerState !== oldAns.answerState || curAns.value !== oldAns.value) {
         changes.push({ fieldId: 'mmse.item_' + p + '.answer', occurrenceKey: 'default', answerState: curAns.answerState, value: curAns.value });
       }
-      if (n >= 11 && n <= 13 && cur.retries !== old.retries) {
-        var lines = retryLines(cur.retries), oldLines = retryLines(old.retries);
-        if (lines.length && !oldLines.length) {
-          changes.push({ fieldId: 'mmse.item_' + p + '.repeat_presented', occurrenceKey: 'default', answerState: 'ANSWERED', value: true });
+      if (n >= 11 && n <= 13) {
+        if (API) {
+          // 补练字段：repeat_presented 为显示条件控制项，retries 仅在 repeat_presented=ANSWERED(true) 时适用
+          var curRep = !!cur.repeatPresented, oldRep = !!old.repeatPresented;
+          if (curRep !== oldRep) {
+            changes.push({
+              fieldId: 'mmse.item_' + p + '.repeat_presented', occurrenceKey: 'default',
+              answerState: curRep ? 'ANSWERED' : 'UNANSWERED', value: curRep ? true : null
+            });
+          }
+          if (curRep && cur.retries !== old.retries) {
+            var apiLines = retryLines(cur.retries);
+            changes.push({
+              fieldId: 'mmse.item_' + p + '.retries', occurrenceKey: 'default',
+              answerState: apiLines.length ? 'ANSWERED' : 'UNANSWERED', value: apiLines.length ? apiLines : null
+            });
+          }
+        } else if (cur.retries !== old.retries) {
+          var lines = retryLines(cur.retries), oldLines = retryLines(old.retries);
+          if (lines.length && !oldLines.length) {
+            changes.push({ fieldId: 'mmse.item_' + p + '.repeat_presented', occurrenceKey: 'default', answerState: 'ANSWERED', value: true });
+          }
+          changes.push({ fieldId: 'mmse.item_' + p + '.retries', occurrenceKey: 'default', answerState: lines.length ? 'ANSWERED' : 'UNANSWERED', value: lines.length ? lines : null });
         }
-        changes.push({ fieldId: 'mmse.item_' + p + '.retries', occurrenceKey: 'default', answerState: lines.length ? 'ANSWERED' : 'UNANSWERED', value: lines.length ? lines : null });
       }
       if (HAS_SCORE && cur.score !== old.score) {
         var curScore = scoreDescriptor(cur.score);
@@ -887,7 +1030,10 @@
     }
     if (API) {
       changes = changes.filter(function (item) {
-        return /\.retries$|\.repeat_presented$/.test(item.fieldId) || apiEditable[item.fieldId];
+        var id = item.fieldId;
+        if (/\.repeat_presented$/.test(id)) return !!apiEditable[id];
+        if (/\.retries$/.test(id)) return !!apiEditable[id] || !!apiEditable[id.replace(/\.retries$/, '.repeat_presented')];
+        return !!apiEditable[id];
       });
       scoreChanges = scoreChanges.filter(function (item) { return apiEditable[item.fieldId]; });
     }
@@ -1008,20 +1154,23 @@
     var patientLabel = API ? (apiPatientLabel || '—') : '示例患者甲 · P-001';
     var dateLabel = API ? (apiDateLabel || '—') : '2026-12-16';
     var recordLabel = API ? API.recordId : 'rec-01';
+    var versionLabel = API
+      ? ('MMSE v' + (apiScaleVersion || '?') + ' · 规则版本 ' + (apiRuleVersion || '—'))
+      : 'MMSE v1 · 规则版本 ad-course-mmse-v1';
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
       '<div><dt>患者</dt><dd>' + escapeHtml(patientLabel) + '</dd></div>' +
       '<div><dt>评估日期</dt><dd>' + escapeHtml(dateLabel) + '</dd></div>' +
       '<div><dt>记录编号</dt><dd>' + escapeHtml(recordLabel) + '</dd></div>' +
-      '<div><dt>量表版本</dt><dd>MMSE v1 · 规则版本 ad-course-mmse-v1</dd></div>' +
+      '<div><dt>量表版本</dt><dd>' + escapeHtml(versionLabel) + '</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml() + '</dd></div>' +
       '<div><dt>修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
       '<div><dt>填报账号</dt><dd>' + filler + '</dd></div>' +
       '</dl></section>';
   }
 
-  // 未评分版：即刻记忆 / 延迟回忆的题项只留语音输入，不显示题面文字
+  // 未评分版：即刻记忆 / 延迟回忆的题项只留语音输入，不显示题面文字（真实接口模式不包含语音，改为文本输入与回读）
   function isVoiceOnly(item) {
-    return !HAS_SCORE && !!item.voiceOnly;
+    return !HAS_SCORE && !API && !!item.voiceOnly;
   }
 
   // 最终患者版（PATIENT_FINAL）：去掉所有面向开发者和医生的内容，题面/说明使用患者版文字
@@ -1267,12 +1416,37 @@
   }
 
   function voiceBtnHtml(item, f) {
+    // 真实接口模式（T-020 首版）不包含语音/示例转写，仅演示模式显示语音输入与示例答案入口
+    if (API) return '';
     var editable = canEdit();
     var dis = editable ? '' : ' disabled';
     return '<button type="button" class="button mmse-voice-btn' + (HAS_SCORE ? '' : ' mmse-wx-voice-btn') + (f.recording ? ' is-recording' : '') +
       '" data-action="voice" data-item="' + item.n + '"' + dis + '>' +
       (HAS_SCORE ? '' : '<svg class="mmse-wx-mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15z"></path><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3.5M9 20.5h6"></path></svg>') +
       (f.recording ? '停止录音' : '语音输入') + '</button>';
+  }
+
+  // 2.11–2.13 补练（repeat_presented 控制 + retries 第 2–6 遍记录，最多 5 行）
+  function practiceBlockHtml(item, f) {
+    if (item.kind !== 'retry') return '';
+    var p = pad(item.n);
+    if (API) {
+      var repField = 'mmse.item_' + p + '.repeat_presented';
+      var retField = 'mmse.item_' + p + '.retries';
+      var canRep = canEditField(repField) || canEditField(retField);
+      var retDis = (f.repeatPresented && canRep) ? '' : ' disabled';
+      return '<div class="mmse-retries" id="practice-' + p + '">' +
+        '<label class="mmse-practice-check"><input type="checkbox" data-repeat="' + item.n + '"' +
+        (f.repeatPresented ? ' checked' : '') + (canRep ? '' : ' disabled') + '> 已实际重复呈现（第 2–6 遍）</label>' +
+        '<span class="mmse-answer-kind">补练呈现记录（第 2–6 遍）</span>' +
+        '<textarea data-retries="' + item.n + '" placeholder="首遍未完全答出时，逐行记录第 2–6 遍复述（每行一遍，最多 5 遍，不计分）"' + retDis + '>' + escapeHtml(f.retries) + '</textarea>' +
+        (f.repeatPresented ? '' : '<p class="hint">先勾选“已实际重复呈现”，满足后端显示条件后可填写补练记录。</p>') +
+        '</div>';
+    }
+    return HAS_SCORE
+      ? '<div class="mmse-retries"><span class="mmse-answer-kind">补练呈现记录（第 2–6 遍）</span>' +
+        '<textarea data-retries="' + item.n + '" placeholder="可选：首遍未完全答出时，按实际呈现顺序记录第 2–6 遍复述（每行一遍，最多 5 遍，不计分）"' + (canEdit() ? '' : ' disabled') + '>' + escapeHtml(f.retries) + '</textarea></div>'
+      : '';
   }
 
   // 未评分版：临摹题（2.30）用「备忘录」式画布作答——鼠标、手指或触控笔直接绘画
@@ -1385,12 +1559,18 @@
     var p = pad(rep.n);
     var f = state.fields[rep.n];
     var editable = canEdit();
-    var dis = editable ? '' : ' disabled';
-    var ansDis = (!editable || f.unable) ? ' disabled' : '';
+    var groupAnswerEditable = API
+      ? sec.items.every(function (it) { return canEditField('mmse.item_' + pad(it.n) + '.answer'); })
+      : editable;
+    var dis = groupAnswerEditable ? '' : ' disabled';
+    var ansDis = (!groupAnswerEditable || f.unable) ? ' disabled' : '';
     var ids = sec.items.map(function (it) { return it.n; }).join(',');
     var range = '2.' + rep.n + (last.n !== rep.n ? '–2.' + last.n : '');
     var stepsText = (PATIENT_FINAL && sec.finalStepsText) ? sec.finalStepsText : '';
     var mediaHtml = rep.video ? mediaBlockHtml(rep, 'video') : '';
+    var groupPlaceholder = API
+      ? (PATIENT_FINAL ? '请输入您的回答' : '请输入患者回答')
+      : (PATIENT_FINAL ? '请输入您的回答，或点击“语音输入”录音' : '键入患者回答，或点击“语音输入”录音');
     return '<div class="question mmse-item mmse-voice-group" id="item-' + p + '">' +
       '<div class="mmse-item-head"><h3><span class="question-index">' + range + '</span>' +
       (sec.hasDoctorAudio ? doctorAudioBtnHtml(rep.n) : '') +
@@ -1401,7 +1581,7 @@
       (PATIENT_FINAL ? '' : '<span class="mmse-answer-kind">' + displayAnswerLabel('raw') + '</span>') +
       '<div class="mmse-answer-line mmse-voice-group-answer" id="answer-' + p + '">' +
       '<input type="text" data-answer="' + rep.n + '" data-group="' + ids + '" value="' + escapeHtml(f.answer) + '"' +
-      ' placeholder="' + (PATIENT_FINAL ? '请输入您的回答，或点击“语音输入”录音' : '键入患者回答，或点击“语音输入”录音') + '"' + ansDis + '>' +
+      ' placeholder="' + groupPlaceholder + '"' + ansDis + '>' +
       (PATIENT_FINAL
         ? '<label class="mmse-unable"><input type="checkbox" data-unable="' + rep.n + '" data-group="' + ids + '"' + (f.unable ? ' checked' : '') + dis + '> 无法完成</label>'
         : '') +
@@ -1431,23 +1611,36 @@
     var last = sec.items[sec.items.length - 1];
     var p = pad(rep.n);
     var editable = canEdit();
-    var dis = editable ? '' : ' disabled';
     var range = '2.' + rep.n + (last.n !== rep.n ? '–2.' + last.n : '');
     var groupTitle = sec.id === 'section-2' ? '复述三样东西' : (sec.id === 'section-4' ? '回忆刚才的三样东西' : sec.navLabel);
     var scoreRows = sec.items.map(function (item) {
       var ip = pad(item.n);
       var f = state.fields[item.n];
+      var scoreDis = canEditField('mmse.item_' + ip + '.score') ? '' : ' disabled';
       var segs = SCORE_OPTIONS.map(function (entry) {
         return '<label class="mmse-seg"><input type="radio" name="score-' + ip + '" value="' + entry[0] + '" data-score="' + item.n + '"' +
-          (f.score === entry[0] ? ' checked' : '') + dis + '>' + entry[1] + '</label>';
+          (f.score === entry[0] ? ' checked' : '') + scoreDis + '>' + entry[1] + '</label>';
       }).join('');
+      var answerText = f.unable ? '无法完成' : (f.answer.trim() ? f.answer : '未填');
+      var apiAnswer = API
+        ? '<div class="mmse-api-answer-line"><span class="mmse-answer-kind">患者原答</span><span class="mmse-api-answer-text">' + escapeHtml(answerText) + '</span></div>'
+        : '';
       return '<div class="mmse-item mmse-group-score-row" id="item-' + ip + '">' +
         '<div class="mmse-group-score-head"><span class="question-index">2.' + item.n + '</span>' + escapeHtml(item.text) + '</div>' +
+        apiAnswer +
         '<div class="mmse-inline-score" id="score-' + ip + '" role="group" aria-label="2.' + item.n + ' 评定者评分" aria-describedby="score-' + ip + '-error">' +
         '<span class="mmse-score-label">评分</span><div class="mmse-segmented">' + segs + '</div></div>' +
         '<p class="field-error mmse-inline-error" id="score-' + ip + '-error" hidden></p>' +
+        practiceBlockHtml(item, f) +
         '</div>';
     }).join('');
+    var mediaBlock = API
+      ? ((rep.video && !apiHasEvidence) ? '' : (rep.video ? mediaBlockHtml(rep, 'video') : ''))
+      : '<div class="mmse-review-block" id="answer-' + p + '">' +
+        '<div class="mmse-review-row"><span class="mmse-track-label">患者录音</span>' + trackHtml(rep) + '</div>' +
+        '<div class="mmse-stt"><span class="mmse-answer-kind">录音转文字</span>' +
+        '<p class="mmse-stt-text" id="transcript-' + p + '">' + escapeHtml(groupTranscript(sec)) + '</p></div>' +
+        '</div>';
     return '<div class="question mmse-item mmse-voice-group mmse-scored-group" id="group-' + sec.id + '">' +
       '<div class="mmse-item-head"><h3><span class="question-index">' + range + '</span>' + escapeHtml(groupTitle) + '</h3>' +
       '<div class="row">' +
@@ -1455,11 +1648,7 @@
         '" data-speak-text="' + escapeHtml(groupTitle + '：' + sec.items.map(function (item) { return item.text; }).join('、')) + '">朗读题目</button>') +
       '</div></div>' +
       (rep.hint ? '<p class="hint mmse-item-hint">' + escapeHtml(rep.hint) + '</p>' : '') +
-      '<div class="mmse-review-block" id="answer-' + p + '">' +
-      '<div class="mmse-review-row"><span class="mmse-track-label">患者录音</span>' + trackHtml(rep) + '</div>' +
-      '<div class="mmse-stt"><span class="mmse-answer-kind">录音转文字</span>' +
-      '<p class="mmse-stt-text" id="transcript-' + p + '">' + escapeHtml(groupTranscript(sec)) + '</p></div>' +
-      '</div>' +
+      mediaBlock +
       '<div class="mmse-group-scores">' + scoreRows + '</div>' +
       '</div>';
   }
@@ -1505,12 +1694,17 @@
       var n = item.n, ip = pad(n);
       var f = state.fields[n];
       var label = item.attemptLabel || ('第 ' + (idx + 1) + ' 次得数');
+      var rowAnsEditable = canEditField('mmse.item_' + ip + '.answer');
+      var rowScoreEditable = canEditField('mmse.item_' + ip + '.score');
+      var rowAnsDis = (!rowAnsEditable || (!HAS_SCORE && f.unable)) ? ' disabled' : '';
+      var rowDis = rowAnsEditable ? '' : ' disabled';
+      var rowScoreDis = rowScoreEditable ? '' : ' disabled';
       var inputHtml = '<input type="text" data-answer="' + n + '" value="' + escapeHtml(f.answer) + '" placeholder="' +
-        (PATIENT_FINAL ? '请输入得数' : '记录受试者实际报出的数') + '"' + ((!editable || (!HAS_SCORE && f.unable)) ? ' disabled' : '') + '>';
+        (PATIENT_FINAL ? '请输入得数' : '记录受试者实际报出的数') + '"' + rowAnsDis + '>';
       if (HAS_SCORE) {
         var segs = SCORE_OPTIONS.map(function (entry) {
           return '<label class="mmse-seg"><input type="radio" name="score-' + ip + '" value="' + entry[0] + '" data-score="' + n + '"' +
-            (f.score === entry[0] ? ' checked' : '') + dis + '>' + entry[1] + '</label>';
+            (f.score === entry[0] ? ' checked' : '') + rowScoreDis + '>' + entry[1] + '</label>';
         }).join('');
         return '<div class="mmse-item mmse-serial-row" id="item-' + ip + '">' +
           '<div class="mmse-serial-head"><span class="question-index">2.' + n + '</span><strong>' + escapeHtml(label) + '</strong></div>' +
@@ -1525,7 +1719,7 @@
         '<div class="mmse-serial-head"><span class="question-index">2.' + n + '</span><strong>' + escapeHtml(label) + '</strong></div>' +
         (PATIENT_FINAL ? '' : '<span class="mmse-answer-kind">受试者原始回答</span>') +
         '<div class="mmse-answer-line mmse-serial-answer" id="answer-' + ip + '">' + inputHtml +
-        '<label class="mmse-unable"><input type="checkbox" data-unable="' + n + '"' + (f.unable ? ' checked' : '') + dis + '> 无法完成</label>' +
+        '<label class="mmse-unable"><input type="checkbox" data-unable="' + n + '"' + (f.unable ? ' checked' : '') + rowDis + '> 无法完成</label>' +
         voiceBtnHtml(item, f) + '</div>' +
         '<p class="field-error mmse-inline-error" id="answer-' + ip + '-error" hidden></p>' +
         voiceInfoHtml(item, f) +
@@ -1536,15 +1730,15 @@
       '<div class="row"><button type="button" class="link mmse-tts" data-action="speak" data-item="' + rep.n +
       '" data-speak-text="' + escapeHtml(instruction) + '">朗读指导语</button></div></div>' +
       '<div class="mmse-instruction mmse-serial-instruction"><p>' + escapeHtml(instruction) + '</p></div>' +
-      (HAS_SCORE
+      (HAS_SCORE && !API
         ? '<div class="mmse-review-block" id="serial-audio-' + p + '">' +
           '<div class="mmse-review-row"><span class="mmse-track-label">患者录音</span>' + trackHtml(rep) + '</div>' +
           '<div class="mmse-stt"><span class="mmse-answer-kind">录音转文字</span>' +
           '<p class="mmse-stt-text" id="transcript-' + p + '">' + escapeHtml(groupTranscript(sec)) + '</p></div></div>'
         : '') +
-      '<p class="hint mmse-serial-hint">' + (PATIENT_FINAL
+      (PATIENT_FINAL && API ? '' : '<p class="hint mmse-serial-hint">' + (PATIENT_FINAL
         ? '按医生要求依次填写每次算出的得数；医生口头说“停”后，剩余项可以留空。'
-        : '逐项 1 分：第 1 次以 100−7=93 判定；之后按受试者上一次实际报出的数再减 7 判定（如前一次报 90，本次报 83，第一步 0 分、第二步 1 分）。医生口头说“停”后，未报的项可留空并先保存草稿。') + '</p>' +
+        : '逐项 1 分：第 1 次以 100−7=93 判定；之后按受试者上一次实际报出的数再减 7 判定（如前一次报 90，本次报 83，第一步 0 分、第二步 1 分）。医生口头说“停”后，未报的项可留空并先保存草稿。') + '</p>') +
       '<div class="mmse-serial-rows">' + rows + '</div>' +
       '</div>';
   }
@@ -1553,11 +1747,16 @@
     var p = pad(item.n);
     var f = state.fields[item.n];
     var editable = canEdit();
+    var answerEditable = canEditField('mmse.item_' + p + '.answer');
+    var scoreEditable = canEditField('mmse.item_' + p + '.score');
     var dis = editable ? '' : ' disabled';
-    var ansDis = (!editable || f.unable) ? ' disabled' : '';
+    var scoreDis = scoreEditable ? '' : ' disabled';
+    var unableDis = answerEditable ? '' : ' disabled';
+    var ansDis = (!answerEditable || f.unable) ? ' disabled' : '';
     var kind = item.kind || 'raw';
-    // 医生端三步指令（2.26–2.28）：删除患者录音和输入，只保留执行视频（评分版保留评分）
-    if (!PATIENT_FINAL && item.doctorVideoOnly) {
+    // 医生端三步指令（2.26–2.28）：演示模式删除患者录音和输入只保留视频；
+    // 真实接口模式不包含视频，改为实际观察文本录入/回读 + 评分。
+    if (!PATIENT_FINAL && item.doctorVideoOnly && !API) {
       var vScoreHtml = '';
       if (HAS_SCORE) {
         var vSegs = SCORE_OPTIONS.map(function (entry) {
@@ -1590,7 +1789,7 @@
     if (HAS_SCORE) {
       var segs = SCORE_OPTIONS.map(function (entry) {
         return '<label class="mmse-seg"><input type="radio" name="score-' + p + '" value="' + entry[0] + '" data-score="' + item.n + '"' +
-          (f.score === entry[0] ? ' checked' : '') + dis + '>' + entry[1] + '</label>';
+          (f.score === entry[0] ? ' checked' : '') + scoreDis + '>' + entry[1] + '</label>';
       }).join('');
       scoreHtml = '<div class="mmse-inline-score" id="score-' + p + '" role="group" aria-label="2.' + item.n + ' 评定者评分" aria-describedby="score-' + p + '-error">' +
         '<span class="mmse-score-label">评分</span><div class="mmse-segmented">' + segs + '</div></div>';
@@ -1604,20 +1803,36 @@
 
     var voiceOnly = isVoiceOnly(item);
     var doctorAudioBtn = voiceOnly ? doctorAudioBtnHtml(item.n) : '';
-    var drawPad = !HAS_SCORE && kind === 'draw';
+    var drawPad = !HAS_SCORE && kind === 'draw' && !API;
 
-    // 评分版（医生）：答题块换成审核块——患者录音 + 录音转文字，医生据此评分；
-    // 2.30 临摹五边形为书写作答，不提供录音与转写。
-    var reviewBlock = HAS_SCORE
-      ? (kind === 'draw'
-        ? '<div class="mmse-review-score">' + scoreHtml + '</div>' + errorHtml
-        : '<div class="mmse-review-block" id="answer-' + p + '">' +
+    // 评分版（医生）：演示模式显示患者录音+示例转写；真实接口模式只显示当前原答（2.26–2.28 保留实际观察录入）。
+    var reviewBlock = '';
+    if (HAS_SCORE) {
+      if (API) {
+        var apiAnswerText = f.unable ? '无法完成' : (f.answer.trim() ? f.answer : '未填');
+        var apiAnswerBlock;
+        if (item.n >= 26 && item.n <= 28) {
+          apiAnswerBlock = '<span class="mmse-answer-kind">实际观察</span>' +
+            '<div class="mmse-answer-line mmse-observation-line" id="answer-' + p + '">' +
+            '<input type="text" data-answer="' + item.n + '" value="' + escapeHtml(f.answer) + '" placeholder="记录受试者实际观察到的完成情况"' + ansDis + '></div>' +
+            '<p class="field-error mmse-inline-error" id="answer-' + p + '-error" hidden></p>';
+        } else {
+          apiAnswerBlock = '<div class="mmse-api-answer" id="answer-' + p + '">' +
+            '<span class="mmse-answer-kind">患者原答</span>' +
+            '<p class="mmse-api-answer-text">' + escapeHtml(apiAnswerText) + '</p></div>';
+        }
+        reviewBlock = apiAnswerBlock + '<div class="mmse-review-score">' + scoreHtml + '</div>' + errorHtml;
+      } else if (kind === 'draw') {
+        reviewBlock = '<div class="mmse-review-score">' + scoreHtml + '</div>' + errorHtml;
+      } else {
+        reviewBlock = '<div class="mmse-review-block" id="answer-' + p + '">' +
           '<div class="mmse-review-row"><span class="mmse-track-label">患者录音</span>' + trackHtml(item) + '</div>' +
           '<div class="mmse-stt"><span class="mmse-answer-kind">录音转文字</span>' +
           '<p class="mmse-stt-text" id="transcript-' + p + '">' + escapeHtml(D.SPEECH.demoTranscript ? D.SPEECH.demoTranscript(item.n) : '') + '</p></div>' +
           '</div>' +
-          '<div class="mmse-review-score">' + scoreHtml + '</div>' + errorHtml)
-      : '';
+          '<div class="mmse-review-score">' + scoreHtml + '</div>' + errorHtml;
+      }
+    }
 
     var answerLine = drawPad
       ? drawPadHtml(item, f) + errorHtml
@@ -1627,16 +1842,13 @@
           ? reviewBlock
           : (PATIENT_FINAL ? '' : '<span class="mmse-answer-kind">' + displayAnswerLabel(kind) + '</span>') +
             '<div class="mmse-answer-line" id="answer-' + p + '">' + inputHtml +
-            '<label class="mmse-unable"><input type="checkbox" data-unable="' + item.n + '"' + (f.unable ? ' checked' : '') + dis + '> 无法完成</label>' +
+            '<label class="mmse-unable"><input type="checkbox" data-unable="' + item.n + '"' + (f.unable ? ' checked' : '') + unableDis + '> 无法完成</label>' +
             voiceBtn + scoreHtml + '</div>' + errorHtml + voiceInfoHtml(item, f);
 
-    var retryHtml = kind === 'retry' && HAS_SCORE
-      ? '<div class="mmse-retries"><span class="mmse-answer-kind">补练呈现记录（第 2–6 遍）</span>' +
-        '<textarea data-retries="' + item.n + '" placeholder="可选：首遍未完全答出时，按实际呈现顺序记录第 2–6 遍复述（每行一遍，最多 5 遍，不计分）"' + dis + '>' + escapeHtml(f.retries) + '</textarea></div>'
-      : '';
+    var retryHtml = practiceBlockHtml(item, f);
 
     var mediaHtml = '';
-    if (item.evidence) mediaHtml = HAS_SCORE ? mediaBlockHtml(item, 'image') : '';
+    if (item.evidence) mediaHtml = (HAS_SCORE || API) ? mediaBlockHtml(item, 'image') : '';
     else if (item.video) mediaHtml = mediaBlockHtml(item, 'video');
 
     // 未评分版：语言与命名题（2.22 手表 / 2.23 铅笔）在题面上方展示实物图
@@ -1892,12 +2104,10 @@
 
   function sectionDoneCount(sec) {
     if (HAS_SCORE) return sec.items.filter(function (item) {
-      if (state.fields[item.n].score === 'UNANSWERED') return false;
-      if (item.n >= 14 && item.n <= 18 && answerDescriptor(state.fields[item.n]).answerState === 'UNANSWERED') return false;
-      return true;
+      return state.fields[item.n].score !== 'UNANSWERED';
     }).length;
     return sec.items.filter(function (item) {
-      if (!PATIENT_FINAL && item.doctorVideoOnly) return !!state.fields[item.n].evidence;
+      if (!PATIENT_FINAL && !API && item.doctorVideoOnly) return !!state.fields[item.n].evidence;
       return answerDescriptor(state.fields[item.n]).answerState !== 'UNANSWERED';
     }).length;
   }
@@ -1959,8 +2169,7 @@
         var n = SECTIONS[i].items[j].n;
         if (HAS_SCORE) {
           if (state.fields[n].score === 'UNANSWERED') return n;
-          if (n >= 14 && n <= 18 && answerDescriptor(state.fields[n]).answerState === 'UNANSWERED') return n;
-        } else if (!PATIENT_FINAL && SECTIONS[i].items[j].doctorVideoOnly) {
+        } else if (!PATIENT_FINAL && !API && SECTIONS[i].items[j].doctorVideoOnly) {
           if (!state.fields[n].evidence) return n;
         } else if (answerDescriptor(state.fields[n]).answerState === 'UNANSWERED') {
           return n;
@@ -2236,7 +2445,7 @@
           label: rangeLabel + (PATIENT_FINAL ? ' 的回答未填写' : ' 的患者回答未填写')
         });
       }
-      if (rep.video && !state.fields[rep.n].evidence) {
+      if (rep.video && !API && !state.fields[rep.n].evidence) {
         issues.push({
           n: rep.n, kind: 'media', id: 'media-' + pad(rep.n),
           label: rangeLabel + ' 的动作视频未上传'
@@ -2246,11 +2455,12 @@
     }
     sec.items.forEach(function (item) {
       var f = state.fields[item.n];
-      var drawPad = !HAS_SCORE && item.kind === 'draw';
-      var videoOnlyDoctor = !PATIENT_FINAL && item.doctorVideoOnly;
+      var drawPad = !HAS_SCORE && item.kind === 'draw' && !API;
+      var videoOnlyDoctor = !PATIENT_FINAL && item.doctorVideoOnly && !API;
+      var apiEvidenceAnswerOptional = API && !!item.evidence;
       var missing = HAS_SCORE
         ? f.score === 'UNANSWERED'
-        : (!drawPad && !videoOnlyDoctor && answerDescriptor(f).answerState === 'UNANSWERED');
+        : (!drawPad && !videoOnlyDoctor && !apiEvidenceAnswerOptional && answerDescriptor(f).answerState === 'UNANSWERED');
       var qtext = PATIENT_FINAL ? itemQuestionText(item) : item.text;
       if (missing) {
         issues.push({
@@ -2265,14 +2475,16 @@
       }
       // 评分版（医生）：患者端提交的视频/临摹图片在此查看示例，不再要求医生上传，故不做媒体缺项校验
       if (!HAS_SCORE) {
-        if (item.video && !f.evidence) {
+        if (!API && item.video && !f.evidence) {
           issues.push({
             n: item.n, kind: 'media', id: 'media-' + pad(item.n),
             label: '2.' + item.n + '「' + shortText(qtext) + '」的动作视频未上传'
           });
         }
         if (item.evidence) {
-          if (drawPad) {
+          if (API && !apiHasEvidence) {
+            // MMSE v1 无 mmse.item_30.evidence 附件字段：不要求上传、不显示附件入口
+          } else if (drawPad) {
             if (!f.drawing) {
               issues.push({
                 n: item.n, kind: 'answer', id: 'answer-' + pad(item.n),
@@ -2324,7 +2536,7 @@
         if (unable && unable.checked) unable.checked = false;
       }
       state.dirty = true;
-      if (!HAS_SCORE || (n >= 14 && n <= 18)) clearAnswerError(n);
+      if (!HAS_SCORE || (n >= 14 && n <= 18) || (API && n >= 26 && n <= 28)) clearAnswerError(n);
       revalidateIfShown();
       updateDerived();
     } else if (target.matches('[data-retries]')) {
@@ -2355,12 +2567,27 @@
       var unGroup = target.dataset.group ? target.dataset.group.split(',').map(Number) : groupItemsFor(un);
       unGroup.forEach(function (g) { state.fields[g].unable = target.checked; });
       var input = app.querySelector('[data-answer="' + un + '"]');
-      if (input) input.disabled = !canEdit() || target.checked;
+      if (input) input.disabled = !canEditField('mmse.item_' + pad(un) + '.answer') || target.checked;
       state.dirty = true;
       if (!HAS_SCORE) clearAnswerError(un);
       revalidateIfShown();
       updateDerived();
+    } else if (target.matches('[data-repeat]')) {
+      var rpn = Number(target.dataset.repeat);
+      state.fields[rpn].repeatPresented = !!target.checked;
+      if (!target.checked) state.fields[rpn].retries = '';
+      state.dirty = true;
+      revalidateIfShown();
+      updateDerived();
+      render();
+    } else if (target.matches('[data-evidence-file]')) {
+      if (!API) { target.value = ''; return; }
+      var evFile = target.files && target.files[0];
+      if (!evFile) return;
+      apiUploadEvidence(evFile);
+      target.value = '';
     } else if (target.matches('[data-file-item]')) {
+      if (API) return;
       var fItem = Number(target.dataset.fileItem);
       var fKind = target.dataset.fileKind;
       var file = target.files && target.files[0];

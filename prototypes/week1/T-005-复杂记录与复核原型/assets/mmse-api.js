@@ -7,6 +7,18 @@
     catch (e) { return '' }
   }
   var recordId = param('recordId')
+  function parseResponse(response) {
+    return response.text().then(function (text) {
+      var data = null
+      try { data = text ? JSON.parse(text) : null } catch (e) { /* ignore */ }
+      if (response.ok) return data
+      var error = new Error((data && data.message) || ('请求失败（' + response.status + '）'))
+      error.status = response.status
+      error.code = data && data.code
+      error.fieldErrors = (data && data.fieldErrors) || []
+      throw error
+    })
+  }
   function request(method, path, body) {
     var init = {
       method: method,
@@ -17,18 +29,21 @@
       init.headers['Content-Type'] = 'application/json'
       init.body = JSON.stringify(body)
     }
-    return fetch('/api' + path, init).then(function (response) {
-      return response.text().then(function (text) {
-        var data = null
-        try { data = text ? JSON.parse(text) : null } catch (e) { /* ignore */ }
-        if (response.ok) return data
-        var error = new Error((data && data.message) || ('请求失败（' + response.status + '）'))
-        error.status = response.status
-        error.code = data && data.code
-        error.fieldErrors = (data && data.fieldErrors) || []
-        throw error
-      })
-    })
+    return fetch('/api' + path, init).then(parseResponse)
+  }
+  function upload(path, formData) {
+    return fetch('/api' + path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+      body: formData
+    }).then(parseResponse)
+  }
+  function blobUrl(path) {
+    return fetch('/api' + path, { credentials: 'same-origin' }).then(function (response) {
+      if (!response.ok) throw new Error('读取附件失败（' + response.status + '）')
+      return response.blob()
+    }).then(function (blob) { return URL.createObjectURL(blob) })
   }
   window.MMSE_API = {
     enabled: !!recordId,
@@ -39,6 +54,8 @@
     get: function (path) { return request('GET', path) },
     patch: function (path, body) { return request('PATCH', path, body) },
     post: function (path, body) { return request('POST', path, body) },
+    upload: upload,
+    blobUrl: blobUrl,
     errorText: function (error) {
       var text = (error && error.code ? error.code + '：' : '') +
         (error && error.message ? error.message : '请求失败')

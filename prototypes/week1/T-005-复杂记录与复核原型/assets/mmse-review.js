@@ -15,7 +15,7 @@
   var API = window.MMSE_API && window.MMSE_API.enabled ? window.MMSE_API : null;
   var apiLoading = !!API, apiError = '';
   var apiAccount = { key: 'api', accountName: '审核账号', role: '', hasReview: false, hasEdit: false, hasSubmit: false, visible: true };
-  var apiInfo = { patient: '—', date: '—', record: '', submittedBy: '' };
+  var apiInfo = { patient: '—', date: '—', record: '', submittedBy: '', scaleVersion: '', ruleVersion: '' };
 
   // 复核完成后返回 GitHub 仓库中的前端原型界面（医生工作台「量表复核」队列，与仓库 main 一致）
   var REPO_PROTOTYPE = '../../../docs/week1/prototype/';
@@ -479,7 +479,14 @@
     var extras = '';
     if (d.voice) extras += '<p class="hint">患者语音：' + escapeHtml(d.voice) + (d.transcript ? ' · 录音转文字：' + escapeHtml(d.transcript) : '') + '</p>';
     if (d.video) extras += '<p class="hint">动作视频：' + escapeHtml(d.video) + '</p>';
-    if (d.evidence) extras += '<p class="hint">临摹图片：' + escapeHtml(d.evidence) + '</p>';
+    if (d.retries) extras += '<p class="hint">补练记录（第 2–6 遍）：' + escapeHtml(d.retries) + '</p>';
+    if (d.evidence) {
+      if (API) {
+        extras += '<p class="hint">临摹图片：<a href="/api/attachments/' + encodeURIComponent(d.evidence) + '/content" target="_blank" rel="noopener">查看附件 ' + escapeHtml(d.evidence) + '</a></p>';
+      } else {
+        extras += '<p class="hint">临摹图片：' + escapeHtml(d.evidence) + '</p>';
+      }
+    }
     return '<div class="mmse-domain-item">' +
       '<div class="mmse-item-head"><h3><span class="question-index">2.' + item.n + '</span>' + escapeHtml(item.text) + '</h3></div>' +
       '<div class="mmse-snap-line">' +
@@ -855,7 +862,9 @@
       '<div><dt>患者</dt><dd>' + escapeHtml(API ? apiInfo.patient : '示例患者甲 · P-001') + '</dd></div>' +
       '<div><dt>评估日期</dt><dd>' + escapeHtml(API ? apiInfo.date : '2026-12-16') + '</dd></div>' +
       '<div><dt>记录编号</dt><dd>' + escapeHtml(API ? apiInfo.record : 'rec-01') + '</dd></div>' +
-      '<div><dt>量表版本</dt><dd>MMSE v1 · 规则版本 ad-course-mmse-v1</dd></div>' +
+      '<div><dt>量表版本</dt><dd>' + (API
+        ? escapeHtml('MMSE v' + (apiInfo.scaleVersion || '?') + ' · 规则版本 ' + (apiInfo.ruleVersion || '—'))
+        : 'MMSE v1 · 规则版本 ad-course-mmse-v1') + '</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml(state.status) + '</dd></div>' +
       '<div><dt>修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
       '<div><dt>填报账号</dt><dd>' + (API ? escapeHtml(apiInfo.submittedBy || '—') : '录入员 01（zhang）') + '</dd></div>' +
@@ -1267,12 +1276,20 @@
     for (var n = 1; n <= 30; n++) SNAPSHOT[n] = { answer: '', score: 'UNANSWERED' };
     if (snapshot) {
       (snapshot.answers || []).forEach(function (entry) {
-        var m = /^mmse\.item_(\d+)\.answer$/.exec(entry.fieldId || '');
+        var m = /^mmse\.item_(\d+)\.(answer|retries|repeat_presented|evidence)$/.exec(entry.fieldId || '');
         if (!m) return;
         var d = SNAPSHOT[Number(m[1])];
         if (!d) return;
-        if (entry.answerState === 'UNABLE_TO_COMPLETE') d.answerState = 'UNABLE_TO_COMPLETE';
-        else if (entry.answerState === 'ANSWERED' && entry.value != null) d.answer = String(entry.value);
+        if (m[2] === 'answer') {
+          if (entry.answerState === 'UNABLE_TO_COMPLETE') d.answerState = 'UNABLE_TO_COMPLETE';
+          else if (entry.answerState === 'ANSWERED' && entry.value != null) d.answer = String(entry.value);
+        } else if (m[2] === 'retries') {
+          if (entry.answerState === 'ANSWERED' && Array.isArray(entry.value)) d.retries = entry.value.join('；');
+        } else if (m[2] === 'repeat_presented') {
+          if (entry.answerState === 'ANSWERED' && entry.value === true) d.repeatPresented = true;
+        } else if (m[2] === 'evidence') {
+          if (entry.answerState === 'ANSWERED' && entry.value != null) d.evidence = String(entry.value);
+        }
       });
       (snapshot.scores || []).forEach(function (entry) {
         var m = /^mmse\.item_(\d+)\.score$/.exec(entry.fieldId || '');
@@ -1287,6 +1304,8 @@
     state.status = detail.status || 'DRAFT';
     state.revision = typeof detail.revision === 'number' ? detail.revision : 0;
     state.currentSub = (snapshot && snapshot.submissionId) || API.submissionId || '—';
+    if (detail.scaleVersion) apiInfo.scaleVersion = String(detail.scaleVersion);
+    if (detail.ruleVersion) apiInfo.ruleVersion = String(detail.ruleVersion);
     apiAccount.hasReview = (detail.effectiveActions || []).indexOf('REVIEW') >= 0;
     apiAccount.hasEdit = false;
     apiAccount.hasSubmit = false;
@@ -1365,6 +1384,7 @@
 
   // 读取录入方/复核方共享的记录状态（重新提交后的新版本、退回原因、提交历史）
   (function applySharedToReview() {
+    if (API) return;
     var shared = readShared();
     if (!shared || !shared.status) return;
     if (shared.history && shared.history.length) state.history = shared.history;

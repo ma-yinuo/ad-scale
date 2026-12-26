@@ -732,3 +732,17 @@ dialog.mmse-domain-dialog::backdrop, dialog.mmse-signature-dialog::backdrop { ba
 .mmse-approve-panel { border-color: #b9cdf3; background: linear-gradient(105deg, #f8fbff, #eef4ff); }
 .mmse-approve-panel h2 { font-size: 18px; }
 .mmse-approve-btn { min-height: 46px; padding: 10px 30px; font-size: 16px; font-weight: 700; }
+
+/* T-020 真实接口模式：当前原答回读 / 补练条件 / 临摹附件上传 */
+.mmse-api-answer { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); }
+.mmse-api-answer-text { font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mmse-api-answer-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 6px 0; }
+.mmse-observation-line { margin-top: 4px; }
+.mmse-observation-line input[type="text"] { max-width: 420px; }
+.mmse-practice-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.mmse-evidence-actions { margin-top: 8px; align-items: center; }
+.mmse-evidence-upload { position: relative; cursor: pointer; }
+.mmse-evidence-upload input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+@media (max-width: 760px) {
+  .mmse-evidence-upload { width: 100%; }
+}
