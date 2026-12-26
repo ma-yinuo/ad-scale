@@ -13,7 +13,7 @@ interface ExchangeMapper {
                       String caseSource) {}
     record Identity(long id, String target, String localId, String hash, String snapshot) {}
     record Source(String code, String snapshot) {}
-    record Parent(String localId, boolean disputed) {}
+    record Parent(long id, String localId, String sourcePatientId) {}
 
     @Select("SELECT id, code FROM hospital WHERE enabled AND code COLLATE utf8mb4_0900_bin=#{code}")
     Hospital source(String code);
@@ -67,12 +67,15 @@ interface ExchangeMapper {
     int bind(long id, String local);
 
     @Select("""
-            SELECT x.local_id, EXISTS(SELECT 1 FROM exchange_conflict c
-                                      WHERE c.identity_id=x.id AND c.status='OPEN') AS disputed
+            SELECT x.id, x.local_id, x.source_snapshot->>'$.sourcePatientId' AS source_patient_id
             FROM exchange_identity x WHERE x.source_hospital_code=#{source}
             AND x.record_type=#{type} AND x.source_id=#{id} AND x.target_hospital_id=#{target}
+            FOR SHARE
             """)
     Parent parent(String source, String type, String id, String target);
+
+    @Select("SELECT EXISTS(SELECT 1 FROM exchange_conflict WHERE identity_id=#{id} AND status='OPEN')")
+    boolean disputed(long id);
 
     @Select("""
             SELECT a.assessment_id FROM assessment a
@@ -80,9 +83,9 @@ interface ExchangeMapper {
             JOIN patient p ON p.hospital_id=h.id
                 AND CAST(p.id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_bin=a.patient_id
                 AND CONVERT(p.public_patient_id USING utf8mb4) COLLATE utf8mb4_0900_bin=a.public_patient_id
-            WHERE a.assessment_id=#{id} AND h.id=#{target} FOR UPDATE
+            WHERE a.assessment_id=#{id} AND a.patient_id=#{patient} AND h.id=#{target} FOR UPDATE
             """)
-    String lockAssessment(String id, String target);
+    String lockAssessment(String id, String patient, String target);
 
     @Select("""
             SELECT record_id FROM scale_record WHERE assessment_id=#{assessment}

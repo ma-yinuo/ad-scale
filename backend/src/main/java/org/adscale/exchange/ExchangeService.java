@@ -140,8 +140,7 @@ class ExchangeService {
             }
             return report;
         } catch (Invalid invalid) {
-            report.put("fieldErrors", List.of(Map.of("code", invalid.getMessage(), "path", invalid.path,
-                    "message", "请检查记录格式和来源关联")));
+            reportInvalid(report, invalid);
         } catch (ExchangeRecords.Invalid invalid) {
             var issue = new LinkedHashMap<String, Object>();
             issue.put("code", invalid.getMessage());
@@ -158,6 +157,16 @@ class ExchangeService {
         db.report(batch.id(), number, report.get("result").toString(), json.writeValueAsString(report));
     }
 
+    private static void reportInvalid(Map<String, Object> report, Invalid invalid) {
+        report.put("fieldErrors", List.of(Map.of("code", invalid.getMessage(), "path", invalid.path,
+                "message", "请检查记录格式和来源关联")));
+    }
+
+    private String conflict(ExchangeMapper.Identity identity, String hash, String snapshot) {
+        db.conflict(UUID.randomUUID().toString(), identity, hash, snapshot);
+        return db.conflictId(identity.id(), hash);
+    }
+
     private void apply(Batch batch, Row row, Map<String, Object> report) {
         String target = batch.target().id();
         String hash = ExchangeFormat.hash(row.snapshot());
@@ -166,12 +175,25 @@ class ExchangeService {
         var identity = db.locked(batch.source(), row.type(), row.id());
         if (!target.equals(identity.target())) throw new Invalid("SOURCE_SCOPE_MISMATCH", "/records");
 
-        String parent = switch (row.type()) {
-            case "assessment" -> parent(batch, row, "patient", "sourcePatientId");
-            case "scaleRecord" -> parent(batch, row, "assessment", "sourceAssessmentId");
-            default -> null;
-        };
         String local = identity.localId();
+        String parent = null;
+        if ("assessment".equals(row.type())) {
+            String patientId = row.snapshot().get("sourcePatientId").asString();
+            try {
+                parent = parent(batch, "patient", patientId, "/sourcePatientId");
+            } catch (Invalid invalid) {
+                // 已绑定的评估改指尚未接收的患者时，保留归属争议，防止下一批单传量表误挂。
+                if (local == null || patientId.equals(json.readTree(identity.snapshot()).get("sourcePatientId").asString())) {
+                    throw invalid;
+                }
+                report.put("result", "ERROR");
+                reportInvalid(report, invalid);
+                report.put("conflictId", conflict(identity, hash, snapshot));
+                return;
+            }
+        } else if ("scaleRecord".equals(row.type())) {
+            parent = parent(batch, "assessment", row.snapshot().get("sourceAssessmentId").asString(), "/sourceAssessmentId");
+        }
         if (local == null) {
             local = create(batch, row, parent, report);
             if (db.bind(identity.id(), local) != 1) throw new IllegalStateException("Source already bound");
@@ -179,9 +201,8 @@ class ExchangeService {
         } else if (identity.hash().equals(hash)) {
             report.put("result", "DUPLICATE");
         } else {
-            db.conflict(UUID.randomUUID().toString(), identity, hash, snapshot);
             report.put("result", "CONFLICT");
-            report.put("conflictId", db.conflictId(identity.id(), hash));
+            report.put("conflictId", conflict(identity, hash, snapshot));
         }
         report.put("localId", local);
         if (row.draft() != null) {
@@ -190,14 +211,20 @@ class ExchangeService {
         }
     }
 
-    private String parent(Batch batch, Row row, String type, String key) {
-        String id = row.snapshot().get(key).asString();
+    private String parent(Batch batch, String type, String id, String path) {
         Integer pending = batch.pending().get(new ParentKey(type, id));
-        if (pending != null && pending > 0) throw new Invalid("PARENT_NOT_ACCEPTED", "/" + key);
+        if (pending != null && pending > 0) throw new Invalid("PARENT_NOT_ACCEPTED", path);
         var parent = db.parent(batch.source(), type, id, batch.target().id());
-        if (parent == null || parent.localId() == null) throw new Invalid("MISSING_PARENT", "/" + key);
-        // 仅重传子项时无法确认使用冲突的哪一方，须随包重传与已接收快照一致的父项。
-        if (pending == null && parent.disputed()) throw new Invalid("PARENT_NOT_ACCEPTED", "/" + key);
+        if (parent == null || parent.localId() == null) throw new Invalid("MISSING_PARENT", path);
+        // 即使省略评估，也要从已接收的评估快照追溯患者。先锁定整条关联，再读取冲突状态。
+        if ("assessment".equals(type)) {
+            String patient = parent(batch, "patient", parent.sourcePatientId(), "/sourcePatientId");
+            if (db.lockAssessment(parent.localId(), patient, batch.target().id()) == null) {
+                throw new Invalid("MISSING_PARENT", path);
+            }
+        }
+        // 仅当前批次已核对的快照可放行，其他批次仍以未决冲突为准。
+        if (pending == null && db.disputed(parent.id())) throw new Invalid("PARENT_NOT_ACCEPTED", path);
         return parent.localId();
     }
 
@@ -223,9 +250,6 @@ class ExchangeService {
             }
             case "scaleRecord" -> {
                 // 与创建评估时的校验一致，同次评估不能重复选择同一种量表。
-                if (db.lockAssessment(parent, target) == null) {
-                    throw new Invalid("MISSING_PARENT", "/sourceAssessmentId");
-                }
                 if (db.existingScale(parent, row.snapshot().get("scaleCode").asString()) != null) {
                     throw new Invalid("DUPLICATE_SCALE", "/scaleCode");
                 }

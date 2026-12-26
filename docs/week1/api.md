@@ -443,8 +443,9 @@
 
 包头采用 `0.1-draft` 与 `ad-course-main-records-v1`，一次 1–100 行，按患者、评估、记录的依赖顺序处理。量表绑定 `SCD-Q9 / 1 / ad-course-scdq9-v1`。本轮仅支持九题原答，其他量表或规则版本逐行返回 `UNKNOWN_VERSION`。重放和冲突对照见 [T-021](../testing/t021-exchange.md)。批量筛选导出、CSV、更多量表、冲突查询与人工决议留给 T-026。
 
-- **关联检查。** 同包中同一源 ID 的直接父项必须全部先返回 `CREATED` 或 `DUPLICATE`。父项冲突、失败或尚未处理时，依赖行返回 `ERROR`，`fieldErrors[].code` 为 `PARENT_NOT_ACCEPTED`，路径为 `/sourcePatientId` 或 `/sourceAssessmentId`。该行不留业务数据和身份占位，独立行继续处理。
-- **单独补传。** 包中省略父项时，可引用同一来源和接收院已导入的父项。找不到时返回 `MISSING_PARENT`。父项有未决冲突时返回 `PARENT_NOT_ACCEPTED`，需核对归属并随包重传与已接收快照一致的父项。重传不会关闭冲突。
+- **关联检查。** 量表沿已接收的评估快照追溯患者，同时核对本地评估归属。即使省略评估行，同包声明的关联患者也必须先通过。每个关联源 ID 的全部声明均须先返回 `CREATED` 或 `DUPLICATE`。有冲突、失败或尚未处理的声明时，依赖行返回 `ERROR`，`fieldErrors[].code` 为 `PARENT_NOT_ACCEPTED`，路径指向未通过的 `/sourcePatientId` 或 `/sourceAssessmentId`。该行不新增业务数据和身份占位，独立行继续处理。
+- **跨批次补传。** 可省略同一来源和接收院已导入且无争议的患者或评估，找不到时返回 `MISSING_PARENT`。患者或评估有未决冲突时，单传量表返回 `PARENT_NOT_ACCEPTED`。核对归属后，需在同批量表之前重传每个有争议的关联项，内容须与已接收快照一致。确认仅对本批生效，重传不会关闭冲突。
+- **评估改指其他患者。** 已绑定评估改指缺失或未通过的患者时，评估行仍返回 `ERROR` 和对应的关联错误，另附 `conflictId` 以追溯归属争议。该行只计入 `error`，原评估和患者关系不变。相同来件复用冲突编号，后续单传量表会被拦截。
 - **档案空值。** `gender`、`caseSource` 和 `birthDate` 缺省、为 `null` 或空白字符串时统一按 `null` 交换和判重。`localNo`、`name` 仍必填，非空日期必须合法。
 
 #### T-012 完整约定
