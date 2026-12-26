@@ -434,6 +434,17 @@
 
 ### 4.2 导入、导出与冲突
 
+#### T-021 当前可调用范围
+
+| 入口 | 请求及权限 | 成功结果 |
+|---|---|---|
+| `GET /api/exchange/export?hospitalId=2&recordId=…&format=json` | 指定本地医院和单份 SCD-Q9 v1 记录。服务端核对医院、患者和脱敏标识，同一授权须覆盖该记录的 READ 和 EXPORT。格式默认 json。 | 200 下载 [JSON 样例](../../tests/fixtures/exchange/04-hospital-B-scd-q9.json) 对应结构，包含患者、评估、量表三行。转出导入件时使用已接收的源快照。 |
+| `POST /api/exchange/imports` | multipart/form-data，`file` 为 JSON 文件，`targetHospitalId` 为本地接收医院 ID。使用登录后的 CSRF 令牌。接收院和来源编码对应的医院须不同，均须有整院 DATA_MANAGER IMPORT 授权。 | 201 返回 `batchId`、`created/duplicate/conflict/error` 计数与 `rows`。行号从 1 起，成功或重复含 `identityKey`、`localId`，量表附 `origin`、`sourceStatus`。冲突附 `conflictId`，错误附 `fieldErrors`。 |
+
+包头采用 `0.1-draft` 与 `ad-course-main-records-v1`，一次 1–100 行，按患者、评估、记录的依赖顺序处理。父项可来自此前已导入的同源同接收院数据。量表绑定 `SCD-Q9 / 1 / ad-course-scdq9-v1`。本轮仅支持九题原答，其他量表或规则版本逐行返回 `UNKNOWN_VERSION`。重放和冲突对照见 [T-021](../testing/t021-exchange.md)。批量筛选导出、CSV、更多量表、冲突查询与人工决议留给 T-026。
+
+#### T-012 完整约定
+
 - **指纹。** 同源身份下，按记录绑定版本校验并规范化，再按 RFC 8785 序列化并计算 SHA-256，与 `content_hash` 对比。指纹相同为重复，内容不同为冲突。多选按绑定版本的字段选项顺序规范化。有序文本列表、有序记录列表的实际元素顺序进入指纹。其余身份键、规范化与并发规则见 [T-003 §3.2](T-003-授权交换与环境核查.md#32-重复与冲突的判定)，T-003 的选项顺序与本地时刻文字修订由 [PR #20](https://github.com/ma-yinuo/ad-scale/pull/20) 跟进。
 - **整包与逐条处理。** JSON 采用现有 `0.1-draft` 格式。使用 multipart 上传 JSON 文件和接收医院 `targetHospitalId`。校验 `formatVersion`、`packageId`、`sourceHospital.code`、`dictionaryVersion`、`exportedAt` 和 `records`。缺少导入授权返回 `403 FORBIDDEN`，接收或来源医院超出导入授权返回 `403 IMPORT_SCOPE_DENIED`。整包结构或包头版本无效时返回 `422 PACKAGE_INVALID`。整包失败时省略 `batchId`。通过整包检查后返回 `201`、批次 ID 和逐条结果。单条量表或规则版本未知、字段不合法或缺少必要的关联源记录仅记该条 `ERROR`。返回结构见 [T-003 §3.2](T-003-授权交换与环境核查.md#32-重复与冲突的判定)和 [§5 导入示例](T-003-授权交换与环境核查.md#5-be2-接口提纲草案)。
 - **导入与源状态。** 源院待复核或已通过的记录须满足提交完整性，源院草稿和退回可缺项。新本地记录为 `DRAFT`、`revision=0`、`origin=IMPORT`，另存 `sourceStatus` 和已验证的源快照。本院提交与复核使用本地流程。来源 JSON 按来源医院分包，导入记录用已保留的源身份、源状态及已接收的源快照转出。CSV 用于统计导出，使用本地状态并另列源状态，单元格约定由 BE2 在 T-003 补充。
