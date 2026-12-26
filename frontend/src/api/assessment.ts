@@ -32,6 +32,7 @@ export interface RecordSummary {
   status: string
   revision: number
   respondent?: 'staff' | 'self' | 'family'
+  latestSubmissionId?: string
 }
 
 export interface Assessment {

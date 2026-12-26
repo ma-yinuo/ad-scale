@@ -1,0 +1,54 @@
+/* T-005 原型 MMSE 页（新窗口）与主平台一致的补充样式；不修改原型文件本身。 */
+.prototype {
+  display: none;
+}
+.topbar a.brand {
+  color: #fff;
+  text-decoration: none;
+}
+.account .nav-button {
+  cursor: pointer;
+  font: inherit;
+}
+.account .nav-button:hover {
+  background: #ffffff12;
+  color: #fff;
+}
+
+/* 患者版：模拟患者问卷一键预填栏 */
+.platform-sim-bar {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  max-width: min(520px, calc(100vw - 36px));
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #111f3b;
+  color: #fff;
+  box-shadow: 0 10px 30px #00000030;
+  font-size: 13px;
+}
+.platform-sim-bar button {
+  padding: 7px 12px;
+  border: 1px solid #395180;
+  border-radius: 8px;
+  background: #2559ce;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+}
+.platform-sim-bar button:hover:not(:disabled) {
+  background: #1e47ab;
+}
+.platform-sim-bar button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.platform-sim-bar #sim-questionnaire-status {
+  color: #c6d3ee;
+}

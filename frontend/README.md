@@ -56,7 +56,20 @@ FE2 独立验收时记录前后端提交、Node/npm 版本、实际代理目标�
 
 新建评估、历史评估、量表记录统一通过 scaleRecordRoute 打开 /patients/:patientId/scales/:recordId。新建时使用创建响应中的 recordId，回读时使用相同记录在历史响应中的 recordId。查询参数用于返回列表和保留筛选条件。
 
-ScalePage 根据详情中的 scaleCode 加载 MmseRecord，传入同一条记录的详情与字段配置。T-020 在 src/pages/forms/MmseRecord.vue 接入作答、评分、保存、提交和复核，写入时继续使用 record.recordId 与最新 revision。根据 effectiveActions 和 editableFieldIds 显示对应操作。页头状态旁的 header-actions 插槽预留给「继续填写」。填写中的「保存草稿」放在记录内容底部的 draft-actions 插槽。只在有相应操作时提供对应插槽，未提供时页面不渲染按钮或底部操作栏。现阶段入口标为「打开记录」，页面显示已保存的作答、评分和状态。
+ScalePage 根据详情中的 scaleCode 决定页面：MMSE 记录不在本页内嵌，而是整页跳到 T-005 原型页（见下节）；普通表（SCD-Q9／基本资料／病史／FAQ）继续在 ScalePage 内按字段配置与权限填写、保存草稿。根据 effectiveActions 和 editableFieldIds 显示对应操作。
+
+### MMSE 原型页接入（T-020）
+
+- 预置数据：`node tests/t019-demo.mjs` 启动时预置编号 `T019-001` 的虚构患者，含两份 MMSE 记录：草稿（`DRAFT`）与待复核（`PENDING_REVIEW`，提交快照为模拟患者问卷 28 / 30 分）。用 `family` / `test-fixture` 从「评估协助」打开患者、在「历史评估」点「打开记录」，MMSE 记录直接以**整页新窗口**打开原型页（患者档案与量表记录列表中的 MMSE 链接指向 `/mmse-prototype/...`，`target="_blank"`），不使用 iframe 内嵌，滚动条即页面自身滚动条。
+- 按角色与 T-018 后端状态选页（`src/router/mmsePrototype.ts`；后端状态只有 `DRAFT`／`PENDING_REVIEW`／`RETURNED`／`APPROVED`，没有单独的「待评分」状态）：家属 → 患者版 `mmse-form-patient.html`；医生 `PENDING_REVIEW` → 复核版 `mmse-review.html`；医生其余状态（`DRAFT`／`RETURNED` 评分中、`APPROVED` 只读）→ 评分版 `mmse-form-scored.html`。未评分版 `mmse-form-unscored.html` 仅作原型页直接打开——T-018 提交校验要求 30 项评分必填，未评分提交返回 422。
+- **真实接口模式（保留真实 recordId）**：链接携带 `recordId`（整页站内到达时 `ScalePage.vue` 用 `location.replace` 跳转，复核还需从评估历史取 `latestSubmissionId` 作为 `submissionId`）。原型页检测到 `?recordId=` 时由 `assets/mmse-api.js` 接入 T-018 接口，不再使用固定的 localStorage 存储键：
+  - 打开：`GET /api/scale-records/{recordId}`（`answers`／`scores`／`status`／`revision`／`effectiveActions`／`editableFieldIds`）+ `/api/auth/me` + `/api/patients/{patientId}`；保存：`PATCH /api/scale-records/{recordId}/answers`（原答与重试走 `changes`，评分走 `scoreChanges`，只发送服务端 `editableFieldIds` 允许的字段）；提交：`POST /api/scale-records/{recordId}/submissions`（`expectedRevision`）。
+  - 复核页：`GET /api/scale-records/{recordId}/submissions/{submissionId}` 读取提交快照渲染原答与评分；`POST .../submissions/{submissionId}/review`（`APPROVE`／`RETURN` + `reason`，`expectedRevision`）执行通过或退回。复核后状态/修订号以服务端返回为准。
+  - 权限由服务端控制：`effectiveActions` 含 `ASSESS`/`SUBMIT` 才可编辑/提交，含 `REVIEW` 才可复核；家属对 MMSE 为只读（无编辑、无提交、无复核）。URL 不带 `recordId` 时保持原型本地演示（浏览器 localStorage 模拟，用于单独打开原型页）。
+- 本机演示中间件（`vite.config.ts`）以 `/mmse-prototype/` 提供原型页并注入主平台导航 `prototype-chrome/platform-chrome.css|js`（与主平台一致的导航、账号区与退出；构建时复制并注入 `dist/`）；`t019-demo.mjs` 实现了与 T-018 语义一致的记录、提交、快照与复核接口（MMSE 评分必填 30 项、`unable` 状态、409/422 错误结构）。
+- **模拟患者问卷** `prototype-chrome/simulated-questionnaire.json`（28 / 30 分）：演示服务的待复核记录与提交快照来自该问卷；原型页（不带 recordId 本地演示时）患者版右下角「填入模拟患者问卷」一键填入并提交，评分版右下角「填入模拟患者问卷原答」一键填入原答。
+- 医生评分版在原型 `assets/mmse-form.js` 内置两处调整：① 评分未完成点「提交复核」时弹窗（列出未评分/未记录得数的题目），点「确认并定位」或条目后滚动并聚焦到相应题目；② 2.30 临摹交叉五边形题不再显示「患者录音」与「录音转文字」。动作题（2.25–2.28）视频、患者语音等仅原型演示，T-018 后端无对应字段，不纳入首版。
+- 数据隔离与流程验证：`frontend/tests/mmse-api-isolation.py` 对运行中的演示服务验证两份虚构答卷（A 卷全 1 分、C 卷仅原答）互不串读、提交/快照/复核（通过、退回、修订再提交）、未评分提交 422、家属只读、待复核快照为 28 / 30。公共字段映射见 `docs/week2/T-020-公共字段映射.md`。
 
 ## T-019 普通表流程
 
@@ -84,7 +97,7 @@ T-012 明确了接口路径、草稿协议和授权规则。普通表配置采�
 在 frontend 目录运行 **node tests/t019-demo.mjs**，打开终端显示的本机地址。默认端口为 52921，可用 AD_SCALE_DEMO_PORT 指定其他端口。预览仅监听 127.0.0.1，使用模拟接口和第 1 版代表字段，数据在进程退出后清空。
 
 - 医生账号 doctor，家属账号 family，密码均为 test-fixture。
-- 测家属权限时，由医生建立编号 T019-001 的虚构患者并创建基本资料量表。家属可在其授权范围内查看并填写部分基本资料。
+- 演示服务启动时已预置编号 T019-001 的虚构患者和一份 MMSE 草稿评估，家属登录即可从「评估协助」打开并作答 MMSE。医生可再为 T019-001 新建「基本资料」评估，验证家属只能查看和填写部分基本资料字段。
 - 测字段错误时，在基本资料输入年龄 121 并暂存。模拟服务会拒绝保存，并将错误定位到年龄字段。
 
 [FE1 自测记录](../docs/testing/t019-fe1-verification.md)

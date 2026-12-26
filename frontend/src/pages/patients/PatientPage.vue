@@ -10,6 +10,7 @@ import {
   type ClinicVisit,
 } from '../../api/clinic'
 import { scaleRecordRoute } from '../../router/scaleRecordRoute'
+import { mmsePrototypeUrl } from '../../router/mmsePrototype'
 import PatientProfileForm from '../../components/PatientProfileForm.vue'
 import {
   patientPath,
@@ -470,8 +471,19 @@ onMounted(async () => {
                   <span class="status">{{ recordStatus(record.status) }}</span>
                 </td>
                 <td>
+                  <a
+                    v-if="
+                      record.scaleCode === 'MMSE' &&
+                      assessmentScale(record.scaleCode)
+                    "
+                    :href="mmsePrototypeUrl(record.status, { recordId: record.recordId, submissionId: record.latestSubmissionId, patientId, assessedAt: assessment.assessedAt })"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    打开记录
+                  </a>
                   <RouterLink
-                    v-if="assessmentScale(record.scaleCode)"
+                    v-else-if="assessmentScale(record.scaleCode)"
                     :to="
                       scaleRecordRoute(patientId, record.recordId, {
                         visit: route.query.visit,
