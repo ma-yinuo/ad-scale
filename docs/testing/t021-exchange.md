@@ -4,7 +4,7 @@
 
 ## 复现
 
-基线为 `origin/main 2ee8c87`（#45），实现和测试为 `e6ab670`。使用 Windows 11、Java 21.0.13、Maven Wrapper 3.9.11、MySQL 8.4.13、Python 3.12。两院使用同一隔离业务库内的独立医院、账户和患者标识。请求经过 Spring Security、Session、CSRF 和实际 HTTP 端口，测试库在退出后清理。
+基线为 `origin/main 2ee8c87`（#45），首轮实现为 `e6ab670`，关联冲突和空值修复及新增回归为 `9f9d335`。使用 Windows 11、Java 21.0.13、Maven Wrapper 3.9.11、MySQL 8.4.13、Python 3.12。两院使用同一隔离业务库内的独立医院、账户和患者标识。请求经过 Spring Security、Session、CSRF 和实际 HTTP 端口，测试库在退出后清理。
 
 1. 按[后端说明](../../backend/README.md#t-021-跨院交换与升级)构建，在根目录执行 `python -B tests/tools/check_t017_mysql.py --exchange`。脚本在 T-017、T-018 回归后调用[交换检查](../../tests/tools/check_t021_exchange.py)，含重启复测。不要使用 Python 的 `-O`。
 2. [04 号样例](../../tests/fixtures/exchange/04-hospital-B-scd-q9.json)使用[两院方案](../../tests/fixtures/two-hospital-dataset.md)中的虚构患者 P3。脚本用真实接口建档、创建评估、保存、提交和通过。样例里的 P3、P3-E1、rec-P3-scdq9-01 是便于阅读的别名，每轮替换为实际生成的标识。除动态 ID 和导出时刻，导出 JSON 与样例逐字段比对。
@@ -21,7 +21,18 @@
 | `answers` | 九个 `scdq9.item_01.answer` 至 `scdq9.item_09.answer`，实例均为 default。本例原码依次为 1、2、1、2、3、1、2、2、1。复用正式选项、实例和提交完整性校验。总分由本地规则重算。 |
 | 身份和冲突 | 唯一键由来源编码、记录类型和对应源 ID 组成。每个身份只绑定一个接收院。每行在独立事务内占用唯一键、锁定并比较规范化指纹，完成本地写入、绑定和结果登记。重复比较已接收的源快照，冲突保留来件和原指纹，按身份及来件指纹复用冲突 ID。 |
 
-## 实测记录
+## 修复后复验（9f9d335）
+
+2026-12-26，BE2 使用修复前的 JAR 复现下列两项问题。修复后按原步骤在两个新建的隔离库分别执行 `mvnw.cmd -B -ntp -o clean verify`（启用 `AD_SCALE_MMSE_TEST=isolated`）和 `python -B tests/tools/check_t017_mysql.py --exchange`。19 项 JUnit 均通过，无跳过。419 次 HTTP 请求均符合预期，含 UC-17／18／19、并发、撤权、重启和以下新增场景。UC-17 本次计数与首轮一致。后续新增的测试档案和冲突不计入首轮基线。
+
+| 缺陷 | 复现及修复前结果 | 修复后实际结果 |
+|---|---|---|
+| P1 评估改指其他患者后错挂量表 | 先导入只有评估、没有量表的 `prior-visit`，再导入另一名患者、改指该患者的同 ID 评估、新量表和独立评估。此前评估冲突但量表仍写到原患者。 | 依次返回 CREATED、CONFLICT、ERROR、CREATED。错误码为 `PARENT_NOT_ACCEPTED`，路径为 `/sourceAssessmentId`。SQL 确认评估归属不变，新增量表和身份占位均为零。乱序、重放、重复声明和仅补传有争议的子项均被拦截。随包重传已接收的评估后量表创建成功，原冲突仍为 OPEN。无效患者行也会阻断同包依赖的评估及量表。 |
+| P2 空白选填字段阻断原包回传 | 乙院以空字符串性别和全空格病例来源建档并导出。此前甲院拒绝患者行，评估与量表均缺少父项。 | 导出两字段均为 JSON null，甲院按原始字节导入三行 CREATED，数据库两列均为 NULL。改用空白或省略字段重放均为三行 DUPLICATE，计数不变。JUnit 另核对空日期、非法日期、错误类型和必填姓名。 |
+
+QA 可按上方复现步骤核对 `Parent conflict` 和 `Blank profile` 两条输出。错误处理和补传约定见 [API §4.2](../week1/api.md#42-导入导出与冲突)。
+
+## 首轮实测记录（e6ab670）
 
 - 在空隔离库执行 001–003、010–014，设置 `AD_SCALE_MMSE_TEST=isolated`，运行 `mvnw.cmd -B -ntp -o clean verify`，18 项 JUnit 全部通过，0 跳过。包含 MMSE 故障回滚、并发复核和三项交换格式测试。
 - 另建隔离库执行 `--exchange`，共 395 次 HTTP 请求符合预期，含预期的拒绝响应和 MMSE 约束故障。以下记录对应同一轮。源记录 ID 为 `fed56b7e-53eb-4f25-a87a-831e4a558dfb`，导入记录 ID 为 `d5e300fc-24a4-46d1-b9f9-02fe23f28653`。
@@ -49,7 +60,8 @@ WHERE x.record_type='scaleRecord' AND x.source_hospital_code='B';
 
 SELECT c.conflict_id, c.status, x.source_snapshot->>'$.answers[0].value' AS accepted,
        c.incoming_content->>'$.answers[0].value' AS incoming
-FROM exchange_conflict c JOIN exchange_identity x ON x.id=c.identity_id;
+FROM exchange_conflict c JOIN exchange_identity x ON x.id=c.identity_id
+WHERE x.record_type='scaleRecord';
 
 SELECT batch_id, result, COUNT(*) FROM import_row_result GROUP BY batch_id, result;
 ```
