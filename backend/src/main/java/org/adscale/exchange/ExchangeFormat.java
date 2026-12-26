@@ -45,7 +45,12 @@ class ExchangeFormat {
     }
 
     record Envelope(String packageId, String source, String exportedAt, JsonNode rows) {}
-    record Profile(String localNo, String name, String gender, LocalDate birthDate, String caseSource) {}
+    record Profile(String localNo, String name, String gender, LocalDate birthDate, String caseSource) {
+        Profile {
+            gender = stripOptional(gender);
+            caseSource = stripOptional(caseSource);
+        }
+    }
     record Row(String type, String id, JsonNode snapshot, ExchangeRecords.Validated draft) {
         String identity(String hospital) { return hospital + "/" + type + "/" + id; }
     }
@@ -180,17 +185,24 @@ class ExchangeFormat {
         return value;
     }
 
+    private static String stripOptional(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
+    }
+
     private static String optional(JsonNode object, String key, int max) {
-        return object.hasNonNull(key) ? text(object, key, max) : null;
+        if (!object.hasNonNull(key)) return null;
+        var node = object.get(key);
+        if (!node.isString()) throw new Invalid("/" + key);
+        String value = stripOptional(node.asString());
+        if (value != null && (value.length() > max || !StandardCharsets.UTF_8.newEncoder().canEncode(value))) {
+            throw new Invalid("/" + key);
+        }
+        return value;
     }
 
     private static String text(JsonNode object, String key, int max) {
-        var node = object.path(key);
-        if (!node.isString()) throw new Invalid("/" + key);
-        String value = node.asString().strip();
-        if (value.isEmpty() || value.length() > max || !StandardCharsets.UTF_8.newEncoder().canEncode(value)) {
-            throw new Invalid("/" + key);
-        }
+        String value = optional(object, key, max);
+        if (value == null) throw new Invalid("/" + key);
         return value;
     }
 

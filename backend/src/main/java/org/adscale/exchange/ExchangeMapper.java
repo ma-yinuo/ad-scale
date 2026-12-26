@@ -13,6 +13,7 @@ interface ExchangeMapper {
                       String caseSource) {}
     record Identity(long id, String target, String localId, String hash, String snapshot) {}
     record Source(String code, String snapshot) {}
+    record Parent(String localId, boolean disputed) {}
 
     @Select("SELECT id, code FROM hospital WHERE enabled AND code COLLATE utf8mb4_0900_bin=#{code}")
     Hospital source(String code);
@@ -66,10 +67,12 @@ interface ExchangeMapper {
     int bind(long id, String local);
 
     @Select("""
-            SELECT local_id FROM exchange_identity WHERE source_hospital_code=#{source}
-            AND record_type=#{type} AND source_id=#{id} AND target_hospital_id=#{target}
+            SELECT x.local_id, EXISTS(SELECT 1 FROM exchange_conflict c
+                                      WHERE c.identity_id=x.id AND c.status='OPEN') AS disputed
+            FROM exchange_identity x WHERE x.source_hospital_code=#{source}
+            AND x.record_type=#{type} AND x.source_id=#{id} AND x.target_hospital_id=#{target}
             """)
-    String parent(String source, String type, String id, String target);
+    Parent parent(String source, String type, String id, String target);
 
     @Select("""
             SELECT a.assessment_id FROM assessment a

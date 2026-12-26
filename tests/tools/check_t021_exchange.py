@@ -199,6 +199,79 @@ def verify_restart(base, sql, client, imported):
     assert edited["revision"] == 1 and edited["answers"][0] == local_answer
     relayed = zhao.request("/exchange/export?hospitalId=1&recordId=" + local[2])
     assert relayed["sourceHospital"]["code"] == "B" and relayed["records"] == json.loads(raw)["records"]
+    check_parent_conflict(zhao, sql, json.loads(raw), local[0])
+    check_blank_profile(zhao, sql, client(base, "wang", password), client(base, "chen", password))
     assert sql("""SELECT COUNT(*) FROM import_batch b WHERE b.expected_rows <>
                   (SELECT COUNT(*) FROM import_row_result r WHERE r.batch_id=b.batch_id)""") == "0"
     print("T-021 restart: draft recovered; replay preserved local edit; re-export used original B snapshots")
+
+
+def check_parent_conflict(importer, sql, package, original_patient):
+    profile, visit, scale = package["records"]
+
+    def send(*rows):
+        return upload(importer, dict(package, records=rows))["rows"]
+
+    # A visit imported without scales can still receive a first scale later.
+    accepted = dict(visit, sourceAssessmentId="prior-visit")
+    prior = send(accepted)[0]
+    assert prior["result"] == "CREATED"
+    other = dict(profile, sourcePatientId="other", patient=dict(profile["patient"], name="Other", localNo="B-Other"))
+    reassigned = dict(accepted, sourcePatientId="other")
+    child = dict(scale, sourceAssessmentId="prior-visit", sourceRecordId="new-child")
+    independent = dict(visit, sourceAssessmentId="independent")
+    baseline = counts(sql)
+    early = send(child, accepted)
+    assert [r["result"] for r in early] == ["ERROR", "DUPLICATE"], early
+    assert early[0]["fieldErrors"][0]["code"] == "PARENT_NOT_ACCEPTED"
+    rows = send(other, reassigned, child, independent)
+    assert [r["result"] for r in rows] == ["CREATED", "CONFLICT", "ERROR", "CREATED"], rows
+    assert rows[1]["localId"] == prior["localId"] and rows[0]["localId"] != original_patient
+    assert rows[2]["fieldErrors"][0]["code"] == "PARENT_NOT_ACCEPTED"
+    assert rows[2]["fieldErrors"][0]["path"] == "/sourceAssessmentId"
+    assert sql("SELECT patient_id FROM assessment WHERE assessment_id='" + prior["localId"] + "'") == original_patient
+    assert counts(sql) == tuple(a + b for a, b in zip(baseline, (1, 1, 0, 0, 0, 0, 2)))
+    # Reordering, replaying or omitting the ambiguous parent cannot attach the child to the old patient.
+    for batch in [(reassigned, child), (child, reassigned), (child,), (accepted, reassigned, child)]:
+        report = send(*batch)
+        error = report[batch.index(child)]
+        assert error["result"] == "ERROR" and error["fieldErrors"][0]["code"] == "PARENT_NOT_ACCEPTED"
+        for item in report:
+            if item["result"] == "CONFLICT":
+                assert item["conflictId"] == rows[1]["conflictId"]
+    assert sql("SELECT COUNT(*) FROM exchange_identity WHERE source_id='new-child'") == "0"
+    assert sql("SELECT COUNT(*) FROM scale_record WHERE assessment_id='" + prior["localId"] + "'") == "0"
+    # Failed patient rows also block an existing visit in this package and its new scale.
+    invalid = dict(profile, patient=dict(profile["patient"], name=""))
+    correct = dict(child, sourceAssessmentId="independent", sourceRecordId="independent-child")
+    failed = send(invalid, independent, correct)
+    assert [r["result"] for r in failed] == ["ERROR"] * 3
+    assert [r["fieldErrors"][0]["path"] for r in failed[1:]] == ["/sourcePatientId", "/sourceAssessmentId"]
+    assert send(correct)[0]["result"] == "CREATED"
+    retry = send(accepted, child)
+    assert [r["result"] for r in retry] == ["DUPLICATE", "CREATED"], retry
+    assert sql("SELECT assessment_id FROM scale_record WHERE record_id='" + retry[1]["localId"] + "'") == prior["localId"]
+    assert sql("SELECT status FROM exchange_conflict WHERE conflict_id='" + rows[1]["conflictId"] + "'") == "OPEN"
+    print("Parent conflict: blocked misattribution, replay and out-of-order children; corrected retry passed")
+
+
+def check_blank_profile(importer, sql, staff, exporter):
+    patient = staff.request("/patients", dict(hospitalId="2", localNo="B-Blank", name="Blank",
+                                             gender="", caseSource="   "), 201)["patientId"]
+    visit = staff.request(f"/patients/{patient}/assessments", dict(assessedAt="2026-12-26T00:30:00+08:00",
+                          scales=[dict(scaleCode="SCD-Q9", scaleVersion="1")]), 201)
+    rid = visit["records"][0]["recordId"]
+    raw, _ = exporter.exchange("/exchange/export?hospitalId=2&recordId=" + rid, None, {}, 200)
+    package = json.loads(raw)
+    profile = package["records"][0]["patient"]
+    assert profile["gender"] is None and profile["caseSource"] is None, profile
+    result = upload(importer, raw)
+    assert result["created"] == 3, result
+    local = result["rows"][0]["localId"]
+    assert sql("SELECT gender IS NULL AND case_source IS NULL FROM patient WHERE id=" + local) == "1"
+    stable = counts(sql)
+    profile.update(gender=" ", caseSource="")
+    assert upload(importer, package)["duplicate"] == 3
+    del profile["gender"], profile["caseSource"]
+    assert upload(importer, package)["duplicate"] == 3 and counts(sql) == stable
+    print("Blank profile: optional strings round-tripped as null; blank and omitted replays matched")

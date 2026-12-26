@@ -4,6 +4,7 @@ import java.security.Principal;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,7 +72,31 @@ class ExchangeService {
                         row.ruleVersion(), row.status(), records.exportAnswers(recordId))));
     }
 
-    private record Batch(String id, String source, Hospital target, String actor) {}
+    private record ParentKey(String type, String id) {}
+
+    // 同包声明过的父项必须全部成功，不能在乱序、冲突或校验失败时退回库中的旧关联。
+    private record Batch(String id, String source, Hospital target, String actor, Map<ParentKey, Integer> pending) {
+        static Map<ParentKey, Integer> declarations(JsonNode rows) {
+            var counts = new HashMap<ParentKey, Integer>();
+            for (var item : rows) {
+                var type = item.path("recordType");
+                if (!type.isString()) continue;
+                String key = switch (type.asString()) {
+                    case "patient" -> "sourcePatientId";
+                    case "assessment" -> "sourceAssessmentId";
+                    default -> null;
+                };
+                if (key != null && item.path(key).isString()) {
+                    counts.merge(new ParentKey(type.asString(), item.get(key).asString()), 1, Integer::sum);
+                }
+            }
+            return counts;
+        }
+
+        void accepted(Row row) {
+            pending.computeIfPresent(new ParentKey(row.type(), row.id()), (key, count) -> count - 1);
+        }
+    }
 
     Map<String, Object> receive(Principal principal, String targetId, byte[] bytes) {
         var actor = guard.current(principal);
@@ -83,7 +108,8 @@ class ExchangeService {
                 || source.id().equals(targetId)) throw new Failure(403, "IMPORT_SCOPE_DENIED");
         var target = db.target(targetId);
         if (target == null) throw new Failure(403, "IMPORT_SCOPE_DENIED");
-        var batch = new Batch(UUID.randomUUID().toString(), source.code(), target, actor.accountId());
+        var batch = new Batch(UUID.randomUUID().toString(), source.code(), target, actor.accountId(),
+                Batch.declarations(header.rows()));
         db.batch(batch.id(), header, targetId, ExchangeFormat.FORMAT, ExchangeFormat.DICTIONARY,
                 actor.accountId(), header.rows().size());
 
@@ -109,6 +135,9 @@ class ExchangeService {
                 apply(batch, row, report);
                 log(batch, number, report);
             });
+            if ("CREATED".equals(report.get("result")) || "DUPLICATE".equals(report.get("result"))) {
+                batch.accepted(row);
+            }
             return report;
         } catch (Invalid invalid) {
             report.put("fieldErrors", List.of(Map.of("code", invalid.getMessage(), "path", invalid.path,
@@ -162,9 +191,14 @@ class ExchangeService {
     }
 
     private String parent(Batch batch, Row row, String type, String key) {
-        String local = db.parent(batch.source(), type, row.snapshot().get(key).asString(), batch.target().id());
-        if (local == null) throw new Invalid("MISSING_PARENT", "/" + key);
-        return local;
+        String id = row.snapshot().get(key).asString();
+        Integer pending = batch.pending().get(new ParentKey(type, id));
+        if (pending != null && pending > 0) throw new Invalid("PARENT_NOT_ACCEPTED", "/" + key);
+        var parent = db.parent(batch.source(), type, id, batch.target().id());
+        if (parent == null || parent.localId() == null) throw new Invalid("MISSING_PARENT", "/" + key);
+        // 仅重传子项时无法确认使用冲突的哪一方，须随包重传与已接收快照一致的父项。
+        if (pending == null && parent.disputed()) throw new Invalid("PARENT_NOT_ACCEPTED", "/" + key);
+        return parent.localId();
     }
 
     private String create(Batch batch, Row row, String parent, Map<String, Object> report) {

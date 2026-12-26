@@ -33,6 +33,24 @@ class ExchangeFormatTest {
     }
 
     @Test
+    void blankOptionalProfileFieldsMatchMissingValuesButRequiredFieldsStayStrict() {
+        var row = (ObjectNode) json.readTree("""
+                {"recordType":"patient","sourcePatientId":"p","patient":{"localNo":"B-1","name":"Example"}}
+                """);
+        var expected = format.normalize(row).snapshot();
+        var profile = (ObjectNode) row.get("patient");
+        profile.put("gender", "").put("caseSource", "   ").put("birthDate", "");
+        assertEquals(expected, format.normalize(row).snapshot());
+        assertEquals(expected, ExchangeFormat.patient("p", new ExchangeFormat.Profile("B-1", "Example", " ", null, "")));
+        profile.put("gender", 1);
+        assertThrows(ExchangeFormat.Invalid.class, () -> format.normalize(row));
+        profile.putNull("gender").put("birthDate", "2026-02-30");
+        assertThrows(ExchangeFormat.Invalid.class, () -> format.normalize(row));
+        profile.putNull("birthDate").put("name", " ");
+        assertThrows(ExchangeFormat.Invalid.class, () -> format.normalize(row));
+    }
+
+    @Test
     void normalizeMissingValuesAndChoiceCodesBeforeComparison() {
         var record = (ObjectNode) json.readTree("""
                 {"recordType":"scaleRecord","sourceRecordId":"r","sourceAssessmentId":"a",
