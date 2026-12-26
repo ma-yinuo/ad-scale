@@ -14,7 +14,6 @@ import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
 
 import org.adscale.assessments.AssessmentDates;
-import org.adscale.assessments.MmseAccess.Scope;
 import org.adscale.records.MmseFields.Entry;
 import org.adscale.records.ScaleCatalog.Scale;
 import tools.jackson.databind.JsonNode;
@@ -44,14 +43,15 @@ class MmseStore {
                       String decision, String reason, String submittedBy, String reviewedBy,
                       String submittedAt, String reviewedAt) {}
 
-    void createAssessment(String assessmentId, String patientId, OffsetDateTime assessedAt, Scope scope,
+    void createAssessment(String assessmentId, String patientId, OffsetDateTime assessedAt,
+                          String hospitalCode, String publicPatientId,
                           Map<String, ?> profileSnapshot, Integer age, String account) {
         db.update("""
                 INSERT INTO assessment
                   (assessment_id, hospital_code, patient_id, public_patient_id, assessed_at, assessment_date,
                    profile_snapshot, age_at_assessment, created_by)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, assessmentId, scope.hospitalCode(), patientId, scope.publicPatientId(), assessedAt.toString(),
+                """, assessmentId, hospitalCode, patientId, publicPatientId, assessedAt.toString(),
                 AssessmentDates.reportingDate(assessedAt.toInstant()), json.writeValueAsString(profileSnapshot), age, account);
     }
 
