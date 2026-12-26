@@ -30,6 +30,7 @@
   // T-020：URL 带 recordId 时启用 T-018 真实接口模式；否则保持原型本地演示
   var API = window.MMSE_API && window.MMSE_API.enabled ? window.MMSE_API : null;
   var apiLoading = !!API, apiError = '', apiEditable = {};
+  var apiWriting = false, apiSubmitting = false;
   var apiAccount = { key: 'api', label: '当前账号', role: '', actions: [], canAssess: false, canSubmit: false, visible: true };
   var apiPatientLabel = '', apiDateLabel = '';
   var apiScaleVersion = '', apiRuleVersion = '', apiHasEvidence = false, apiFieldsById = {};
@@ -664,11 +665,11 @@
     return true;
   }
   function canEdit() {
-    return account().visible && account().canAssess &&
+    return !apiSubmitting && account().visible && account().canAssess &&
       (state.status === 'DRAFT' || (state.status === 'RETURNED' && state.editing));
   }
   function canSubmit() {
-    return account().visible && account().canSubmit &&
+    return !apiSubmitting && account().visible && account().canSubmit &&
       (state.status === 'DRAFT' || (state.status === 'RETURNED' && state.editing));
   }
   function isSerialGroup(sec) { return !!sec.serialGroup; }
@@ -761,8 +762,9 @@
     state.status = detail.status || 'DRAFT';
     state.revision = typeof detail.revision === 'number' ? detail.revision : 0;
     state.editing = state.status === 'DRAFT' || state.status === 'RETURNED';
-    state.returnReason = '';
-    state.returnReviewer = '';
+    var returnReview = detail.returnReview || {};
+    state.returnReason = returnReview.reason || '';
+    state.returnReviewer = returnReview.reviewedBy || '';
     if (detail.scaleVersion) apiScaleVersion = String(detail.scaleVersion);
     if (detail.ruleVersion) apiRuleVersion = String(detail.ruleVersion);
     applyApiEffective(detail.effectiveActions);
@@ -820,29 +822,58 @@
   }
   function apiFail(error) {
     state.feedback = { type: 'error', text: '请求失败：' + API.errorText(error) };
-    render();
   }
-  function apiSave() {
+  function disableApiWriteControls() {
+    app.querySelectorAll('[name="intent"], [data-action="save-section"], [data-evidence-file]')
+      .forEach(function (control) { control.disabled = true; });
+  }
+  function renderKeepingApiInputFocus() {
+    var active = document.activeElement;
+    var field = active && app.contains(active) && active.matches('[data-answer], [data-retries]')
+      ? active : null;
+    render();
+    if (!field) return;
+    var selector = field.hasAttribute('data-answer') ? 'data-answer' : 'data-retries';
+    var next = app.querySelector('[' + selector + '="' + field.getAttribute(selector) + '"]');
+    if (!next || next.disabled) return;
+    next.focus({ preventScroll: true });
+    if (field.selectionStart !== null) {
+      next.setSelectionRange(field.selectionStart, field.selectionEnd, field.selectionDirection);
+    }
+  }
+  function apiAcceptDraft(result, savedFields) {
+    state.revision = result.revision;
+    state.status = result.status || state.status;
+    state.savedFields = savedFields;
+    if (result.editableFieldIds) applyApiEditable(result.editableFieldIds);
+    var pending = buildPayload();
+    state.dirty = !!(pending.changes || pending.scoreChanges);
+  }
+  function apiSave(afterSave) {
+    if (apiWriting) return;
     var request = buildPayload();
     if (!request.changes && !request.scoreChanges) {
       state.feedback = { type: 'info', text: '没有需要保存的修改。' };
       render();
+      if (afterSave) afterSave();
       return;
     }
+    var savedFields = clone(state.fields);
+    apiWriting = true;
+    disableApiWriteControls();
     API.patch('/scale-records/' + encodeURIComponent(API.recordId) + '/answers', request).then(function (result) {
-      state.revision = result.revision;
-      state.status = result.status || state.status;
-      state.savedFields = clone(state.fields);
-      state.dirty = false;
-      if (result.editableFieldIds) applyApiEditable(result.editableFieldIds);
+      apiAcceptDraft(result, savedFields);
       state.lastResponse = 'PATCH /api/scale-records/' + API.recordId + '/answers\n\nREQUEST\n' +
         JSON.stringify(request, null, 2) + '\n\nRESPONSE 200\n' + JSON.stringify(result, null, 2);
       state.feedback = { type: 'ok', text: '草稿已保存：revision → ' + state.revision + '。' };
-      render();
-    }).catch(apiFail);
+    }).catch(apiFail).finally(function () {
+      apiWriting = false;
+      renderKeepingApiInputFocus();
+      if (afterSave && state.feedback.type === 'ok') afterSave();
+    });
   }
   function apiUploadEvidence(file) {
-    if (!API || !file) return;
+    if (!API || !file || apiWriting) return;
     var f = state.fields[30];
     if (!/^image\/(png|jpeg)$/.test(file.type)) {
       f.mediaStatus = '格式不符：仅支持 PNG 或 JPEG 图片';
@@ -857,6 +888,7 @@
       return;
     }
     f.mediaStatus = '正在上传临摹图片…';
+    apiWriting = true;
     render();
     var fd = new FormData();
     fd.append('recordId', API.recordId);
@@ -870,9 +902,6 @@
       }).then(function (result) { return { meta: meta, result: result }; });
     }).then(function (out) {
       var id = out.meta.attachmentId;
-      state.revision = out.result.revision;
-      state.status = out.result.status || state.status;
-      if (out.result.editableFieldIds) applyApiEditable(out.result.editableFieldIds);
       state.fields[30].evidence = id;
       state.fields[30].evidenceKind = 'image';
       state.fields[30].mediaStatus = '已上传临摹附件';
@@ -880,26 +909,29 @@
       try { url = URL.createObjectURL(file); } catch (e) { url = ''; }
       apiEvidenceUrls[id] = url;
       state.fields[30].evidenceUrl = url;
-      state.savedFields = clone(state.fields);
-      state.dirty = false;
+      var savedFields = clone(state.savedFields);
+      savedFields[30].evidence = id;
+      apiAcceptDraft(out.result, savedFields);
       state.feedback = { type: 'ok', text: '临摹图片已上传并关联 mmse.item_30.evidence（附件 ' + id + '）。' };
-      render();
-      loadApiRecord();
     }).catch(function (error) {
       state.fields[30].mediaStatus = '上传失败：' + API.errorText(error);
       apiFail(error);
+    }).finally(function () {
+      apiWriting = false;
+      renderKeepingApiInputFocus();
     });
   }
   function apiSubmit() {
+    if (apiWriting) return;
     var request = buildPayload();
+    var savedFields = clone(state.fields);
+    apiWriting = true;
+    apiSubmitting = true;
+    render();
     var chain = Promise.resolve();
     if (request.changes || request.scoreChanges) {
       chain = API.patch('/scale-records/' + encodeURIComponent(API.recordId) + '/answers', request).then(function (result) {
-        state.revision = result.revision;
-        state.status = result.status || state.status;
-        state.savedFields = clone(state.fields);
-        state.dirty = false;
-        if (result.editableFieldIds) applyApiEditable(result.editableFieldIds);
+        apiAcceptDraft(result, savedFields);
       });
     }
     chain.then(function () {
@@ -913,8 +945,11 @@
       state.lastResponse = 'POST /api/scale-records/' + API.recordId + '/submissions\n\nRESPONSE 201\n' + JSON.stringify(result, null, 2);
       state.feedback = { type: 'ok', text: '已提交待复核：submissionId=' + result.submissionId + '，状态 PENDING_REVIEW，revision=' + state.revision + '。' };
       state.returnLink = { url: PATIENT_FINAL ? '/patients' : '/scales', label: PATIENT_FINAL ? '返回患者端' : '返回量表记录' };
+    }).catch(apiFail).finally(function () {
+      apiWriting = false;
+      apiSubmitting = false;
       render();
-    }).catch(apiFail);
+    });
   }
   function loadApiRecord() {
     if (!API) return;
@@ -2093,6 +2128,7 @@
     }
     html += '<div class="workspace">' + formHtml() + asideHtml() + '</div>';
     app.innerHTML = html;
+    if (apiWriting) disableApiWriteControls();
     updateDerived();
     initDrawPads();
   }
@@ -2769,7 +2805,14 @@
         if (SECTIONS[si].id === saveSecId) { saveSecIdx = si; break; }
       }
       if (saveSecIdx < 0 || !canEdit()) return;
+      function scrollToNextSection() {
+        if (saveSecIdx + 1 < SECTIONS.length) {
+          var nextSecEl = document.getElementById(SECTIONS[saveSecIdx + 1].id);
+          if (nextSecEl) nextSecEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
       cancelDoctorAudio();
+      if (API) { apiSave(scrollToNextSection); return; }
       var savedResp = performDraftSave();
       state.feedback = {
         type: 'ok',
@@ -2781,10 +2824,7 @@
       };
       render();
       // 保存并继续：定位到下一节（最后一节则停留）
-      if (saveSecIdx + 1 < SECTIONS.length) {
-        var nextSecEl = document.getElementById(SECTIONS[saveSecIdx + 1].id);
-        if (nextSecEl) nextSecEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      scrollToNextSection();
       return;
     }
     if (action === 'continue-edit') {

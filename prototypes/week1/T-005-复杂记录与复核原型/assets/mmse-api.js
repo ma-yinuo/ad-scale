@@ -29,15 +29,29 @@
       init.headers['Content-Type'] = 'application/json'
       init.body = JSON.stringify(body)
     }
-    return fetch('/api' + path, init).then(parseResponse)
+    if (method === 'GET') return fetch('/api' + path, init).then(parseResponse)
+    return write(path, init)
+  }
+  function write(path, init) {
+    return fetch('/api/auth/csrf', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' }
+    }).then(parseResponse).then(function (token) {
+      if (!token || !token.headerName || !token.token) {
+        throw new Error('无法获取会话令牌，请重试。')
+      }
+      init.headers[token.headerName] = token.token
+      return fetch('/api' + path, init).then(parseResponse)
+    })
   }
   function upload(path, formData) {
-    return fetch('/api' + path, {
+    return write(path, {
       method: 'POST',
       credentials: 'same-origin',
       headers: { Accept: 'application/json' },
       body: formData
-    }).then(parseResponse)
+    })
   }
   function blobUrl(path) {
     return fetch('/api' + path, { credentials: 'same-origin' }).then(function (response) {

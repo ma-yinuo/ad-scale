@@ -164,6 +164,7 @@
     if (el) el.textContent = text
   }
   function addQuestionnaireButton() {
+    if (new URLSearchParams(window.location.search).get('recordId')) return
     if (!isPatientForm() && !isScoredForm()) return
     if (document.getElementById('sim-questionnaire-bar')) return
     var bar = document.createElement('div')
