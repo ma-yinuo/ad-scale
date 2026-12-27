@@ -7,8 +7,8 @@
   [接口约定](../../docs/week1/api.md)、
   [现有验收用例](week1-acceptance-cases.csv)、
   [两院虚构数据](../fixtures/two-hospital-dataset.md)
-- 版本：草稿 v0.1（2026-12-23，待执行）；维护 QA；复核 BE1
-- 状态：准备中。执行前提：T-017、T-018、T-019、T-020 的真实 MMSE 路径在同一提交就绪
+- 版本：草稿 v0.2（2026-12-27，待执行）；维护 QA；复核 BE1
+- 状态：前置已就绪，可执行。T-017 #34、T-018 #33/#37/#38、T-019 #36、T-020 #40/#43/#45 已合入 main `2ee8c87`（2026-12-26）
 
 ## 1. 范围
 
@@ -27,6 +27,16 @@
 | 启动与代理 | 后端 :____、前端 :____；前端经 Vite 代理访问 `/api` |
 
 同一份 MMSE 答卷（P6 的本次评估，MMSE 一份）贯穿首轮；每轮执行前按两院虚构数据重建测试库；公共表用统一 v1.0.0 `mysql.sql`（本组迁移 `backend/db/migrations/013_public_results_v1_0_0.sql`，T-017）建立，另用同版 `verify-mysql.sql` 核查。用例中的 `rec-01`、`rec-mmse-01` 指本轮新建记录，编号以执行时为准。P6 的授权按 UC-03 场景设置：`zhang` 医生可评定/提交/复核；`staff_no_assess` 对 P6 的 MMSE 记录有 READ+EDIT、无 ASSESS；`li` 可读 P6 档案、无该 MMSE 记录的 READ。
+
+### 2.1 启动准备（2026-12-27 复核，供执行参考）
+
+- 测试库：MySQL 8.4 建独立空库，如 `adscale_t022`（utf8mb4 / utf8mb4_0900_ai_ci）；按 `docs/week2/T-017.md` 依次 `SOURCE` 迁移：`001_assessment_mmse.sql`、`010_accounts_patients.sql`、`011_account_session_version.sql`、`012_patient_public_id.sql`、`013_public_results_v1_0_0.sql`。应用账号需 SELECT 业务表、INSERT 审计与公共表、INSERT/UPDATE 账号与患者等，不用应用账号执行 DDL。
+- 后端：`backend` 目录 `.\mvnw.cmd -B -ntp clean package`，用 JDK 21、Maven 3.9.x；启动 `java -jar target/ad-scale-0.1.0-SNAPSHOT.jar`，环境变量按 `backend/README.md`（`AD_SCALE_DB_PASSWORD` 必填，`SERVER_PORT` 可改）。启动日志出现 `Database check passed` 即库配置通过。
+- 前端：`frontend` 目录 `npm ci`、`npm run dev`（Node 24 LTS），默认 `http://localhost:5173/`；`/api` 由 Vite 代理到 `http://127.0.0.1:8080`（见 `.env.example`）。MMSE 记录在 `ScalePage` 会整页跳到 T-020 接入的原型页，新建与历史入口统一为 `/patients/:patientId/scales/:recordId`（见 `frontend/README.md`「T-019 首轮 MMSE」）。
+- 初始化：仓库不含种子 SQL。按 `docs/week2/T-017.md` §1，由初始化人员在测试库创建首家医院、带 `{bcrypt}` 前缀的 BCrypt 账号（`password_hash`）及该账号的 `SYS_ADMIN` 授权（actions `["GRANT"]`），再用管理员接口创建 `zhang`、`staff_no_assess`、`li` 等虚构账号并设置授权；密码只记本地笔记，不写进仓库。两院虚构数据见 `tests/fixtures/two-hospital-dataset.md`。
+- 已有证据可引用、不必重跑：`docs/testing/t019-fe1-verification.md`、`docs/testing/t020-csrf-verification.md`、`docs/week2/T-017.md` §4（T-017 与 T-018 的构建/请求/公共表记录）。T-022 首轮只记录本轮同提交、同库的真实页面结果。
+- 本次复核已跑：在 main `2ee8c87` 快照上 `mvn package` 成功（JDK 21.0.13.1、Maven 3.9.16、MySQL 8.4.11），`python -B tests/tools/check_t017_mysql.py --mmse` 通过（含应用重启、MMSE 流程与公共表校验，使用脚本自建临时库）；未传 `--results-zip`，故 `verify-mysql.sql` 侧未验证。
+- 本次复核限制：该环境未建立供页面走的持久测试库与虚构账号，未执行 T-022 的页面步骤（T022-01～16 均待执行）。
 
 ## 3. 步骤与断言
 
@@ -74,7 +84,7 @@
 
 ## 5. 当前依赖与阻断
 
-- 阻断：T-017、T-018、T-019、T-020 的真实 MMSE 路径。T-017 在 PR #34（head `09809d7`）、T-018 在 PR #33（head `2ad2ed1`），均待评审；T-019/T-020 待开始。
-- 待确认：`verify-mysql.sql` 目前只在文档里被引用，main 上没有该文件；执行前按统一 v1.0.0 材料取得并记录版本。
-- 公共表口径以 `docs/week1/T-012-统一约定评审.md` §6 与统一 v1.0.0 `mysql.sql` / `verify-mysql.sql` 为准。
-- 不具备条件时如实写「未运行」、原因与可执行的复验方法，不写成通过。
+- 依赖已解除（2026-12-27）：T-017 #34、T-018 #33/#37/#38、T-019 #36、T-020 #40/#43/#45 已合入 main `2ee8c87`，首轮 MMSE 路径可执行。T-021 两院交换仍在 PR #46，按任务表“两院验证需 T-021”，不阻塞首轮，首轮通过后补验。
+- 待确认：`verify-mysql.sql` 仍不在 main，只在文档被引用；执行前按统一 v1.0.0 材料（原包）取得并记录版本，若取不到，T022-16 记“未运行”并在缺陷/缺口写负责人。
+- 公共表口径以 `docs/week1/T-012-统一约定评审.md` §6、统一 v1.0.0 `mysql.sql` / `verify-mysql.sql` 为准；公共字段映射见 `docs/week2/T-020-公共字段映射.md`。
+- 初始化与执行步骤见 §2.1；不具备条件时如实写「未运行」、原因与可执行的复验方法，不写成通过。
