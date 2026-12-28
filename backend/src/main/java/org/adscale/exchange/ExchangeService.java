@@ -16,6 +16,7 @@ import org.adscale.exchange.ExchangeFormat.Invalid;
 import org.adscale.exchange.ExchangeFormat.Row;
 import org.adscale.exchange.ExchangeMapper.Hospital;
 import org.adscale.records.ExchangeRecords;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -24,6 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Service
 class ExchangeService {
+    private static final int MAX_ROW_ATTEMPTS = 3;
     private final AccessGuard guard;
     private final ExchangeMapper db;
     private final ExchangeFormat format;
@@ -126,11 +128,47 @@ class ExchangeService {
     }
 
     private Map<String, Object> process(Batch batch, int number, JsonNode input) {
+        // 在事务之外重试，避免沿用已经回滚的本地 ID、冲突编号或父项确认。
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return processOnce(batch, number, input);
+            } catch (PessimisticLockingFailureException locked) {
+                if (attempt < MAX_ROW_ATTEMPTS) continue;
+                Map<String, Object> report = Map.of("rowNo", number, "result", "ERROR",
+                        "fieldErrors", List.of(Map.of("code", "ROW_LOCK_CONFLICT", "path", "/records",
+                                "message", "并发写入冲突，请稍后重传该行")));
+                log(batch, number, report);
+                return report;
+            }
+        }
+    }
+
+    private Map<String, Object> processOnce(Batch batch, int number, JsonNode input) {
         var report = new LinkedHashMap<String, Object>();
         report.put("rowNo", number);
+        Row row;
         try {
-            Row row = format.normalize(input);
-            report.put("identityKey", row.identity(batch.source()));
+            row = format.normalize(input);
+        } catch (Invalid invalid) {
+            reportInvalid(report, invalid);
+            var link = ExchangeFormat.assessmentLink(input);
+            transaction.executeWithoutResult(tx -> {
+                if (link != null) recordInvalidLink(batch, link, report);
+                log(batch, number, report);
+            });
+            return report;
+        } catch (ExchangeRecords.Invalid invalid) {
+            var issue = new LinkedHashMap<String, Object>();
+            issue.put("code", invalid.getMessage());
+            issue.put("fieldId", invalid.fieldId);
+            issue.put("message", "请核对量表版本、字段和必填规则");
+            report.put("fieldErrors", List.of(issue));
+            report.put("result", "ERROR");
+            log(batch, number, report);
+            return report;
+        }
+        report.put("identityKey", row.identity(batch.source()));
+        try {
             transaction.executeWithoutResult(tx -> {
                 apply(batch, row, report);
                 log(batch, number, report);
@@ -138,19 +176,22 @@ class ExchangeService {
             if ("CREATED".equals(report.get("result")) || "DUPLICATE".equals(report.get("result"))) {
                 batch.accepted(row);
             }
-            return report;
         } catch (Invalid invalid) {
             reportInvalid(report, invalid);
-        } catch (ExchangeRecords.Invalid invalid) {
-            var issue = new LinkedHashMap<String, Object>();
-            issue.put("code", invalid.getMessage());
-            issue.put("fieldId", invalid.fieldId);
-            issue.put("message", "请核对量表版本、字段和必填规则");
-            report.put("fieldErrors", List.of(issue));
+            log(batch, number, report);
         }
-        report.put("result", "ERROR");
-        log(batch, number, report);
         return report;
+    }
+
+    private void recordInvalidLink(Batch batch, ExchangeFormat.AssessmentLink link, Map<String, Object> report) {
+        // 只核对本院已有绑定，不为无效行占用源身份。
+        var identity = db.locked(batch.source(), "assessment", link.sourceAssessmentId());
+        if (identity == null || identity.localId() == null || !batch.target().id().equals(identity.target())
+                || link.sourcePatientId().equals(json.readTree(identity.snapshot()).get("sourcePatientId").asString())) {
+            return;
+        }
+        JsonNode snapshot = json.valueToTree(link);
+        report.put("conflictId", conflict(identity, ExchangeFormat.hash(snapshot), json.writeValueAsString(snapshot)));
     }
 
     private void log(Batch batch, int number, Map<String, Object> report) {
@@ -158,6 +199,7 @@ class ExchangeService {
     }
 
     private static void reportInvalid(Map<String, Object> report, Invalid invalid) {
+        report.put("result", "ERROR");
         report.put("fieldErrors", List.of(Map.of("code", invalid.getMessage(), "path", invalid.path,
                 "message", "请检查记录格式和来源关联")));
     }
@@ -186,7 +228,6 @@ class ExchangeService {
                 if (local == null || patientId.equals(json.readTree(identity.snapshot()).get("sourcePatientId").asString())) {
                     throw invalid;
                 }
-                report.put("result", "ERROR");
                 reportInvalid(report, invalid);
                 report.put("conflictId", conflict(identity, hash, snapshot));
                 return;

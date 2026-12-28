@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import secrets
+from threading import Barrier
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures/exchange/04-hospital-B-scd-q9.json"
 
@@ -173,6 +174,8 @@ def exercise_exchange(base, sql, client):
         assert sorted(r["result"] for r in pair) == ["CREATED", "DUPLICATE"]
         assert pair[0]["localId"] == pair[1]["localId"]
     assert counts(sql) == tuple(a + b for a, b in zip(stable, (0, 1, 1, 0, 0, 0, 2)))
+    check_parallel_batches(zhao, peer, sql, package)
+    check_row_retry(zhao, sql, package)
     admin("/access-grants/" + source_grant + "/revoke", {})
     assert upload(zhao, raw, 403)["code"] == "IMPORT_SCOPE_DENIED"
     grant(manager_id, "2", "DATA_MANAGER", ["IMPORT"])
@@ -202,10 +205,72 @@ def verify_restart(base, sql, client, imported):
     assert relayed["sourceHospital"]["code"] == "B" and relayed["records"] == json.loads(raw)["records"]
     check_patient_retry(zhao, sql, json.loads(raw), retry)
     check_parent_conflict(zhao, sql, json.loads(raw), local[0])
+    check_invalid_reassignment(zhao, sql, json.loads(raw), local[0])
     check_blank_profile(zhao, sql, client(base, "wang", password), client(base, "chen", password))
     assert sql("""SELECT COUNT(*) FROM import_batch b WHERE b.expected_rows <>
                   (SELECT COUNT(*) FROM import_row_result r WHERE r.batch_id=b.batch_id)""") == "0"
     print("T-021 restart: draft recovered; replay preserved local edit; re-export used original B snapshots")
+
+
+def check_parallel_batches(importer, peer, sql, package):
+    _, visit, scale = package["records"]
+    visits = [dict(visit, sourceAssessmentId=f"parallel-{i}") for i in range(32)]
+    assert upload(importer, dict(package, records=visits))["created"] == 32
+    stable = counts(sql)
+    start = Barrier(2)
+
+    def send(user, offset):
+        rows = [dict(scale, sourceAssessmentId=visits[i]["sourceAssessmentId"], sourceRecordId=f"parallel-record-{i}")
+                for i in range(offset, offset + 16)]
+        start.wait(timeout=10)
+        return upload(user, dict(package, packageId=f"parallel-batch-{offset}", records=rows))
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(send, [importer, peer], [0, 16]))
+    for result in results:
+        assert result["created"] == len(result["rows"]) == 16, result
+        assert sql("SELECT COUNT(*) FROM import_row_result WHERE result='CREATED' AND batch_id='"
+                   + result["batchId"] + "'") == "16"
+    assert counts(sql) == tuple(a + b for a, b in zip(stable, (0, 0, 32, 0, 0, 0, 32)))
+    assert sql("""SELECT COUNT(DISTINCT r.assessment_id) FROM scale_record r
+                  JOIN exchange_identity a ON a.local_id=r.assessment_id AND a.record_type='assessment'
+                  JOIN exchange_identity s ON s.local_id=r.record_id AND s.record_type='scaleRecord'
+                  WHERE a.source_id LIKE 'parallel-%' AND s.source_snapshot->>'$.sourceAssessmentId'=a.source_id""") == "32"
+    print("Parallel imports: 2 x 201, 16 CREATED per batch, 32 distinct assessments and records")
+
+
+def check_row_retry(importer, sql, package):
+    _, visit, scale = package["records"]
+    transient = dict(visit, sourceAssessmentId="lock-once")
+    persistent = dict(visit, sourceAssessmentId="lock-always")
+    child = dict(scale, sourceAssessmentId="lock-always", sourceRecordId="lock-child")
+    stable = counts(sql)
+    # Inject MySQL 1213 after business writes. MEMORY keeps the attempt counts across rollbacks.
+    sql("""
+        CREATE TABLE retry_count (row_no INT PRIMARY KEY, attempts INT) ENGINE=MEMORY;
+        DELIMITER //
+        CREATE TRIGGER fail_row BEFORE INSERT ON import_row_result FOR EACH ROW
+        BEGIN
+            IF NEW.result='CREATED' AND NEW.row_no IN (1,2) THEN
+                INSERT INTO retry_count VALUES (NEW.row_no,1) ON DUPLICATE KEY UPDATE attempts=attempts+1;
+                IF NEW.row_no=2 OR (SELECT attempts FROM retry_count WHERE row_no=1)=1 THEN
+                    SIGNAL SQLSTATE '40001' SET MYSQL_ERRNO=1213, MESSAGE_TEXT='Injected deadlock';
+                END IF;
+            END IF;
+        END//
+        DELIMITER ;
+    """)
+    try:
+        rows = upload(importer, dict(package, records=[transient, persistent, child, scale]))["rows"]
+        assert sql("SELECT attempts FROM retry_count ORDER BY row_no").splitlines() == ["2", "3"]
+    finally:
+        sql("DROP TRIGGER fail_row; DROP TABLE retry_count;")
+    assert [r["result"] for r in rows] == ["CREATED", "ERROR", "ERROR", "DUPLICATE"], rows
+    assert rows[1]["fieldErrors"][0]["code"] == "ROW_LOCK_CONFLICT" and "localId" not in rows[1]
+    assert rows[2]["fieldErrors"][0]["code"] == "PARENT_NOT_ACCEPTED"
+    assert counts(sql) == tuple(a + b for a, b in zip(stable, (0, 1, 0, 0, 0, 0, 1)))
+    assert sql("SELECT local_id FROM exchange_identity WHERE source_id='lock-once'") == rows[0]["localId"]
+    print("Row retry: single rollback recovered, persistent lock bounded, dependent blocked, independent row completed")
 
 
 def prepare_patient_conflict(importer, package):
@@ -318,6 +383,50 @@ def check_parent_conflict(importer, sql, package, original_patient):
     assert counts(sql) == stable
     assert [r["result"] for r in send(known, late)] == ["DUPLICATE", "CREATED"]
     print("Parent conflict: blocked misattribution, replay and out-of-order children; corrected retry passed")
+
+
+def check_invalid_reassignment(importer, sql, package, original_patient):
+    profile, visit, scale = package["records"]
+
+    def send(*rows):
+        return upload(importer, dict(package, packageId=secrets.token_hex(8), records=rows))["rows"]
+
+    accepted = dict(visit, sourceAssessmentId="invalid-time-visit")
+    other = dict(profile, sourcePatientId="invalid-time-other", patient=dict(profile["patient"], name="P4"))
+    new_patient, new_visit = send(other, accepted)
+    assert new_patient["result"] == new_visit["result"] == "CREATED"
+    assert new_patient["localId"] != original_patient
+    local = new_visit["localId"]
+    child = dict(scale, sourceAssessmentId="invalid-time-visit", sourceRecordId="invalid-time-child")
+    malformed = dict(accepted, assessedAt="2026-12-25T16:30:00")
+    stable = counts(sql)
+    # Invalid times alone, unknown visits and malformed IDs cannot create disputes.
+    for row in [malformed, dict(malformed, sourceAssessmentId="unknown-visit"),
+                dict(malformed, sourcePatientId=" other")]:
+        error = send(row)[0]
+        assert error["result"] == "ERROR" and "conflictId" not in error
+    changed = dict(malformed, sourcePatientId=other["sourcePatientId"])
+    rejected, dependent = send(changed, child)
+    assert rejected["result"] == dependent["result"] == "ERROR"
+    assert rejected["fieldErrors"][0]["path"] == "/assessedAt"
+    assert dependent["fieldErrors"][0]["code"] == "PARENT_NOT_ACCEPTED"
+    blocked = send(child)[0]
+    assert blocked["result"] == "ERROR" and blocked["fieldErrors"][0]["code"] == "PARENT_NOT_ACCEPTED", blocked
+    assert blocked["fieldErrors"][0]["path"] == "/sourceAssessmentId"
+    assert send(dict(changed, _note="never-store"))[0]["conflictId"] == rejected["conflictId"]
+    assert counts(sql) == stable
+    assert sql("SELECT COUNT(*) FROM exchange_identity WHERE source_id IN ('invalid-time-child','unknown-visit')") == "0"
+    assert sql("SELECT COUNT(*) FROM scale_record WHERE assessment_id='" + local + "'") == "0"
+    assert sql("SELECT patient_id FROM assessment WHERE assessment_id='" + local + "'") == original_patient
+    dispute = sql("""SELECT c.incoming_content FROM exchange_conflict c JOIN exchange_identity x ON x.id=c.identity_id
+                     WHERE x.source_id='invalid-time-visit' AND c.status='OPEN'""")
+    assert json.loads(dispute) == {key: changed[key] for key in ("sourceAssessmentId", "sourcePatientId")}
+    assert send(accepted)[0]["result"] == "DUPLICATE"
+    assert send(child)[0]["result"] == "ERROR"
+    corrected = send(accepted, child)
+    assert [r["result"] for r in corrected] == ["DUPLICATE", "CREATED"]
+    assert sql("SELECT assessment_id FROM scale_record WHERE record_id='" + corrected[1]["localId"] + "'") == local
+    print("Invalid reassignment: retained dispute, blocked standalone retries, confirmed same-batch retry")
 
 
 def check_blank_profile(importer, sql, staff, exporter):

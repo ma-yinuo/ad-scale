@@ -45,6 +45,7 @@ class ExchangeFormat {
     }
 
     record Envelope(String packageId, String source, String exportedAt, JsonNode rows) {}
+    record AssessmentLink(String sourceAssessmentId, String sourcePatientId) {}
     record Profile(String localNo, String name, String gender, LocalDate birthDate, String caseSource) {
         Profile {
             gender = stripOptional(gender);
@@ -114,6 +115,16 @@ class ExchangeFormat {
             case "scaleRecord" -> scale(input);
             default -> throw new Invalid("/recordType");
         };
+    }
+
+    // 无效评估只能提取通过正式 ID 校验的归属信息，不能留存其余未校验字段。
+    static AssessmentLink assessmentLink(JsonNode input) {
+        if (!"assessment".equals(input.path("recordType").asString(""))) return null;
+        try {
+            return new AssessmentLink(id(input, "sourceAssessmentId"), id(input, "sourcePatientId"));
+        } catch (Invalid invalidId) {
+            return null;
+        }
     }
 
     private Row scale(JsonNode input) {

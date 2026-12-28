@@ -83,7 +83,8 @@ interface ExchangeMapper {
             JOIN patient p ON p.hospital_id=h.id
                 AND CAST(p.id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_bin=a.patient_id
                 AND CONVERT(p.public_patient_id USING utf8mb4) COLLATE utf8mb4_0900_bin=a.public_patient_id
-            WHERE a.assessment_id=#{id} AND a.patient_id=#{patient} AND h.id=#{target} FOR UPDATE
+            WHERE a.assessment_id=#{id} AND a.patient_id=#{patient} AND h.id=#{target}
+            FOR UPDATE OF a FOR SHARE OF h, p
             """)
     String lockAssessment(String id, String patient, String target);
 

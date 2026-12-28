@@ -1,6 +1,6 @@
 # T-021 两院 SCD-Q9 交换验证
 
-2026-12-27 · BE2 开发自测通过，待 BE1 评审、QA 按 T-022 后续阶段复验。关联 REQ-002、REQ-012、REQ-013 和 [UC-17／18／19](../../tests/cases/week1-acceptance-cases.csv)。
+2026-12-28 · BE2 已按 [PR #46 的评审意见](https://github.com/ma-yinuo/ad-scale/pull/46#pullrequestreview-6521215513)修复两项 P1，待 BE1 复审、QA 按 T-022 后续阶段复验。关联 REQ-002、REQ-012、REQ-013 和 [UC-17／18／19](../../tests/cases/week1-acceptance-cases.csv)。
 
 ## 复现
 
@@ -20,6 +20,18 @@
 | `sourceRecordId`、版本、状态 | 取乙院记录 ID，绑定 [SCD-Q9 v1](../../resources/scales/scd-q9-v1.json) 和 `ad-course-scdq9-v1`。已通过记录从提交快照取值，来源状态保存在 `exchange_identity.source_snapshot.status`。甲院本地状态独立，历史标为 IMPORT。 |
 | `answers` | 九个 `scdq9.item_01.answer` 至 `scdq9.item_09.answer`，实例均为 default。本例原码依次为 1、2、1、2、3、1、2、2、1。复用正式选项、实例和提交完整性校验。总分由本地规则重算。 |
 | 身份和冲突 | 唯一键由来源编码、记录类型和对应源 ID 组成。每个身份只绑定一个接收院。每行在独立事务内占用唯一键、锁定并比较规范化指纹，完成本地写入、绑定和结果登记。重复比较已接收的源快照，冲突保留来件和原指纹，按身份及来件指纹复用冲突 ID。 |
+
+## PR #46 评审后复验
+
+在 `deb415d` 上分别复现了两项故障。评估改指其他患者且时间缺少时区时，下一批单传量表返回了 `CREATED`。两个会话同时向甲院导入不同评估的量表时，其中一批返回了 HTTP 500。
+
+| 脚本输出 | 验证方法与修复后结果 |
+|---|---|
+| `Invalid reassignment` | 已绑定的评估改指另一名已导入患者，时间为 `2026-12-25T16:30:00`。评估行保留 `/assessedAt` 错误和冲突编号。争议仅含两个源 ID，重放复用编号。下一批单传量表返回 `PARENT_NOT_ACCEPTED`，没有新增量表和身份占位。单独重传正确评估仍不能放行下一批，同批先确认评估再传量表成功。 |
+| `Parallel imports` | 预先导入同一患者的 32 个评估，两个会话同时各传 16 条量表。两批均返回 201，数据库各有 16 条 `CREATED` 行结果。32 条量表分别对应 32 个预期评估。 |
+| `Row retry` | 仅在隔离库中用临时触发器在写行结果时注入 MySQL 1213。首行第二次尝试成功，第二行三次失败后返回 `ROW_LOCK_CONFLICT`，没有留下本地 ID 或业务数据。依赖行被拦截，独立行仍判重复。 |
+
+沿用迁移 014，在两个独立的 MySQL 8.4.13 临时实例上复验。启用 `AD_SCALE_MMSE_TEST=isolated` 运行 `mvnw.cmd -o -B -ntp clean verify`，19 项 JUnit 全部通过，无跳过。再运行 `python -B tests/tools/check_t017_mysql.py --exchange`，449 次 HTTP 请求符合预期，含应用重启。所有批次的实际行结果数均与 `expected_rows` 一致。未执行外部 v1.0.0 原包的 `verify-mysql.sql`。修复不改写此前已导入的记录。
 
 ## P1 跨批次补传复验（c9ab2b2）
 
