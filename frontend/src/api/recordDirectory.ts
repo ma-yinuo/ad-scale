@@ -13,6 +13,7 @@ export interface RecordRow extends RecordSummary {
   patientId: string
   patientName?: string
   localNo?: string
+  hospitalId?: string
   assessedAt: string
   day: string
 }
@@ -95,6 +96,7 @@ async function recordsFromPatientHistories(
               patientId: patient.patientId,
               patientName: patient.name,
               localNo: patient.localNo,
+              hospitalId: patient.hospitalId,
             })),
         )
       }),
@@ -163,6 +165,7 @@ export async function findCrossPatientRecords(
       day: assessmentDay(row.assessedAt),
       patientName: row.patientName ?? byId.get(row.patientId)?.name,
       localNo: row.localNo ?? byId.get(row.patientId)?.localNo,
+      hospitalId: row.hospitalId ?? byId.get(row.patientId)?.hospitalId,
     })),
   }
 }

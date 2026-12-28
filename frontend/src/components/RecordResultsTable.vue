@@ -56,7 +56,7 @@ const respondentLabels = {
             <a
               v-if="row.scaleCode === 'MMSE' && assessmentScale(row.scaleCode)"
               class="record-action"
-              :href="mmsePrototypeUrl(row.status, { recordId: row.recordId, submissionId: row.latestSubmissionId, patientId: row.patientId, assessedAt: row.assessedAt })"
+              :href="mmsePrototypeUrl(row.status, { recordId: row.recordId, submissionId: row.latestSubmissionId, patientId: row.patientId, assessedAt: row.assessedAt }, { hospitalId: row.hospitalId, patientId: row.patientId, scaleCode: row.scaleCode })"
               target="_blank"
               rel="noopener"
               >打开记录</a

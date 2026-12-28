@@ -232,7 +232,13 @@ async function load(keepChanges = false, afterSave = false) {
           // 取不到提交号时，复核页会提示缺少 submissionId
         }
       }
-      window.location.replace(mmsePrototypeUrl(detail.status, query))
+      window.location.replace(
+        mmsePrototypeUrl(detail.status, query, {
+          patientId,
+          scaleCode: detail.scaleCode,
+          effectiveActions: detail.effectiveActions,
+        }),
+      )
       return
     }
     if (!ordinaryScale(detail.scaleCode))
