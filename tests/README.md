@@ -1,6 +1,6 @@
 # 系统验证工作区
 
-状态：已建立分类目录，尚未执行应用测试，也没有测试通过结论。QA 牵头，开发者负责本人模块自测和修复。
+QA 牵头，开发者负责本人模块自测和修复。T-021 的 UC-17／18／19 随 T-022 后续阶段复验。按[后端说明](../backend/README.md#t-021-跨院交换与升级)打包后，从根目录运行 `python -B tests/tools/check_t017_mysql.py --exchange`。脚本以[虚构 P3](fixtures/exchange/04-hospital-B-scd-q9.json)建档，实际导入 HTTP 导出的原始字节。见[开发自测证据和 QA 核对项](../docs/testing/t021-exchange.md)。
 
 - `cases/`：可复现的正常、异常、权限和导入用例。
 - `fixtures/`：虚构医院、患者、评估及导入数据样例，不包含真实个人数据。

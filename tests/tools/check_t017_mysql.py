@@ -28,13 +28,13 @@ def port():
 
 
 class Client:
-    def __init__(self, base, name):
+    def __init__(self, base, name, password="T017-demo"):
         self.base = base
         self.cookies = http.cookiejar.CookieJar()
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}),
                                                   urllib.request.HTTPCookieProcessor(self.cookies))
         self.token = self.request("/auth/csrf")["token"]
-        self.request("/auth/login", {"username": name, "password": "T017-demo"})
+        self.request("/auth/login", {"username": name, "password": password})
         self.request("/auth/logout", {}, 403)
         self.token = self.request("/auth/csrf")["token"]
 
@@ -214,7 +214,8 @@ def exercise(base, sql, mmse, verify):
     assert sql("SELECT COUNT(DISTINCT public_patient_id) FROM patient") == "4"
     print("DOCTOR login, creation, query and two-hospital isolation passed")
     if mmse:
-        for name in ("001_assessment_mmse.sql", "002_scale_record_change.sql", "003_assessment_profile_and_evidence.sql"):
+        for name in ("001_assessment_mmse.sql", "002_scale_record_change.sql", "003_assessment_profile_and_evidence.sql",
+                     "014_exchange.sql"):
             sql((BACKEND / "db/migrations" / name).read_text(encoding="utf-8"))
         exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family, history, verify)
     else:
@@ -577,7 +578,7 @@ def application(work, db_port, password):
             app.wait(timeout=30)
 
 
-def run(work, mmse, verify):
+def run(work, mmse, verify, exchange=False):
     db_port = port()
     password = secrets.token_hex(24)
     # Independent datadir and random password. No commands target the workstation's MySQL service.
@@ -631,6 +632,12 @@ def run(work, mmse, verify):
         """)
         with application(work, db_port, password) as base:
             exercise(base, sql, mmse, verify)
+            if exchange:
+                from check_t021_exchange import exercise_exchange, verify_restart
+                imported = exercise_exchange(base, sql, Client)
+                if verify:
+                    assert not sql(verify.decode("utf-8"))
+                    print("T-021 v1.0.0 verify-mysql.sql: 0 issues after exchange")
         with application(work, db_port, password) as base:
             staff = Client(base, "staff").request
             assert staff("/patients/1")["name"] == "Updated"
@@ -641,6 +648,8 @@ def run(work, mmse, verify):
                 assert {record["scaleVersion"] for record in approved} == {"1", "2"}
                 for record in approved:
                     assert staff("/scale-records/" + record["recordId"])["status"] == "APPROVED"
+            if exchange:
+                verify_restart(base, sql, Client, imported)
         print("T-017 HTTP/MySQL checks passed including application restart")
     finally:
         if db.poll() is None:
@@ -656,9 +665,11 @@ if __name__ == "__main__":
         raise RuntimeError("Run without -O to enable assertions")
     parser = argparse.ArgumentParser()
     parser.add_argument("--mmse", action="store_true", help="Require T-018 migration and APIs in the built backend")
+    parser.add_argument("--exchange", action="store_true", help="Include T-018 and T-021 two-hospital JSON exchange")
     parser.add_argument("--results-zip", type=Path, help="Run verify-mysql.sql from the v1.0.0 package after MMSE approval")
     parser.add_argument("--backend", type=Path, help="Use an isolated combined backend build")
     options = parser.parse_args()
+    options.mmse = options.mmse or options.exchange
     if options.backend:
         BACKEND = options.backend.resolve()
     verify = None
@@ -671,4 +682,4 @@ if __name__ == "__main__":
     runtime = BACKEND / "runtime"
     runtime.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=runtime) as directory:
-        run(Path(directory), options.mmse, verify)
+        run(Path(directory), options.mmse, verify, options.exchange)
