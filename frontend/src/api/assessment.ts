@@ -110,12 +110,12 @@ export const ordinaryScales = [
   {
     code: 'DEMOGRAPHICS',
     label: '基本资料',
-    version: import.meta.env.VITE_DEMOGRAPHICS_VERSION || '1',
+    version: import.meta.env.VITE_DEMOGRAPHICS_VERSION || '2',
   },
   {
     code: 'MEDICAL-HISTORY',
     label: '病史',
-    version: import.meta.env.VITE_MEDICAL_HISTORY_VERSION || '1',
+    version: import.meta.env.VITE_MEDICAL_HISTORY_VERSION || '2',
   },
   {
     code: 'FAQ',

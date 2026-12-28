@@ -22,7 +22,7 @@ final class MmseFields {
     static final List<Field> RETRIES = FIELDS.stream().filter(field -> field.conditionFieldId() != null).toList();
     private static final Map<String, Field> BY_ID = index();
 
-    enum Type { TEXT, TEXTS, BOOLEAN, SCORE, DERIVED, CHOICE, INTEGER, DATE, ATTACHMENT }
+    enum Type { TEXT, TEXTS, BOOLEAN, SCORE, DERIVED, CHOICE, CHOICES, INTEGER, NUMBER, DATE, ATTACHMENT }
 
     record Field(String fieldId, Type type, String publicCode, String permissionFieldId, String conditionFieldId,
                  ScaleCatalog.Spec spec) {
@@ -62,10 +62,14 @@ final class MmseFields {
             return switch (type) {
                 case SCORE -> value.isIntegralNumber() && value.canConvertToInt()
                         && value.asInt() >= 0 && value.asInt() <= 1;
-                case TEXT -> validText(value);
+                case TEXT -> validText(value) && (!numericText() || value.asString().matches("[0-9]{1,2}"));
                 case TEXTS -> value.isArray() && !value.isEmpty() && value.size() <= 5 && validTexts(value);
                 case BOOLEAN -> value.isBoolean();
                 case CHOICE -> (value.isString() || value.isIntegralNumber()) && spec.options().containsKey(choiceCode(value));
+                case CHOICES -> validChoices(value);
+                case NUMBER -> value.isNumber()
+                        && value.decimalValue().compareTo(java.math.BigDecimal.valueOf(spec.min())) >= 0
+                        && value.decimalValue().compareTo(java.math.BigDecimal.valueOf(spec.max())) <= 0;
                 case INTEGER -> value.isIntegralNumber() && value.canConvertToInt()
                         && value.asInt() >= spec.min() && value.asInt() <= spec.max();
                 case DATE -> value.isString() && validDate(value.asString());
@@ -73,6 +77,24 @@ final class MmseFields {
                 case DERIVED -> false;
             };
         }
+
+        private boolean validChoices(JsonNode value) {
+            if (!value.isArray() || value.isEmpty()) return false;
+            int previous = -1;
+            for (JsonNode option : value) {
+                if (!option.isIntegralNumber() || !option.canConvertToInt()
+                        || option.asInt() <= previous || !spec.options().containsKey(choiceCode(option))
+                        || (Integer.valueOf(option.asInt()).equals(spec.exclusiveOption()) && value.size() != 1)) {
+                    return false;
+                }
+                previous = option.asInt();
+            }
+            return true;
+        }
+
+        boolean numericText() { return spec != null && Boolean.TRUE.equals(spec.numericText()); }
+        boolean profileOnly() { return spec != null && Boolean.TRUE.equals(spec.profileOnly()); }
+        boolean profileSnapshot() { return spec != null && Boolean.TRUE.equals(spec.profileSnapshot()); }
 
         boolean score() {
             return type == Type.SCORE || type == Type.DERIVED;

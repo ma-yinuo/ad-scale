@@ -111,6 +111,13 @@ public class MmseService {
                 sources.get("DEMOGRAPHICS").put(fieldId, source);
             }
         }
+        Scale demographics = selected.get("DEMOGRAPHICS");
+        if (demographics != null && profile != null && authorizations.get("DEMOGRAPHICS").allows(Action.READ_PROFILE)) {
+            var values = drafts.get("DEMOGRAPHICS");
+            var origins = sources.get("DEMOGRAPHICS");
+            captureProfileChoice(demographics, values, origins, "demographics.a1", profile.gender(), profile.revision());
+            captureProfileChoice(demographics, values, origins, "demographics.a10", profile.caseSource(), profile.revision());
+        }
         copyReusedFields(actor, patientId, scope, assessedAt, request.reusedFields(), selected, drafts, sources);
         String assessmentId = UUID.randomUUID().toString();
         store.createAssessment(assessmentId, patientId, request.assessedAt(), scope.hospitalCode(),
@@ -126,6 +133,16 @@ public class MmseService {
             records.add(summary(scale, recordId, "DRAFT", 0));
         }
         return Map.of("assessmentId", assessmentId, "records", records);
+    }
+
+    private static void captureProfileChoice(Scale scale, Map<String, Entry> values,
+                                             Map<String, Object> sources, String id, String raw, long revision) {
+        Field field = scale.field(id);
+        if (field == null || !field.profileSnapshot() || raw == null || !field.spec().options().containsKey(raw)) return;
+        var value = MmseFields.canonicalChoice(JsonNodeFactory.instance.stringNode(raw));
+        values.put(id, new Entry(id, MmseFields.DEFAULT, "ANSWERED", value));
+        sources.put(id, Map.of("value", value, "source", "PATIENT_PROFILE", "sourceRevision", revision,
+                "capturedAt", Instant.now().toString()));
     }
 
     private void copyReusedFields(Authentication actor, String patientId, Scope scope, Instant assessedAt,
@@ -404,12 +421,13 @@ public class MmseService {
     }
 
     private static boolean canRead(Field field, Scope scope) {
+        if (field.profileOnly()) return false;
         return field.type() == MmseFields.Type.ATTACHMENT ? scope.allows(Action.READ_EVIDENCE)
                 : scope.readableFields().contains(field.permissionFieldId());
     }
 
     private static boolean canWrite(Scale scale, Field field, Scope scope) {
-        if (field.type() == MmseFields.Type.DERIVED) return false;
+        if (field.type() == MmseFields.Type.DERIVED || field.profileOnly() || field.profileSnapshot()) return false;
         if (field.type() == MmseFields.Type.ATTACHMENT) return scope.allows(Action.ASSESS_EVIDENCE);
         return scale.mmse() ? scope.canAssess(field.permissionFieldId()) : scope.canEdit(field.permissionFieldId());
     }
@@ -429,6 +447,7 @@ public class MmseService {
         config.put("answerStates", field.answerStates());
         config.put("requiredOnSubmit", field.required());
         config.put("applicable", field.applicable(values));
+        if (field.profileSnapshot()) config.put("readOnly", true);
         if (field.type() == MmseFields.Type.BOOLEAN) {
             config.put("label", "已实际重复呈现");
         }
@@ -436,7 +455,15 @@ public class MmseService {
         if (field.spec() != null) {
             config.put("label", field.spec().label());
             config.put("source", field.spec().source());
-            if (field.spec().options() != null) config.put("options", field.spec().options());
+            if (field.type() == MmseFields.Type.CHOICES) {
+                config.put("options", field.spec().options().entrySet().stream().map(option -> {
+                    int code = Integer.parseInt(option.getKey());
+                    return Map.of("value", code, "label", option.getValue(),
+                            "exclusive", Integer.valueOf(code).equals(field.spec().exclusiveOption()));
+                }).toList());
+            } else if (field.spec().options() != null) {
+                config.put("options", field.spec().options());
+            }
             if (field.spec().min() != null) {
                 config.put("minimum", field.spec().min());
                 config.put("maximum", field.spec().max());
@@ -566,10 +593,23 @@ public class MmseService {
         if (birth != null && "ANSWERED".equals(birth.answerState()) && LocalDate.parse(birth.value().asString()).isAfter(assessmentDate)) {
             throw MmseFailure.validation(List.of(fieldError(birth.fieldId(), "出生日期不晚于评估日期")));
         }
-        Entry duration = values.get("history.b2_1");
-        if (age != null && duration != null && "ANSWERED".equals(duration.answerState()) && duration.value().asInt() > age) {
-            throw MmseFailure.validation(List.of(fieldError(duration.fieldId(), "病程不得超过本次评估年龄")));
+        if (age != null) {
+            for (int index = 2; index <= 6; index++) {
+                Entry duration = values.get("history.b" + index + "_1");
+                if (answered(duration) && duration.value().asInt() > age) {
+                    throw MmseFailure.validation(List.of(fieldError(duration.fieldId(), "病程不得超过本次评估年龄")));
+                }
+            }
         }
+        Entry systolic = values.get("history.b2_2.systolic");
+        Entry diastolic = values.get("history.b2_2.diastolic");
+        if (answered(systolic) && answered(diastolic) && systolic.value().asInt() <= diastolic.value().asInt()) {
+            throw MmseFailure.validation(List.of(fieldError(systolic.fieldId(), "收缩压须大于舒张压")));
+        }
+    }
+
+    private static boolean answered(Entry entry) {
+        return entry != null && "ANSWERED".equals(entry.answerState());
     }
 
     private static FieldError fieldError(String fieldId, String message) {

@@ -207,12 +207,21 @@ class MmseStore {
             }
             String valueType = switch (field.type()) {
                 case CHOICE -> "choice";
-                case TEXT -> "text";
+                case CHOICES -> "choices";
+                case TEXT -> field.numericText() ? "number" : "text";
                 case DATE -> "date";
                 default -> "number";
             };
-            Object value = "choice".equals(valueType) && entry.value() != null
-                    ? MmseFields.choiceCode(entry.value()) : entry.value();
+            Object value = entry.value();
+            if ("answered".equals(state)) {
+                if (field.type() == MmseFields.Type.CHOICE) value = MmseFields.choiceCode(entry.value());
+                if (field.type() == MmseFields.Type.CHOICES) {
+                    var codes = new ArrayList<String>();
+                    entry.value().forEach(code -> codes.add(MmseFields.choiceCode(code)));
+                    value = codes;
+                }
+                if (field.numericText()) value = Integer.valueOf(entry.value().asString());
+            }
             parameters.add(new Object[]{record.hospitalCode(), responseId, field.publicCode(),
                     field.type() == MmseFields.Type.DERIVED ? "derived" : "response",
                     valueType, "answered".equals(state) ? json.writeValueAsString(value) : null, state, option});

@@ -1,0 +1,1047 @@
+{
+  "scaleCode": "MEDICAL-HISTORY",
+  "version": "2",
+  "ruleVersion": "ad-course-main-records-v2",
+  "publicScale": "baseline_profile",
+  "fields": [
+    {
+      "id": "history.b1",
+      "label": "是否有脑血管病史",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "b1",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B1"
+      }
+    },
+    {
+      "id": "history.b1_1",
+      "label": "脑血管病史（原表「年」）",
+      "type": "TEXT",
+      "required": true,
+      "reusable": true,
+      "when": {
+        "fieldId": "history.b1",
+        "value": 1
+      },
+      "publicCode": "b1_1",
+      "numericText": true,
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B1.1"
+      }
+    },
+    {
+      "id": "history.b1_2",
+      "label": "属于哪种类型",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "多发脑梗死",
+        "2": "关键部位梗死",
+        "3": "腔隙性脑梗死、白质变性",
+        "4": "脑出血",
+        "5": "其他"
+      },
+      "when": {
+        "fieldId": "history.b1",
+        "value": 1
+      },
+      "publicCode": "b1_2",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B1.2"
+      }
+    },
+    {
+      "id": "history.b1_3",
+      "label": "脑血管病是否规律服药",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b1",
+        "value": 1
+      },
+      "publicCode": "b1_3",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B1.3"
+      }
+    },
+    {
+      "id": "history.b1_4",
+      "label": "脑血管病病情是否稳定",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b1",
+        "value": 1
+      },
+      "publicCode": "b1_4",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B1.4"
+      }
+    },
+    {
+      "id": "history.b1_5",
+      "label": "脑血管病是否导致急性认知障碍",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b1",
+        "value": 1
+      },
+      "publicCode": "b1_5",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B1.5"
+      }
+    },
+    {
+      "id": "history.b2",
+      "label": "是否有高血压病史",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "b2",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B2"
+      }
+    },
+    {
+      "id": "history.b2_1",
+      "label": "患高血压（年）",
+      "type": "INTEGER",
+      "required": true,
+      "reusable": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "history.b2",
+        "value": 1
+      },
+      "publicCode": "b2_1",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B2.1"
+      }
+    },
+    {
+      "id": "history.b2_2.diastolic",
+      "label": "最高血压（mmHg）（舒张压）",
+      "type": "INTEGER",
+      "required": true,
+      "reusable": true,
+      "min": 30,
+      "max": 200,
+      "when": {
+        "fieldId": "history.b2",
+        "value": 1
+      },
+      "publicCode": "b2_2.diastolic",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B2.2"
+      }
+    },
+    {
+      "id": "history.b2_2.systolic",
+      "label": "最高血压（mmHg）（收缩压）",
+      "type": "INTEGER",
+      "required": true,
+      "reusable": true,
+      "min": 60,
+      "max": 300,
+      "when": {
+        "fieldId": "history.b2",
+        "value": 1
+      },
+      "publicCode": "b2_2.systolic",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B2.2"
+      }
+    },
+    {
+      "id": "history.b2_3",
+      "label": "高血压是否规律服药",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b2",
+        "value": 1
+      },
+      "publicCode": "b2_3",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B2.3"
+      }
+    },
+    {
+      "id": "history.b2_4.diastolic",
+      "label": "平素血压水平（舒张压）",
+      "type": "INTEGER",
+      "required": true,
+      "reusable": true,
+      "min": 30,
+      "max": 200,
+      "when": {
+        "fieldId": "history.b2",
+        "value": 1
+      },
+      "publicCode": "b2_4.diastolic",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B2.4"
+      }
+    },
+    {
+      "id": "history.b2_4.systolic",
+      "label": "平素血压水平（收缩压）",
+      "type": "INTEGER",
+      "required": true,
+      "reusable": true,
+      "min": 60,
+      "max": 300,
+      "when": {
+        "fieldId": "history.b2",
+        "value": 1
+      },
+      "publicCode": "b2_4.systolic",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B2.4"
+      }
+    },
+    {
+      "id": "history.b2_5",
+      "label": "血压是否稳定",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b2",
+        "value": 1
+      },
+      "publicCode": "b2_5",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B2.5"
+      }
+    },
+    {
+      "id": "history.b3",
+      "label": "是否有糖尿病病史",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "b3",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B3"
+      }
+    },
+    {
+      "id": "history.b3_1",
+      "label": "患糖尿病（年）",
+      "type": "INTEGER",
+      "required": true,
+      "reusable": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "history.b3",
+        "value": 1
+      },
+      "publicCode": "b3_1",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B3.1"
+      }
+    },
+    {
+      "id": "history.b3_2",
+      "label": "是否规律服药",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b3",
+        "value": 1
+      },
+      "publicCode": "b3_2",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B3.2"
+      }
+    },
+    {
+      "id": "history.b3_3",
+      "label": "血糖是否稳定",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b3",
+        "value": 1
+      },
+      "publicCode": "b3_3",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B3.3"
+      }
+    },
+    {
+      "id": "history.b4",
+      "label": "是否有冠心病病史",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "b4",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B4"
+      }
+    },
+    {
+      "id": "history.b4_1",
+      "label": "患冠心病（年）",
+      "type": "INTEGER",
+      "required": true,
+      "reusable": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "history.b4",
+        "value": 1
+      },
+      "publicCode": "b4_1",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B4.1"
+      }
+    },
+    {
+      "id": "history.b4_2",
+      "label": "是否规律服药",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b4",
+        "value": 1
+      },
+      "publicCode": "b4_2",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B4.2"
+      }
+    },
+    {
+      "id": "history.b4_3",
+      "label": "冠心病病情是否稳定",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b4",
+        "value": 1
+      },
+      "publicCode": "b4_3",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B4.3"
+      }
+    },
+    {
+      "id": "history.b4_4",
+      "label": "是否有心功能不全",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b4",
+        "value": 1
+      },
+      "publicCode": "b4_4",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "4",
+        "item": "B4.4"
+      }
+    },
+    {
+      "id": "history.b10",
+      "label": "是否有脑外伤史",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "b10",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B10"
+      }
+    },
+    {
+      "id": "history.b10_1",
+      "label": "脑外伤病史（原表「年」）",
+      "type": "TEXT",
+      "required": true,
+      "reusable": true,
+      "when": {
+        "fieldId": "history.b10",
+        "value": 1
+      },
+      "publicCode": "b10_1",
+      "numericText": true,
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B10.1"
+      }
+    },
+    {
+      "id": "history.b5",
+      "label": "是否有高脂血症史",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "b5",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B5"
+      }
+    },
+    {
+      "id": "history.b5_1",
+      "label": "患高脂血症（年）",
+      "type": "INTEGER",
+      "required": true,
+      "reusable": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "history.b5",
+        "value": 1
+      },
+      "publicCode": "b5_1",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B5.1"
+      }
+    },
+    {
+      "id": "history.b5_2",
+      "label": "是否规律服药",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b5",
+        "value": 1
+      },
+      "publicCode": "b5_2",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B5.2"
+      }
+    },
+    {
+      "id": "history.b5_3",
+      "label": "高脂血症病情是否稳定",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b5",
+        "value": 1
+      },
+      "publicCode": "b5_3",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B5.3"
+      }
+    },
+    {
+      "id": "history.b6",
+      "label": "是否有贫血病史",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "b6",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B6"
+      }
+    },
+    {
+      "id": "history.b7",
+      "label": "是否有CO中毒史",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "b7",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B7"
+      }
+    },
+    {
+      "id": "history.b7_1",
+      "label": "突发 CO 中毒（原表「年」）",
+      "type": "TEXT",
+      "required": true,
+      "reusable": true,
+      "when": {
+        "fieldId": "history.b7",
+        "value": 1
+      },
+      "publicCode": "b7_1",
+      "numericText": true,
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B7.1"
+      }
+    },
+    {
+      "id": "history.b7_2",
+      "label": "CO中毒是否导致急性认知障碍",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b7",
+        "value": 1
+      },
+      "publicCode": "b7_2",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B7.2"
+      }
+    },
+    {
+      "id": "history.b7_3",
+      "label": "CO中毒是否导致原有认知障碍加重",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b7",
+        "value": 1
+      },
+      "publicCode": "b7_3",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B7.3"
+      }
+    },
+    {
+      "id": "history.b8",
+      "label": "是否有手术全身麻醉史",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "b8",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B8"
+      }
+    },
+    {
+      "id": "history.b8_1",
+      "label": "曾经有一次手术全麻（原表「年」）",
+      "type": "TEXT",
+      "required": true,
+      "reusable": true,
+      "when": {
+        "fieldId": "history.b8",
+        "value": 1
+      },
+      "publicCode": "b8_1",
+      "numericText": true,
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B8.1"
+      }
+    },
+    {
+      "id": "history.b8_2",
+      "label": "手术全身麻醉是否导致急性认知障碍",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b8",
+        "value": 1
+      },
+      "publicCode": "b8_2",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B8.2"
+      }
+    },
+    {
+      "id": "history.b8_3",
+      "label": "麻醉是否导致原有认知障碍加重",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b8",
+        "value": 1
+      },
+      "publicCode": "b8_3",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B8.3"
+      }
+    },
+    {
+      "id": "history.b9",
+      "label": "是否有甲状腺功能异常史",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "b9",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B9"
+      }
+    },
+    {
+      "id": "history.b9_1",
+      "label": "诊断甲状腺功能异常（原表「年」）",
+      "type": "TEXT",
+      "required": true,
+      "reusable": true,
+      "when": {
+        "fieldId": "history.b9",
+        "value": 1
+      },
+      "publicCode": "b9_1",
+      "numericText": true,
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B9.1"
+      }
+    },
+    {
+      "id": "history.b9_2",
+      "label": "是否规律服药",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b9",
+        "value": 1
+      },
+      "publicCode": "b9_2",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B9.2"
+      }
+    },
+    {
+      "id": "history.b9_3",
+      "label": "该病是否导致急性认知功能障碍",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b9",
+        "value": 1
+      },
+      "publicCode": "b9_3",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B9.3"
+      }
+    },
+    {
+      "id": "history.b9_4",
+      "label": "该病是否导致原有认知障碍加重",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b9",
+        "value": 1
+      },
+      "publicCode": "b9_4",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "B9.4"
+      }
+    },
+    {
+      "id": "history.b6_1",
+      "label": "患贫血（年）",
+      "type": "INTEGER",
+      "required": true,
+      "reusable": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "history.b6",
+        "value": 1
+      },
+      "publicCode": "b6_1",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "CB.1"
+      }
+    },
+    {
+      "id": "history.b6_2",
+      "label": "是否规律服药",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b6",
+        "value": 1
+      },
+      "publicCode": "b6_2",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "CB.2"
+      }
+    },
+    {
+      "id": "history.b6_3",
+      "label": "贫血病情是否稳定",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b6",
+        "value": 1
+      },
+      "publicCode": "b6_3",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "5",
+        "item": "CB.3"
+      }
+    },
+    {
+      "id": "history.b10_2",
+      "label": "脑外伤是否导致急性认知障碍",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b10",
+        "value": 1
+      },
+      "publicCode": "b10_2",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "B10.2"
+      }
+    },
+    {
+      "id": "history.b10_3",
+      "label": "它是否导致原有认知障碍加重",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "history.b10",
+        "value": 1
+      },
+      "publicCode": "b10_3",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "B10.3"
+      }
+    },
+    {
+      "id": "history.b11",
+      "label": "是否有痴呆家族史",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "b11",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "B11"
+      }
+    },
+    {
+      "id": "history.b11_1",
+      "label": "一级亲属，几人患病（人）",
+      "type": "INTEGER",
+      "required": true,
+      "reusable": true,
+      "min": 0,
+      "max": 30,
+      "when": {
+        "fieldId": "history.b11",
+        "value": 1
+      },
+      "publicCode": "b11_1",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "B11.1"
+      }
+    },
+    {
+      "id": "history.b11_2",
+      "label": "二级亲属，几人患病（人）",
+      "type": "INTEGER",
+      "required": true,
+      "reusable": true,
+      "min": 0,
+      "max": 50,
+      "when": {
+        "fieldId": "history.b11",
+        "value": 1
+      },
+      "publicCode": "b11_2",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "B11.2"
+      }
+    },
+    {
+      "id": "history.b12",
+      "label": "有无支架/假牙等不能做MRI的情况",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "无",
+        "2": "有"
+      },
+      "publicCode": "b12",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "B12"
+      }
+    },
+    {
+      "id": "history.b12_1",
+      "label": "B12 有（补充说明）",
+      "type": "TEXT",
+      "required": true,
+      "reusable": true,
+      "when": {
+        "fieldId": "history.b12",
+        "value": 2
+      },
+      "publicCode": "b12_details",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "B12-有横线"
+      }
+    },
+    {
+      "id": "history.b13",
+      "label": "其他",
+      "type": "TEXT",
+      "reusable": true,
+      "publicCode": "b13",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "B13"
+      }
+    }
+  ]
+}

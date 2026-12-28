@@ -8,6 +8,8 @@ import type {
 
 const inputTypes: Readonly<Record<string, ScaleField['type']>> = {
   CHOICE: 'single',
+  CHOICES: 'multiple',
+  NUMBER: 'number',
   INTEGER: 'integer',
   DATE: 'date',
   TEXT: 'text',
