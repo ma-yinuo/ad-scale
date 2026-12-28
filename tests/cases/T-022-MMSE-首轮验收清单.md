@@ -7,8 +7,8 @@
   [接口约定](../../docs/week1/api.md)、
   [现有验收用例](week1-acceptance-cases.csv)、
   [两院虚构数据](../fixtures/two-hospital-dataset.md)
-- 版本：v0.4（2026-12-28，首轮与后续补验已执行）；维护 QA；复核 BE1
-- 状态：首轮已执行，16 项中 15 项通过、1 项未运行（T022-16）；后续补验（代表性普通表、档案/病史草稿、权限反例、两院交换）通过。结果见 [T-022 首轮验收记录](../../docs/testing/T-022-首轮验收.md)，待 BE1 验收。T-017 #34、T-018 #33/#37/#38、T-019 #36、T-020 #40/#43/#45 已合入 main `2ee8c87`（2026-12-26）
+- 版本：v0.5（2026-12-28，按 BE1 复验意见补记，含缺陷 D-1）；维护 QA；复核 BE1
+- 状态：首轮已执行（16 项中 15 项通过、1 项未运行 T022-16，后由 BE1 用原包实测通过）；后续补验（代表性普通表、档案/病史草稿、权限反例、两院交换）通过。BE1 复验（PR #47）暂不通过：缺陷 D-1（同院仅 `READ + REVIEW` 的医生无法进入 MMSE 复核页，待前端修复）。结果见 [T-022 首轮验收记录](../../docs/testing/T-022-首轮验收.md)。T-017 #34、T-018 #33/#37/#38、T-019 #36、T-020 #40/#43/#45 已合入 main `2ee8c873`（2026-12-26）
 
 ## 1. 范围
 
@@ -30,13 +30,13 @@
 
 ### 2.1 启动准备（2026-12-27 复核，供执行参考）
 
-- 测试库：MySQL 8.4 建独立空库，如 `adscale_t022`（utf8mb4 / utf8mb4_0900_ai_ci）；按 `docs/week2/T-017.md` 依次 `SOURCE` 迁移：`001_assessment_mmse.sql`、`010_accounts_patients.sql`、`011_account_session_version.sql`、`012_patient_public_id.sql`、`013_public_results_v1_0_0.sql`。应用账号需 SELECT 业务表、INSERT 审计与公共表、INSERT/UPDATE 账号与患者等，不用应用账号执行 DDL。
+- 测试库：MySQL 8.4 建独立空库，如 `adscale_t022`（utf8mb4 / utf8mb4_0900_ai_ci）；按 `docs/week2/T-017.md` 依次 `SOURCE` 迁移：`001_assessment_mmse.sql`、`002_scale_record_change.sql`、`003_assessment_profile_and_evidence.sql`、`010_accounts_patients.sql`、`011_account_session_version.sql`、`012_patient_public_id.sql`、`013_public_results_v1_0_0.sql`；main `e3873516` 另含 `014_exchange.sql`（T-021）。应用账号需 SELECT 业务表、INSERT 审计与公共表、INSERT/UPDATE 账号与患者等，不用应用账号执行 DDL。
 - 后端：`backend` 目录 `.\mvnw.cmd -B -ntp clean package`，用 JDK 21、Maven 3.9.x；启动 `java -jar target/ad-scale-0.1.0-SNAPSHOT.jar`，环境变量按 `backend/README.md`（`AD_SCALE_DB_PASSWORD` 必填，`SERVER_PORT` 可改）。启动日志出现 `Database check passed` 即库配置通过。
 - 前端：`frontend` 目录 `npm ci`、`npm run dev`（Node 24 LTS），默认 `http://localhost:5173/`；`/api` 由 Vite 代理到 `http://127.0.0.1:8080`（见 `.env.example`）。MMSE 记录在 `ScalePage` 会整页跳到 T-020 接入的原型页，新建与历史入口统一为 `/patients/:patientId/scales/:recordId`（见 `frontend/README.md`「T-019 首轮 MMSE」）。
 - 初始化：仓库不含种子 SQL。按 `docs/week2/T-017.md` §1，由初始化人员在测试库创建首家医院、带 `{bcrypt}` 前缀的 BCrypt 账号（`password_hash`）及该账号的 `SYS_ADMIN` 授权（actions `["GRANT"]`），再用管理员接口创建 `zhang`、`staff_no_assess`、`li` 等虚构账号并设置授权；密码只记本地笔记，不写进仓库。两院虚构数据见 `tests/fixtures/two-hospital-dataset.md`。
 - 已有证据可引用、不必重跑：`docs/testing/t019-fe1-verification.md`、`docs/testing/t020-csrf-verification.md`、`docs/week2/T-017.md` §4（T-017 与 T-018 的构建/请求/公共表记录）。T-022 首轮只记录本轮同提交、同库的真实页面结果。
 - 本次复核已跑：在 main `2ee8c87` 快照上 `mvn package` 成功（JDK 21.0.13.1、Maven 3.9.16、MySQL 8.4.11），`python -B tests/tools/check_t017_mysql.py --mmse` 通过（含应用重启、MMSE 流程与公共表校验，使用脚本自建临时库）；未传 `--results-zip`，故 `verify-mysql.sql` 侧未验证。
-- 本次复核限制：该环境未建立供页面走的持久测试库与虚构账号，未执行 T-022 的页面步骤（T022-01～16 均待执行）。
+- 本次复核限制（历史记录）：2026-12-27 复核时未建立持久测试库与虚构账号，T022-01～16 当时均待执行；实际执行结果见 §4 与 [T-022 首轮验收记录](../../docs/testing/T-022-首轮验收.md)。
 
 ## 3. 步骤与断言
 
@@ -65,7 +65,7 @@
 |---|---|---|---|---|
 | T022-01 | 通过 | 后端启动日志 `Database check passed: MySQL 8.4.11`；`5173/api/auth/csrf` 200 | — | — |
 | T022-02 | 通过 | 登录 200；`/auth/me` DOCTOR；浏览器登录进入工作台 | — | — |
-| T022-03 | 通过 | 建 P6 → patientId `1`；`GET /patients/1` 回读一致 | — | — |
+| T022-03 | 通过 | 建 P6（POST 201）→ patientId `1`；`GET /patients/1` 回读一致 | — | — |
 | T022-04 | 通过 | recordId `188372f2-…`、MMSE v1、`ad-course-mmse-v1`；页面加载 30 题 | — | — |
 | T022-05 | 通过 | PATCH rev0→1；item_01 原答 `2049`/分 0，item_02 原答与评分 `UNABLE_TO_COMPLETE`/null；回读 30/30 | — | — |
 | T022-06 | 通过 | GET 回读 rev1、0 分与未填可区分；页面重开显示通过记录（草稿页面刷新未逐项点击） | — | — |
@@ -73,20 +73,21 @@
 | T022-08 | 通过 | 201，submissionId `ae000d70-…`，PENDING_REVIEW rev2 | — | — |
 | T022-09 | 通过 | 通过前 `scale_response=0`、`scale_result=0` | — | — |
 | T022-10 | 通过 | 空原因 RETURN 422；带原因 RETURN 201 rev3；修订 rev4；重提 rev5 PENDING_REVIEW | — | — |
-| T022-11 | 通过 | APPROVE 201 rev6 APPROVED；`scale_response` 1 条，response_id=recordId，revision=1 | — | — |
+| T022-11 | 通过 | APPROVE 201 rev6 APPROVED；`scale_response` 1 条，response_id=recordId，`scale_code=mmse`（小写），revision=1；量表/规则版本在本地 `scale_record` | — | — |
 | T022-12 | 通过 | `scale_result` 30 条与通过快照一致：0→answered/0、T022-05 题→unable/NULL；无合计行 | — | — |
-| T022-13 | 通过 | 重复提交/复核 409 STATE_CONFLICT；公共表行数不变 | — | — |
+| T022-13 | 通过 | 对已 APPROVED 再提交/再复核 409 STATE_CONFLICT；公共表行数不变；BE1 复验补充：完全相同 APPROVE 重试 200，过期修订/不同请求 409 | — | — |
 | T022-14 | 通过 | 重命名注入失败 → 500 INTERNAL_ERROR；记录与公共表回滚；恢复后 201。方法见报告 §3/§4 | — | — |
 | T022-15 | 通过 | 历史评估「打开记录」新标签进入 MMSE 页，显示已通过、修订号 6（截图 `review/t022-entry-opened.png`） | — | — |
-| T022-16 | 未运行 | `verify-mysql.sql` 不在仓库/无原包；缺口 G-1 | — | BE1/组长 |
+| T022-16 | 未运行（QA 首轮）→ 通过（BE1 复验） | QA：`verify-mysql.sql` 不在仓库/无原包（缺口 G-1）；BE1：用原版 v1.0.0 ZIP 另开连接实测通过，首次生效后与两院交换后问题查询均 0 行 | — | — |
 
 失败项记复现步骤、期望、实际、提交、环境与负责人；修复后复测失败项和受影响环节；公共接口、状态流转或迁移变更时补跑 MMSE 主流程。结果按 [测试报告目录](../../docs/testing/README.md) 记录，不在多处复制。
 
 ## 5. 当前依赖与阻断
 
 - 依赖已解除：T-017 #34、T-018 #33/#37/#38、T-019 #36、T-020 #40/#43/#45 已合入 main `2ee8c87`（2026-12-26）；T-021 #46 已合入 main `e3873516`（2026-12-28），两院交换补验通过。
-- 待确认：`verify-mysql.sql` 仍不在 main，只在文档被引用；执行前按统一 v1.0.0 材料（原包）取得并记录版本，若取不到，T022-16 记“未运行”并在缺陷/缺口写负责人。
+- 待确认：`verify-mysql.sql` 仍不在 main，只在文档被引用；BE1 复验时已用原版 v1.0.0 ZIP 另开连接实测通过（T022-16）。QA 原始「未运行」记录保留，未经 QA 复跑不改为通过。
 - 公共表口径以 `docs/week1/T-012-统一约定评审.md` §6、统一 v1.0.0 `mysql.sql` / `verify-mysql.sql` 为准；公共字段映射见 `docs/week2/T-020-公共字段映射.md`。
 - 初始化与执行步骤见 §2.1；不具备条件时如实写「未运行」、原因与可执行的复验方法，不写成通过。
-- **首轮结果（2026-12-28）**：15 通过、1 未运行（T022-16）；完整证据与截图索引见 [T-022 首轮验收记录](../../docs/testing/T-022-首轮验收.md)。页面只走查了登录、患者档案入口、记录页展示与 `li` 403/404 反例；填写、保存、提交、退回以同源接口 + 数据库验证。`verify-mysql.sql` 仍缺，待材料补齐后补跑 T022-16 并更新本记录。
+- **首轮结果（2026-12-28）**：15 通过、1 未运行（T022-16，后由 BE1 用原包实测通过）；完整证据与截图索引见 [T-022 首轮验收记录](../../docs/testing/T-022-首轮验收.md)。页面只走查了登录、患者档案入口、记录页展示与 `li` 403/404 反例；填写、保存、提交、退回以同源接口 + 数据库验证。
 - **后续补验（2026-12-28 17:00 后）**：SCD-Q9（部分保存→缺项 422→补齐→提交→通过，公共表 `total=1.5`）、FAQ（NA 与 0 区分，`q1=na/NA/NULL`、`q2=answered/0`）、基本资料/病史草稿回读（条件关闭后 `b12_1=NOT_APPLICABLE`，档案字段经记录写入被 422 拒绝）、`li` 对 SCD-Q9/FAQ 404、`staff_no_assess` 提交 403；T-021 两院交换在 main `e3873516` 独立临时库复验通过。详见记录 §6。
+- **BE1 复验（2026-12-28 17:25，PR #47）**：暂不通过，缺陷 D-1——同院仅 `READ + REVIEW` 的医生从患者档案打开待复核 MMSE 时跳到 `mmse-form-patient.html`，没有退回/通过按钮；`frontend/src/router/mmsePrototype.ts:17` 用需全院 `EDIT` 的 `writableHospitals` 分流，应按记录可见性、状态和 `REVIEW` 权限分流。负责人：前端 FE1/FE2；修复后复测「同院仅 READ+REVIEW 可退回/通过」与「无 REVIEW 反例仍失败」。
