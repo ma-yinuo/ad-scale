@@ -37,8 +37,6 @@ class MmseStore {
         LocalDate assessmentDate() { return AssessmentDates.reportingDate(assessedAt); }
     }
 
-    record Evidence(String id, String recordId, String mediaType, int byteCount, byte[] content) {}
-
     record Submission(String id, long sourceRevision, List<Entry> snapshot, String reviewId,
                       String decision, String reason, String submittedBy, String reviewedBy,
                       String submittedAt, String reviewedAt) {}
@@ -227,31 +225,11 @@ class MmseStore {
     private void addPublicFields(List<PublishedField> fields, Scale scale, List<Entry> entries) {
         for (Entry entry : entries) {
             var field = scale.field(entry.fieldId());
-            if (field.publicCode() != null && ("ANSWERED".equals(entry.answerState())
+            if (field.type() != MmseFields.Type.ATTACHMENT && field.publicCode() != null && ("ANSWERED".equals(entry.answerState())
                     || "UNABLE_TO_COMPLETE".equals(entry.answerState()))) {
                 fields.add(new PublishedField(field, entry));
             }
         }
-    }
-
-    void addEvidence(String id, Record record, String mediaType, byte[] bytes, String account) {
-        db.update("""
-                INSERT INTO mmse_evidence (attachment_id, record_id, media_type, byte_count, content, uploaded_by)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """, id, record.id(), mediaType, bytes.length, bytes, account);
-    }
-
-    Optional<Evidence> evidence(String id, boolean includeContent) {
-        return db.query("""
-                SELECT attachment_id, record_id, media_type, byte_count,
-                       CASE WHEN ? THEN content ELSE NULL END AS content
-                FROM mmse_evidence WHERE attachment_id = ?
-                """, (rs, row) -> new Evidence(rs.getString(1), rs.getString(2), rs.getString(3),
-                rs.getInt(4), rs.getBytes(5)), includeContent, id).stream().findFirst();
-    }
-
-    int evidenceCount(Record record) {
-        return db.queryForObject("SELECT COUNT(*) FROM mmse_evidence WHERE record_id = ?", Integer.class, record.id());
     }
 
     private JsonNode jsonTree(String value) {

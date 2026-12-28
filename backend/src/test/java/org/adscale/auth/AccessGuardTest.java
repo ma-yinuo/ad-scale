@@ -2,7 +2,9 @@ package org.adscale.auth;
 
 import java.util.List;
 import java.util.Set;
+import org.adscale.assessments.MmseAccess.Action;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -93,6 +95,27 @@ class AccessGuardTest {
                 edit(assessor,"ordinary",AccessGuard.FieldKind.ORDINARY)).status);
         assertEquals(403,assertThrows(AccessGuard.Failure.class,() ->
                 edit(assessor,"diagnosis",AccessGuard.FieldKind.DIAGNOSIS)).status);
+    }
+
+    @Test
+    void attachmentsRequireMedicalAccessToTheSameScaleAndHospital() {
+        var actor = UsernamePasswordAuthenticationToken.authenticated("7", null, List.of());
+        actor.setDetails(1L);
+        when(users.activeName(7L, 1L)).thenReturn("staff");
+        when(users.patientScope(9L)).thenReturn(new IdentityMapper.PatientScope("1", "A", "p9"));
+        when(users.grants(7L)).thenReturn(List.of(
+                new IdentityMapper.Grant("1", null, "STAFF", "[\"READ\",\"EDIT\"]", "[\"FAQ\"]"),
+                new IdentityMapper.Grant("2", null, "STAFF", "[\"READ\",\"ASSESS\"]", null),
+                new IdentityMapper.Grant("1", null, "DOCTOR", "[\"READ\",\"ASSESS\"]", "[\"BNT\"]"),
+                new IdentityMapper.Grant("1", null, "DATA_MANAGER", "[\"READ\"]", null)));
+        var reader = guard.ordinaryScaleScope(actor, "9", "FAQ", List.of()).orElseThrow();
+        assertTrue(reader.allows(Action.READ_EVIDENCE));
+        assertFalse(reader.allows(Action.ASSESS_EVIDENCE));
+        var assessor = guard.ordinaryScaleScope(actor, "9", "BNT", List.of()).orElseThrow();
+        assertTrue(assessor.allows(Action.ASSESS_EVIDENCE));
+        assertFalse(assessor.allows(Action.EDIT));
+        var manager = guard.ordinaryScaleScope(actor, "9", "OTHER", List.of()).orElseThrow();
+        assertFalse(manager.allows(Action.READ_EVIDENCE));
     }
 
     @Test

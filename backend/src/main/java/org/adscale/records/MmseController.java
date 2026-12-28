@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import org.adscale.attachments.AttachmentStore;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 @RestController
 @RequestMapping("/api")
@@ -79,7 +81,8 @@ class MmseController {
     @PostMapping(path = "/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<Map<String, Object>> uploadEvidence(Authentication actor, @RequestParam String recordId,
                                                        @RequestParam MultipartFile file) {
-        return ResponseEntity.status(201).body(service.uploadEvidence(actor, recordId, file));
+        return ResponseEntity.status(201).cacheControl(CacheControl.noStore())
+                .body(service.uploadEvidence(actor, recordId, file));
     }
 
     @GetMapping("/attachments/{attachmentId}")
@@ -114,7 +117,13 @@ class MmseController {
         return ResponseEntity.status(failure.status).body(response);
     }
 
-    @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ExceptionHandler(AttachmentStore.Unavailable.class)
+    ResponseEntity<Map<String, Object>> unavailable() {
+        return ResponseEntity.status(503).body(Map.of("code", "ATTACHMENT_UNAVAILABLE",
+                "message", "附件存储不可用或文件损坏，请联系管理员检查"));
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MissingServletRequestPartException.class})
     ResponseEntity<Map<String, Object>> unreadableRequest() {
         return businessFailure(MmseFailure.invalid());
     }
