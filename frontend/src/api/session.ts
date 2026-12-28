@@ -72,6 +72,43 @@ export function canCreateScale(
   )
 }
 
+export function canReadScaleRecord(
+  hospitalId: string,
+  patientId: string,
+  scaleCode: string,
+) {
+  return medicalGrants.value.some((grant) => coversScale(grant, hospitalId, patientId, scaleCode))
+}
+
+export function canReviewScaleRecord(
+  hospitalId: string,
+  patientId: string,
+  scaleCode: string,
+) {
+  return medicalGrants.value.some(
+    (grant) =>
+      coversScale(grant, hospitalId, patientId, scaleCode) &&
+      (!grant.actions || grant.actions.includes('REVIEW')),
+  )
+}
+
+export function hasMedicalReadGrant() {
+  return medicalGrants.value.length > 0
+}
+
+function coversScale(
+  grant: HospitalRole,
+  hospitalId: string,
+  patientId: string,
+  scaleCode: string,
+) {
+  return (
+    grant.hospitalId === hospitalId &&
+    (!grant.patientId || grant.patientId === patientId) &&
+    (grant.scaleScope == null || grant.scaleScope.includes(scaleCode))
+  )
+}
+
 function setIdentity(user: Identity) {
   identity.value = { ...user, hospitalRoles: user.grants ?? user.hospitalRoles }
 }

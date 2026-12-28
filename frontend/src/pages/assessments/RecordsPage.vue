@@ -105,6 +105,7 @@ const visible = computed(() => {
         patientId: patientId.value,
         patientName: patient.value?.name,
         localNo: patient.value?.localNo,
+        hospitalId: patient.value?.hospitalId,
         assessedAt: item.assessedAt,
         assessmentId: item.assessmentId,
         day: assessmentDay(item.assessedAt),

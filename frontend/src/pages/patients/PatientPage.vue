@@ -476,7 +476,7 @@ onMounted(async () => {
                       record.scaleCode === 'MMSE' &&
                       assessmentScale(record.scaleCode)
                     "
-                    :href="mmsePrototypeUrl(record.status, { recordId: record.recordId, submissionId: record.latestSubmissionId, patientId, assessedAt: assessment.assessedAt })"
+                    :href="mmsePrototypeUrl(record.status, { recordId: record.recordId, submissionId: record.latestSubmissionId, patientId, assessedAt: assessment.assessedAt }, { hospitalId: patient?.hospitalId, patientId, scaleCode: record.scaleCode })"
                     target="_blank"
                     rel="noopener"
                   >
