@@ -7,8 +7,8 @@
   [接口约定](../../docs/week1/api.md)、
   [现有验收用例](week1-acceptance-cases.csv)、
   [两院虚构数据](../fixtures/two-hospital-dataset.md)
-- 版本：v0.5（2026-12-28，按 BE1 复验意见补记，含缺陷 D-1）；维护 QA；复核 BE1
-- 状态：首轮已执行（16 项中 15 项通过、1 项未运行 T022-16，后由 BE1 用原包实测通过）；后续补验（代表性普通表、档案/病史草稿、权限反例、两院交换）通过。BE1 复验（PR #47）暂不通过：缺陷 D-1（同院仅 `READ + REVIEW` 的医生无法进入 MMSE 复核页，待前端修复）。结果见 [T-022 首轮验收记录](../../docs/testing/T-022-首轮验收.md)。T-017 #34、T-018 #33/#37/#38、T-019 #36、T-020 #40/#43/#45 已合入 main `2ee8c873`（2026-12-26）
+- 版本：v0.6（2026-12-28，补记 D-1 修复与 QA 复测）；维护 QA；复核 BE1
+- 状态：首轮已执行（16 项中 15 项通过、1 项未运行 T022-16，后由 BE1 用原包实测通过）；后续补验（代表性普通表、档案/病史草稿、权限反例、两院交换）通过。BE1 复验（PR #47）曾暂不通过：缺陷 D-1 已由 QA 修复并复测通过（分支 `fix/QA-022-mmse-review-routing`，提交 `0cbcd2f`），待 BE1 复验。结果见 [T-022 首轮验收记录](../../docs/testing/T-022-首轮验收.md)。T-017 #34、T-018 #33/#37/#38、T-019 #36、T-020 #40/#43/#45 已合入 main `2ee8c873`（2026-12-26）
 
 ## 1. 范围
 
@@ -90,4 +90,5 @@
 - 初始化与执行步骤见 §2.1；不具备条件时如实写「未运行」、原因与可执行的复验方法，不写成通过。
 - **首轮结果（2026-12-28）**：15 通过、1 未运行（T022-16，后由 BE1 用原包实测通过）；完整证据与截图索引见 [T-022 首轮验收记录](../../docs/testing/T-022-首轮验收.md)。页面只走查了登录、患者档案入口、记录页展示与 `li` 403/404 反例；填写、保存、提交、退回以同源接口 + 数据库验证。
 - **后续补验（2026-12-28 17:00 后）**：SCD-Q9（部分保存→缺项 422→补齐→提交→通过，公共表 `total=1.5`）、FAQ（NA 与 0 区分，`q1=na/NA/NULL`、`q2=answered/0`）、基本资料/病史草稿回读（条件关闭后 `b12_1=NOT_APPLICABLE`，档案字段经记录写入被 422 拒绝）、`li` 对 SCD-Q9/FAQ 404、`staff_no_assess` 提交 403；T-021 两院交换在 main `e3873516` 独立临时库复验通过。详见记录 §6。
-- **BE1 复验（2026-12-28 17:25，PR #47）**：暂不通过，缺陷 D-1——同院仅 `READ + REVIEW` 的医生从患者档案打开待复核 MMSE 时跳到 `mmse-form-patient.html`，没有退回/通过按钮；`frontend/src/router/mmsePrototype.ts:17` 用需全院 `EDIT` 的 `writableHospitals` 分流，应按记录可见性、状态和 `REVIEW` 权限分流。负责人：前端 FE1/FE2；修复后复测「同院仅 READ+REVIEW 可退回/通过」与「无 REVIEW 反例仍失败」。
+- **BE1 复验（2026-12-28 17:25，PR #47）**：曾暂不通过，缺陷 D-1——同院仅 `READ + REVIEW` 的医生从患者档案打开待复核 MMSE 时跳到 `mmse-form-patient.html`，没有退回/通过按钮；`frontend/src/router/mmsePrototype.ts:17` 用需全院 `EDIT` 的 `writableHospitals` 分流，应按记录可见性、状态和 `REVIEW` 权限分流。负责人：前端 FE1/FE2；修复后复测「同院仅 READ+REVIEW 可退回/通过」与「无 REVIEW 反例仍失败」。
+- **D-1 修复与 QA 复测（2026-12-28 18:05）**：分支 `fix/QA-022-mmse-review-routing`（提交 `0cbcd2f`）已按记录可见性 + `REVIEW` 权限分流；复测：`doc_rv`（READ+REVIEW）→ `mmse-review.html`，可见退回/通过按钮，RETURN 201、APPROVE 201；`doc_ro`（仅 READ）→ `mmse-form-scored.html`，复核接口 403；`li` 记录不可见。待 BE1 复验。
