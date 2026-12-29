@@ -47,7 +47,8 @@ class ScaleCatalog {
                 Source source, String publicPurpose, String publicPointsCode, String publicValueType,
                 Boolean allowUnable, Boolean allowNotChecked, Boolean readOnly, Boolean doctorOnly,
                 Integer maxLength, String pattern, Boolean allowEmpty, List<String> occurrences,
-                String publicDurationUnit) {}
+                String publicDurationUnit, Integer exclusiveOption, Boolean numericText,
+                Boolean profileOnly, Boolean profileSnapshot) {}
     private record Definition(String scaleCode, String version, String ruleVersion, String publicScale,
                               String builtin, List<Spec> fields, List<String> ratingOccurrences, Integer referenceMinimum) {}
 
@@ -74,11 +75,11 @@ class ScaleCatalog {
             fields = List.copyOf(configured);
             var indexed = new LinkedHashMap<String, MmseFields.Field>();
             for (var field : fields) {
-                if (indexed.putIfAbsent(field.fieldId(), field) != null) {
-                    throw new IllegalStateException("Duplicate field " + field.fieldId());
-                }
                 if (field.conditionFieldId() != null && !indexed.containsKey(field.conditionFieldId())) {
                     throw new IllegalStateException("Condition must follow its controlling field: " + field.fieldId());
+                }
+                if (indexed.putIfAbsent(field.fieldId(), field) != null) {
+                    throw new IllegalStateException("Duplicate field " + field.fieldId());
                 }
             }
             byId = Map.copyOf(indexed);

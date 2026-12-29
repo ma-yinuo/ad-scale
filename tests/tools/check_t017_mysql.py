@@ -542,6 +542,74 @@ def exercise_representative(base, sql, admin, doctor, other, family):
     admin("/access-grants/" + family_grant + "/revoke", {})
     print("T-018 representatives: SCD-Q9, FAQ, A/B rules, profile snapshot, reuse and MMSE evidence passed")
 
+    # T-023: coexistence of the two profile versions on the same real server.
+    old_demographics = doctor(demographics)
+    old_history = doctor(history_record)
+    assert len(doctor(demographics + "/configuration")["fields"]) == 6
+    assert len(doctor(history_record + "/configuration")["fields"]) == 4
+    v2 = paths(doctor(history, dict(assessedAt="2026-01-06T08:00:00+08:00",
+                     scales=[patient_assessment(code, "2") for code in ("DEMOGRAPHICS", "MEDICAL-HISTORY")],
+                     confirmedProfileFields=["birthDate", "age"]), 201))
+    demo2, history2 = v2["DEMOGRAPHICS"], v2["MEDICAL-HISTORY"]
+    demo_id = demo2.rsplit("/", 1)[-1]
+    demo_config = doctor(demo2 + "/configuration")
+    history_config = doctor(history2 + "/configuration")
+    assert demo_config["scaleVersion"] == history_config["scaleVersion"] == "2"
+    assert len(demo_config["fields"]) == 16 and len(history_config["fields"]) == 54
+    assert set(answer_map(doctor(demo2))) == {"demographics.a1", "demographics.a2", "demographics.a3", "demographics.a10"}
+    assert "demographics.a1" not in demo_config["editableFieldIds"]
+    assert not any(f["fieldId"].startswith(("demographics.phone_", "demographics.wechat"))
+                   for f in demo_config["fields"])
+    scope = admin("/access-grants", dict(accountId="3", hospitalId="1", patientId="1",
+                  role="FAMILY", actions=["READ", "EDIT"], scaleScope=["demographics.a5", "demographics.a9_2"]), 201)
+    family_fields = {f["fieldId"] for f in family(demo2 + "/configuration")["fields"]}
+    assert family_fields == {"demographics.a2", "demographics.a5", "demographics.a9_2"}
+    family(history2, status=404)
+    other(history2, status=404)
+    write(demo2, 0, [entry("demographics.a1", 2)], status=403)
+    write(demo2, 0, [entry("demographics.phone_1", "13800000000")], status=403)
+    family(demo2 + "/answers", dict(expectedRevision=0, changes=[entry("demographics.a7", 5)]), 403, "PATCH")
+    family(demo2 + "/submissions", dict(expectedRevision=0), 403)
+    for invalid in ([1, 6], [2, 1], [1, 1], ["6"], "NA"):
+        write(demo2, 0, [entry("demographics.a9_2", invalid)], status=422)
+    family(demo2 + "/answers", dict(expectedRevision=0, changes=[entry("demographics.a5", 62.5),
+           entry("demographics.a9_2", [6])]), 200, "PATCH")
+    write(demo2, 1, [entry("demographics.a7", 5), entry("demographics.a7_other", "虚构职业")])
+    write(demo2, 2, [entry("demographics.a7", 1)])
+    assert answer_map(doctor(demo2))["demographics.a7_other"]["answerState"] == "NOT_APPLICABLE"
+    write(demo2, 3, [entry("demographics.a7_other", "隐藏值")], status=422)
+    required = {"a4": 173, "a6": 0, "a7_1": 1, "a8": 1,
+                "a9_1": 1, "a9_3": 1, "a9_4": 1, "a9_5": 1}
+    write(demo2, 3, [entry("demographics." + k, value) for k, value in required.items()])
+    approve(demo2, 4)
+    write(history2, 0, [entry("history.b1_1", "01")], status=422)
+    write(history2, 0, [entry("history.b3", 1), entry("history.b3_1", 98)], status=422)
+    write(history2, 0, [entry("history.b2", 1), entry("history.b2_2.systolic", 80),
+                        entry("history.b2_2.diastolic", 90)], status=422)
+    write(history2, 0, [entry("history.b12", 2), entry("history.b12_1", "虚构 MRI 说明")])
+    write(history2, 1, [entry("history.b12", 1)])
+    assert answer_map(doctor(history2))["history.b12_1"]["answerState"] == "NOT_APPLICABLE"
+    write(history2, 2, [entry("history.b12", 2)])
+    assert answer_map(doctor(history2))["history.b12_1"]["answerState"] == "UNANSWERED"
+    write(history2, 3, [entry("history.b1", 1), entry("history.b1_1", "01")]
+          + [entry(f"history.b1_{i}", 1) for i in range(2, 6)]
+          + [entry(f"history.b{i}", 2) for i in range(2, 12)]
+          + [entry("history.b12", 1)])
+    accepted = approve(history2, 4)
+    assert answer_map(accepted)["history.b1_1"]["value"] == "01"
+    assert answer_map(doctor(demographics)) == answer_map(old_demographics)
+    assert answer_map(doctor(history_record)) == answer_map(old_history)
+    assert doctor(demographics)["scaleVersion"] == doctor(history_record)["scaleVersion"] == "1"
+    assert sql(f"SELECT JSON_TYPE(value), JSON_UNQUOTE(value) FROM scale_result WHERE response_id='{demo_id}' "
+               "AND field_code IN ('a5','a6','b1_1') ORDER BY field_code").splitlines() == [
+                   "DOUBLE	62.5", "INTEGER	0", "INTEGER	1"]
+    assert sql(f"SELECT JSON_UNQUOTE(JSON_EXTRACT(value, '$[0]')) FROM scale_result WHERE response_id='{demo_id}' "
+               "AND field_code='a9_2' AND value_type='choices'") == "6"
+    assert sql(f"SELECT COUNT(*) FROM scale_result WHERE response_id='{demo_id}' "
+               "AND field_code IN ('a3','a7_other','b12_details','phone_1','phone_2','wechat')") == "0"
+    admin("/access-grants/" + scope["grantId"] + "/revoke", {})
+    print("T-023: A/B v1 readback, v2 branches, permissions, choices, decimal and public projection passed")
+
 
 def exercise_scoring_batch(base, sql, admin, doctor, family):
     history = "/patients/1/assessments"

@@ -243,7 +243,7 @@ class MmseStore {
                     : switch (field.type()) {
                         case CHOICE -> "choice";
                         case CHOICES -> "choices";
-                        case TEXT -> "text";
+                        case TEXT -> field.numericText() ? "number" : "text";
                         case TEXTS -> "texts";
                         case DATE -> "date";
                         case TIME -> "time";
@@ -251,6 +251,12 @@ class MmseStore {
                     };
             Object value = switch (valueType) {
                 case "choice" -> entry.value() == null ? null : MmseFields.choiceCode(entry.value());
+                case "choices" -> {
+                    if (!"answered".equals(state) || entry.value() == null) yield null;
+                    var codes = new ArrayList<String>();
+                    entry.value().forEach(code -> codes.add(MmseFields.choiceCode(code)));
+                    yield codes;
+                }
                 case "number" -> !"answered".equals(state) ? null
                         : entry.value() != null && entry.value().isString()
                         ? Integer.parseInt(entry.value().asString()) : entry.value();

@@ -158,14 +158,14 @@ public class AccessGuard {
                 Set.copyOf(actions), Set.copyOf(readable), Set.copyOf(assessable), Set.copyOf(editable)));
     }
 
-    public record AssessmentProfile(java.time.LocalDate birthDate, long revision) {}
+    public record AssessmentProfile(java.time.LocalDate birthDate, long revision, String gender, String caseSource) {}
 
     public Optional<AssessmentProfile> assessmentProfile(String patientId, Scope scope) {
         Long id = patientKey(patientId);
         if (id == null) return Optional.empty();
         var profile = users.patientProfile(id, scope.hospitalCode(), scope.publicPatientId());
         return profile == null ? Optional.empty()
-                : Optional.of(new AssessmentProfile(profile.birthDate(), profile.revision()));
+                : Optional.of(new AssessmentProfile(profile.birthDate(), profile.revision(), profile.gender(), profile.caseSource()));
     }
 
     private boolean allows(Grant g, RecordScopeMapper.Row row, String action, String field) {

@@ -16,10 +16,10 @@ interface IdentityMapper {
     String activeName(long id, long version);
 
     record PatientScope(String hospitalId, String hospitalCode, String publicPatientId) {}
-    record PatientProfile(java.time.LocalDate birthDate, long revision) {}
+    record PatientProfile(java.time.LocalDate birthDate, long revision, String gender, String caseSource) {}
 
     @Select("""
-        SELECT p.birth_date, p.revision FROM patient p JOIN hospital h ON h.id=p.hospital_id
+        SELECT p.birth_date, p.revision, p.gender, p.case_source FROM patient p JOIN hospital h ON h.id=p.hospital_id
         WHERE p.id=#{id} AND h.enabled AND h.code=#{hospitalCode} AND p.public_patient_id=#{publicPatientId}
         """)
     PatientProfile patientProfile(long id, String hospitalCode, String publicPatientId);

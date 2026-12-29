@@ -72,6 +72,7 @@ final class MmseFields {
                 case SCORE -> value.isIntegralNumber() && value.canConvertToInt()
                         && value.asInt() >= 0 && value.asInt() <= 1;
                 case TEXT -> validText(value)
+                        && (!numericText() || value.asString().matches("[0-9]{1,2}"))
                         && (spec == null || spec.maxLength() == null || value.asString().length() <= spec.maxLength())
                         && (spec == null || spec.pattern() == null || value.asString().matches(spec.pattern()));
                 case TEXTS -> value.isArray() && (allowEmpty() || !value.isEmpty()) && value.size() <= 30 && validTexts(value);
@@ -80,6 +81,7 @@ final class MmseFields {
                 case RATING -> value.isIntegralNumber() && spec.options().containsKey(choiceCode(value));
                 case CHOICE -> (value.isString() || value.isIntegralNumber()) && spec.options().containsKey(choiceCode(value));
                 case CHOICES -> validChoices(value);
+
                 case INTEGER -> value.isIntegralNumber() && value.canConvertToInt()
                         && value.asInt() >= spec.min() && value.asInt() <= spec.max();
                 case INTEGER_OR_NA -> ("NA".equals(choiceCode(value)) && value.isString())
@@ -103,16 +105,28 @@ final class MmseFields {
             if (!value.isArray()) return false;
             if (value.isEmpty()) return allowEmpty();
             var seen = new java.util.HashSet<String>();
+            int previous = -1;
+            boolean strictIntOrder = spec != null && spec.exclusiveOption() != null;
             for (JsonNode option : value) {
                 String code = choiceCode(option);
                 if ((!option.isString() && !option.isIntegralNumber())
                         || !spec.options().containsKey(code) || !seen.add(code)) {
                     return false;
                 }
+                if (strictIntOrder) {
+                    if (!option.isIntegralNumber() || !option.canConvertToInt() || option.asInt() <= previous
+                            || (Integer.valueOf(option.asInt()).equals(spec.exclusiveOption()) && value.size() != 1)) {
+                        return false;
+                    }
+                    previous = option.asInt();
+                }
             }
             return true;
         }
 
+        boolean numericText() { return spec != null && Boolean.TRUE.equals(spec.numericText()); }
+        boolean profileOnly() { return spec != null && Boolean.TRUE.equals(spec.profileOnly()); }
+        boolean profileSnapshot() { return spec != null && Boolean.TRUE.equals(spec.profileSnapshot()); }
         boolean score() {
             return type == Type.SCORE || type == Type.RATING || type == Type.DERIVED;
         }
