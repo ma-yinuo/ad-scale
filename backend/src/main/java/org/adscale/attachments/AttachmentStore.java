@@ -8,12 +8,14 @@ import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class AttachmentStore {
     public record Metadata(String id, String recordId, String mediaType, int byteCount, String sha256) {}
     public static final class Unavailable extends RuntimeException {}
+    private static final RowMapper<Metadata> METADATA = (rs, row) -> new Metadata(
+            rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4), rs.getString(5));
 
     private final JdbcTemplate db;
     private final Path directory;
@@ -51,17 +55,7 @@ public class AttachmentStore {
             Files.createDirectories(directory);
             try (var output = Files.newOutputStream(file, StandardOpenOption.CREATE_NEW)) {
                 // Never remove a pre-existing file on name collision. A write failure also rolls back.
-                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                    @Override
-                    public void afterCompletion(int status) {
-                        if (status != STATUS_ROLLED_BACK) return;
-                        try {
-                            Files.deleteIfExists(file);
-                        } catch (IOException e) {
-                            LoggerFactory.getLogger(AttachmentStore.class).warn("Attachment cleanup failed for {}", id);
-                        }
-                    }
-                });
+                deleteFileOnCompletion(file, TransactionSynchronization.STATUS_ROLLED_BACK);
                 output.write(bytes);
             }
         } catch (IOException e) {
@@ -79,8 +73,46 @@ public class AttachmentStore {
                 SELECT attachment_id, record_id, media_type, byte_count, sha256 FROM attachment WHERE attachment_id = ?
                 UNION ALL
                 SELECT attachment_id, record_id, media_type, byte_count, NULL FROM mmse_evidence WHERE attachment_id = ?
-                """, (rs, row) -> new Metadata(rs.getString(1), rs.getString(2), rs.getString(3),
-                rs.getInt(4), rs.getString(5)), id, id).stream().findFirst();
+                """, METADATA, id, id).stream().findFirst();
+    }
+
+    public List<Metadata> forRecord(String recordId) {
+        return db.query("""
+                SELECT attachment_id, record_id, media_type, byte_count, sha256, uploaded_at
+                FROM attachment WHERE record_id = ?
+                UNION ALL
+                SELECT attachment_id, record_id, media_type, byte_count, NULL, uploaded_at
+                FROM mmse_evidence WHERE record_id = ?
+                ORDER BY uploaded_at, attachment_id
+                """, METADATA, recordId, recordId);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean discard(Metadata item) {
+        if (item.sha256() == null) {
+            return db.update("DELETE FROM mmse_evidence WHERE record_id = ? AND attachment_id = ?",
+                    item.recordId(), item.id()) == 1;
+        }
+        int deleted = db.update("DELETE FROM attachment WHERE record_id = ? AND attachment_id = ?",
+                item.recordId(), item.id());
+        if (deleted == 0) return false;
+        Path file = directory.resolve(UUID.fromString(item.id()).toString());
+        deleteFileOnCompletion(file, TransactionSynchronization.STATUS_COMMITTED);
+        return true;
+    }
+
+    private static void deleteFileOnCompletion(Path file, int expectedStatus) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != expectedStatus) return;
+                try {
+                    Files.deleteIfExists(file);
+                } catch (IOException e) {
+                    LoggerFactory.getLogger(AttachmentStore.class).warn("Attachment cleanup failed for {}", file.getFileName());
+                }
+            }
+        });
     }
 
     public byte[] read(Metadata item) {

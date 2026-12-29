@@ -218,6 +218,8 @@ def exercise(base, sql, mmse, verify):
         for name in ("001_assessment_mmse.sql", "002_scale_record_change.sql", "003_assessment_profile_and_evidence.sql",
                      "014_exchange.sql", "015_attachment.sql"):
             sql((BACKEND / "db/migrations" / name).read_text(encoding="utf-8"))
+        for table in ("attachment", "mmse_evidence"):
+            sql(f"GRANT DELETE ON ad_scale_test.{table} TO 'app'@'localhost'")
         exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family, history, verify)
     else:
         print("T-018 integration not requested (use --mmse with the combined backend)")

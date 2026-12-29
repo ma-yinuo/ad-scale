@@ -5,9 +5,11 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -84,6 +86,32 @@ class MmseStore {
                 rs.getLong("revision"), entries(rs.getString("draft")), jsonTree(rs.getString("profile_snapshot")),
                 jsonTree(rs.getString("reuse_sources")), rs.getObject("age_at_assessment", Integer.class)),
                 id).stream().findFirst();
+    }
+
+    Set<String> referencedEvidence(Record record, Scale scale) {
+        var referenced = new HashSet<String>();
+        collectEvidence(record.draft(), scale, referenced);
+        db.query("SELECT snapshot FROM scale_submission WHERE record_id = ?", rs -> {
+            collectEvidence(entries(rs.getString("snapshot")), scale, referenced);
+        }, record.id());
+        // A replaced draft value can still be part of the audit trail without ever being submitted.
+        db.query("""
+                SELECT previous_fields, current_fields FROM scale_record_change
+                WHERE record_id = ? AND operation = 'SAVE'
+                """, rs -> {
+            collectEvidence(entries(rs.getString("previous_fields")), scale, referenced);
+            collectEvidence(entries(rs.getString("current_fields")), scale, referenced);
+        }, record.id());
+        return referenced;
+    }
+
+    private static void collectEvidence(List<Entry> entries, Scale scale, Set<String> referenced) {
+        for (Entry entry : entries) {
+            var field = scale.field(entry.fieldId());
+            if (field != null && field.type() == MmseFields.Type.ATTACHMENT && entry.value() != null) {
+                referenced.add(entry.value().asString());
+            }
+        }
     }
 
     Optional<Submission> latest(Record record) {

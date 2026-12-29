@@ -531,17 +531,44 @@ public class MmseService {
         return scale.fields().stream().anyMatch(field -> field.type() == MmseFields.Type.ATTACHMENT);
     }
 
+    private Scale requireEvidenceWrite(Authentication actor, Record record) {
+        Scope scope = recordScope(actor, record);
+        Scale scale = bound(record);
+        if (!hasAttachment(scale)) throw MmseFailure.missing();
+        require(scope, Action.ASSESS_EVIDENCE);
+        if (!editable(record)) throw MmseFailure.state();
+        return scale;
+    }
+
     @Transactional
     public Map<String, Object> uploadEvidence(Authentication actor, String recordId, MultipartFile file) {
         Record record = load(recordId, true);
-        Scope scope = recordScope(actor, record);
-        if (!hasAttachment(bound(record))) throw MmseFailure.missing();
-        require(scope, Action.ASSESS_EVIDENCE);
-        if (!editable(record)) throw MmseFailure.state();
+        requireEvidenceWrite(actor, record);
         if (attachments.count(record.id()) >= 8) throw MmseFailure.parameter("file", "一份记录最多上传 8 个证据文件");
         EvidenceImage image = EvidenceImage.read(file);
         return evidenceMetadata(attachments.save(record.id(), file.getOriginalFilename(), image.mediaType(),
                 image.bytes(), actor.getName()));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> unreferencedEvidence(Authentication actor, String recordId) {
+        Record record = load(recordId, false);
+        Scale scale = requireEvidenceWrite(actor, record);
+        var referenced = store.referencedEvidence(record, scale);
+        return attachments.forRecord(record.id()).stream()
+                .filter(item -> !referenced.contains(item.id()))
+                .map(MmseService::evidenceMetadata).toList();
+    }
+
+    @Transactional
+    public void discardEvidence(Authentication actor, String recordId, String id) {
+        // Lock before the first read, just as save/submit/upload do. The list may already be stale.
+        Record record = load(recordId, true);
+        Scale scale = requireEvidenceWrite(actor, record);
+        var item = attachments.find(id).filter(m -> record.id().equals(m.recordId()))
+                .orElseThrow(MmseFailure::missing);
+        if (store.referencedEvidence(record, scale).contains(item.id())) throw MmseFailure.evidenceInUse();
+        if (!attachments.discard(item)) throw MmseFailure.missing();
     }
 
     @Transactional(readOnly = true)

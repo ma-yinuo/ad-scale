@@ -112,7 +112,14 @@ BE1 组织数据关系和接口确认，BE2 提供统一授权能力，两人各
 
 ## T-024 附件存储与升级
 
-空库按 001–003、010–015 执行。已应用 014 的库先停写并备份，再由迁移账号执行 [015_attachment.sql](db/migrations/015_attachment.sql)。本次只新增 `attachment` 表。应用账号需要此表的 SELECT、INSERT 和旧表 `mmse_evidence` 的 SELECT 权限。保留 003 的原表、历史文件内容和引用，无需导出或重写旧记录。
+空库按 001–003、010–015 执行。已应用 014 的库先停写并备份，再由迁移账号执行 [015_attachment.sql](db/migrations/015_attachment.sql)。本次只新增 `attachment` 表。应用账号需要此表的 SELECT、INSERT 和旧表 `mmse_evidence` 的 SELECT 权限。撤回未引用上传还需要读取 `scale_record_change`、`scale_submission`，并在这两张附件表上单独授予 DELETE 权限。已应用 015 的库只需核对授权。
+
+```sql
+GRANT DELETE ON ad_scale.attachment TO 'ad_scale_app'@'localhost';
+GRANT DELETE ON ad_scale.mmse_evidence TO 'ad_scale_app'@'localhost';
+```
+
+撤回时，服务锁定答卷并检查当前草稿、历次保存的字段变更和全部提交快照。只有从未被引用的上传可撤回。旧附件随事务删除，目录文件在元信息删除提交后清理。若清理失败，名额已释放，按日志中的 UUID 与元信息核对残留文件。
 
 启动前将 `AD_SCALE_UPLOAD_DIR` 指向持久化的私有目录。默认 `./uploads` 相对服务工作目录解析，首次写入时自动建目录。只允许服务账号读写，禁止把该目录映射为静态资源。更换路径前先停写并复制原目录。每个新文件以服务端 UUID 命名，数据库记录同名 ID、所属记录、原文件名末段、类型、长度、SHA-256、上传账号与时间。医院、患者和评估经记录外键确定。
 

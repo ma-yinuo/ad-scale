@@ -1,6 +1,7 @@
 package org.adscale.records;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -14,6 +15,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -83,6 +85,19 @@ class MmseController {
                                                        @RequestParam MultipartFile file) {
         return ResponseEntity.status(201).cacheControl(CacheControl.noStore())
                 .body(service.uploadEvidence(actor, recordId, file));
+    }
+
+    @GetMapping(RECORD + "/attachments/unreferenced")
+    ResponseEntity<List<Map<String, Object>>> unreferencedEvidence(Authentication actor, @PathVariable String recordId) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(service.unreferencedEvidence(actor, recordId));
+    }
+
+    @DeleteMapping(RECORD + "/attachments/{attachmentId}")
+    ResponseEntity<Void> discardEvidence(Authentication actor, @PathVariable String recordId,
+                                         @PathVariable String attachmentId) {
+        service.discardEvidence(actor, recordId, attachmentId);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
     @GetMapping("/attachments/{attachmentId}")
