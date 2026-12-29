@@ -19,6 +19,16 @@
 | `mmse-form-unscored.html` | **未完成／未评分版**：同一设计语言，不显示评分模块与总分；只记录原始回答、专业观察、补练记录与临摹附件；进度按原答／观察记录数统计，接口载荷仅含 `changes`（无 `scoreChanges`）；暂存草稿与提交待复核按原答／观察完整性校验 | MMSE 原始记录录入与提交 |
 | `mmse-review.html` | 同一设计语言的 **MMSE 复核表单**：只读展示提交快照 30 项原答／观察与内联评分徽标、总分（26/30）与正确／错误统计；获 REVIEW 的医生对当前待复核快照通过或带原因退回（原因去空白后必填，空白 422），退回后修订保持 `RETURNED`、重新提交生成新快照 `sub-02`，旧快照与退回原因可回读；重复复核 409，无 REVIEW 403，家属未授权统一 404；含提交快照历史、审计轨迹与模拟请求响应 | REQ-009 提交／复核／退回 |
 
+| `avlt-form-patient.html` | 与 MMSE 患者版同设计语言的 **AVLT 患者端**：N1–N5 多轮回忆（朗读 12 个目标词、实际复述文字／语音输入）、N6 分类线索回忆、N7 24 词再认（是／否）；只采集受试者回答，不显示评分与词标记；含进度、暂存与提交 | REQ-005／REQ-008 |
+| `avlt-form-scored.html` | 同设计语言的 **AVLT 评分端（scored）**：N1–N5 每轮 12 词标记矩阵（回忆正确／未正确回忆）、N6 三分类各 4 词、N7 再认 24 词（是／否，目标词标 R）与 H3 表头得分；各轮正确数为人工评分（给出按标记统计的参考值但不自动回填），含进度、节点提示、接口预览、暂存草稿与提交复核 | REQ-005／REQ-007／REQ-008／REQ-009 |
+| `avlt-review.html` | 同设计语言的 **AVLT 复核端（review）**：只读展示提交快照——各轮评分汇总（不生成单一“AVLT 分”，附手册 -1.0SD 节点）、12 词多轮标记、分类线索、24 词再认判准与正确／错误徽标、提交历史与审计；获 REVIEW 的医生通过或带原因退回（空白 422），重复复核 409，无 REVIEW 403，家属 404 | REQ-009／REQ-002 |
+
+> AVLT 复核端按 `mmse-review.html` 的复核报告结构组织：一、患者基本信息；二、量表评分结果（逐维度得分、是否同意与“问题是什么”，点击维度可查看提交快照的词标记／实际复述／再认判断）；三、评分复核情况；四、认知能力分析；五、综合复核意见；六、后续建议；七、复核人员签字（手写签字板）；随后为提交历史、审计轨迹与复核结论（通过前需完成清单，退回需填写原因）。评分端「评分说明与表头得分（H3）」置于 N7 之后、量表总提交之前。
+>
+> **统一接口模式**：三个 AVLT 页面引入 `assets/avlt-api.js`，当 URL 带 `recordId`（复核页另带 `submissionId`，可选 `patientId`、`assessedAt`）时按 `docs/week1/api.md` 统一接口工作——`GET /api/scale-records/{recordId}`（含 `effectiveActions`、`editableFieldIds`）、`GET .../configuration`、`PATCH .../answers`（`expectedRevision` + `changes`，`TEXTS` 以字符串数组提交）、`POST .../submissions`、`GET .../submissions/{submissionId}`、`POST .../submissions/{submissionId}/review`（`APPROVE` 不携带 reason，`RETURN` 携带去除首尾空白后的 1–1000 字符 reason）；未带 `recordId` 时保持本地演示（`localStorage` 共享提交快照与患者录音）。
+>
+> AVLT 词表、指导语、字段 ID 与规则版本取自 `resources/scales/avlt-v1.json`（AVLT v1，`ad-course-avlt-v1`，110 字段）与 `docs/week1/field-dictionary-t010.csv`；题面与节点取自 SRC-01 p16 H3、SRC-04 p3「H3. A VLT-H」。三个页面共用 `assets/avlt-data.js`、`assets/avlt-form.js`（患者端／评分端）、`assets/avlt-review.js`、`assets/avlt-form.css`（外壳沿用 `mmse-form.css`），表单与复核页通过浏览器 `localStorage` 共享提交快照。
+>
 > 三个 MMSE 页面共用 `assets/mmse-form.css`（含 FE1 PR #24 分支 `t004.css` 登录页／工作台设计系统）、`assets/mmse-data.js`（H2 题项与字段 ID 公共数据、语音接口预留）以及 `assets/mmse-form.js`（表单两版本）／`assets/mmse-review.js`（复核页），可独立双击打开、不依赖其他原型文件；量表题项文字与题图取自 SRC-01 p14–15 H2，字段 ID、合法值与规则版本取自正式字段总表（`ad-course-mmse-v1`）。
 >
 > **按《复杂表说明》（2026-12-16）补充的交互**：① 每道题保留原文字并加“朗读题目”按钮（文字转语音，当前用浏览器 `speechSynthesis`，接口 `MMSE.SPEECH.tts` 预留后续替换）；② 每题加“语音输入”按钮：录音后经预留的语音转文字接口 `MMSE.SPEECH.stt`（后续接 faster-whisper，当前返回示例转写）填入输入框辅助键盘填写；医生复核页展示已保存的患者语音与原始语音转文字内容，`MMSE.SPEECH.simplify` 预留 Agents 文字简化接口；③ 动作题 2.25–2.28 需上传执行视频，可“本地上传视频”或“申请摄像权限录制”；④ 临摹题 2.30 需上传图片，可“本地上传图片”或“申请拍照权限”；提交校验会检查评分／原答以及视频与图片是否已上传。

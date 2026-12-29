@@ -1,0 +1,166 @@
+/* AVLT-H 表单与复核模板补充样式；外壳、按钮、面板、进度条等沿用 mmse-form.css 的设计系统。 */
+.avlt-section { scroll-margin-top: 16px; }
+.avlt-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.avlt-section-head h2 { font-size: 18px; }
+.avlt-section-head .avlt-range { color: var(--muted); font-size: 13px; }
+.avlt-instruction {
+  padding: 11px 14px; border-radius: 10px; background: #f2f6fd; border: 1px solid #dbe6f8;
+  color: #2c3f5f; font-size: 14px; line-height: 1.65;
+}
+.avlt-instruction p + p { margin-top: 4px; }
+.avlt-hint { color: var(--muted); font-size: 13px; }
+.avlt-word-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.avlt-word-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+}
+.avlt-word-name { display: inline-flex; align-items: baseline; gap: 8px; font-weight: 650; }
+.avlt-word-name .avlt-no { color: var(--muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.avlt-cat-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+  background: #eef3fb; color: #466080; font-size: 12px; font-weight: 500; white-space: nowrap;
+}
+.avlt-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.avlt-seg label {
+  position: relative; display: inline-flex; align-items: center; min-height: 34px; padding: 4px 11px;
+  border: 1px solid #cad6e8; border-radius: 999px; background: var(--paper);
+  color: #364a68; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.avlt-seg label:hover { background: #f0f5ff; border-color: #adc1e6; }
+.avlt-seg input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.avlt-seg label:has(input:focus-visible) { outline: 3px solid #4274df; outline-offset: 3px; }
+.avlt-seg label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+.avlt-seg label.is-ok:has(input:checked) { background: #1f7a5c; border-color: #1f7a5c; }
+.avlt-seg label.is-no:has(input:checked) { background: #a32935; border-color: #a32935; }
+.avlt-seg label:has(input:disabled) { opacity: .55; cursor: default; pointer-events: none; }
+.avlt-word-row.is-unable .avlt-seg,
+.avlt-word-row.is-unable .avlt-unable { pointer-events: none; opacity: .5; }
+.avlt-unable { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.avlt-spoken { display: grid; gap: 6px; }
+.avlt-spoken textarea { width: 100%; min-height: 74px; padding: 8px 11px; border: 1px solid #c9d5e7; border-radius: 8px; font: inherit; color: var(--ink); resize: vertical; }
+.avlt-spoken textarea:disabled { background: var(--subtle); color: var(--muted); }
+.avlt-spoken-label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.avlt-answer-kind { color: #36517a; font-size: 12px; font-weight: 650; }
+.avlt-score-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--subtle);
+}
+.avlt-score-row label { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; font-size: 14px; }
+.avlt-score-row input[type="number"] { width: 84px; min-height: 36px; padding: 4px 8px; text-align: center; }
+.avlt-score-row input[type="number"]:disabled { background: #eef1f6; color: var(--muted); }
+.avlt-helper { color: var(--muted); font-size: 13px; }
+.avlt-helper strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.avlt-cats { display: grid; gap: 10px; }
+.avlt-cat { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.avlt-cat h3 { font-size: 15px; }
+.avlt-cat .avlt-word-grid { gap: 6px; }
+.avlt-cat .avlt-word-row { background: var(--paper); }
+.avlt-cue-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.avlt-cue-chip { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px; background: #eaf2ff; color: #2c4f95; font-size: 13px; font-weight: 650; }
+.avlt-rec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.avlt-rec-col { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.avlt-rec-col h3 { font-size: 14px; color: #3d506f; }
+.avlt-rec-col .avlt-word-row { padding: 6px 8px 6px 11px; }
+.avlt-rec-note { color: var(--muted); font-size: 12px; }
+.avlt-readonly-val {
+  display: inline-block; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--subtle); color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.avlt-readonly-val.is-empty { color: var(--muted); }
+.avlt-badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px;
+  font-size: 12px; font-weight: 650; white-space: nowrap;
+}
+.avlt-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.avlt-badge.ok { background: #e5f4ed; color: #1b594e; }
+.avlt-badge.bad { background: var(--error-bg); color: var(--danger); }
+.avlt-badge.empty { background: #eef1f6; color: var(--muted); }
+.avlt-badge.unable { background: #fff0cd; color: #79521c; }
+.avlt-summary-table td, .avlt-summary-table th { white-space: normal; }
+.avlt-summary-table .avlt-score-cell { font-weight: 700; font-variant-numeric: tabular-nums; }
+.avlt-norm-note { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.avlt-total-list { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.avlt-total-list div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.avlt-total-list strong { font-variant-numeric: tabular-nums; }
+.avlt-record-actions { justify-content: flex-end; padding-top: 4px; }
+.avlt-final-submit { border-color: #b9cdf3; background: linear-gradient(105deg, #f8fbff, #eef4ff); }
+.avlt-final-submit h2 { font-size: 18px; }
+.avlt-final-submit .row { gap: 12px; }
+.avlt-final-submit-btn { min-height: 46px; padding: 10px 26px; font-size: 16px; font-weight: 700; }
+.avlt-final-submit.is-done { background: var(--paper); }
+.avlt-row-invalid { background: #fff4f4; border-color: #e0a7ad; box-shadow: inset 4px 0 0 #c0392b; }
+.avlt-word-row.avlt-row-invalid { border-radius: 10px; }
+.avlt-error-list { margin: 4px 0 0; padding-left: 22px; }
+.avlt-error-list a { color: inherit; text-underline-offset: 3px; }
+.avlt-readonly-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.avlt-review-note { color: var(--muted); font-size: 13px; }
+.avlt-opinion textarea {
+  width: 100%; min-height: 96px; padding: 8px 11px; border: 1px solid #c9d5e7;
+  border-radius: 8px; font: inherit; color: var(--ink); resize: vertical;
+}
+.avlt-opinion textarea[aria-invalid="true"] { border-color: #bf5161; background: #fff9fa; }
+.avlt-audit-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.avlt-audit-list li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--subtle); font-size: 13px; }
+.avlt-audit-list .code { font-size: 12px; }
+.avlt-history-table th, .avlt-history-table td { white-space: normal; }
+.avlt-history-details summary { color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; }
+.avlt-patient-tip {
+  padding: 12px 14px; border-radius: 10px; background: #f4f9f4; border: 1px solid #cfe3cf;
+  color: #21513f; font-size: 13px; line-height: 1.65;
+}
+.avlt-patient-section .avlt-instruction { background: #f7faff; border-color: #dbe6f8; }
+.avlt-patient-section.is-submitted { background: #f7faf6; border-color: #cfe3cf; }
+body.patient-final .avlt-word-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.patient-final .avlt-rec-col .avlt-word-row { padding: 8px 10px; }
+body.patient-final .avlt-page-title { font-size: clamp(24px, 3.4vw, 32px); }
+.avlt-readonly-mark { color: var(--muted); font-size: 13px; }
+.avlt-word-row.is-readonly { background: var(--subtle); }
+/* 患者端语音输入：麦克风录音 + 语音转文字（STT 接口预留） */
+.avlt-answer-line { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; }
+.avlt-answer-line textarea { flex: 1 1 320px; min-width: 0; }
+.avlt-answer-line .avlt-voice-btn { flex: none; min-height: 42px; }
+.avlt-voice-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 14px;
+  font-size: 13px; border-radius: 999px;
+}
+.avlt-patient-voice { background: #f4f6fa; }
+.avlt-patient-voice.is-empty { border-style: dashed; background: var(--subtle); }
+.avlt-patient-voice.is-empty .avlt-badge::before { background: #8a9bb4; }
+.avlt-voice-btn.is-recording { background: var(--error-bg); border-color: #d78d95; color: var(--danger); }
+.avlt-mic { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.avlt-voice-btn.is-recording .avlt-mic { animation: avlt-mic-pulse 1s ease-in-out infinite; }
+@keyframes avlt-mic-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.avlt-voice-info {
+  display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--subtle);
+}
+.avlt-voice-info.is-recording {
+  border-color: #d78d95; background: #fff5f5; color: var(--danger); font-size: 14px; font-weight: 600;
+  line-height: 1.65;
+}
+.avlt-voice-info.is-recording .hint { font-weight: 400; color: #8a3333; }
+.avlt-rec-dot {
+  display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%;
+  background: #c0392b; animation: avlt-rec-blink 1s ease-in-out infinite;
+}
+@keyframes avlt-rec-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.avlt-voice-audio { width: min(100%, 420px); max-width: 100%; height: 36px; }
+.avlt-voice-info .avlt-badge { flex: none; }
+.avlt-stt {
+  display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px;
+  background: #fff; border: 1px dashed #c9d2df;
+}
+.avlt-stt .avlt-answer-kind { margin: 0; }
+.avlt-stt-text { min-height: 21px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 复核报告：模仿 mmse-review 的域名表格与维度快照弹窗 */
+.avlt-report .mmse-domain-table td, .avlt-report .mmse-domain-table th { white-space: normal; vertical-align: middle; }
+.avlt-domain-round { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.avlt-domain-round:last-child { border-bottom: 0; padding-bottom: 0; }
+.avlt-domain-round h3 { font-size: 15px; }
+.avlt-domain-round .avlt-word-grid { gap: 6px; }
+.avlt-report .mmse-check-row { border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) {
+  .avlt-word-grid, .avlt-rec-grid { grid-template-columns: 1fr; }
+  .avlt-score-row { align-items: flex-start; }
+}

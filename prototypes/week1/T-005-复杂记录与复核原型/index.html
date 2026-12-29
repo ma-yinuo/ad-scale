@@ -63,6 +63,21 @@
       <p class="small muted">同一设计语言的复核页：只读展示提交快照 30 项原答／观察与内联评分徽标、总分 26/30 与正确／错误统计；展示医生端保存的患者语音、原始语音转文字内容（Agents 文字简化接口预留）、动作视频与临摹图片；获 REVIEW 的医生通过或带原因退回（空白 422），退回后修订保持 RETURNED、重新提交生成 sub-02 新快照，重复复核 409，无 REVIEW 403，家属 404。</p>
       <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
     </a>
+    <a class="nav-card" href="avlt-form-patient.html">
+      <h3>⑦ AVLT 听觉词汇学习测验 · 患者端 →</h3>
+      <p class="small muted">与 MMSE 患者版同一设计语言：N1–N5 多轮回忆（可朗读 12 个目标词、实际复述文字／语音输入）、N6 分类线索回忆、N7 24 词再认（是／否判断）。只记录患者回答，不显示评分与词标记；支持暂存与提交给医生。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="avlt-form-scored.html">
+      <h3>⑧ AVLT 评分端（scored） →</h3>
+      <p class="small muted">多轮词标记矩阵（N1–N5 每轮 12 词：回忆正确／未正确回忆）、N6 三分类各 4 词、N7 再认 24 词（是／否，标 R 的目标词）与 H3 表头得分；正确数为人工评分（按标记填入参考值、不自动回填），含进度、接口预览、暂存与提交复核。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="avlt-review.html">
+      <h3>⑨ AVLT 复核端（review） →</h3>
+      <p class="small muted">只读展示提交快照：各轮评分汇总（不生成单一 AVLT 分，附手册 -1.0SD 节点）、12 词多轮标记、分类线索、24 词再认判准与正确／错误徽标、提交历史与审计；获 REVIEW 的医生通过或带原因退回（空白 422），重复复核 409，无 REVIEW 403，家属 404。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
   </div>
 
   <div class="card">
