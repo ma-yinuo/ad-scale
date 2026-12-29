@@ -481,7 +481,7 @@
 | `GET /api/exchange/export?hospitalId=2&recordId=…&format=json` | 指定本地医院和单份 SCD-Q9 v1 记录。服务端核对医院、患者和脱敏标识，同一授权须覆盖该记录的 READ 和 EXPORT。格式默认 json。 | 200 下载 [JSON 样例](../../tests/fixtures/exchange/04-hospital-B-scd-q9.json) 对应结构，包含患者、评估、量表三行。转出导入件时使用已接收的源快照。 |
 | `POST /api/exchange/imports` | multipart/form-data，`file` 为 JSON 文件，`targetHospitalId` 为本地接收医院 ID。使用登录后的 CSRF 令牌。接收院和来源编码对应的医院须不同，均须有整院 DATA_MANAGER IMPORT 授权。 | 201 返回 `batchId`、`created/duplicate/conflict/error` 计数与 `rows`。行号从 1 起，成功或重复含 `identityKey`、`localId`，量表附 `origin`、`sourceStatus`。冲突附 `conflictId`，错误附 `fieldErrors`。 |
 
-包头采用 `0.1-draft` 与 `ad-course-main-records-v1`，一次 1–100 行，按患者、评估、记录的依赖顺序处理。量表绑定 `SCD-Q9 / 1 / ad-course-scdq9-v1`。本轮仅支持九题原答，其他量表或规则版本逐行返回 `UNKNOWN_VERSION`。重放和冲突对照见 [T-021](../testing/t021-exchange.md)。批量筛选导出、CSV、更多量表、冲突查询与人工决议留给 T-026。
+包头采用 `0.1-draft` 与 `ad-course-main-records-v1`，一次 1–100 行，按患者、评估、记录的依赖顺序处理。量表绑定 `SCD-Q9 / 1 / ad-course-scdq9-v1`。本轮仅支持九题原答，其他量表或规则版本逐行返回 `UNKNOWN_VERSION`。重放和冲突对照见 [T-021](../testing/t021-exchange.md)。批量筛选导出、CSV、更多量表、冲突查询与人工决议见下节 T-026。
 
 - **关联检查。** 量表沿已接收的评估快照追溯患者，同时核对本地评估归属。即使省略评估行，同包声明的关联患者也必须先通过。每个关联源 ID 的全部声明均须先返回 `CREATED` 或 `DUPLICATE`。有冲突、失败或尚未处理的声明时，依赖行返回 `ERROR`，`fieldErrors[].code` 为 `PARENT_NOT_ACCEPTED`，路径指向未通过的 `/sourcePatientId` 或 `/sourceAssessmentId`。该行不新增业务数据和身份占位，独立行继续处理。
 - **跨批次补传。** 可省略同一来源和接收院已导入且无争议的患者或评估，找不到时返回 `MISSING_PARENT`。患者或评估有未决冲突时，单传量表返回 `PARENT_NOT_ACCEPTED`。核对归属后，需在同批量表之前重传每个有争议的关联项，内容须与已接收快照一致。确认仅对本批生效，重传不会关闭冲突。
@@ -489,6 +489,24 @@
 - **评估格式错误。** 若 `sourceAssessmentId` 和 `sourcePatientId` 均合法，且与本院已接收的同一来源评估归属不符，即使 `assessedAt` 等字段无效，仍返回原字段错误并附 `conflictId`。争议只保存两个源 ID，按这两个 ID 复用编号。未绑定、归属未变或 ID 无效时不新增争议。
 - **并发导入。** 单行事务因锁冲突回滚后最多重试两次。仍失败时该行返回 `ERROR` 和 `ROW_LOCK_CONFLICT`，同包依赖行按关联检查规则处理，独立行继续导入。
 - **档案空值。** `gender`、`caseSource` 和 `birthDate` 缺省、为 `null` 或空白字符串时统一按 `null` 交换和判重。`localNo`、`name` 仍必填，非空日期必须合法。
+
+#### T-026 当前可调用范围
+
+| 入口 | 请求及权限 | 成功结果 |
+|---|---|---|
+| `GET /api/exchange/export?hospitalId=…&scaleCode=…&status=…&format=json\|csv` | 授权范围内批量导出。筛选支持 `recordId`、`hospitalId`、`patientId`、`scaleCode`、`status`、`from`、`to`，须同时具备 READ 和 EXPORT。未知参数、重复参数或空值返回 `400 INVALID_REQUEST`，无匹配记录返回 `404 NOT_FOUND`。 | 200 下载。单来源院返回单个 JSON，多来源院返回 `application/zip`，每包 1–100 行且自带父项。`format=csv` 返回 `text/csv`，使用本地状态并另列源状态。 |
+| `GET /api/exchange/conflicts?targetHospitalId=…&status=…` | DATA_MANAGER 在导入授权范围内查询冲突。`status` 取 `OPEN` 或 `RESOLVED`，均可省略。 | 200 返回 `items` 和 `total`，每项含 `conflictId`、来源与接收院、`recordType`、`localId`、`existingContent`、`incomingContent`、`status`、`revision`、`localStatus` 及决议信息。 |
+| `POST /api/exchange/conflicts/{conflictId}/resolution` | DATA_MANAGER 在导入授权范围内处理冲突。请求体含 `decision`（`KEEP_EXISTING` 或 `ACCEPT_INCOMING`）、非空 `reason`，采纳量表内容须携带 `expectedRevision`。 | 200 返回 `conflictId`、`decision`、`status=RESOLVED`；采纳时另返回 `revision` 和 `sourceStatus`。 |
+
+- **批量去重。** 同一来源身份按记录绑定版本规范化后计算指纹，重放返回 `duplicate` 且计数不变。同名不同来源的患者各自生成独立 `localId`，并附 `POSSIBLE_SAME_PERSON` 提示。
+- **冲突双快照。** 冲突同时保留 `existingContent` 和 `incomingContent`，两者内容不同。相同来件复用既有冲突编号。
+- **决议校验。** `decision` 非枚举值、`reason` 空白或超过 1000 字返回 `422 VALIDATION_FAILED`，`fieldErrors[].path` 指向 `/decision` 或 `/reason`。修订号不符返回 `409 REVISION_CONFLICT`，冲突已关闭或目标记录处于待复核、已通过时返回 `409 STATE_CONFLICT`，本地数据与冲突状态不变。
+- **父项冲突。** 患者或评估的冲突请求 `ACCEPT_INCOMING` 返回 `422`，`fieldErrors[].path` 为 `/decision`，冲突保持待处理，操作者可改用 `KEEP_EXISTING` 关闭。
+- **采纳替换。** 采纳量表内容时按导入相同的锁顺序加锁，等锁后重新读取冲突状态和当前源快照。来件省略的答案退出当前有效数据，变更日志记一条 `SAVE`。
+- **导出脱敏。** 导出答案排除 `cover.id_card`、`cover.address`、`demographics.phone_1`、`demographics.phone_2`、`demographics.wechat`，以及仅档案字段、附件类型、派生字段和只读字段。
+- **CSV 约定。** UTF-8 BOM 开头，单元格对 `=`、`+`、`-`、`@` 开头的值加前缀单引号。多选按配置选项顺序保留，数值保留真实 0，回合和矩阵按 `occurrenceKey` 另列。
+
+实际结果见 [T-026 验证记录](../testing/t026-exchange.md)。
 
 #### T-012 完整约定
 

@@ -165,7 +165,7 @@ class ExchangeFormat {
                 "ruleVersion", rule, "status", status, "answers", answers));
     }
 
-    // RFC 8785 subset: only validated small integer choices, strings and null in the T-021 snapshots.
+    // 仅对绑定版本已规范化的源快照计算指纹，包头、行号和本地状态不参与。
     static String hash(JsonNode snapshot) {
         try {
             byte[] data = JSON.writeValueAsString(snapshot).getBytes(StandardCharsets.UTF_8);

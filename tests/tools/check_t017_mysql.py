@@ -216,7 +216,7 @@ def exercise(base, sql, mmse, verify):
     print("DOCTOR login, creation, query and two-hospital isolation passed")
     if mmse:
         for name in ("001_assessment_mmse.sql", "002_scale_record_change.sql", "003_assessment_profile_and_evidence.sql",
-                     "014_exchange.sql", "015_attachment.sql", "016_selected_rating.sql"):
+                     "014_exchange.sql", "015_attachment.sql", "016_selected_rating.sql", "017_exchange_resolution.sql"):
             sql((BACKEND / "db/migrations" / name).read_text(encoding="utf-8"))
         for table in ("attachment", "mmse_evidence"):
             sql(f"GRANT DELETE ON ad_scale_test.{table} TO 'app'@'localhost'")
@@ -1339,6 +1339,8 @@ def run(work, mmse, verify, exchange=False):
                     assert staff("/scale-records/" + record["recordId"])["status"] == "APPROVED"
             if exchange:
                 verify_restart(base, sql, Client, imported)
+                from check_t026_exchange import exercise_batch
+                exercise_batch(base, sql, Client, imported[4])
             if mmse:
                 from check_t024_attachments import exercise_attachments
                 exercise_attachments(base, sql, Client, work / "private evidence", fake_evidence_png())

@@ -83,4 +83,50 @@ class ExchangeFormatTest {
         answer.put("occurrenceKey", "default").put("answerState", "UNANSWERED");
         assertThrows(ExchangeRecords.Invalid.class, () -> format.normalize(row));
     }
+
+    private ObjectNode draft(String code, String version, String rule, String answers) {
+        return (ObjectNode) json.readTree("""
+                {"recordType":"scaleRecord","sourceRecordId":"r","sourceAssessmentId":"a",
+                 "scaleCode":"%s","scaleVersion":"%s","ruleVersion":"%s","status":"DRAFT","answers":%s}
+                """.formatted(code, version, rule, answers));
+    }
+
+    @Test
+    void normalizeChoicesAndRejectPrivateFieldsAndContradictoryFollowups() {
+        var row = draft("DEMOGRAPHICS", "2", "ad-course-main-records-v2", """
+                [{"fieldId":"demographics.a9_2","occurrenceKey":"default","answerState":"ANSWERED","value":["2",1]}]
+                """);
+        var expected = format.normalize(row).snapshot();
+        var answer = (ObjectNode) row.at("/answers/0");
+        answer.set("value", json.readTree("[1,2]"));
+        assertEquals(expected, format.normalize(row).snapshot());
+        answer.set("value", json.readTree("[1,6]"));
+        assertThrows(ExchangeRecords.Invalid.class, () -> format.normalize(row));
+        answer.put("fieldId", "demographics.phone_1").put("value", "private");
+        assertThrows(ExchangeRecords.Invalid.class, () -> format.normalize(row));
+        var legacy = draft("MEDICAL-HISTORY", "1", "ad-course-main-records-v1", """
+                [{"fieldId":"history.b2","occurrenceKey":"default","answerState":"ANSWERED","value":2}]
+                """);
+        var normalized = format.normalize(legacy).snapshot();
+        assertEquals("NOT_APPLICABLE", normalized.at("/answers/1/answerState").asString());
+        assertEquals(normalized, format.normalize(normalized).snapshot());
+        ((ObjectNode) normalized.at("/answers/1")).put("answerState", "ANSWERED").put("value", 0);
+        assertThrows(ExchangeRecords.Invalid.class, () -> format.normalize(normalized));
+    }
+
+    @Test
+    void preserveConfiguredTrialsAndRealZero() {
+        var row = draft("ADAS-Cog", "1", "ad-course-adascog12-v1", """
+                [{"fieldId":"adas.word_recall.trial_errors","occurrenceKey":"trial-2","answerState":"ANSWERED","value":"0"}]
+                """);
+        var normalized = format.normalize(row).snapshot();
+        var trials = normalized.get("answers").valueStream()
+                .filter(e -> "adas.word_recall.trial_errors".equals(e.get("fieldId").asString())).toList();
+        assertEquals(3, trials.size());
+        assertTrue(trials.getFirst().get("value").isNull());
+        assertEquals(json.readTree("0"), trials.get(1).get("value"));
+        assertEquals(normalized, format.normalize(normalized).snapshot());
+        ((ObjectNode) row.at("/answers/0")).put("occurrenceKey", "default");
+        assertThrows(ExchangeRecords.Invalid.class, () -> format.normalize(row));
+    }
 }

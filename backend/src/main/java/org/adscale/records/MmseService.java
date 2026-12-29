@@ -562,18 +562,25 @@ public class MmseService {
             return record.ageAtAssessment();
         }
         var demo = byId(store.findDemographicsEntries(record.assessmentId()).orElse(List.of()));
+        return demographicsAge(demo, record.assessmentDate());
+    }
+
+    static Integer demographicsAge(Map<String, Entry> demo, LocalDate day) {
         Entry a2 = demo.get("demographics.a2");
         if (answered(a2) && a2.value() != null && a2.value().isInt()) {
             return a2.value().asInt();
         }
+        LocalDate birth = demographicsBirth(demo);
+        return birth == null || day == null || birth.isAfter(day) ? null : Period.between(birth, day).getYears();
+    }
+
+    static LocalDate demographicsBirth(Map<String, Entry> demo) {
         Entry a3 = demo.get("demographics.a3");
-        if (answered(a3) && a3.value() != null && record.assessmentDate() != null) {
+        if (answered(a3) && a3.value() != null) {
             try {
-                LocalDate birth = LocalDate.parse(a3.value().asString());
-                if (!birth.isAfter(record.assessmentDate())) {
-                    return Period.between(birth, record.assessmentDate()).getYears();
-                }
+                return LocalDate.parse(a3.value().asString());
             } catch (RuntimeException ignored) {
+                // 允许历史档案回退到其他出生日期来源。
             }
         }
         return null;
@@ -653,7 +660,11 @@ public class MmseService {
     }
 
     private static LinkedHashMap<String, Entry> draftValues(Scale scale, Record record) {
-        var values = byId(record.draft());
+        return draftValues(scale, record.draft());
+    }
+
+    static LinkedHashMap<String, Entry> draftValues(Scale scale, List<Entry> draft) {
+        var values = byId(draft);
         for (Field field : scale.mmse() ? MmseFields.RETRIES : List.<Field>of()) {
             Entry retry = values.get(field.fieldId());
             // Older drafts had no control field. An actual recorded repeat is evidence of presentation.
@@ -722,7 +733,6 @@ public class MmseService {
     }
 
     static void addValidated(Field field, Entry entry, Map<String, Entry> result) {
-        if (!MmseFields.DEFAULT.equals(entry.occurrenceKey())) throw invalidEntry(entry);
         addValidated(field, entry, result, null);
     }
 
@@ -829,13 +839,8 @@ public class MmseService {
             }
         }
         var demo = byId(store.findDemographicsEntries(record.assessmentId()).orElse(List.of()));
-        Entry a3 = demo.get("demographics.a3");
-        if (answered(a3) && a3.value() != null) {
-            try {
-                return LocalDate.parse(a3.value().asString());
-            } catch (RuntimeException ignored) {
-            }
-        }
+        var birth = demographicsBirth(demo);
+        if (birth != null) return birth;
         if (scope.allows(Action.READ_PROFILE)) {
             var profile = guard.assessmentProfile(record.patientId(), scope).orElse(null);
             if (profile != null && profile.birthDate() != null) {
@@ -845,7 +850,7 @@ public class MmseService {
         return null;
     }
 
-    private static void validateContext(Map<String, Entry> values, LocalDate assessmentDate, Integer age, LocalDate birthDate) {
+    static void validateContext(Map<String, Entry> values, LocalDate assessmentDate, Integer age, LocalDate birthDate) {
         Entry birth = values.get("demographics.a3");
         if (birth != null && "ANSWERED".equals(birth.answerState()) && LocalDate.parse(birth.value().asString()).isAfter(assessmentDate)) {
             throw MmseFailure.validation(List.of(fieldError(birth.fieldId(), "出生日期不晚于评估日期")));
@@ -889,7 +894,7 @@ public class MmseService {
         return new FieldError(fieldId, MmseFields.DEFAULT, null, message);
     }
 
-    private static LinkedHashMap<String, Entry> byId(List<Entry> entries) {
+    static LinkedHashMap<String, Entry> byId(List<Entry> entries) {
         var result = new LinkedHashMap<String, Entry>();
         entries.forEach(entry -> result.put(entry.key(), entry));
         return result;
