@@ -19,8 +19,8 @@ import {
   recordStatus,
   assessmentScale,
   assessmentScales,
+  complexScaleForm,
   mmseScale,
-  ordinaryScales,
   type Assessment,
   type Page,
   type Patient,
@@ -44,14 +44,27 @@ const loadError = ref('')
 const creating = ref(false)
 const saving = ref(false)
 const createError = ref('')
+const maxScalesPerAssessment = 5
+const clinicDemoScaleCodes = new Set([
+  'MMSE',
+  'SCD-Q9',
+  'DEMOGRAPHICS',
+  'MEDICAL-HISTORY',
+  'FAQ',
+])
 const ordinaryEnabled =
   clinicDemo || import.meta.env.VITE_ENABLE_ORDINARY_SCALES === 'true'
+const complexDraftsEnabled =
+  !clinicDemo && import.meta.env.VITE_ENABLE_COMPLEX_DRAFTS === 'true'
 const availableScales = computed(() => {
   const hospitalId = patient.value?.hospitalId
   if (!hospitalId) return []
-  return (ordinaryEnabled ? assessmentScales : [mmseScale]).filter(({ code }) =>
-    canCreateScale(hospitalId, patientId, code),
-  )
+  return assessmentScales.filter(({ code }) => {
+    if (!canCreateScale(hospitalId, patientId, code)) return false
+    if (clinicDemo) return clinicDemoScaleCodes.has(code)
+    if (code === mmseScale.code) return true
+    return complexScaleForm(code) ? complexDraftsEnabled : ordinaryEnabled
+  })
 })
 const selectedScales = ref<string[]>([])
 const selectingMmse = computed(() =>
@@ -149,7 +162,7 @@ function openAssessment() {
   const localDate = new Date()
   localDate.setMinutes(localDate.getMinutes() - localDate.getTimezoneOffset())
   assessedAt.value = localDate.toISOString().slice(0, 16)
-  const preferred = clinicDemo ? ordinaryScales[0]!.code : mmseScale.code
+  const preferred = clinicDemo ? 'SCD-Q9' : mmseScale.code
   const initial =
     availableScales.value.find(({ code }) => code === preferred) ??
     availableScales.value[0]
@@ -168,6 +181,8 @@ async function createAssessment() {
       selectedScales.value.includes(scale.code),
     )
     if (!selected.length) throw new Error('请选择至少一张量表。')
+    if (selected.length > maxScalesPerAssessment)
+      throw new Error(`每次评估最多选择 ${maxScalesPerAssessment} 张量表。`)
     const assessment = await apiWrite<Assessment>(
       path + '/assessments',
       'POST',
@@ -320,6 +335,11 @@ onMounted(async () => {
                 type="checkbox"
                 :value="scale.code"
                 :checked="selectedScales.includes(scale.code)"
+                :disabled="
+                  scale.code !== mmseScale.code &&
+                  !selectedScales.includes(scale.code) &&
+                  selectedScales.length >= maxScalesPerAssessment
+                "
                 @change="
                   selectScale(
                     scale.code,
@@ -328,9 +348,15 @@ onMounted(async () => {
                 "
               />
               {{ scale.label }}
-              <span>版本 {{ scale.version }}</span>
+              <span>
+                版本 {{ scale.version
+                }}{{ complexScaleForm(scale.code) ? ' · 公共字段' : '' }}
+              </span>
             </label>
           </div>
+          <p v-if="selectedScales.length >= maxScalesPerAssessment" class="muted">
+            已选择 {{ maxScalesPerAssessment }} 张量表，达到单次评估上限。
+          </p>
         </fieldset>
         <label v-if="canReuseBirthDate" class="inline-choice">
           <input v-model="reuseBirthDate" type="checkbox" :disabled="saving" />
