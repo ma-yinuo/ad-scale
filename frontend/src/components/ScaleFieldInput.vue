@@ -13,6 +13,7 @@ const props = defineProps<{
   answer?: Answer
   index: number
   disabled: boolean
+  readOnly: boolean
   pendingPermission?: boolean
   error?: string
 }>()
@@ -83,11 +84,11 @@ function editMultiple(code: AnswerCode, event: Event) {
 <template>
   <fieldset
     class="question"
-    :disabled="disabled"
+    :disabled="disabled || readOnly"
     :aria-describedby="error ? id + '-error' : undefined"
   >
     <legend>{{ index + 1 }}. {{ field.label }}</legend>
-    <p v-if="field.readOnly" class="muted">{{ displayValue }}</p>
+    <p v-if="readOnly" class="muted">{{ displayValue }}</p>
     <div v-else-if="field.options?.length" class="options">
       <label
         v-for="option in field.options"
@@ -112,28 +113,6 @@ function editMultiple(code: AnswerCode, event: Event) {
         {{ option.label }}
       </label>
       <button
-        v-if="!disabled && allowsUnable"
-        type="button"
-        class="text-button"
-        :aria-pressed="isUnable"
-        @click="
-          emit('change', null, isUnable ? 'UNANSWERED' : 'UNABLE_TO_COMPLETE')
-        "
-      >
-        {{ isUnable ? '取消无法回答' : '无法回答' }}
-      </button>
-      <button
-        v-if="!disabled && allowsNotChecked"
-        type="button"
-        class="text-button"
-        :aria-pressed="isNotChecked"
-        @click="
-          emit('change', null, isNotChecked ? 'UNANSWERED' : 'NOT_CHECKED')
-        "
-      >
-        {{ isNotChecked ? '取消未查' : '未查' }}
-      </button>
-      <button
         v-if="!disabled && (value !== null || isUnable || isNotChecked)"
         type="button"
         class="text-button"
@@ -148,6 +127,9 @@ function editMultiple(code: AnswerCode, event: Event) {
         :id="id"
         class="scale-scalar"
         :type="value === 'NA' ? 'text' : inputType"
+        :min="inputType === 'number' ? field.minimum : undefined"
+        :max="inputType === 'number' ? field.maximum : undefined"
+        :maxlength="inputType === 'text' ? field.maxLength : undefined"
         :step="
           field.type === 'integer' || field.type === 'integer_or_na'
             ? 1
@@ -178,6 +160,33 @@ function editMultiple(code: AnswerCode, event: Event) {
         {{ value === 'NA' ? '改填月数' : '标为 NA' }}
       </button>
     </template>
+    <div
+      v-if="!readOnly && !disabled && (allowsUnable || allowsNotChecked)"
+      class="options"
+    >
+      <button
+        v-if="allowsUnable"
+        type="button"
+        class="text-button"
+        :aria-pressed="isUnable"
+        @click="
+          emit('change', null, isUnable ? 'UNANSWERED' : 'UNABLE_TO_COMPLETE')
+        "
+      >
+        {{ isUnable ? '取消无法回答' : '无法回答' }}
+      </button>
+      <button
+        v-if="allowsNotChecked"
+        type="button"
+        class="text-button"
+        :aria-pressed="isNotChecked"
+        @click="
+          emit('change', null, isNotChecked ? 'UNANSWERED' : 'NOT_CHECKED')
+        "
+      >
+        {{ isNotChecked ? '取消未查' : '未查' }}
+      </button>
+    </div>
     <p v-if="pendingPermission" class="muted">保存前置答案后可填写此项。</p>
     <p v-if="error" :id="id + '-error'" class="field-error">{{ error }}</p>
   </fieldset>

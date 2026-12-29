@@ -41,7 +41,7 @@
 | `POST /api/scale-records/{recordId}/submissions` | 正式提交和重新提交均要求医务人员身份及 `SUBMIT` 权限。家属向可见记录发起该操作时返回 `403 FORBIDDEN`。请求传 `expectedRevision`，成功时创建快照并返回 `submissionId`、状态和修订号。实现方 BE1。 |
 | `GET /api/scale-records/{recordId}/submissions/{submissionId}` | 按角色授权读取提交快照及复核结论。实现方 BE1。 |
 | `POST /api/scale-records/{recordId}/submissions/{submissionId}/review` | 输入 `expectedRevision`、`decision`（`APPROVE` 或 `RETURN`）。仅有 REVIEW 授权的医生可操作当前待复核快照。退回时 reason 去除首尾空白后必填。返回复核 ID、状态和修订号。实现方 BE1。 |
-| `GET /api/reports/records`、`GET /api/reports/stats` | 使用相同的医院、患者、评估日期、量表和状态筛选。列表分页，统计覆盖全部匹配记录。目录与后续实现分工见 T-003 和任务表。 |
+| `GET /api/reports/records`、`GET /api/reports/stats` | T-025 提供历史列表和基础统计，按医院、患者、评估日期、量表和状态筛选。列表分页，统计覆盖全部匹配记录。 |
 | <code>POST /api/attachments</code>、<code>GET /api/attachments/{attachmentId}</code>、<code>GET /api/attachments/{attachmentId}/content</code> | 上传以 multipart 传目标记录与文件，写入限获授权的医务账号，按记录归属校验附件读取与关联。家属首版无附件操作权限。 |
 | <code>GET /api/scale-records/{recordId}/attachments/unreferenced</code>、<code>DELETE /api/scale-records/{recordId}/attachments/{attachmentId}</code> | 有整份量表施测权限的医务人员可在草稿或已退回答卷中查询、撤回从未引用的上传。 |
 | <code>GET /api/exchange/export</code>、<code>POST /api/exchange/imports</code> | 按授权导出 JSON/CSV 或导入 JSON，负责方 BE2。 |
@@ -380,6 +380,7 @@
 
 ### 3.8 复杂临床量表（VFT、STT、ADAS-Cog、CDR、LOGICAL-MEMORY、MOCA-B、AVLT、BNT、MES）v1
 
+- 量表配置的 `fields[]` 在文本字段已声明长度限制时返回可选整数 `maxLength`，例如 CDR 知情者访谈为 1000。前端可用于输入提示和限制，草稿仍由服务端校验。
 - **VFT & STT**：支持 `TEXTS`（含空列表 `[]`）及 `UNABLE_TO_COMPLETE`；`VFT` 4 时段词表与 `correct_count` 写入公共 `vft`，`STT` 练习/正式秒数（`duration`）写入公共 `stt`。
 - **ADAS-Cog**：12 项人工评分（含第 12 项 `adas.attention`）与 `adas.total`（0–75），按原始精度求和后四舍五入保留两位小数（MAT-T011-01、MAT-020）；另配 7 个本地辅助字段（`adas.word_recall.word_response`、`adas.word_recall.trial_errors`、`adas.word_recall.reference_mean`、`adas.word_recognition.word_response`、`adas.word_recognition.trial_errors`、`adas.word_recognition.reference_mean` 与 `adas.reference_total`），共 20 个定义字段（`/configuration` 按 `occurrence` 展开为 88 项）。
 - **CDR**：`cdr.subj.name_address_repeat` 按 `trial-1`、`trial-2`、`trial-3` 独立保存（允许空数组 `[]`，多选须严格升序）；6 项知情者访谈记录 `maxLength: 1000`；`cdr.global` 保留人工判定，`cdr.sb` 在六域齐全时求和（MAT-T011-02、MAT-T011-03）。
@@ -392,9 +393,15 @@
 
 ### 4.1 查询与统计
 
+T-025 的列表要求同一条授权含 `READ` 和 `QUERY`，统计要求同一条授权含 `READ` 和 `STAT`。每次请求按有效授权限定医院、患者、量表和可读字段。省略医院时汇总全部满足相应权限的医院。家属通过患者历史入口查看获准内容。指定不可见的医院、患者、量表范围或医院与患者不匹配时返回 `404 NOT_FOUND`，可见但缺少操作授权时返回 `403 FORBIDDEN`。
+
+未使用的参数请省略。医院和患者 ID 使用规范的正整数文本，量表编码以大写字母开头，可含大小写字母、数字、下划线和连字符，最长 64 字符。授权和筛选均按原编码精确匹配，如 `ADAS-Cog`。状态可选 `DRAFT`、`PENDING_REVIEW`、`RETURNED`、`APPROVED`。参数值为空、重复、未定义、日期非法或起日迟于止日均返回 `400 INVALID_REQUEST`，通过 `fieldErrors[].path` 定位参数。
+
 列表、统计和导出共用筛选参数及数据授权。`hospitalId`、`patientId`、`scaleCode`、`status` 为可选的精确过滤条件。`from` 与 `to` 为可选的 Asia/Shanghai 日历日期，均包含该日。服务端转换为起日零点（包含）至结束日次日零点（排除）。`status` 使用本地记录状态。列表按评估时间降序、记录 ID 升序分页。统计覆盖全部匹配记录，传入 `page` 或 `size` 时返回 `400 INVALID_REQUEST`。
 
-`submittedAt` 为最近一次本院提交时间。尚无本院提交时为 `null`。`sourceStatus` 仅记录来源状态，本地新建时为 `null`。`submittedCount` 统计当前为 `PENDING_REVIEW` 或 `APPROVED` 的记录。`submittedRate` 为 `submittedCount / recordCount`，范围为 0–1，空分母返回 `null`。
+`origin` 为 `LOCAL` 或 `IMPORT`。`submittedAt` 为最近一次本院提交时间。尚无本院提交时为 `null`。`sourceStatus` 仅记录来源状态，本地新建时为 `null`。`submittedCount` 统计当前为 `PENDING_REVIEW` 或 `APPROVED` 的记录。`submittedRate` 为 `submittedCount / recordCount`，范围为 0–1，空分母返回 `null`。
+
+草稿和退回记录使用当前草稿，待复核和已通过记录使用最近一次本院提交快照。统计遇到绑定版本或规则不可用时返回 `409 CONFIGURATION_UNAVAILABLE`，已提交记录缺少对应快照时返回 `409 STATE_CONFLICT`。
 
 `missingGroups` 按字段 ID 汇总，并按字段 ID 升序返回。每组统计当前账号可读且适用的字段实例，包含可读的专业字段。`ASSESS` 决定专业字段能否写入，读取范围依读授权。只列 `applicableCount` 大于 0 的字段，`unanswered`、`notChecked`、`unableToComplete`、`answered` 的和等于 `applicableCount`。不适用或不在记录绑定版本内的字段实例均排除。数值 0、主动 NA 和合法的已答空数组属于 `answered`。有序文本或记录列表以一个 `fieldId + occurrenceKey` 计一个实例。统计沿用字段实例状态，列表内部的空位或未达提交完整性要求由字段校验报告。配置独立定义的重复实例逐一统计。
 
@@ -407,6 +414,7 @@
   "items": [
     {
       "recordId": "rec-hist-01",
+      "origin": "LOCAL",
       "assessmentId": "asm-01",
       "patientId": "3",
       "hospitalId": "1",
@@ -421,6 +429,7 @@
     },
     {
       "recordId": "rec-labs-01",
+      "origin": "LOCAL",
       "assessmentId": "asm-01",
       "patientId": "3",
       "hospitalId": "1",

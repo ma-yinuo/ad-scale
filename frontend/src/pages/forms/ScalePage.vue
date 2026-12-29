@@ -20,6 +20,7 @@ import {
   recordPath,
   recordStatus,
   ordinaryScale,
+  complexScaleForm,
   mmseScale,
   type Assessment,
   type Page,
@@ -79,7 +80,10 @@ const conflicts = computed(() =>
   fields.value.filter((field) => conflictKeys.value.includes(key(field))),
 )
 const scale = computed(
-  () => record.value && ordinaryScale(record.value.scaleCode),
+  () =>
+    record.value &&
+    (ordinaryScale(record.value.scaleCode) ??
+      complexScaleForm(record.value.scaleCode)),
 )
 const visible = computed(() => visibleFields(fields.value, current))
 const serverVisible = computed(
@@ -256,7 +260,8 @@ async function load(keepChanges = false, afterSave = false) {
       )
       return
     }
-    if (!ordinaryScale(detail.scaleCode))
+    const complexForm = complexScaleForm(detail.scaleCode)
+    if (!ordinaryScale(detail.scaleCode) && !complexForm)
       throw new Error('当前录入页不支持此量表。')
     if (
       !Array.isArray(configuration.fields) ||
@@ -264,7 +269,18 @@ async function load(keepChanges = false, afterSave = false) {
     ) {
       throw new Error('未收到可用的题目配置。请检查接口配置后重试。')
     }
-    const currentFields = configuration.fields.map(normalizeScaleField)
+    const configuredFields = configuration.fields.map(normalizeScaleField)
+    const currentFields = complexForm
+      ? complexForm.sections.flatMap(({ title, fieldIds }) =>
+          fieldIds.flatMap((id) =>
+            configuredFields
+              .filter((field) => field.fieldId === id)
+              .map((field) => ({ ...field, section: title })),
+          ),
+        )
+      : configuredFields
+    if (!currentFields.length)
+      throw new Error('当前账号没有可查看的公共录入字段。')
     const latest = Object.fromEntries(
       [...detail.answers, ...(detail.scores ?? [])].map((answer) => [
         key(answer),
@@ -461,6 +477,9 @@ onBeforeRouteLeave(
 
   <div v-if="record" class="scale-workspace">
     <form class="scale-form" @submit.prevent="save">
+      <p v-if="complexScaleForm(record.scaleCode)" class="muted">
+        本页可录入并暂存该量表的公共字段。
+      </p>
       <p v-if="!canEdit" class="muted">此记录当前仅可查看。</p>
       <p v-if="record?.scoreReference" class="muted">
         参考阈值 ≥{{ record.scoreReference.minimumInclusive }} 分，
@@ -524,7 +543,8 @@ onBeforeRouteLeave(
               !serverVisible.has(key(field)),
             )
           "
-          :disabled="saving || loading || !editable(field)"
+          :read-only="!editable(field)"
+          :disabled="saving || loading"
           @change="(val, state) => update(field, val, state)"
         />
       </section>
