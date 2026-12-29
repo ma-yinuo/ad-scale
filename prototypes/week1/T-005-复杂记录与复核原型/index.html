@@ -140,6 +140,22 @@
       <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
     </a>
 
+    <a class="nav-card" href="stt-form-patient.html">
+      <h3>㉒ STT 形状连线测试 · 患者端（四阶段交互连线 + 自动计时） →</h3>
+      <p class="small muted">H6 形状连线测试（shape trailing test，STT；字段前缀 stt.*，资源 stt-v1.json）：依次完成 STT-A 练习（8 题）→ STT-A 正式测验（25 题）→ STT-B 练习（15 图形，含干扰项）→ STT-B 正式测验（49 图形，含干扰项）共 4 个阶段；连线交互仿 MoCA 患者端执行连线——不设「开始」按钮，直接在图板上点击数字连线，<b>首次点击（开始连接）即自动开始计时</b>（STT-A 按数字顺序；STT-B 按数字顺序且正方形／圆形交替），点错即时提示并计错误提示次数，可勾选「我无法完成本阶段」；只记录施测过程（用时、错误提示、连线路径），不显示评分，提交后同步到评分端。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="stt-form-scored.html">
+      <h3>㉓ STT 评分端（scored） →</h3>
+      <p class="small muted">10 个评定者字段（全部 requiresAssess、allowUnable、不计分）：四阶段耗时（INTEGER 0–86400，秒）、STT-B 练习与正式测验提示次数（INTEGER 0–999，无提示 0 次与未施测分开）、四阶段施测观察（TEXT，去空白非空 ≤2000 字符）；每个阶段直接显示「患者端施测结果」（大号患者端计时 + 错误提示 + 已连接数）与连线后的题图（患者连线叠加显示），耗时／提示次数／施测观察字段留给医生对照评定记录；另有年龄分层 -1.0SD 节点对照（50–59／60–69／70–79 岁：STT-A 70／80／100 秒，STT-B 180／200／240 秒；异常值 ≥ 节点）、接口预览、暂存草稿、提交复核与 403／404 权限演示。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="stt-review.html">
+      <h3>㉔ STT 复核端（review） →</h3>
+      <p class="small muted">与 MMSE／VFT 复核同一设计语言的复核报告：患者基本信息、量表评分结果（STT-A／STT-B 正式耗时与年龄分层节点对照、10 个字段记录，是否同意与问题是什么，点击项目查看提交快照的题图与患者端施测记录）、评分复核情况、认知能力分析、综合复核意见、后续建议、复核人员签字、提交历史、审计轨迹与复核结论（通过前完成清单；退回弹窗原因必填，空白 422；无 REVIEW 403；重复复核 409）。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
+
   </div>
 
   <div class="card">
@@ -172,7 +188,7 @@
         <tr><td>AVLT</td><td>SRC-01 p16</td><td>多轮回忆 / 分类线索 / 再认矩阵</td><td>词表（只读）</td><td>再认说明 N7；D04</td></tr>
         <tr><td>VFT</td><td>SRC-01 p16</td><td>按时段记录词语</td><td>无图</td><td>计数规则未明；D05</td></tr>
         <tr><td>BNT</td><td>SRC-01 p16–17 + 量表模板 p1–30</td><td>题图命名 / 提示 / 辨认</td><td>30 张图卡</td><td>题号不连续、图卡编号歧义；D06–D09</td></tr>
-        <tr><td>STT</td><td>SRC-01 p17–20</td><td>A/B 练习+正式图+计时</td><td>连线图 p18–20，拍照上传</td><td>STT-A 练习缺失；D11–D12</td></tr>
+        <tr><td>STT</td><td>SRC-01 p17–20 + SRC-04 p4–5</td><td>A/B 练习+正式图+计时+提示次数</td><td>连线图 p17–20（按原图位置还原为 SVG 图板）</td><td>节点比较仅取相应 A／B 正式耗时（MAT-017）；D11–D12</td></tr>
         <tr><td>逻辑记忆</td><td>SRC-01 p21–22</td><td>即时/延时单元记录</td><td>故事（只读）</td><td>故事与评分原则冲突；D13–D14</td></tr>
         <tr><td>MES</td><td>SRC-01 p23–24</td><td>多轮回忆/动作/专业评分</td><td>句子、手指动作要领</td><td>第5题左右手；D15–D17</td></tr>
         <tr><td>MoCA-B</td><td>SRC-01 p29–30 + MoCA 模板 p1</td><td>多题型+人工评分</td><td>视知觉/命名/注意图卡、连线图</td><td>连线图倒置；D18–D20</td></tr>
