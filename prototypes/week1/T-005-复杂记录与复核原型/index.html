@@ -108,6 +108,21 @@
       <p class="small muted">与 MMSE／AVLT 复核同一设计语言：患者基本信息、量表评分结果（11 个项目得分、是否同意与问题是什么，点击项目查看提交快照）、评分复核情况、认知能力分析、综合复核意见、后续建议、复核人员签字、提交历史、审计轨迹与复核结论（通过前完成清单；退回弹窗原因必填，空白 422；无 REVIEW 403；重复复核 409）。</p>
       <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
     </a>
+    <a class="nav-card" href="vft-form-patient.html">
+      <h3>⑯ VFT 词语流畅性测试 · 患者端（仿 MoCA 六、词语流畅性：1 分钟计时 + 语音录入） →</h3>
+      <p class="small muted">完整对齐 <code>moca-form-patient.html</code> 六、词语流畅性的格式：区块头「词语流畅性（动物）」+ 指导语 + 1 分钟计时器 + 语音录入，不设填空、不划分时段。点击「语音输入」开始录音并自动计时 1 分钟；停止录音则计时暂停，重新录音重置为 01:00；时间到自动停止录音。语音转文字为 STT 接口预留（当前示例转写），患者原录音与转写同步给医生端；不显示评分。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="vft-form-scored.html">
+      <h3>⑰ VFT 评分端（scored，仿 MoCA 词语流畅性） →</h3>
+      <p class="small muted">对齐 <code>moca-form-scored.html</code> 词语流畅性的格式：患者原录音 + 语音转写 + 指导语 + 说明 + <code>vft.total_score</code> 人工总分（INTEGER 0–500，按原表记录、不自动合计，重复词与类别边缘项由评定者核定 MAT-T010-02）；不设填空与时段划分，附录音转写参考词数与教育分层参考节点（初中 12／高中 13／大学 14，-1.0SD）、接口预览、暂存草稿、提交复核与 403／404 权限演示。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="vft-review.html">
+      <h3>⑱ VFT 复核端（review） →</h3>
+      <p class="small muted">与 AVLT／MoCA 复核同一设计语言的复核报告：患者基本信息、量表评分结果（「词语流畅性（动物）· 人工总分」一项，是否同意与问题是什么，点击项目查看提交快照——只显示患者一整段录音与整段录音转文字、人工总分与参考节点，不按词拆分、不分时段）、评分复核情况、认知能力分析、综合复核意见、后续建议、复核人员签字、提交历史、审计轨迹与复核结论（通过前完成清单；退回弹窗原因必填，空白 422；无 REVIEW 403；重复复核 409）。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
 
   </div>
 
