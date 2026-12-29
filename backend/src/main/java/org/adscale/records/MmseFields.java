@@ -127,6 +127,10 @@ final class MmseFields {
         boolean numericText() { return spec != null && Boolean.TRUE.equals(spec.numericText()); }
         boolean profileOnly() { return spec != null && Boolean.TRUE.equals(spec.profileOnly()); }
         boolean profileSnapshot() { return spec != null && Boolean.TRUE.equals(spec.profileSnapshot()); }
+        boolean requiresAssess() {
+            return type == Type.SCORE || type == Type.RATING
+                    || (spec != null && Boolean.TRUE.equals(spec.requiresAssess()));
+        }
         boolean score() {
             return type == Type.SCORE || type == Type.RATING || type == Type.DERIVED;
         }

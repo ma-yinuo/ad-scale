@@ -14,7 +14,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 1000,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n1.score",
@@ -27,7 +28,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 12,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n1.spoken",
@@ -39,7 +41,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n1.word_01.mark",
@@ -54,7 +57,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n1.word_10.mark",
@@ -69,7 +73,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n1.word_11.mark",
@@ -84,7 +89,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n1.word_12.mark",
@@ -99,7 +105,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n1.word_02.mark",
@@ -114,7 +121,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n1.word_03.mark",
@@ -129,7 +137,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n1.word_04.mark",
@@ -144,7 +153,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n1.word_05.mark",
@@ -159,7 +169,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n1.word_06.mark",
@@ -174,7 +185,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n1.word_07.mark",
@@ -189,7 +201,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n1.word_08.mark",
@@ -204,7 +217,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n1.word_09.mark",
@@ -219,7 +233,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n2.score",
@@ -232,7 +247,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 12,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n2.spoken",
@@ -244,7 +260,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n2.word_01.mark",
@@ -259,7 +276,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n2.word_10.mark",
@@ -274,7 +292,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n2.word_11.mark",
@@ -289,7 +308,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n2.word_12.mark",
@@ -304,7 +324,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n2.word_02.mark",
@@ -319,7 +340,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n2.word_03.mark",
@@ -334,7 +356,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n2.word_04.mark",
@@ -349,7 +372,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n2.word_05.mark",
@@ -364,7 +388,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n2.word_06.mark",
@@ -379,7 +404,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n2.word_07.mark",
@@ -394,7 +420,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n2.word_08.mark",
@@ -409,7 +436,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n2.word_09.mark",
@@ -424,7 +452,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n3.score",
@@ -437,7 +466,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 12,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n3.spoken",
@@ -449,7 +479,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n3.word_01.mark",
@@ -464,7 +495,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n3.word_10.mark",
@@ -479,7 +511,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n3.word_11.mark",
@@ -494,7 +527,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n3.word_12.mark",
@@ -509,7 +543,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n3.word_02.mark",
@@ -524,7 +559,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n3.word_03.mark",
@@ -539,7 +575,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n3.word_04.mark",
@@ -554,7 +591,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n3.word_05.mark",
@@ -569,7 +607,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n3.word_06.mark",
@@ -584,7 +623,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n3.word_07.mark",
@@ -599,7 +639,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n3.word_08.mark",
@@ -614,7 +655,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n3.word_09.mark",
@@ -629,7 +671,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n4.score",
@@ -642,7 +685,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 12,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n4.spoken",
@@ -654,7 +698,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n4.word_01.mark",
@@ -669,7 +714,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n4.word_10.mark",
@@ -684,7 +730,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n4.word_11.mark",
@@ -699,7 +746,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n4.word_12.mark",
@@ -714,7 +762,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n4.word_02.mark",
@@ -729,7 +778,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n4.word_03.mark",
@@ -744,7 +794,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n4.word_04.mark",
@@ -759,7 +810,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n4.word_05.mark",
@@ -774,7 +826,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n4.word_06.mark",
@@ -789,7 +842,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n4.word_07.mark",
@@ -804,7 +858,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n4.word_08.mark",
@@ -819,7 +874,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n4.word_09.mark",
@@ -834,7 +890,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n5.score",
@@ -847,7 +904,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 12,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n5.spoken",
@@ -859,7 +917,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n5.word_01.mark",
@@ -874,7 +933,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n5.word_10.mark",
@@ -889,7 +949,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n5.word_11.mark",
@@ -904,7 +965,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n5.word_12.mark",
@@ -919,7 +981,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n5.word_02.mark",
@@ -934,7 +997,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n5.word_03.mark",
@@ -949,7 +1013,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n5.word_04.mark",
@@ -964,7 +1029,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n5.word_05.mark",
@@ -979,7 +1045,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n5.word_06.mark",
@@ -994,7 +1061,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n5.word_07.mark",
@@ -1009,7 +1077,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n5.word_08.mark",
@@ -1024,7 +1093,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n5.word_09.mark",
@@ -1039,7 +1109,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n6.score",
@@ -1052,7 +1123,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 12,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n6.spoken",
@@ -1064,7 +1136,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n6.word_01.mark",
@@ -1079,7 +1152,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n6.word_10.mark",
@@ -1094,7 +1168,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n6.word_11.mark",
@@ -1109,7 +1184,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n6.word_12.mark",
@@ -1124,7 +1200,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n6.word_02.mark",
@@ -1139,7 +1216,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n6.word_03.mark",
@@ -1154,7 +1232,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n6.word_04.mark",
@@ -1169,7 +1248,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n6.word_05.mark",
@@ -1184,7 +1264,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n6.word_06.mark",
@@ -1199,7 +1280,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n6.word_07.mark",
@@ -1214,7 +1296,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n6.word_08.mark",
@@ -1229,7 +1312,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n6.word_09.mark",
@@ -1244,7 +1328,8 @@
         "回忆正确": "回忆正确",
         "未正确回忆": "未正确回忆"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.score",
@@ -1257,7 +1342,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 24,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.right_01.answer",
@@ -1272,7 +1358,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.right_10.answer",
@@ -1287,7 +1374,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.right_11.answer",
@@ -1302,7 +1390,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.right_12.answer",
@@ -1317,7 +1406,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.right_02.answer",
@@ -1332,7 +1422,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.right_03.answer",
@@ -1347,7 +1438,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.right_04.answer",
@@ -1362,7 +1454,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.right_05.answer",
@@ -1377,7 +1470,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.right_06.answer",
@@ -1392,7 +1486,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.right_07.answer",
@@ -1407,7 +1502,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.right_08.answer",
@@ -1422,7 +1518,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.right_09.answer",
@@ -1437,7 +1534,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.left_01.answer",
@@ -1452,7 +1550,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.left_10.answer",
@@ -1467,7 +1566,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.left_11.answer",
@@ -1482,7 +1582,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.left_12.answer",
@@ -1497,7 +1598,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.left_02.answer",
@@ -1512,7 +1614,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.left_03.answer",
@@ -1527,7 +1630,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.left_04.answer",
@@ -1542,7 +1646,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.left_05.answer",
@@ -1557,7 +1662,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.left_06.answer",
@@ -1572,7 +1678,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.left_07.answer",
@@ -1587,7 +1694,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.left_08.answer",
@@ -1602,7 +1710,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "avlt.n7.left_09.answer",
@@ -1617,7 +1726,8 @@
         "是": "是",
         "否": "否"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     }
   ]
 }

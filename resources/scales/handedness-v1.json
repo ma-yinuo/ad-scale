@@ -17,7 +17,8 @@
         "0": "右手完成",
         "1": "双手均可",
         "2": "左手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_01.right_score",
@@ -33,7 +34,8 @@
         "0": "左手完成",
         "1": "双手均可",
         "2": "右手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_02.left_score",
@@ -49,7 +51,8 @@
         "0": "右手完成",
         "1": "双手均可",
         "2": "左手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_02.right_score",
@@ -65,7 +68,8 @@
         "0": "左手完成",
         "1": "双手均可",
         "2": "右手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_03.left_score",
@@ -81,7 +85,8 @@
         "0": "右手完成",
         "1": "双手均可",
         "2": "左手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_03.right_score",
@@ -97,7 +102,8 @@
         "0": "左手完成",
         "1": "双手均可",
         "2": "右手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_04.left_score",
@@ -113,7 +119,8 @@
         "0": "右手完成",
         "1": "双手均可",
         "2": "左手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_04.right_score",
@@ -129,7 +136,8 @@
         "0": "左手完成",
         "1": "双手均可",
         "2": "右手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_05.left_score",
@@ -145,7 +153,8 @@
         "0": "右手完成",
         "1": "双手均可",
         "2": "左手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_05.right_score",
@@ -161,7 +170,8 @@
         "0": "左手完成",
         "1": "双手均可",
         "2": "右手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_06.left_score",
@@ -177,7 +187,8 @@
         "0": "右手完成",
         "1": "双手均可",
         "2": "左手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_06.right_score",
@@ -193,7 +204,8 @@
         "0": "左手完成",
         "1": "双手均可",
         "2": "右手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_07.left_score",
@@ -209,7 +221,8 @@
         "0": "右手完成",
         "1": "双手均可",
         "2": "左手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_07.right_score",
@@ -225,7 +238,8 @@
         "0": "左手完成",
         "1": "双手均可",
         "2": "右手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_08.left_score",
@@ -241,7 +255,8 @@
         "0": "右手完成",
         "1": "双手均可",
         "2": "左手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_08.right_score",
@@ -257,7 +272,8 @@
         "0": "左手完成",
         "1": "双手均可",
         "2": "右手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_09.left_score",
@@ -273,7 +289,8 @@
         "0": "右手完成",
         "1": "双手均可",
         "2": "左手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_09.right_score",
@@ -289,7 +306,8 @@
         "0": "左手完成",
         "1": "双手均可",
         "2": "右手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_10.left_score",
@@ -305,7 +323,8 @@
         "0": "右手完成",
         "1": "双手均可",
         "2": "左手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.item_10.right_score",
@@ -321,7 +340,8 @@
         "0": "左手完成",
         "1": "双手均可",
         "2": "右手完成"
-      }
+      },
+      "requiresAssess": true
     },
     {
       "id": "handedness.laterality_score",

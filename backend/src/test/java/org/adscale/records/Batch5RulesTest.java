@@ -46,7 +46,7 @@ class Batch5RulesTest {
     void adasCogIncludesAttentionAndRoundsTotalHalfUpAtEnd() {
         var scale = CATALOG.find("ADAS-Cog", "1");
         assertNotNull(scale);
-        assertEquals(13, scale.fields().size());
+        assertEquals(20, scale.fields().size());
         var values = new LinkedHashMap<String, Entry>();
         values.put("adas.word_recall", ans("adas.word_recall", new BigDecimal("1.333333")));
         values.put("adas.word_recognition", ans("adas.word_recognition", new BigDecimal("1.333333")));
@@ -59,6 +59,24 @@ class Batch5RulesTest {
                 .filter(e -> "adas.total".equals(e.fieldId())).findFirst().orElseThrow();
         // MAT-020: 4/3 + 4/3 = 2.6666... -> 2.67 (not 1.33 + 1.33 = 2.66)
         assertEquals(new BigDecimal("2.67"), derived.value().decimalValue());
+
+        // Incomplete trials: reference_mean & reference_total must be absent
+        values.put(Entry.key("adas.word_recall.trial_errors", "trial-1"), ans("adas.word_recall.trial_errors", "trial-1", JsonNodeFactory.instance.numberNode(1)));
+        values.put(Entry.key("adas.word_recall.trial_errors", "trial-2"), ans("adas.word_recall.trial_errors", "trial-2", JsonNodeFactory.instance.numberNode(1)));
+        assertTrue(scale.derive(values).entries().stream().noneMatch(e -> "adas.word_recall.reference_mean".equals(e.fieldId())));
+
+        // All 3 trials for Q1 & Q7 with (1, 1, 2) errors -> 4/3 + 4/3 = 2.67
+        values.put(Entry.key("adas.word_recall.trial_errors", "trial-3"), ans("adas.word_recall.trial_errors", "trial-3", JsonNodeFactory.instance.numberNode(2)));
+        values.put(Entry.key("adas.word_recognition.trial_errors", "trial-1"), ans("adas.word_recognition.trial_errors", "trial-1", JsonNodeFactory.instance.numberNode(1)));
+        values.put(Entry.key("adas.word_recognition.trial_errors", "trial-2"), ans("adas.word_recognition.trial_errors", "trial-2", JsonNodeFactory.instance.numberNode(1)));
+        values.put(Entry.key("adas.word_recognition.trial_errors", "trial-3"), ans("adas.word_recognition.trial_errors", "trial-3", JsonNodeFactory.instance.numberNode(2)));
+        var fullDerived = scale.derive(values).entries();
+        var q1Mean = fullDerived.stream().filter(e -> "adas.word_recall.reference_mean".equals(e.fieldId())).findFirst().orElseThrow();
+        var q7Mean = fullDerived.stream().filter(e -> "adas.word_recognition.reference_mean".equals(e.fieldId())).findFirst().orElseThrow();
+        var refTotal = fullDerived.stream().filter(e -> "adas.reference_total".equals(e.fieldId())).findFirst().orElseThrow();
+        assertEquals(new BigDecimal("1.33"), q1Mean.value().decimalValue());
+        assertEquals(new BigDecimal("1.33"), q7Mean.value().decimalValue());
+        assertEquals(new BigDecimal("2.67"), refTotal.value().decimalValue());
     }
 
     @Test
@@ -106,5 +124,33 @@ class Batch5RulesTest {
         var arr = JsonNodeFactory.instance.arrayNode().add(rec);
         assertTrue(bnt.field("bnt.item_14.cue_attempts").accepts(
                 ans("bnt.item_14.cue_attempts", "default", arr)));
+    }
+
+    @Test
+    void requiresAssessMatchesFieldDictionaryAndCdrRequiredOriginalFields() {
+        var mes = CATALOG.find("MES", "1");
+        assertTrue(mes.field("mes.total_score").requiresAssess());
+        var adas = CATALOG.find("ADAS-Cog", "1");
+        assertTrue(adas.field("adas.word_recall").requiresAssess());
+        assertFalse(adas.field("adas.total").requiresAssess());
+
+        var cdr = CATALOG.find("CDR", "1");
+        assertTrue(cdr.field("cdr.global").requiresAssess());
+        assertTrue(cdr.field("cdr.domain.memory").requiresAssess());
+        assertFalse(cdr.field("cdr.inf.memory_record").requiresAssess());
+        assertFalse(cdr.field("cdr.subj.orientation_date").requiresAssess());
+
+        long requiredOriginals = cdr.fields().stream()
+                .filter(f -> (f.fieldId().startsWith("cdr.inf.") || f.fieldId().startsWith("cdr.subj.")) && f.required())
+                .count();
+        assertEquals(26, requiredOriginals);
+        assertFalse(cdr.field("cdr.subj.name_address_repeat").required());
+
+        var faq = CATALOG.find("FAQ", "1");
+        assertFalse(faq.field("faq.total_score").requiresAssess());
+        assertFalse(faq.field("faq.item_01.answer").requiresAssess());
+        var ecog = CATALOG.find("ECOG", "1");
+        assertFalse(ecog.field("ecog.total_score").requiresAssess());
+        assertFalse(ecog.field("ecog.item_01.answer").requiresAssess());
     }
 }

@@ -17,7 +17,8 @@
       "max": 86400,
       "allowUnable": true,
       "publicCode": "a_practice_elapsed",
-      "publicValueType": "duration"
+      "publicValueType": "duration",
+      "requiresAssess": true
     },
     {
       "id": "stt.a.practice.observation",
@@ -28,7 +29,8 @@
         "item": "H6.1"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "stt.a.test.elapsed_seconds",
@@ -43,7 +45,8 @@
       "max": 86400,
       "allowUnable": true,
       "publicCode": "a_test_elapsed",
-      "publicValueType": "duration"
+      "publicValueType": "duration",
+      "requiresAssess": true
     },
     {
       "id": "stt.a.test.observation",
@@ -54,7 +57,8 @@
         "item": "H6.1"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "stt.b.practice.elapsed_seconds",
@@ -69,7 +73,8 @@
       "max": 86400,
       "allowUnable": true,
       "publicCode": "b_practice_elapsed",
-      "publicValueType": "duration"
+      "publicValueType": "duration",
+      "requiresAssess": true
     },
     {
       "id": "stt.b.practice.prompt_count",
@@ -82,7 +87,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 999,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "stt.b.practice.observation",
@@ -93,7 +99,8 @@
         "item": "H6.2"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "stt.b.test.elapsed_seconds",
@@ -108,7 +115,8 @@
       "max": 86400,
       "allowUnable": true,
       "publicCode": "b_test_elapsed",
-      "publicValueType": "duration"
+      "publicValueType": "duration",
+      "requiresAssess": true
     },
     {
       "id": "stt.b.test.prompt_count",
@@ -121,7 +129,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 999,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "stt.b.test.observation",
@@ -132,7 +141,8 @@
         "item": "H6.2"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     }
   ]
 }

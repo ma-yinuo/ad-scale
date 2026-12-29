@@ -261,26 +261,65 @@ final class ScaleRules {
         return new Derived(entries, Map.copyOf(notes));
     }
 
+    private static final BigDecimal THREE = BigDecimal.valueOf(3);
+
     private static Derived deriveAdas(Map<String, Entry> values) {
         var entries = new ArrayList<>(values.values());
-        List<String> items = List.of(
-                "adas.word_recall", "adas.naming", "adas.commands", "adas.construction",
-                "adas.ideational", "adas.orientation", "adas.word_recognition", "adas.recall_instructions",
+        BigDecimal q1Ref = trialErrorMean(values, "adas.word_recall.trial_errors");
+        if (q1Ref != null) {
+            entries.add(derived("adas.word_recall.reference_mean", numberNode(q1Ref.setScale(2, RoundingMode.HALF_UP))));
+        }
+        BigDecimal q7Ref = trialErrorMean(values, "adas.word_recognition.trial_errors");
+        if (q7Ref != null) {
+            entries.add(derived("adas.word_recognition.reference_mean", numberNode(q7Ref.setScale(2, RoundingMode.HALF_UP))));
+        }
+
+        List<String> otherItems = List.of(
+                "adas.naming", "adas.commands", "adas.construction",
+                "adas.ideational", "adas.orientation", "adas.recall_instructions",
                 "adas.spoken_language", "adas.word_finding", "adas.comprehension", "adas.attention");
-        BigDecimal sum = BigDecimal.ZERO;
-        for (String id : items) {
+        BigDecimal otherSum = BigDecimal.ZERO;
+        boolean othersComplete = true;
+        for (String id : otherItems) {
             Entry e = answered(values, id);
             if (e == null) {
-                return new Derived(entries, Map.of());
+                othersComplete = false;
+                break;
+            }
+            otherSum = otherSum.add(e.value().decimalValue());
+        }
+        if (othersComplete) {
+            Entry q1 = answered(values, "adas.word_recall");
+            Entry q7 = answered(values, "adas.word_recognition");
+            if (q1 != null && q7 != null) {
+                BigDecimal total = otherSum.add(q1.value().decimalValue()).add(q7.value().decimalValue());
+                entries.add(derived("adas.total", numberNode(total.setScale(2, RoundingMode.HALF_UP))));
+            }
+            if (q1Ref != null && q7Ref != null) {
+                BigDecimal refTotal = otherSum.add(q1Ref).add(q7Ref);
+                entries.add(derived("adas.reference_total", numberNode(refTotal.setScale(2, RoundingMode.HALF_UP))));
+            }
+        }
+        return new Derived(entries, Map.of());
+    }
+
+    private static BigDecimal trialErrorMean(Map<String, Entry> values, String fieldId) {
+        BigDecimal sum = BigDecimal.ZERO;
+        for (int t = 1; t <= 3; t++) {
+            Entry e = values.get(MmseFields.Entry.key(fieldId, "trial-" + t));
+            if (e == null || !"ANSWERED".equals(e.answerState()) || e.value() == null) {
+                return null;
             }
             sum = sum.add(e.value().decimalValue());
         }
-        BigDecimal rounded = sum.setScale(2, RoundingMode.HALF_UP).stripTrailingZeros();
-        JsonNode node = rounded.scale() <= 0
-                ? JsonNodeFactory.instance.numberNode(rounded.intValueExact())
-                : JsonNodeFactory.instance.numberNode(rounded);
-        entries.add(derived("adas.total", node));
-        return new Derived(entries, Map.of());
+        return sum.divide(THREE, 10, RoundingMode.HALF_UP);
+    }
+
+    private static JsonNode numberNode(BigDecimal value) {
+        BigDecimal stripped = value.stripTrailingZeros();
+        return stripped.scale() <= 0
+                ? JsonNodeFactory.instance.numberNode(stripped.intValueExact())
+                : JsonNodeFactory.instance.numberNode(stripped);
     }
 
     private static Derived deriveCdr(Map<String, Entry> values) {

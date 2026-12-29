@@ -13,7 +13,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.immediate_1.word_01.mark",
@@ -28,7 +29,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.immediate_1.word_02.mark",
@@ -43,7 +45,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.immediate_1.word_03.mark",
@@ -58,7 +61,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.immediate_1.word_04.mark",
@@ -73,7 +77,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.immediate_1.word_05.mark",
@@ -88,7 +93,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.immediate_2.spoken",
@@ -100,7 +106,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.immediate_2.word_01.mark",
@@ -115,7 +122,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.immediate_2.word_02.mark",
@@ -130,7 +138,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.immediate_2.word_03.mark",
@@ -145,7 +154,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.immediate_2.word_04.mark",
@@ -160,7 +170,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.immediate_2.word_05.mark",
@@ -175,7 +186,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.naming.animal_1.answer",
@@ -186,7 +198,8 @@
         "item": "命名"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.naming.animal_1.mark",
@@ -201,7 +214,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.naming.animal_2.answer",
@@ -212,7 +226,8 @@
         "item": "命名"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.naming.animal_2.mark",
@@ -227,7 +242,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.naming.animal_3.answer",
@@ -238,7 +254,8 @@
         "item": "命名"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.naming.animal_3.mark",
@@ -253,7 +270,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.naming.animal_4.answer",
@@ -264,7 +282,8 @@
         "item": "命名"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.naming.animal_4.mark",
@@ -279,7 +298,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.naming.score",
@@ -292,7 +312,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 4,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.orientation.city.answer",
@@ -303,7 +324,8 @@
         "item": "定向"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.orientation.city.mark",
@@ -318,7 +340,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.orientation.month.answer",
@@ -329,7 +352,8 @@
         "item": "定向"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.orientation.month.mark",
@@ -344,7 +368,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.orientation.place.answer",
@@ -355,7 +380,8 @@
         "item": "定向"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.orientation.place.mark",
@@ -370,7 +396,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.orientation.score",
@@ -383,7 +410,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 6,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.orientation.time.answer",
@@ -394,7 +422,8 @@
         "item": "定向"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.orientation.time.mark",
@@ -409,7 +438,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.orientation.weekday.answer",
@@ -420,7 +450,8 @@
         "item": "定向"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.orientation.weekday.mark",
@@ -435,7 +466,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.orientation.year.answer",
@@ -446,7 +478,8 @@
         "item": "定向"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.orientation.year.mark",
@@ -461,7 +494,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.category.spoken",
@@ -473,7 +507,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.category.word_01.mark",
@@ -488,7 +523,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.category.word_02.mark",
@@ -503,7 +539,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.category.word_03.mark",
@@ -518,7 +555,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.category.word_04.mark",
@@ -533,7 +571,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.category.word_05.mark",
@@ -548,7 +587,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.score",
@@ -561,7 +601,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 5,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.choice.spoken",
@@ -573,7 +614,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.choice.word_01.mark",
@@ -588,7 +630,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.choice.word_02.mark",
@@ -603,7 +646,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.choice.word_03.mark",
@@ -618,7 +662,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.choice.word_04.mark",
@@ -633,7 +678,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.choice.word_05.mark",
@@ -648,7 +694,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.free.spoken",
@@ -660,7 +707,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.free.word_01.mark",
@@ -675,7 +723,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.free.word_02.mark",
@@ -690,7 +739,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.free.word_03.mark",
@@ -705,7 +755,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.free.word_04.mark",
@@ -720,7 +771,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.recall.free.word_05.mark",
@@ -735,7 +787,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.started_at",
@@ -746,7 +799,8 @@
         "item": "开始时间"
       },
       "type": "TIME",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.total_score",
@@ -759,7 +813,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 30,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.elapsed_seconds",
@@ -772,7 +827,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 1000,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.executive.score",
@@ -785,7 +841,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 1,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.executive.trace",
@@ -796,7 +853,8 @@
         "item": "执行功能"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.abstraction.pair_1.answer",
@@ -808,7 +866,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.abstraction.pair_1.mark",
@@ -823,7 +882,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.abstraction.pair_2.answer",
@@ -835,7 +895,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.abstraction.pair_2.mark",
@@ -850,7 +911,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.abstraction.pair_3.answer",
@@ -862,7 +924,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.abstraction.pair_3.mark",
@@ -877,7 +940,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.abstraction.practice",
@@ -889,7 +953,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.abstraction.score",
@@ -902,7 +967,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 3,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.attention.black.errors",
@@ -915,7 +981,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 1000,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.attention.black.row_1.read_digits",
@@ -927,7 +994,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.attention.black.row_2.read_digits",
@@ -939,7 +1007,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.attention.black.score",
@@ -952,7 +1021,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 2,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.attention.white.errors",
@@ -965,7 +1035,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 1000,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.attention.white.read_digits",
@@ -977,7 +1048,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.attention.white.score",
@@ -990,7 +1062,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 1,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.fluency.count",
@@ -1003,7 +1076,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 1000,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.fluency.period_1.words",
@@ -1015,7 +1089,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.fluency.period_2.words",
@@ -1027,7 +1102,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.fluency.period_3.words",
@@ -1039,7 +1115,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.fluency.period_4.words",
@@ -1051,7 +1128,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.fluency.score",
@@ -1064,7 +1142,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 2,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.ended_at",
@@ -1075,7 +1154,8 @@
         "item": "结束时间"
       },
       "type": "TIME",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.perception.count",
@@ -1088,7 +1168,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 10,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.perception.object_01.mark",
@@ -1103,7 +1184,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.perception.object_02.mark",
@@ -1118,7 +1200,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.perception.object_03.mark",
@@ -1133,7 +1216,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.perception.object_04.mark",
@@ -1148,7 +1232,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.perception.object_05.mark",
@@ -1163,7 +1248,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.perception.object_06.mark",
@@ -1178,7 +1264,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.perception.object_07.mark",
@@ -1193,7 +1280,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.perception.object_08.mark",
@@ -1208,7 +1296,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.perception.object_09.mark",
@@ -1223,7 +1312,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.perception.object_10.mark",
@@ -1238,7 +1328,8 @@
         "正确": "正确",
         "错误": "错误"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.perception.responses",
@@ -1250,7 +1341,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.perception.score",
@@ -1263,7 +1355,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 3,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.calculation.correct_slots",
@@ -1281,7 +1374,8 @@
         "③": "③",
         "④": "④"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.calculation.incorrect_responses",
@@ -1293,7 +1387,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.calculation.responses",
@@ -1305,7 +1400,8 @@
       },
       "type": "TEXTS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "moca_b.calculation.score",
@@ -1318,7 +1414,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 3,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     }
   ]
 }

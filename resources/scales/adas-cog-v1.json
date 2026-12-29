@@ -14,7 +14,83 @@
       "type": "NUMBER",
       "required": true,
       "min": 0,
-      "max": 10
+      "max": 10,
+      "requiresAssess": true
+    },
+    {
+      "id": "adas.word_recall.word_response",
+      "label": "单词回忆逐词作答",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "1"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "是",
+        "0": "否"
+      },
+      "occurrences": [
+        "trial-1-item-01",
+        "trial-1-item-02",
+        "trial-1-item-03",
+        "trial-1-item-04",
+        "trial-1-item-05",
+        "trial-1-item-06",
+        "trial-1-item-07",
+        "trial-1-item-08",
+        "trial-1-item-09",
+        "trial-1-item-10",
+        "trial-2-item-01",
+        "trial-2-item-02",
+        "trial-2-item-03",
+        "trial-2-item-04",
+        "trial-2-item-05",
+        "trial-2-item-06",
+        "trial-2-item-07",
+        "trial-2-item-08",
+        "trial-2-item-09",
+        "trial-2-item-10",
+        "trial-3-item-01",
+        "trial-3-item-02",
+        "trial-3-item-03",
+        "trial-3-item-04",
+        "trial-3-item-05",
+        "trial-3-item-06",
+        "trial-3-item-07",
+        "trial-3-item-08",
+        "trial-3-item-09",
+        "trial-3-item-10"
+      ],
+      "requiresAssess": true
+    },
+    {
+      "id": "adas.word_recall.trial_errors",
+      "label": "单词回忆每轮错误数",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 10,
+      "occurrences": [
+        "trial-1",
+        "trial-2",
+        "trial-3"
+      ],
+      "requiresAssess": true
+    },
+    {
+      "id": "adas.word_recall.reference_mean",
+      "label": "单词回忆三轮错误对照均值",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "1"
+      },
+      "type": "DERIVED"
     },
     {
       "id": "adas.naming",
@@ -27,7 +103,8 @@
       "type": "INTEGER",
       "required": true,
       "min": 0,
-      "max": 5
+      "max": 5,
+      "requiresAssess": true
     },
     {
       "id": "adas.commands",
@@ -40,7 +117,8 @@
       "type": "INTEGER",
       "required": true,
       "min": 0,
-      "max": 5
+      "max": 5,
+      "requiresAssess": true
     },
     {
       "id": "adas.construction",
@@ -53,7 +131,8 @@
       "type": "INTEGER",
       "required": true,
       "min": 0,
-      "max": 5
+      "max": 5,
+      "requiresAssess": true
     },
     {
       "id": "adas.ideational",
@@ -66,7 +145,8 @@
       "type": "INTEGER",
       "required": true,
       "min": 0,
-      "max": 5
+      "max": 5,
+      "requiresAssess": true
     },
     {
       "id": "adas.orientation",
@@ -79,7 +159,8 @@
       "type": "INTEGER",
       "required": true,
       "min": 0,
-      "max": 8
+      "max": 8,
+      "requiresAssess": true
     },
     {
       "id": "adas.word_recognition",
@@ -92,7 +173,89 @@
       "type": "NUMBER",
       "required": true,
       "min": 0,
-      "max": 12
+      "max": 12,
+      "requiresAssess": true
+    },
+    {
+      "id": "adas.word_recognition.word_response",
+      "label": "单词辨认逐词作答",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "4",
+        "item": "7"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "是",
+        "0": "否"
+      },
+      "occurrences": [
+        "trial-1-item-01",
+        "trial-1-item-02",
+        "trial-1-item-03",
+        "trial-1-item-04",
+        "trial-1-item-05",
+        "trial-1-item-06",
+        "trial-1-item-07",
+        "trial-1-item-08",
+        "trial-1-item-09",
+        "trial-1-item-10",
+        "trial-1-item-11",
+        "trial-1-item-12",
+        "trial-2-item-01",
+        "trial-2-item-02",
+        "trial-2-item-03",
+        "trial-2-item-04",
+        "trial-2-item-05",
+        "trial-2-item-06",
+        "trial-2-item-07",
+        "trial-2-item-08",
+        "trial-2-item-09",
+        "trial-2-item-10",
+        "trial-2-item-11",
+        "trial-2-item-12",
+        "trial-3-item-01",
+        "trial-3-item-02",
+        "trial-3-item-03",
+        "trial-3-item-04",
+        "trial-3-item-05",
+        "trial-3-item-06",
+        "trial-3-item-07",
+        "trial-3-item-08",
+        "trial-3-item-09",
+        "trial-3-item-10",
+        "trial-3-item-11",
+        "trial-3-item-12"
+      ],
+      "requiresAssess": true
+    },
+    {
+      "id": "adas.word_recognition.trial_errors",
+      "label": "单词辨认每轮错误数",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "4",
+        "item": "7"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 12,
+      "occurrences": [
+        "trial-1",
+        "trial-2",
+        "trial-3"
+      ],
+      "requiresAssess": true
+    },
+    {
+      "id": "adas.word_recognition.reference_mean",
+      "label": "单词辨认三轮错误对照均值",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "4",
+        "item": "7"
+      },
+      "type": "DERIVED"
     },
     {
       "id": "adas.recall_instructions",
@@ -105,7 +268,8 @@
       "type": "INTEGER",
       "required": true,
       "min": 0,
-      "max": 5
+      "max": 5,
+      "requiresAssess": true
     },
     {
       "id": "adas.spoken_language",
@@ -118,7 +282,8 @@
       "type": "INTEGER",
       "required": true,
       "min": 0,
-      "max": 5
+      "max": 5,
+      "requiresAssess": true
     },
     {
       "id": "adas.word_finding",
@@ -131,7 +296,8 @@
       "type": "INTEGER",
       "required": true,
       "min": 0,
-      "max": 5
+      "max": 5,
+      "requiresAssess": true
     },
     {
       "id": "adas.comprehension",
@@ -144,7 +310,8 @@
       "type": "INTEGER",
       "required": true,
       "min": 0,
-      "max": 5
+      "max": 5,
+      "requiresAssess": true
     },
     {
       "id": "adas.attention",
@@ -157,7 +324,8 @@
       "type": "INTEGER",
       "required": true,
       "min": 0,
-      "max": 5
+      "max": 5,
+      "requiresAssess": true
     },
     {
       "id": "adas.total",
@@ -165,6 +333,16 @@
       "source": {
         "materialId": "SRC-06",
         "page": "1",
+        "item": "总分"
+      },
+      "type": "DERIVED"
+    },
+    {
+      "id": "adas.reference_total",
+      "label": "ADAS-Cog 对照总分",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1-5",
         "item": "总分"
       },
       "type": "DERIVED"

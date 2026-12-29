@@ -112,11 +112,14 @@ public class MmseService {
             }
         }
         Scale demographics = selected.get("DEMOGRAPHICS");
-        if (demographics != null && profile != null && authorizations.get("DEMOGRAPHICS").allows(Action.READ_PROFILE)) {
+        if (demographics != null) {
             var values = drafts.get("DEMOGRAPHICS");
             var origins = sources.get("DEMOGRAPHICS");
-            captureProfileChoice(demographics, values, origins, "demographics.a1", profile.gender(), profile.revision());
-            captureProfileChoice(demographics, values, origins, "demographics.a10", profile.caseSource(), profile.revision());
+            if (profile != null && authorizations.get("DEMOGRAPHICS").allows(Action.READ_PROFILE)) {
+                captureProfileChoice(demographics, values, origins, "demographics.a1", profile.gender(), profile.revision());
+                captureProfileChoice(demographics, values, origins, "demographics.a10", profile.caseSource(), profile.revision());
+            }
+            validateRequiredProfileSnapshots(demographics, values);
         }
         copyReusedFields(actor, patientId, scope, assessedAt, request.reusedFields(), selected, drafts, sources);
         String assessmentId = UUID.randomUUID().toString();
@@ -206,8 +209,16 @@ public class MmseService {
         var effective = new LinkedHashSet<String>();
         effective.add("READ");
         List<String> editableFields = editableFields(scale, record, scope, values, actor.getName());
-        if (!editableFields.isEmpty()) {
-            effective.add(writeAction(scale).name());
+        for (String fieldId : editableFields) {
+            Field field = scale.field(fieldId);
+            if (field == null) continue;
+            if (field.type() == MmseFields.Type.ATTACHMENT) {
+                effective.add(Action.ASSESS_EVIDENCE.name());
+            } else if (scale.mmse() || field.requiresAssess()) {
+                effective.add(Action.ASSESS.name());
+            } else {
+                effective.add(Action.EDIT.name());
+            }
         }
         if (editable(record) && scope.allows(Action.SUBMIT)) {
             effective.add("SUBMIT");
@@ -241,7 +252,9 @@ public class MmseService {
         Record record = load(recordId, true);
         Scope scope = recordScope(actor, record);
         Scale scale = bound(record);
-        require(scope, writeAction(scale));
+        if (!scope.allows(Action.EDIT) && !scope.allows(Action.ASSESS)) {
+            throw MmseFailure.forbidden();
+        }
         if (!editable(record)) {
             throw MmseFailure.state();
         }
@@ -256,7 +269,7 @@ public class MmseService {
         var before = byId(scale.withTotal(byId(record.draft())));
         values.putAll(changes);
         applyConditions(scale, values, changes);
-        validateContext(values, record.assessmentDate(), record.ageAtAssessment());
+        validateContext(values, record.assessmentDate(), effectiveAge(record));
         ScaleRules.validate(scale, values);
         verifyEvidence(record, changes.get(MmseFields.EVIDENCE));
         var draft = List.copyOf(values.values());
@@ -299,9 +312,10 @@ public class MmseService {
         }
         checkRevision(request.expectedRevision(), record);
         Map<String, Entry> answers = draftValues(scale, record);
+        backfillMissingProfileSnapshots(record, scale, scope, answers);
         requireComplete(scale, answers);
         String submissionId = UUID.randomUUID().toString();
-        validateContext(answers, record.assessmentDate(), record.ageAtAssessment());
+        validateContext(answers, record.assessmentDate(), effectiveAge(record));
         ScaleRules.validate(scale, answers);
         verifyEvidence(record, answers.get(MmseFields.EVIDENCE));
         store.submit(record, submissionId, scale.withTotal(answers), actor.getName());
@@ -474,8 +488,71 @@ public class MmseService {
         if (field.spec() != null && Boolean.TRUE.equals(field.spec().doctorOnly())
                 && scope.role() != MmseAccess.Role.DOCTOR) return false;
         if (field.type() == MmseFields.Type.ATTACHMENT) return scope.allows(Action.ASSESS_EVIDENCE);
-        return scale.mmse() || scale.professionalRatings()
+        return scale.mmse() || field.requiresAssess()
                 ? scope.canAssess(field.permissionFieldId()) : scope.canEdit(field.permissionFieldId());
+    }
+
+    private static void validateRequiredProfileSnapshots(Scale scale, Map<String, Entry> values) {
+        var missing = new ArrayList<FieldError>();
+        for (String id : List.of("demographics.a1", "demographics.a10")) {
+            Field field = scale.field(id);
+            if (field != null && field.profileSnapshot() && field.required() && !answered(values.get(id))) {
+                String label = "demographics.a1".equals(id) ? "性别" : "病例来源";
+                missing.add(fieldError(id, "请先在患者档案中完善" + label));
+            }
+        }
+        if (!missing.isEmpty()) {
+            throw MmseFailure.validation(missing);
+        }
+    }
+
+    private void backfillMissingProfileSnapshots(Record record, Scale scale, Scope scope, Map<String, Entry> answers) {
+        if (!"DEMOGRAPHICS".equals(scale.code()) || !scope.allows(Action.READ_PROFILE)) {
+            return;
+        }
+        boolean needsA1 = needsProfileBackfill(scale, answers, "demographics.a1");
+        boolean needsA10 = needsProfileBackfill(scale, answers, "demographics.a10");
+        if (!needsA1 && !needsA10) {
+            return;
+        }
+        var profile = guard.assessmentProfile(record.patientId(), scope).orElse(null);
+        if (profile == null) {
+            return;
+        }
+        var origins = new LinkedHashMap<String, Object>();
+        if (needsA1) {
+            captureProfileChoice(scale, answers, origins, "demographics.a1", profile.gender(), profile.revision());
+        }
+        if (needsA10) {
+            captureProfileChoice(scale, answers, origins, "demographics.a10", profile.caseSource(), profile.revision());
+        }
+    }
+
+    private static boolean needsProfileBackfill(Scale scale, Map<String, Entry> answers, String fieldId) {
+        Field field = scale.field(fieldId);
+        return field != null && field.profileSnapshot() && field.required() && !answered(answers.get(fieldId));
+    }
+
+    private Integer effectiveAge(Record record) {
+        if (record.ageAtAssessment() != null) {
+            return record.ageAtAssessment();
+        }
+        var demo = byId(store.findDemographicsEntries(record.assessmentId()).orElse(List.of()));
+        Entry a2 = demo.get("demographics.a2");
+        if (answered(a2) && a2.value() != null && a2.value().isInt()) {
+            return a2.value().asInt();
+        }
+        Entry a3 = demo.get("demographics.a3");
+        if (answered(a3) && a3.value() != null && record.assessmentDate() != null) {
+            try {
+                LocalDate birth = LocalDate.parse(a3.value().asString());
+                if (!birth.isAfter(record.assessmentDate())) {
+                    return Period.between(birth, record.assessmentDate()).getYears();
+                }
+            } catch (RuntimeException ignored) {
+            }
+        }
+        return null;
     }
 
     private static List<String> editableFields(Scale scale, Record record, Scope scope, Map<String, Entry> values,

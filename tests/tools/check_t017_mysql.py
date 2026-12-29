@@ -986,7 +986,7 @@ def exercise_batch5(base, sql, admin, doctor, family):
     ]), 201)
     records = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a1["records"] + a2["records"]}
 
-    for code, count in (("VFT", 5), ("STT", 10), ("ADAS-Cog", 13), ("CDR", 37),
+    for code, count in (("VFT", 5), ("STT", 10), ("ADAS-Cog", 88), ("CDR", 37),
                         ("LOGICAL-MEMORY", 73), ("MOCA-B", 97), ("AVLT", 110), ("BNT", 121), ("MES", 148)):
         cfg = doctor(records[code] + "/configuration")
         assert cfg["scaleVersion"] == "1" and len(cfg["fields"]) == count
@@ -1002,8 +1002,18 @@ def exercise_batch5(base, sql, admin, doctor, family):
         return doctor(records[code] + "/submissions/" + sub["submissionId"] + "/review",
                       {"expectedRevision": rev + 1, "decision": "APPROVE"}, 201)
 
+    # P1-03: staff (READ/EDIT/GRANT, no ASSESS) cannot write requiresAssess fields
+    patch(staff, "MES", 0, [entry("mes.total_score", 82)], status=403)
+    patch(staff, "ADAS-Cog", 0, [entry("adas.word_recall", 1.333333)], status=403)
+    patch(staff, "CDR", 0, [entry("cdr.global", "0.5")], status=403)
+    assert doctor(records["MES"])["revision"] == 0
+    assert doctor(records["ADAS-Cog"])["revision"] == 0
+    assert doctor(records["CDR"])["revision"] == 0
+    assert "ASSESS" not in staff(records["MES"])["effectiveActions"]
+    assert "ASSESS" not in staff(records["ADAS-Cog"])["effectiveActions"]
+
     # 1. VFT: ordered texts (including empty []) + rating total + public publication
-    patch(staff, "VFT", 0, [
+    patch(doctor, "VFT", 0, [
         entry("vft.period_1.words", ["猫", "狗", "猫"]),
         entry("vft.period_2.words", ["马"]),
         entry("vft.period_3.words", []),
@@ -1013,7 +1023,7 @@ def exercise_batch5(base, sql, admin, doctor, family):
     submit_and_approve("VFT", 1)
 
     # 2. STT: seconds duration + UNABLE_TO_COMPLETE + public publication
-    patch(staff, "STT", 0, [
+    patch(doctor, "STT", 0, [
         entry("stt.a.practice.elapsed_seconds", 12),
         entry("stt.a.test.elapsed_seconds", 45),
         entry("stt.b.practice.elapsed_seconds", 18),
@@ -1023,19 +1033,27 @@ def exercise_batch5(base, sql, admin, doctor, family):
     ])
     submit_and_approve("STT", 1)
 
-    # 3. ADAS-Cog: 12 items including attention + 2-decimal HALF_UP total
+    # 3. ADAS-Cog: 12 items + Q1/Q7 trial errors + 2-decimal HALF_UP total & reference_total
     adas_vals = [
         entry("adas.word_recall", 1.333333),
         entry("adas.word_recognition", 1.333333),
+        entry("adas.word_recall.trial_errors", 1, occ="trial-1"),
+        entry("adas.word_recall.trial_errors", 1, occ="trial-2"),
+        entry("adas.word_recall.trial_errors", 2, occ="trial-3"),
+        entry("adas.word_recognition.trial_errors", 1, occ="trial-1"),
+        entry("adas.word_recognition.trial_errors", 1, occ="trial-2"),
+        entry("adas.word_recognition.trial_errors", 2, occ="trial-3"),
     ] + [entry(f"adas.{name}", 0) for name in (
         "naming", "commands", "construction", "ideational", "orientation",
         "recall_instructions", "spoken_language", "word_finding", "comprehension", "attention")]
-    adas_res = patch(staff, "ADAS-Cog", 0, adas_vals)
+    adas_res = patch(doctor, "ADAS-Cog", 0, adas_vals)
     assert any(s["fieldId"] == "adas.total" and abs(s["value"] - 2.67) < 1e-9 for s in adas_res["scores"])
+    assert any(s["fieldId"] == "adas.reference_total" and abs(s["value"] - 2.67) < 1e-9 for s in adas_res["scores"])
     submit_and_approve("ADAS-Cog", 1)
 
-    # 4. CDR: 3 independent trials on name_address_repeat + [] + cdr.sb
-    cdr_vals = [
+    # 4. CDR: 26 required original fields + 3 independent trials on name_address_repeat + [] + cdr.sb
+    cdr_cfg = doctor(records["CDR"] + "/configuration")["fields"]
+    cdr_domains = [
         entry("cdr.subj.name_address_repeat", [], occ="trial-1"),
         entry("cdr.subj.name_address_repeat", ["1", "2"], occ="trial-2"),
         entry("cdr.subj.name_address_recall", []),
@@ -1047,33 +1065,50 @@ def exercise_batch5(base, sql, admin, doctor, family):
         entry("cdr.domain.home_hobby", "0.5"),
         entry("cdr.domain.selfcare", "0"),
     ]
-    cdr_res = patch(staff, "CDR", 0, cdr_vals)
+    cdr_res = patch(doctor, "CDR", 0, cdr_domains)
     assert any(s["fieldId"] == "cdr.sb" and abs(s["value"] - 1.5) < 1e-9 for s in cdr_res["scores"])
-    submit_and_approve("CDR", 1)
+    missing_cdr = doctor(records["CDR"] + "/submissions", {"expectedRevision": 1}, 422)
+    missing_cdr_ids = {e["fieldId"] for e in missing_cdr["fieldErrors"]}
+    assert {"cdr.inf.memory_record", "cdr.subj.orientation_date"} <= missing_cdr_ids
+
+    # Staff (EDIT only, no ASSESS) can fill the 26 non-requiresAssess original CDR fields
+    cdr_originals = []
+    for f in cdr_cfg:
+        fid = f["fieldId"]
+        if f.get("requiredOnSubmit") and (fid.startswith("cdr.inf.") or fid.startswith("cdr.subj.")):
+            if f["type"] == "TEXT":
+                cdr_originals.append(entry(fid, "正常"))
+            elif f["type"] == "CHOICE":
+                cdr_originals.append(entry(fid, next(iter(f["options"].keys()))))
+            elif f["type"] == "CHOICES":
+                cdr_originals.append(entry(fid, []))
+    assert len(cdr_originals) == 26
+    patch(staff, "CDR", 1, cdr_originals)
+    submit_and_approve("CDR", 2)
 
     # 5. LOGICAL-MEMORY, MOCA-B, AVLT, BNT, MES: save & approve
-    patch(staff, "LOGICAL-MEMORY", 0, [
+    patch(doctor, "LOGICAL-MEMORY", 0, [
         entry("logical_memory.delayed.spoken", "看电视"),
         entry("logical_memory.reported_score", 12),
     ])
     submit_and_approve("LOGICAL-MEMORY", 1)
 
-    patch(staff, "MOCA-B", 0, [
+    patch(doctor, "MOCA-B", 0, [
         entry("moca_b.recall.immediate_1.spoken", ["桃花", "萝卜"]),
         entry("moca_b.calculation.correct_slots", ["①", "②"]),
     ])
     submit_and_approve("MOCA-B", 1)
 
-    patch(staff, "AVLT", 0, [entry("avlt.n1.spoken", ["大衣", "司机"]), entry("avlt.n1.score", 2)])
+    patch(doctor, "AVLT", 0, [entry("avlt.n1.spoken", ["大衣", "司机"]), entry("avlt.n1.score", 2)])
     submit_and_approve("AVLT", 1)
 
-    patch(staff, "BNT", 0, [
+    patch(doctor, "BNT", 0, [
         entry("bnt.item_14.initial_answer", "树"),
         entry("bnt.item_14.cue_attempts", [{"type": "语义", "answer": "植物"}]),
     ])
     submit_and_approve("BNT", 1)
 
-    patch(staff, "MES", 0, [
+    patch(doctor, "MES", 0, [
         entry("mes.recall_1.score", 8),
         entry("mes.total_score", 82),
     ])
@@ -1089,6 +1124,69 @@ def exercise_batch5(base, sql, admin, doctor, family):
     assert pub("STT", "a_test_elapsed") == "response\tduration\t45\tanswered"
     assert pub("STT", "b_test_elapsed") == "response\tduration\t95\tanswered"
     print("T-023 batch 5: VFT, STT, ADAS-Cog, CDR, LOGICAL-MEMORY, MOCA-B, AVLT, BNT, MES passed")
+    exercise_p1_fixes(base, sql, doctor, staff)
+
+
+def exercise_p1_fixes(base, sql, doctor, staff):
+    def entry(fid, val, occ="default", state="ANSWERED"):
+        return dict(fieldId=fid, occurrenceKey=occ, answerState=state, value=val)
+
+    # P1-01: DEMOGRAPHICS v2 requires valid gender/caseSource on patient profile at create,
+    # and backfills missing profileSnapshot fields on submit for legacy incomplete drafts.
+    p1 = staff("/patients", dict(hospitalId="1", localNo="P-P1", name="IncompleteProfile",
+                                 phone1="13800000011"), 201)["patientId"]
+    err = doctor(f"/patients/{p1}/assessments", dict(
+        assessedAt="2026-01-12T08:00:00+08:00",
+        scales=[dict(scaleCode="DEMOGRAPHICS", scaleVersion="2")]), 422)
+    assert {e["fieldId"] for e in err["fieldErrors"]} == {"demographics.a1", "demographics.a10"}
+
+    staff(f"/patients/{p1}", dict(expectedRevision=0, gender="9", caseSource="2"), 200, "PATCH")
+    err_invalid = doctor(f"/patients/{p1}/assessments", dict(
+        assessedAt="2026-01-12T08:00:00+08:00",
+        scales=[dict(scaleCode="DEMOGRAPHICS", scaleVersion="2")]), 422)
+    assert {e["fieldId"] for e in err_invalid["fieldErrors"]} == {"demographics.a1"}
+
+    staff(f"/patients/{p1}", dict(expectedRevision=1, gender="1"), 200, "PATCH")
+    created_demo = doctor(f"/patients/{p1}/assessments", dict(
+        assessedAt="2026-01-12T08:00:00+08:00",
+        scales=[dict(scaleCode="DEMOGRAPHICS", scaleVersion="2")]), 201)
+    demo_rec = "/scale-records/" + created_demo["records"][0]["recordId"]
+    demo_req = dict(a2=65, a3="1961-01-01", a4=173, a5=62.5, a6=0, a7=1, a7_1=1, a8=1,
+                    a9_1=1, a9_2=[1], a9_3=1, a9_4=1, a9_5=1)
+    staff(demo_rec + "/answers", dict(expectedRevision=0, changes=[
+        entry("demographics." + k, v) for k, v in demo_req.items()]), 200, "PATCH")
+
+    # Simulate a legacy incomplete draft created before profile completion
+    legacy_id = created_demo["records"][0]["recordId"]
+    draft_json = json.loads(sql(f"SELECT draft FROM scale_record WHERE record_id = '{legacy_id}'"))
+    filtered_draft = json.dumps([e for e in draft_json if e["fieldId"] != "demographics.a1"], ensure_ascii=False)
+    sql("UPDATE scale_record SET draft = '" + filtered_draft.replace("'", "''") + f"' WHERE record_id = '{legacy_id}'")
+    # If profile is still missing gender, submit must reject (422)
+    sql(f"UPDATE patient SET gender = NULL WHERE id = {p1}")
+    doctor(demo_rec + "/submissions", dict(expectedRevision=1), 422)
+    # Completing profile allows submit() to backfill demographics.a1 without touching earlier snapshots
+    sql(f"UPDATE patient SET gender = '2' WHERE id = {p1}")
+    sub_demo = doctor(demo_rec + "/submissions", dict(expectedRevision=1), 201)
+    snap_demo = doctor(demo_rec + "/submissions/" + sub_demo["submissionId"])
+    assert any(a["fieldId"] == "demographics.a1" and a["value"] == 2 for a in snap_demo["answers"])
+
+    # P1-02: MEDICAL-HISTORY v2 duration validation uses demographics.a2 / a3 when birthDate is null
+    p2 = staff("/patients", dict(hospitalId="1", localNo="P-P2", name="NoBirthDate",
+                                 gender="1", caseSource="2", phone1="13800000012"), 201)["patientId"]
+    a_p2 = doctor(f"/patients/{p2}/assessments", dict(
+        assessedAt="2026-01-12T09:00:00+08:00",
+        scales=[dict(scaleCode="DEMOGRAPHICS", scaleVersion="2"),
+                dict(scaleCode="MEDICAL-HISTORY", scaleVersion="2")]), 201)
+    p2_recs = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a_p2["records"]}
+    staff(p2_recs["DEMOGRAPHICS"] + "/answers", dict(expectedRevision=0, changes=[
+        entry("demographics.a2", 60), entry("demographics.a3", "1966-01-02")]), 200, "PATCH")
+    err_dur = staff(p2_recs["MEDICAL-HISTORY"] + "/answers", dict(expectedRevision=0, changes=[
+        entry("history.b3", 1), entry("history.b3_1", 98)]), 422, "PATCH")
+    assert err_dur["fieldErrors"][0]["fieldId"] == "history.b3_1"
+    assert doctor(p2_recs["MEDICAL-HISTORY"])["revision"] == 0
+    staff(p2_recs["MEDICAL-HISTORY"] + "/answers", dict(expectedRevision=0, changes=[
+        entry("history.b3", 1), entry("history.b3_1", 60), entry("history.b1", 1), entry("history.b1_1", "60")]), 200, "PATCH")
+    print("T-023 P1 fixes: demographics a1/a10, medical-history age fallback, requiresAssess, ADAS-Cog & CDR passed")
 
 
 def fake_evidence_png():

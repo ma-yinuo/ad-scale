@@ -69,6 +69,25 @@ class MmseStore {
                 json.writeValueAsString(draft), json.writeValueAsString(reuseSources), account);
     }
 
+    Optional<List<Entry>> findDemographicsEntries(String assessmentId) {
+        var rows = db.query("""
+                SELECT r.status, r.draft,
+                       (SELECT s.snapshot FROM scale_submission s
+                        WHERE s.record_id = r.record_id
+                        ORDER BY s.submitted_from_revision DESC LIMIT 1) AS snapshot
+                FROM scale_record r
+                WHERE r.assessment_id = ? AND r.scale_code = 'DEMOGRAPHICS'
+                LIMIT 1
+                """, (rs, row) -> {
+            String status = rs.getString("status");
+            String raw = ("APPROVED".equals(status) || "PENDING_REVIEW".equals(status))
+                    && rs.getString("snapshot") != null
+                    ? rs.getString("snapshot") : rs.getString("draft");
+            return entries(raw);
+        }, assessmentId);
+        return rows.stream().findFirst();
+    }
+
     Optional<Record> find(String id, boolean lock) {
         String sql = """
                 SELECT r.record_id, r.assessment_id, r.scale_code, r.scale_version, r.rule_version,

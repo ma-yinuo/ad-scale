@@ -28,7 +28,8 @@
         "3": 3,
         "4": 4
       },
-      "publicCode": "score_01"
+      "publicCode": "score_01",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_02.rating",
@@ -54,7 +55,8 @@
         "3": 3,
         "4": 4
       },
-      "publicCode": "score_02"
+      "publicCode": "score_02",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_03.rating",
@@ -80,7 +82,8 @@
         "3": 3,
         "4": 4
       },
-      "publicCode": "score_03"
+      "publicCode": "score_03",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_04.rating",
@@ -102,7 +105,8 @@
         "1": 1,
         "2": 2
       },
-      "publicCode": "score_04"
+      "publicCode": "score_04",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_05.rating",
@@ -124,7 +128,8 @@
         "1": 1,
         "2": 2
       },
-      "publicCode": "score_05"
+      "publicCode": "score_05",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_06.rating",
@@ -146,7 +151,8 @@
         "1": 1,
         "2": 2
       },
-      "publicCode": "score_06"
+      "publicCode": "score_06",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_07.rating",
@@ -172,7 +178,8 @@
         "3": 3,
         "4": 4
       },
-      "publicCode": "score_07"
+      "publicCode": "score_07",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_08.rating",
@@ -198,7 +205,8 @@
         "3": 3,
         "4": 4
       },
-      "publicCode": "score_08"
+      "publicCode": "score_08",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_09.rating",
@@ -224,7 +232,8 @@
         "3": 3,
         "4": 4
       },
-      "publicCode": "score_09"
+      "publicCode": "score_09",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_10.rating",
@@ -250,7 +259,8 @@
         "3": 3,
         "4": 4
       },
-      "publicCode": "score_10"
+      "publicCode": "score_10",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_11.rating",
@@ -276,7 +286,8 @@
         "3": 3,
         "4": 4
       },
-      "publicCode": "score_11"
+      "publicCode": "score_11",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_12.rating",
@@ -298,7 +309,8 @@
         "1": 1,
         "2": 2
       },
-      "publicCode": "score_12"
+      "publicCode": "score_12",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_13.rating",
@@ -320,7 +332,8 @@
         "1": 1,
         "2": 2
       },
-      "publicCode": "score_13"
+      "publicCode": "score_13",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_14.rating",
@@ -342,7 +355,8 @@
         "1": 1,
         "2": 2
       },
-      "publicCode": "score_14"
+      "publicCode": "score_14",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_15.rating",
@@ -368,7 +382,8 @@
         "3": 3,
         "4": 4
       },
-      "publicCode": "score_15"
+      "publicCode": "score_15",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_16.rating",
@@ -390,7 +405,8 @@
         "1": 1,
         "2": 2
       },
-      "publicCode": "score_16"
+      "publicCode": "score_16",
+      "requiresAssess": true
     },
     {
       "id": "hamd.item_17.rating",
@@ -412,7 +428,8 @@
         "1": 1,
         "2": 2
       },
-      "publicCode": "score_17"
+      "publicCode": "score_17",
+      "requiresAssess": true
     },
     {
       "id": "hamd.total_score",

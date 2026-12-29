@@ -15,7 +15,8 @@
       "type": "TEXTS",
       "allowEmpty": true,
       "allowUnable": true,
-      "publicCode": "animals[seconds_01_15].words"
+      "publicCode": "animals[seconds_01_15].words",
+      "requiresAssess": true
     },
     {
       "id": "vft.period_2.words",
@@ -28,7 +29,8 @@
       "type": "TEXTS",
       "allowEmpty": true,
       "allowUnable": true,
-      "publicCode": "animals[seconds_16_30].words"
+      "publicCode": "animals[seconds_16_30].words",
+      "requiresAssess": true
     },
     {
       "id": "vft.period_3.words",
@@ -41,7 +43,8 @@
       "type": "TEXTS",
       "allowEmpty": true,
       "allowUnable": true,
-      "publicCode": "animals[seconds_31_45].words"
+      "publicCode": "animals[seconds_31_45].words",
+      "requiresAssess": true
     },
     {
       "id": "vft.period_4.words",
@@ -54,7 +57,8 @@
       "type": "TEXTS",
       "allowEmpty": true,
       "allowUnable": true,
-      "publicCode": "animals[seconds_46_60].words"
+      "publicCode": "animals[seconds_46_60].words",
+      "requiresAssess": true
     },
     {
       "id": "vft.total_score",
@@ -69,7 +73,8 @@
       "max": 500,
       "allowUnable": true,
       "publicCode": "correct_count",
-      "publicPurpose": "rating"
+      "publicPurpose": "rating",
+      "requiresAssess": true
     }
   ]
 }

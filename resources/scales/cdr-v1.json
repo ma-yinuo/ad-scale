@@ -11,7 +11,8 @@
         "page": "1",
         "item": "（1）第9题"
       },
-      "type": "TEXT"
+      "type": "TEXT",
+      "required": true
     },
     {
       "id": "cdr.inf.orientation_record",
@@ -21,7 +22,8 @@
         "page": "2",
         "item": "（2）第1–8题"
       },
-      "type": "TEXT"
+      "type": "TEXT",
+      "required": true
     },
     {
       "id": "cdr.inf.judgment_record",
@@ -31,7 +33,8 @@
         "page": "2",
         "item": "（3）第1–6题"
       },
-      "type": "TEXT"
+      "type": "TEXT",
+      "required": true
     },
     {
       "id": "cdr.inf.social_record",
@@ -41,7 +44,8 @@
         "page": "3",
         "item": "（4）第1–12题"
       },
-      "type": "TEXT"
+      "type": "TEXT",
+      "required": true
     },
     {
       "id": "cdr.inf.home_hobby_record",
@@ -51,7 +55,8 @@
         "page": "3",
         "item": "（5）第1a–5题"
       },
-      "type": "TEXT"
+      "type": "TEXT",
+      "required": true
     },
     {
       "id": "cdr.inf.selfcare_record",
@@ -61,7 +66,8 @@
         "page": "4",
         "item": "（6）穿衣/清洁/吃饭/括约肌"
       },
-      "type": "TEXT"
+      "type": "TEXT",
+      "required": true
     },
     {
       "id": "cdr.subj.orientation_date",
@@ -75,7 +81,8 @@
       "options": {
         "1": "正确",
         "2": "不正确"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.name_address_recall",
@@ -92,7 +99,8 @@
         "2": "北京市",
         "3": "王府井街",
         "4": "42号"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.orientation_week",
@@ -106,7 +114,8 @@
       "options": {
         "1": "正确",
         "2": "不正确"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.memory_week",
@@ -121,7 +130,8 @@
         "0": "大部分正确",
         "0.5": "部分正确",
         "1": "大部分不正确"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.memory_month",
@@ -136,7 +146,8 @@
         "0": "大部分正确",
         "0.5": "部分正确",
         "1": "大部分不正确"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.orientation_month",
@@ -150,7 +161,8 @@
       "options": {
         "1": "正确",
         "2": "不正确"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.name_address_repeat",
@@ -187,7 +199,8 @@
         "0": "蔬菜",
         "1": "吃的东西、生长的东西、能做饭的东西等",
         "2": "回答不切题"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.sim_furniture",
@@ -202,7 +215,8 @@
         "0": "家具，办公家具，都是放书用的",
         "1": "木头的，有腿",
         "2": "回答不切题"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.diff_lie",
@@ -217,7 +231,8 @@
         "0": "一个故意，一个无意",
         "1": "一个不好，一个好",
         "2": "其他答案，差不多"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.diff_river",
@@ -231,7 +246,8 @@
       "options": {
         "0": "一个天然，一个人工",
         "2": "其它答案"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.orientation_year",
@@ -245,7 +261,8 @@
       "options": {
         "1": "正确",
         "2": "不正确"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.calc_1yuan",
@@ -259,7 +276,8 @@
       "options": {
         "1": "正确",
         "2": "不正确"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.orientation_place",
@@ -273,7 +291,8 @@
       "options": {
         "1": "正确",
         "2": "不正确"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.calc_6yuan",
@@ -287,7 +306,8 @@
       "options": {
         "1": "正确",
         "2": "不正确"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.orientation_city",
@@ -301,7 +321,8 @@
       "options": {
         "1": "正确",
         "2": "不正确"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.calc_20minus3",
@@ -315,7 +336,8 @@
       "options": {
         "1": "正确",
         "2": "不正确"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.orientation_time",
@@ -329,7 +351,8 @@
       "options": {
         "1": "正确",
         "2": "不正确"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.judge_city",
@@ -344,7 +367,8 @@
         "0": "问路边的行人或警察，查地图，打114查询",
         "1": "其他不佳的答案",
         "2": "没有明确的反应"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.orientation_person",
@@ -358,7 +382,8 @@
       "options": {
         "1": "正确",
         "2": "不正确"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.subj.judge_insight",
@@ -373,7 +398,8 @@
         "1": "自知力好",
         "2": "有部分自知力",
         "3": "无自知力"
-      }
+      },
+      "required": true
     },
     {
       "id": "cdr.global",
@@ -391,7 +417,8 @@
         "2": "中度痴呆",
         "3": "重度痴呆"
       },
-      "required": true
+      "required": true,
+      "requiresAssess": true
     },
     {
       "id": "cdr.domain.memory",
@@ -409,7 +436,8 @@
         "2": "中度痴呆",
         "3": "重度痴呆"
       },
-      "required": true
+      "required": true,
+      "requiresAssess": true
     },
     {
       "id": "cdr.domain.orientation",
@@ -427,7 +455,8 @@
         "2": "中度痴呆",
         "3": "重度痴呆"
       },
-      "required": true
+      "required": true,
+      "requiresAssess": true
     },
     {
       "id": "cdr.domain.judgment",
@@ -445,7 +474,8 @@
         "2": "中度痴呆",
         "3": "重度痴呆"
       },
-      "required": true
+      "required": true,
+      "requiresAssess": true
     },
     {
       "id": "cdr.domain.social",
@@ -463,7 +493,8 @@
         "2": "中度痴呆",
         "3": "重度痴呆"
       },
-      "required": true
+      "required": true,
+      "requiresAssess": true
     },
     {
       "id": "cdr.domain.home_hobby",
@@ -481,7 +512,8 @@
         "2": "中度痴呆",
         "3": "重度痴呆"
       },
-      "required": true
+      "required": true,
+      "requiresAssess": true
     },
     {
       "id": "cdr.domain.selfcare",
@@ -499,7 +531,8 @@
         "2": "中度痴呆",
         "3": "重度痴呆"
       },
-      "required": true
+      "required": true,
+      "requiresAssess": true
     },
     {
       "id": "cdr.sb",

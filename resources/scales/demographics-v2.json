@@ -18,7 +18,8 @@
         "materialId": "SRC-01",
         "page": "3",
         "item": "A1"
-      }
+      },
+      "required": true
     },
     {
       "id": "demographics.a10",
@@ -34,7 +35,8 @@
         "materialId": "SRC-01",
         "page": "3",
         "item": "A10"
-      }
+      },
+      "required": true
     },
     {
       "id": "demographics.a2",

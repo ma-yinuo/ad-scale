@@ -13,7 +13,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_14.initial_answer",
@@ -24,7 +25,8 @@
         "item": "*14"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_14.judgement",
@@ -36,7 +38,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_14.recognition_answer",
@@ -52,7 +55,8 @@
         "花菜": "花菜",
         "雨伞": "雨伞"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_12.cue_attempts",
@@ -64,7 +68,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_12.initial_answer",
@@ -75,7 +80,8 @@
         "item": "12"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_12.judgement",
@@ -87,7 +93,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_12.recognition_answer",
@@ -103,7 +110,8 @@
         "毛笔": "毛笔",
         "扫把": "扫把"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_15.cue_attempts",
@@ -115,7 +123,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_15.initial_answer",
@@ -126,7 +135,8 @@
         "item": "15"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_15.judgement",
@@ -138,7 +148,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_15.recognition_answer",
@@ -154,7 +165,8 @@
         "衣架": "衣架",
         "勾": "勾"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_16.cue_attempts",
@@ -166,7 +178,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_16.initial_answer",
@@ -177,7 +190,8 @@
         "item": "16"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_16.judgement",
@@ -189,7 +203,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_16.recognition_answer",
@@ -205,7 +220,8 @@
         "手推车": "手推车",
         "轮椅": "轮椅"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_17.cue_attempts",
@@ -217,7 +233,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_17.initial_answer",
@@ -228,7 +245,8 @@
         "item": "17"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_17.judgement",
@@ -240,7 +258,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_17.recognition_answer",
@@ -256,7 +275,8 @@
         "山": "山",
         "牛": "牛"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_02.cue_attempts",
@@ -268,7 +288,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_02.initial_answer",
@@ -279,7 +300,8 @@
         "item": "2"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_02.judgement",
@@ -291,7 +313,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_02.recognition_answer",
@@ -307,7 +330,8 @@
         "树": "树",
         "烟花": "烟花"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_21.cue_attempts",
@@ -319,7 +343,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_21.initial_answer",
@@ -330,7 +355,8 @@
         "item": "21"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_21.judgement",
@@ -342,7 +368,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_21.recognition_answer",
@@ -358,7 +385,8 @@
         "羽毛球拍": "羽毛球拍",
         "镜子": "镜子"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_22.cue_attempts",
@@ -370,7 +398,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_22.initial_answer",
@@ -381,7 +410,8 @@
         "item": "22"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_22.judgement",
@@ -393,7 +423,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_22.recognition_answer",
@@ -409,7 +440,8 @@
         "鱿鱼": "鱿鱼",
         "蚬 xian": "蚬 xian"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_24.cue_attempts",
@@ -421,7 +453,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_24.initial_answer",
@@ -432,7 +465,8 @@
         "item": "24"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_24.judgement",
@@ -444,7 +478,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_24.recognition_answer",
@@ -460,7 +495,8 @@
         "鲍鱼": "鲍鱼",
         "海马": "海马"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_25.cue_attempts",
@@ -472,7 +508,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_25.initial_answer",
@@ -483,7 +520,8 @@
         "item": "25"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_25.judgement",
@@ -495,7 +533,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_25.recognition_answer",
@@ -511,7 +550,8 @@
         "飞标": "飞标",
         "火箭": "火箭"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_03.cue_attempts",
@@ -523,7 +563,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_03.initial_answer",
@@ -534,7 +575,8 @@
         "item": "3"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_03.judgement",
@@ -546,7 +588,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_03.recognition_answer",
@@ -562,7 +605,8 @@
         "原珠笔": "原珠笔",
         "笔": "笔"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_30.cue_attempts",
@@ -574,7 +618,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_30.initial_answer",
@@ -585,7 +630,8 @@
         "item": "30"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_30.judgement",
@@ -597,7 +643,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_30.recognition_answer",
@@ -613,7 +660,8 @@
         "冷气机": "冷气机",
         "笛子": "笛子"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_31.cue_attempts",
@@ -625,7 +673,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_31.initial_answer",
@@ -636,7 +685,8 @@
         "item": "31"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_31.judgement",
@@ -648,7 +698,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_31.recognition_answer",
@@ -664,7 +715,8 @@
         "河马": "河马",
         "犀牛": "犀牛"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_06.cue_attempts",
@@ -676,7 +728,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_06.initial_answer",
@@ -687,7 +740,8 @@
         "item": "6"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_06.judgement",
@@ -699,7 +753,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_06.recognition_answer",
@@ -715,7 +770,8 @@
         "钳": "钳",
         "匙羮": "匙羮"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_08.cue_attempts",
@@ -727,7 +783,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_08.initial_answer",
@@ -738,7 +795,8 @@
         "item": "8"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_08.judgement",
@@ -750,7 +808,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_08.recognition_answer",
@@ -766,7 +825,8 @@
         "草帽": "草帽",
         "花": "花"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_09.cue_attempts",
@@ -778,7 +838,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_09.initial_answer",
@@ -789,7 +850,8 @@
         "item": "9"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_09.judgement",
@@ -801,7 +863,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_09.recognition_answer",
@@ -817,7 +880,8 @@
         "锯子": "锯子",
         "刀": "刀"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.total_score",
@@ -830,7 +894,8 @@
       "type": "INTEGER",
       "min": 0,
       "max": 1000,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_33.cue_attempts",
@@ -842,7 +907,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_33.initial_answer",
@@ -853,7 +919,8 @@
         "item": "33"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_33.judgement",
@@ -865,7 +932,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_33.recognition_answer",
@@ -881,7 +949,8 @@
         "草房": "草房",
         "坟墓": "坟墓"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_36.cue_attempts",
@@ -893,7 +962,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_36.initial_answer",
@@ -904,7 +974,8 @@
         "item": "36"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_36.judgement",
@@ -916,7 +987,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_36.recognition_answer",
@@ -932,7 +1004,8 @@
         "仙人掌": "仙人掌",
         "叉": "叉"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_37.cue_attempts",
@@ -944,7 +1017,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_37.initial_answer",
@@ -955,7 +1029,8 @@
         "item": "37"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_37.judgement",
@@ -967,7 +1042,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_37.recognition_answer",
@@ -983,7 +1059,8 @@
         "滑梯": "滑梯",
         "扶手电梯": "扶手电梯"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_38.cue_attempts",
@@ -995,7 +1072,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_38.initial_answer",
@@ -1006,7 +1084,8 @@
         "item": "38"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_38.judgement",
@@ -1018,7 +1097,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_38.recognition_answer",
@@ -1034,7 +1114,8 @@
         "落地灯": "落地灯",
         "钢琴": "钢琴"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_42.cue_attempts",
@@ -1046,7 +1127,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_42.initial_answer",
@@ -1057,7 +1139,8 @@
         "item": "42"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_42.judgement",
@@ -1069,7 +1152,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_42.recognition_answer",
@@ -1085,7 +1169,8 @@
         "听诊器": "听诊器",
         "血压计": "血压计"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_43.cue_attempts",
@@ -1097,7 +1182,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_43.initial_answer",
@@ -1108,7 +1194,8 @@
         "item": "43"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_43.judgement",
@@ -1120,7 +1207,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_43.recognition_answer",
@@ -1136,7 +1224,8 @@
         "狮身人面像": "狮身人面像",
         "金字塔": "金字塔"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_46.cue_attempts",
@@ -1148,7 +1237,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_46.initial_answer",
@@ -1159,7 +1249,8 @@
         "item": "46"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_46.judgement",
@@ -1171,7 +1262,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_46.recognition_answer",
@@ -1187,7 +1279,8 @@
         "雪糕筒": "雪糕筒",
         "泵": "泵"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_47.cue_attempts",
@@ -1199,7 +1292,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_47.initial_answer",
@@ -1210,7 +1304,8 @@
         "item": "47"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_47.judgement",
@@ -1222,7 +1317,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_47.recognition_answer",
@@ -1238,7 +1334,8 @@
         "手风琴": "手风琴",
         "百叶窗": "百叶窗"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_50.cue_attempts",
@@ -1250,7 +1347,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_50.initial_answer",
@@ -1261,7 +1359,8 @@
         "item": "50"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_50.judgement",
@@ -1273,7 +1372,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_50.recognition_answer",
@@ -1289,7 +1389,8 @@
         "尺子": "尺子",
         "圆规": "圆规"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_52.cue_attempts",
@@ -1301,7 +1402,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_52.initial_answer",
@@ -1312,7 +1414,8 @@
         "item": "52"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_52.judgement",
@@ -1324,7 +1427,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_52.recognition_answer",
@@ -1340,7 +1444,8 @@
         "机械手臂": "机械手臂",
         "画架": "画架"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_54.cue_attempts",
@@ -1352,7 +1457,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_54.initial_answer",
@@ -1363,7 +1469,8 @@
         "item": "54"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_54.judgement",
@@ -1375,7 +1482,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_54.recognition_answer",
@@ -1391,7 +1499,8 @@
         "钳": "钳",
         "独木舟": "独木舟"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_57.cue_attempts",
@@ -1403,7 +1512,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_57.initial_answer",
@@ -1414,7 +1524,8 @@
         "item": "57"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_57.judgement",
@@ -1426,7 +1537,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_57.recognition_answer",
@@ -1442,7 +1554,8 @@
         "垃圾筒": "垃圾筒",
         "网": "网"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_59.cue_attempts",
@@ -1454,7 +1567,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_59.initial_answer",
@@ -1465,7 +1579,8 @@
         "item": "59"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_59.judgement",
@@ -1477,7 +1592,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_59.recognition_answer",
@@ -1493,7 +1609,8 @@
         "三角尺": "三角尺",
         "量角器": "量角器"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_60.cue_attempts",
@@ -1505,7 +1622,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_60.initial_answer",
@@ -1516,7 +1634,8 @@
         "item": "60"
       },
       "type": "TEXT",
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_60.judgement",
@@ -1528,7 +1647,8 @@
       },
       "type": "RECORDS",
       "allowEmpty": true,
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     },
     {
       "id": "bnt.item_60.recognition_answer",
@@ -1544,7 +1664,8 @@
         "算盘": "算盘",
         "门帘": "门帘"
       },
-      "allowUnable": true
+      "allowUnable": true,
+      "requiresAssess": true
     }
   ]
 }
