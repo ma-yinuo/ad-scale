@@ -4,7 +4,7 @@
 
 ## 复现
 
-基线为 `origin/main fd611e9`（#51）。使用 Windows 11、Java 21.0.13、Maven Wrapper 3.9.11、MySQL 8.4.13、Python 3.13。请求经过 Spring Security、Session、CSRF 和实际 HTTP 端口，测试库在退出后清理，不连接工作站原有实例。
+基线为同步后的 `origin/main 28de4ac`（#53，含 T-025／T-027）。使用 Windows 11、Java 21.0.13、Maven Wrapper 3.9.11、MySQL 8.4.13、Python 3.13。请求经过 Spring Security、Session、CSRF 和实际 HTTP 端口，测试库在退出后清理，不连接工作站原有实例。
 
 1. 按[后端说明](../../backend/README.md#t-026-批量交换去重与冲突处理)执行 017 迁移并构建，在根目录执行 `python -B tests/tools/check_t017_mysql.py --exchange`。脚本在 T-017、T-018、T-023、T-021 回归和重启复测之后调用 [T-026 检查](../../tests/tools/check_t026_exchange.py)。不要使用 Python 的 `-O`。
 2. 本地已有服务占用 `backend/target` 时，另建隔离构建目录并用 `--backend` 指向它。
@@ -22,7 +22,7 @@
 | 已决议来件重放、多个未决冲突基线刷新 | 通过 |
 | T-026 授权 CSV（患者列、文本编码、公式前缀）和独立 JSON 分包往返 | 通过 |
 
-JUnit 运行 40 项，全部通过、无失败，2 项隔离库用例在未启用 `AD_SCALE_MMSE_TEST=isolated` 时跳过。
+JUnit 运行 43 项：41 项通过、0 失败，2 项隔离库用例在未启用 `AD_SCALE_MMSE_TEST=isolated` 时跳过。
 
 ## 批量导入与去重
 
