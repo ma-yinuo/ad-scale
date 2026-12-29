@@ -336,12 +336,14 @@ class ExchangeService {
         String reason = request.get("reason").asString().strip();
         if (reason.isEmpty() || reason.length() > 1000) throw new InvalidResolution("/reason");
 
-        // 与导入保持相同的锁顺序。等锁后重新读取冲突状态和当前源快照。
+        // 与导入保持相同的锁顺序。等锁后重新读取冲突状态、基线和当前源快照。
         var identity = db.locked(conflict.sourceHospitalCode(), conflict.recordType(), conflict.sourceId());
-        if (!"OPEN".equals(db.lockConflict(id, identity.id()))) throw new Failure(409, "STATE_CONFLICT");
+        var locked = db.lockConflict(id, identity.id());
+        if (locked == null || !"OPEN".equals(locked.status())) throw new Failure(409, "STATE_CONFLICT");
         Map<String, Object> result = new LinkedHashMap<>();
         if ("ACCEPT_INCOMING".equals(decision)) {
             if (!"scaleRecord".equals(conflict.recordType())) throw new InvalidResolution("/decision");
+            if (!identity.hash().equals(locked.existingHash())) throw new Failure(409, "STATE_CONFLICT");
             var revision = request.path("expectedRevision");
             if (!revision.isIntegralNumber() || !revision.canConvertToLong() || revision.asLong() < 0) {
                 throw new InvalidResolution("/expectedRevision");
@@ -357,7 +359,10 @@ class ExchangeService {
             String parent = parent(batch, "assessment", assessment, "/sourceAssessmentId");
             validateContext(parent, incoming);
             records.replace(parent, identity.localId(), incoming.draft(), revision.asLong(), actor.accountId());
-            db.accept(identity.id(), ExchangeFormat.hash(incoming.snapshot()), json.writeValueAsString(incoming.snapshot()));
+            String hash = ExchangeFormat.hash(incoming.snapshot());
+            String snapshot = json.writeValueAsString(incoming.snapshot());
+            db.accept(identity.id(), hash, snapshot);
+            db.refreshOpenConflicts(identity.id(), id, hash, snapshot);
             result.put("revision", revision.asLong() + 1);
             result.put("sourceStatus", incoming.snapshot().get("status"));
         }

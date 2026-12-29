@@ -95,6 +95,52 @@ def exercise_batch(base, sql, client, password):
     assert doctor(path) == before
     print("UC-27/30: pending/approved protected and unknown rule isolated")
 
+    visit = deepcopy(first["records"][1])
+    visit["sourceAssessmentId"] = "HA-E-TEXT"
+    text = deepcopy(first["records"][2])
+    text["sourceAssessmentId"] = "HA-E-TEXT"
+    text["sourceRecordId"] = "HA-R-TEXT"
+    text["answers"].append(dict(fieldId="history.b13", occurrenceKey="default",
+                                answerState="ANSWERED", value="初始"))
+    report = upload(manager, dict(first, records=[visit, text]))
+    assert report["created"] == 2, report
+    text_local = report["rows"][1]["localId"]
+
+    def text_variant(value):
+        item = deepcopy(text)
+        item["status"] = "DRAFT"
+        item["answers"][-1]["value"] = value
+        return item
+
+    keep = text_variant("保留")
+    keep_cid = upload(manager, dict(first, records=[keep]))["rows"][0]["conflictId"]
+    assert resolve(keep_cid, "KEEP_EXISTING")["status"] == "RESOLVED"
+    again = upload(manager, dict(first, records=[keep]))["rows"][0]
+    assert again["result"] == "CONFLICT" and again["conflictId"] != keep_cid, again
+    assert resolve(again["conflictId"], "KEEP_EXISTING")["status"] == "RESOLVED"
+
+    first_change = text_variant("第一版")
+    second_change = text_variant("=头痛")
+    first_cid = upload(manager, dict(first, records=[first_change]))["rows"][0]["conflictId"]
+    second_cid = upload(manager, dict(first, records=[second_change]))["rows"][0]["conflictId"]
+    assert resolve(first_cid)["revision"] == 1
+    waiting = next(c for c in manager.request(listing + "?status=OPEN")["items"]
+                   if c["conflictId"] == second_cid)
+    existing = {answer["fieldId"]: answer.get("value")
+                for answer in waiting["existingContent"]["answers"]}
+    assert existing["history.b13"] == "第一版"
+    assert waiting["revision"] == 1
+    sql(f"UPDATE exchange_conflict SET existing_hash=REPEAT('f',64) WHERE conflict_id='{second_cid}'")
+    try:
+        before = doctor("/scale-records/" + text_local)
+        assert resolve(second_cid, status=409, revision=1)["code"] == "STATE_CONFLICT"
+        assert doctor("/scale-records/" + text_local) == before
+    finally:
+        sql(f"""UPDATE exchange_conflict c JOIN exchange_identity x ON x.id=c.identity_id
+                SET c.existing_hash=x.content_hash WHERE c.conflict_id='{second_cid}'""")
+    assert resolve(second_cid, revision=1)["revision"] == 2
+    print("T-026: repeated KEEP creates a new open conflict, accept refreshes other open conflicts")
+
     url = "/exchange/export?hospitalId=1&scaleCode=MEDICAL-HISTORY&status=DRAFT"
     data, headers = manager.exchange(url + "&format=csv", None, {}, 200)
     assert "text/csv" in headers["Content-Type"]
@@ -102,6 +148,12 @@ def exercise_batch(base, sql, client, password):
     line = next(r for r in table if r["recordId"] == local)
     assert line["sourceStatus"] == "RETURNED" and line["history.b2_1.answerState"] == "NOT_APPLICABLE"
     assert line["status"] == "DRAFT" and line["sourceHospitalCode"] == "HOSP-A"
+    text_line = next(r for r in table if r["recordId"] == text_local)
+    profile = first["records"][0]["patient"]
+    assert text_line["localNo"] == profile["localNo"] and text_line["name"] == profile["name"]
+    assert text_line["gender"] == profile["gender"] and text_line["birthDate"] == profile["birthDate"]
+    assert text_line["caseSource"] == profile["caseSource"]
+    assert text_line["history.b13"] == "'=头痛", text_line["history.b13"]
     # T-017 intentionally creates dem-1 with a synthetic rule to test family visibility.
     export = "/exchange/export?hospitalId=1"
     assert manager.request(export, status=409)["code"] == "CONFIGURATION_UNAVAILABLE"

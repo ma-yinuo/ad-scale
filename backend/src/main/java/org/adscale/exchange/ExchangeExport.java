@@ -10,6 +10,7 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -122,7 +123,8 @@ class ExchangeExport {
         return new Download("zip", "application/zip", bytes.toByteArray());
     }
 
-    private record Source(String code, JsonNode patient, JsonNode assessment, JsonNode scale) {}
+    record Source(String code, JsonNode patient, JsonNode assessment, JsonNode scale, boolean local) {}
+    private record Part(JsonNode value, boolean local) {}
 
     private Source source(Row row) {
         String hospitalId = row.hospitalId();
@@ -135,7 +137,7 @@ class ExchangeExport {
                 throw new Failure(409, "STATE_CONFLICT");
             }
             var source = new Source(scale.code(), json.readTree(patient.snapshot()),
-                    json.readTree(assessment.snapshot()), json.readTree(scale.snapshot()));
+                    json.readTree(assessment.snapshot()), json.readTree(scale.snapshot()), false);
             if (!source.patient().get("sourcePatientId").equals(source.assessment().get("sourcePatientId"))
                     || !source.assessment().get("sourceAssessmentId").equals(source.scale().get("sourceAssessmentId"))) {
                 throw new Failure(409, "STATE_CONFLICT");
@@ -149,19 +151,20 @@ class ExchangeExport {
         return new Source(db.target(hospitalId).code(), ExchangeFormat.patient(patient.publicId(), profile),
                 ExchangeFormat.assessment(row.assessmentId(), patient.publicId(), at),
                 ExchangeFormat.scale(row.recordId(), row.assessmentId(), row.scaleCode(), row.scaleVersion(),
-                        row.ruleVersion(), row.status(), records.exportAnswers(row.recordId())));
+                        row.ruleVersion(), row.status(), records.exportAnswers(row.recordId())), true);
     }
 
-    // 每个分包自带父项，按源身份去重，可独立导入。
+    // 每个分包自带父项，按源身份去重，可独立导入。同源身份的本地记录优先于其他院的导入副本。
     private void pack(String code, List<Source> group, List<byte[]> packages) {
-        var rows = new LinkedHashMap<String, JsonNode>();
-        for (var source : group) {
-            rows.putIfAbsent("p/" + source.patient().get("sourcePatientId").asString(), source.patient());
-            rows.putIfAbsent("a/" + source.assessment().get("sourceAssessmentId").asString(), source.assessment());
-            rows.put("r/" + source.scale().get("sourceRecordId").asString(), source.scale());
-        }
+        var preferred = preferred(group);
+        var scales = distinctScales(group, preferred);
+        pack(code, scales, preferred, packages);
+    }
+
+    private void pack(String code, List<Source> group, Map<String, Part> preferred, List<byte[]> packages) {
+        var rows = packageRows(preferred, group);
         if (rows.size() <= 100) {
-            var bytes = json.writeValueAsBytes(ExchangeFormat.envelope(code, List.copyOf(rows.values())));
+            var bytes = json.writeValueAsBytes(ExchangeFormat.envelope(code, rows));
             if (bytes.length <= 1_048_576) {
                 packages.add(bytes);
                 return;
@@ -170,21 +173,84 @@ class ExchangeExport {
         // 同时遵守导入行数和 multipart 单文件上限，始终以完整量表为拆分单位。
         if (group.size() == 1) throw new Failure(413, "UPLOAD_TOO_LARGE");
         int mid = group.size() / 2;
-        pack(code, group.subList(0, mid), packages);
-        pack(code, group.subList(mid, group.size()), packages);
+        pack(code, group.subList(0, mid), preferred, packages);
+        pack(code, group.subList(mid, group.size()), preferred, packages);
+    }
+
+    static List<JsonNode> merge(List<Source> group) {
+        return List.copyOf(preferred(group).values().stream().map(Part::value).toList());
+    }
+
+    private static Map<String, Part> preferred(List<Source> group) {
+        var rows = new LinkedHashMap<String, Part>();
+        for (var source : group) {
+            include(rows, "p/" + source.patient().get("sourcePatientId").asString(), source.patient(), source.local());
+            include(rows, "a/" + source.assessment().get("sourceAssessmentId").asString(), source.assessment(),
+                    source.local());
+            include(rows, "r/" + source.scale().get("sourceRecordId").asString(), source.scale(), source.local());
+        }
+        return rows;
+    }
+
+    // 去掉被本地同源记录覆盖的导入副本，保证拆分后的每个分包都使用同一套父项版本。
+    private static List<Source> distinctScales(List<Source> group, Map<String, Part> preferred) {
+        var scales = new LinkedHashMap<String, Source>();
+        for (var source : group) {
+            String key = "r/" + source.scale().get("sourceRecordId").asString();
+            var part = preferred.get(key);
+            if (part == null || !part.value().equals(source.scale())) continue;
+            var current = scales.get(key);
+            if (current == null || (source.local() && !current.local())) scales.put(key, source);
+        }
+        return List.copyOf(scales.values());
+    }
+
+    private static List<JsonNode> packageRows(Map<String, Part> preferred, List<Source> group) {
+        var keys = new LinkedHashSet<String>();
+        for (var source : group) {
+            keys.add("p/" + source.patient().get("sourcePatientId").asString());
+            keys.add("a/" + source.assessment().get("sourceAssessmentId").asString());
+            keys.add("r/" + source.scale().get("sourceRecordId").asString());
+        }
+        return keys.stream().map(key -> preferred.get(key).value()).toList();
+    }
+
+    private static void include(Map<String, Part> rows, String key, JsonNode value, boolean local) {
+        var current = rows.get(key);
+        if (current == null) {
+            rows.put(key, new Part(value, local));
+            return;
+        }
+        if (current.value().equals(value)) {
+            if (local && !current.local()) rows.put(key, new Part(value, true));
+            return;
+        }
+        if (current.local() && !local) return;
+        if (!current.local() && local) {
+            rows.put(key, new Part(value, true));
+            return;
+        }
+        throw new Failure(409, "STATE_CONFLICT");
     }
 
     private Download csv(List<Row> rows) {
         var fields = new TreeSet<String>();
         var table = new ArrayList<Map<String, String>>();
-        var header = new ArrayList<>(List.of("hospitalId", "patientId", "assessmentId", "recordId", "assessedAt",
+        var header = new ArrayList<>(List.of("hospitalId", "patientId", "localNo", "name", "gender", "birthDate",
+                "caseSource", "assessmentId", "recordId", "assessedAt",
                 "scaleCode", "scaleVersion", "ruleVersion", "status", "origin", "sourceHospitalCode",
                 "sourcePatientId", "sourceAssessmentId", "sourceRecordId", "sourceStatus"));
         for (var row : rows) {
             var source = source(row);
+            var profile = source.patient().path("patient");
             var line = new LinkedHashMap<String, String>();
             line.put("hospitalId", row.hospitalId());
             line.put("patientId", row.patientId());
+            line.put("localNo", cell(profile.get("localNo")));
+            line.put("name", cell(profile.get("name")));
+            line.put("gender", cell(profile.get("gender")));
+            line.put("birthDate", cell(profile.get("birthDate")));
+            line.put("caseSource", cell(profile.get("caseSource")));
             line.put("assessmentId", row.assessmentId());
             line.put("recordId", row.recordId());
             line.put("assessedAt", row.assessedAt());
@@ -207,7 +273,7 @@ class ExchangeExport {
                 fields.add(name);
                 String state = answer.get("answerState").asString();
                 line.put(name + ".answerState", state);
-                if ("ANSWERED".equals(state)) line.put(name, answer.get("value").toString());
+                if ("ANSWERED".equals(state)) line.put(name, cell(answer.get("value")));
                 if ("NOT_CHECKED".equals(state) && name.startsWith("labs.g")) line.put(name, "3");
             }
             table.add(line);
@@ -220,6 +286,11 @@ class ExchangeExport {
         append(out, header);
         for (var row : table) append(out, header.stream().map(key -> row.getOrDefault(key, "")).toList());
         return new Download("csv", "text/csv;charset=UTF-8", out.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    static String cell(JsonNode value) {
+        if (value == null || value.isNull()) return "";
+        return value.isTextual() ? value.asString() : value.toString();
     }
 
     private static void append(StringBuilder out, List<String> cells) {

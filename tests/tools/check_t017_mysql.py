@@ -216,8 +216,31 @@ def exercise(base, sql, mmse, verify):
     print("DOCTOR login, creation, query and two-hospital isolation passed")
     if mmse:
         for name in ("001_assessment_mmse.sql", "002_scale_record_change.sql", "003_assessment_profile_and_evidence.sql",
-                     "014_exchange.sql", "015_attachment.sql", "016_selected_rating.sql", "017_exchange_resolution.sql"):
+                     "014_exchange.sql", "015_attachment.sql", "016_selected_rating.sql"):
             sql((BACKEND / "db/migrations" / name).read_text(encoding="utf-8"))
+        sql("""
+            INSERT INTO import_batch(batch_id,package_id,source_hospital_code,target_hospital_id,format_version,
+                                     dictionary_version,exported_at,imported_by,expected_rows)
+            SELECT 't026-legacy-batch','legacy','HOSP-LEGACY',h.id,'0.1-draft','ad-course-main-records-v1',
+                   '2026-12-29T00:00:00Z',(SELECT MIN(id) FROM account),1 FROM hospital h ORDER BY h.id LIMIT 1;
+            INSERT INTO exchange_identity(source_hospital_code,record_type,source_id,target_hospital_id,local_id,
+                                          content_hash,source_snapshot,first_batch_id)
+            SELECT 'HOSP-LEGACY','patient','legacy-p',h.id,NULL,REPEAT('a',64),
+                   '{"recordType":"patient","sourcePatientId":"legacy-p","patient":{"localNo":"L","name":"Legacy"}}',
+                   't026-legacy-batch' FROM hospital h ORDER BY h.id LIMIT 1;
+            INSERT INTO exchange_conflict(conflict_id,identity_id,existing_hash,incoming_hash,incoming_content)
+            SELECT 't026-legacy-conflict',id,content_hash,REPEAT('b',64),
+                   '{"recordType":"patient","sourcePatientId":"legacy-in","patient":{"localNo":"L","name":"Incoming"}}'
+            FROM exchange_identity WHERE source_id='legacy-p';
+            """)
+        sql((BACKEND / "db/migrations" / "017_exchange_resolution.sql").read_text(encoding="utf-8"))
+        assert sql("""SELECT existing_content->>'$.sourcePatientId' FROM exchange_conflict
+                      WHERE conflict_id='t026-legacy-conflict'""") == "legacy-p"
+        sql("""
+            DELETE FROM exchange_conflict WHERE conflict_id='t026-legacy-conflict';
+            DELETE FROM exchange_identity WHERE source_id='legacy-p';
+            DELETE FROM import_batch WHERE batch_id='t026-legacy-batch';
+            """)
         for table in ("attachment", "mmse_evidence"):
             sql(f"GRANT DELETE ON ad_scale_test.{table} TO 'app'@'localhost'")
         exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family, history, verify)

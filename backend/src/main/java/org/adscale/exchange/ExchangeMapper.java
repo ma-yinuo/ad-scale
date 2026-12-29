@@ -129,7 +129,10 @@ interface ExchangeMapper {
             """)
     void conflict(String conflict, Identity identity, String hash, String snapshot);
 
-    @Select("SELECT conflict_id FROM exchange_conflict WHERE identity_id=#{id} AND incoming_hash=#{hash} FOR UPDATE")
+    @Select("""
+            SELECT conflict_id FROM exchange_conflict
+            WHERE identity_id=#{id} AND incoming_hash=#{hash} AND status='OPEN' FOR UPDATE
+            """)
     String conflictId(long id, String hash);
 
     @Select("""
@@ -150,13 +153,14 @@ interface ExchangeMapper {
     record Conflict(String conflictId, String sourceHospitalCode, String targetHospitalId,
                     String recordType, String sourceId, String localId, String existingContent,
                     String incomingContent, String status, String decision, String reason, String resolvedBy,
-                    String resolvedAt, Long revision, String localStatus) {}
+                    String resolvedAt, Long revision, String localStatus, String existingHash) {}
 
     @Select("""
             <script>
             SELECT c.conflict_id, x.source_hospital_code, x.target_hospital_id,
                    x.record_type, x.source_id, x.local_id, c.existing_content, c.incoming_content,
-                   c.status, c.resolution, c.reason, c.resolved_by, c.resolved_at, r.revision, r.status AS local_status
+                   c.status, c.resolution, c.reason, c.resolved_by, c.resolved_at, r.revision, r.status AS local_status,
+                   c.existing_hash
             FROM exchange_conflict c JOIN exchange_identity x ON x.id=c.identity_id
             JOIN hospital s ON s.code COLLATE utf8mb4_0900_bin=x.source_hospital_code AND s.enabled
             JOIN hospital t ON t.id=x.target_hospital_id AND t.enabled
@@ -173,14 +177,25 @@ interface ExchangeMapper {
             """)
     List<Conflict> conflicts(Set<String> hospitals, String target, String status, String conflict);
 
-    @Select("SELECT status FROM exchange_conflict WHERE conflict_id=#{id} AND identity_id=#{identity} FOR UPDATE")
-    String lockConflict(String id, long identity);
+    record LockedConflict(String status, String existingHash) {}
+
+    @Select("""
+            SELECT status, existing_hash FROM exchange_conflict
+            WHERE conflict_id=#{id} AND identity_id=#{identity} FOR UPDATE
+            """)
+    LockedConflict lockConflict(String id, long identity);
 
     @Update("""
             UPDATE exchange_identity SET content_hash=#{hash}, source_snapshot=#{snapshot}
             WHERE id=#{id}
             """)
     void accept(long id, String hash, String snapshot);
+
+    @Update("""
+            UPDATE exchange_conflict SET existing_hash=#{hash}, existing_content=#{content}
+            WHERE identity_id=#{identity} AND status='OPEN' AND conflict_id<>#{conflict}
+            """)
+    int refreshOpenConflicts(long identity, String conflict, String hash, String content);
 
     @Update("""
             UPDATE exchange_conflict SET status='RESOLVED', resolution=#{decision}, reason=#{reason},
