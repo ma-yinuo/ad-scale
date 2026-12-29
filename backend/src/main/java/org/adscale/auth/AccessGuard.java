@@ -161,6 +161,7 @@ public class AccessGuard {
         var actions = EnumSet.noneOf(Action.class);
         var readable = new HashSet<String>();
         var editable = new HashSet<String>();
+        var assessable = new HashSet<String>();
         Role role = Role.OTHER;
         for (Grant grant : actor.grants()) {
             if (!grant.covers(patient.hospitalId(), patientId, "READ")
@@ -170,29 +171,34 @@ public class AccessGuard {
                 if (!GrantPolicy.includes(grant, scaleCode, field)) continue;
                 readable.add(field);
                 if (grant.permits("EDIT")) editable.add(field);
+                if (grant.medical() && grant.permits("ASSESS")) assessable.add(field);
             }
             if (!grant.medical()) continue;
             if (grant.role().equals("DOCTOR")) role = Role.DOCTOR;
             else if (role == Role.OTHER) role = Role.STAFF;
+            // 普通量表的医务授权按整表授予，读和施测须来自同一条授权。
+            actions.add(Action.READ_EVIDENCE);
+            if (grant.permits("ASSESS")) actions.add(Action.ASSESS_EVIDENCE);
             if (grant.permits("EDIT")) actions.add(Action.CREATE);
             if (grant.permits("SUBMIT")) actions.add(Action.SUBMIT);
             if (grant.permits("REVIEW")) actions.add(Action.REVIEW);
         }
         if (!actions.contains(Action.READ)) return Optional.empty();
         if (!editable.isEmpty()) actions.add(Action.EDIT);
+        if (!assessable.isEmpty()) actions.add(Action.ASSESS);
         if (actor.medical(patient.hospitalId(), "READ")) actions.add(Action.READ_PROFILE);
         return Optional.of(new Scope(patient.hospitalCode(), patient.publicPatientId(), role,
-                Set.copyOf(actions), Set.copyOf(readable), Set.of(), Set.copyOf(editable)));
+                Set.copyOf(actions), Set.copyOf(readable), Set.copyOf(assessable), Set.copyOf(editable)));
     }
 
-    public record AssessmentProfile(java.time.LocalDate birthDate, long revision) {}
+    public record AssessmentProfile(java.time.LocalDate birthDate, long revision, String gender, String caseSource) {}
 
     public Optional<AssessmentProfile> assessmentProfile(String patientId, Scope scope) {
         Long id = patientKey(patientId);
         if (id == null) return Optional.empty();
         var profile = users.patientProfile(id, scope.hospitalCode(), scope.publicPatientId());
         return profile == null ? Optional.empty()
-                : Optional.of(new AssessmentProfile(profile.birthDate(), profile.revision()));
+                : Optional.of(new AssessmentProfile(profile.birthDate(), profile.revision(), profile.gender(), profile.caseSource()));
     }
 
     private boolean allows(Grant g, RecordScopeMapper.Row row, String action, String field) {

@@ -19,29 +19,24 @@ public class ReportFields {
     }
 
     public record State(String fieldId, String permissionFieldId, boolean evidence, String answerState) {}
-    private record Instance(String fieldId, String occurrenceKey) {}
 
     /** 只按绑定配置枚举实例。旧草稿的补练控制、跳题与派生分数沿用详情页规则。 */
     public List<State> applicable(String code, String version, String rule, String entries, boolean submitted) {
         var scale = catalog.find(code, version);
         if (scale == null || !scale.ruleVersion().equals(rule)) throw new Failure(409, "CONFIGURATION_UNAVAILABLE");
-        var defaults = new ArrayList<Entry>();
-        var states = new HashMap<Instance, String>();
-        for (var entry : json.readValue(entries, Entry[].class)) {
-            if (MmseFields.DEFAULT.equals(entry.occurrenceKey())) defaults.add(entry);
-            else states.put(new Instance(entry.fieldId(), entry.occurrenceKey()), entry.answerState());
-        }
-        var values = MmseService.draftValues(scale, defaults);
+        // 多评定人和多轮试验的派生分数需要所有实例共同参与计算。
+        var values = MmseService.draftValues(scale, List.of(json.readValue(entries, Entry[].class)));
         var effective = submitted ? values.values() : scale.withTotal(values);
+        var states = new HashMap<String, String>();
         for (var entry : effective) {
-            states.put(new Instance(entry.fieldId(), entry.occurrenceKey()), entry.answerState());
+            states.put(entry.key(), entry.answerState());
         }
 
         var result = new ArrayList<State>();
         for (var field : scale.fields()) {
-            if (!field.applicable(values)) continue;
+            if (field.profileOnly() || !field.applicable(values)) continue;
             for (var occurrence : scale.occurrences(field)) {
-                var key = new Instance(field.fieldId(), occurrence);
+                var key = Entry.key(field.fieldId(), occurrence);
                 String state = states.getOrDefault(key, "UNANSWERED");
                 if (!"NOT_APPLICABLE".equals(state)) {
                     result.add(new State(field.fieldId(), field.permissionFieldId(),

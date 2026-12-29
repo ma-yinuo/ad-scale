@@ -1,0 +1,210 @@
+{
+  "scaleCode": "ESS",
+  "version": "1",
+  "ruleVersion": "ad-course-ess8-h14-v1",
+  "publicScale": "ess",
+  "fields": [
+    {
+      "id": "ess.item_01.answer",
+      "label": "坐着阅读书刊时",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "29",
+        "item": "1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "不会打瞌睡",
+        "1": "可能性很小",
+        "2": "可能性中等",
+        "3": "很可能"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicCode": "situations[q1].response"
+    },
+    {
+      "id": "ess.item_02.answer",
+      "label": "看电视时",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "29",
+        "item": "2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "不会打瞌睡",
+        "1": "可能性很小",
+        "2": "可能性中等",
+        "3": "很可能"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicCode": "situations[q2].response"
+    },
+    {
+      "id": "ess.item_03.answer",
+      "label": "在沉闷公共场所坐着不动时(如剧场、开会)",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "29",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "不会打瞌睡",
+        "1": "可能性很小",
+        "2": "可能性中等",
+        "3": "很可能"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicCode": "situations[q3].response"
+    },
+    {
+      "id": "ess.item_04.answer",
+      "label": "连续乘坐汽车1小时无间断",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "29",
+        "item": "4"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "不会打瞌睡",
+        "1": "可能性很小",
+        "2": "可能性中等",
+        "3": "很可能"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicCode": "situations[q4].response"
+    },
+    {
+      "id": "ess.item_05.answer",
+      "label": "条件允许情况下，下午躺下休息时",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "29",
+        "item": "5"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "不会打瞌睡",
+        "1": "可能性很小",
+        "2": "可能性中等",
+        "3": "很可能"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicCode": "situations[q5].response"
+    },
+    {
+      "id": "ess.item_06.answer",
+      "label": "坐着与人谈话时",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "29",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "不会打瞌睡",
+        "1": "可能性很小",
+        "2": "可能性中等",
+        "3": "很可能"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicCode": "situations[q6].response"
+    },
+    {
+      "id": "ess.item_07.answer",
+      "label": "未饮酒午餐后安静地坐着",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "29",
+        "item": "7"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "不会打瞌睡",
+        "1": "可能性很小",
+        "2": "可能性中等",
+        "3": "很可能"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicCode": "situations[q7].response"
+    },
+    {
+      "id": "ess.item_08.answer",
+      "label": "遇到堵车，在停车的几分钟里",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "29",
+        "item": "8"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "不会打瞌睡",
+        "1": "可能性很小",
+        "2": "可能性中等",
+        "3": "很可能"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "publicCode": "situations[q8].response"
+    },
+    {
+      "id": "ess.total_score",
+      "label": "ESS 总分",
+      "source": {
+        "materialId": "SRC-04",
+        "page": "9",
+        "item": "H14 评分说明"
+      },
+      "type": "DERIVED"
+    }
+  ]
+}

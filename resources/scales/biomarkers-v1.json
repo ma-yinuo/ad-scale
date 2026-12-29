@@ -1,0 +1,368 @@
+{
+  "scaleCode": "BIOMARKERS",
+  "version": "1",
+  "ruleVersion": "ad-course-main-records-v1",
+  "publicScale": "exam_diagnosis",
+  "fields": [
+    {
+      "id": "biomarkers.i1",
+      "label": "是否做了临床序列磁共振",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "I1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "i1",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i1_1",
+      "label": "海马是否有萎缩",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "I1.1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "biomarkers.i1",
+        "value": "1"
+      },
+      "publicCode": "i1_1",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i1_1_2",
+      "label": "海马萎缩程度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "I1.1.2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "轻度",
+        "2": "中度",
+        "3": "重度"
+      },
+      "when": {
+        "fieldId": "biomarkers.i1_1",
+        "value": "1"
+      },
+      "publicCode": "i1_1_2",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i1_1_3",
+      "label": "海马萎缩是哪一侧严重",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "I1.1.3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "左",
+        "2": "右",
+        "3": "大致相同"
+      },
+      "when": {
+        "fieldId": "biomarkers.i1_1",
+        "value": "1"
+      },
+      "publicCode": "i1_1_3",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i1_2_2",
+      "label": "额颞叶是否有萎缩",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "I1.2.2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "biomarkers.i1",
+        "value": "1"
+      },
+      "publicCode": "i1_2_2",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i1_2_2_1",
+      "label": "额颞叶萎缩是否为非对称性萎缩",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "I1.2.2.1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "biomarkers.i1_2_2",
+        "value": "1"
+      },
+      "publicCode": "i1_2_2_1",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i1_2_2_2",
+      "label": "是否为阶梯性萎缩",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "I1.2.2.2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "biomarkers.i1_2_2",
+        "value": "1"
+      },
+      "publicCode": "i1_2_2_2",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i1_2_3",
+      "label": "是否存在其他部位的萎缩",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "I1.2.3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "biomarkers.i1",
+        "value": "1"
+      },
+      "publicCode": "i1_2_3",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i1_2_3_site",
+      "label": "如果是，请指出部位",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "I1.2.3-部位"
+      },
+      "type": "TEXT",
+      "required": true,
+      "when": {
+        "fieldId": "biomarkers.i1_2_3",
+        "value": "1"
+      },
+      "publicCode": "i1_2_3_location",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i2",
+      "label": "是否行Aβ-PET检查",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "I2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "i2",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i2_1",
+      "label": "如果是，Aβ-PET是否有异常",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "（原件无编号）"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "biomarkers.i2",
+        "value": "1"
+      },
+      "publicCode": "i2_result",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i3",
+      "label": "是否行tau-PET检查",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "I3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "i3",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i3_1",
+      "label": "如果是，tau-PET检查是否异常",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "（原件无编号）"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "biomarkers.i3",
+        "value": "1"
+      },
+      "publicCode": "i3_result",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i4",
+      "label": "是否行脑脊液Aβ与Tau检查",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "I4"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "i4",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i5",
+      "label": "是否行AD相关的尿检查",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "I5"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "i5",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i6",
+      "label": "是否行AD的风险基因APOE ε4检查",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "I6"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "i6",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i6_1",
+      "label": "如果知道了结果（填具体的数值）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "（原件无编号）"
+      },
+      "type": "TEXT",
+      "maxLength": 10,
+      "when": {
+        "fieldId": "biomarkers.i6",
+        "value": "1"
+      },
+      "publicCode": "i6_result",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i7",
+      "label": "是否做了血浆AD标记物检查",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "17（应为I7）"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "publicCode": "plasma",
+      "publicPurpose": "clinical"
+    },
+    {
+      "id": "biomarkers.i7_1",
+      "label": "如果知道了结果",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "（原件无编号）"
+      },
+      "type": "TEXT",
+      "when": {
+        "fieldId": "biomarkers.i7",
+        "value": "1"
+      },
+      "publicCode": "plasma_result",
+      "publicPurpose": "clinical"
+    }
+  ]
+}

@@ -18,7 +18,7 @@ record ReportFilter(String hospitalId, String patientId, LocalDate from, LocalDa
             }
         });
         String scale = params.getFirst("scaleCode");
-        if (scale != null && !scale.matches("[A-Z][A-Z0-9_-]{0,63}")) throw new Invalid("scaleCode");
+        if (scale != null && !scale.matches("[A-Z][A-Za-z0-9_-]{0,63}")) throw new Invalid("scaleCode");
         String status = params.getFirst("status");
         if (status != null && !STATUSES.contains(status)) throw new Invalid("status");
         var from = date(params, "from");

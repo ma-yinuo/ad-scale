@@ -1,0 +1,358 @@
+{
+  "scaleCode": "HANDEDNESS",
+  "version": "1",
+  "ruleVersion": "ad-course-handedness-h1-v1",
+  "fields": [
+    {
+      "id": "handedness.item_01.left_score",
+      "label": "写字·左手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.1"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "右手完成",
+        "1": "双手均可",
+        "2": "左手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_01.right_score",
+      "label": "写字·右手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.1"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "左手完成",
+        "1": "双手均可",
+        "2": "右手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_02.left_score",
+      "label": "画画·左手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.2"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "右手完成",
+        "1": "双手均可",
+        "2": "左手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_02.right_score",
+      "label": "画画·右手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.2"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "左手完成",
+        "1": "双手均可",
+        "2": "右手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_03.left_score",
+      "label": "扔东西·左手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.3"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "右手完成",
+        "1": "双手均可",
+        "2": "左手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_03.right_score",
+      "label": "扔东西·右手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.3"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "左手完成",
+        "1": "双手均可",
+        "2": "右手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_04.left_score",
+      "label": "用剪子·左手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.4"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "右手完成",
+        "1": "双手均可",
+        "2": "左手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_04.right_score",
+      "label": "用剪子·右手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.4"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "左手完成",
+        "1": "双手均可",
+        "2": "右手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_05.left_score",
+      "label": "刷牙·左手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.5"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "右手完成",
+        "1": "双手均可",
+        "2": "左手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_05.right_score",
+      "label": "刷牙·右手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.5"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "左手完成",
+        "1": "双手均可",
+        "2": "右手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_06.left_score",
+      "label": "用刀子·左手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.6"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "右手完成",
+        "1": "双手均可",
+        "2": "左手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_06.right_score",
+      "label": "用刀子·右手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.6"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "左手完成",
+        "1": "双手均可",
+        "2": "右手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_07.left_score",
+      "label": "用勺子·左手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.7"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "右手完成",
+        "1": "双手均可",
+        "2": "左手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_07.right_score",
+      "label": "用勺子·右手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.7"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "左手完成",
+        "1": "双手均可",
+        "2": "右手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_08.left_score",
+      "label": "梳头·左手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.8"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "右手完成",
+        "1": "双手均可",
+        "2": "左手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_08.right_score",
+      "label": "梳头·右手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.8"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "左手完成",
+        "1": "双手均可",
+        "2": "右手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_09.left_score",
+      "label": "划火柴·左手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.9"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "右手完成",
+        "1": "双手均可",
+        "2": "左手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_09.right_score",
+      "label": "划火柴·右手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.9"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "左手完成",
+        "1": "双手均可",
+        "2": "右手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_10.left_score",
+      "label": "打开瓶盖·左手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.10"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "右手完成",
+        "1": "双手均可",
+        "2": "左手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.item_10.right_score",
+      "label": "打开瓶盖·右手得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "F11.10"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "左手完成",
+        "1": "双手均可",
+        "2": "右手完成"
+      },
+      "requiresAssess": true
+    },
+    {
+      "id": "handedness.laterality_score",
+      "label": "利手指数",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "14",
+        "item": "H1"
+      },
+      "type": "DERIVED"
+    }
+  ],
+  "publicScale": "handedness"
+}

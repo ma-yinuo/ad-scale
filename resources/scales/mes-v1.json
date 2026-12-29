@@ -1,0 +1,2118 @@
+{
+  "scaleCode": "MES",
+  "version": "1",
+  "ruleVersion": "ad-course-mes-v1",
+  "fields": [
+    {
+      "id": "mes.recall_1.score",
+      "label": "首次学习 N1·回合得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 10,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_1.spoken",
+      "label": "首次学习 N1·实际复述",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N1"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_1.unit_01.score",
+      "label": "首次学习 N1·要点 1 李",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_1.unit_02.score",
+      "label": "首次学习 N1·要点 2 小明",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_1.unit_03.score",
+      "label": "首次学习 N1·要点 3 2只",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_1.unit_04.score",
+      "label": "首次学习 N1·要点 4 灰色",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_1.unit_05.score",
+      "label": "首次学习 N1·要点 5 小狗",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_1.unit_06.score",
+      "label": "首次学习 N1·要点 6 永安",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_1.unit_07.score",
+      "label": "首次学习 N1·要点 7 县",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_1.unit_08.score",
+      "label": "首次学习 N1·要点 8 河西",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_1.unit_09.score",
+      "label": "首次学习 N1·要点 9 镇",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_1.unit_10.score",
+      "label": "首次学习 N1·要点 10 58号",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_2.score",
+      "label": "第二次学习 N2·回合得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 10,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_2.spoken",
+      "label": "第二次学习 N2·实际复述",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N2"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_2.unit_01.score",
+      "label": "第二次学习 N2·要点 1 李",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_2.unit_02.score",
+      "label": "第二次学习 N2·要点 2 小明",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_2.unit_03.score",
+      "label": "第二次学习 N2·要点 3 2只",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_2.unit_04.score",
+      "label": "第二次学习 N2·要点 4 灰色",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_2.unit_05.score",
+      "label": "第二次学习 N2·要点 5 小狗",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_2.unit_06.score",
+      "label": "第二次学习 N2·要点 6 永安",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_2.unit_07.score",
+      "label": "第二次学习 N2·要点 7 县",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_2.unit_08.score",
+      "label": "第二次学习 N2·要点 8 河西",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_2.unit_09.score",
+      "label": "第二次学习 N2·要点 9 镇",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_2.unit_10.score",
+      "label": "第二次学习 N2·要点 10 58号",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_3.score",
+      "label": "第三次学习 N3·回合得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 10,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_3.spoken",
+      "label": "第三次学习 N3·实际复述",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N3"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_3.unit_01.score",
+      "label": "第三次学习 N3·要点 1 李",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_3.unit_02.score",
+      "label": "第三次学习 N3·要点 2 小明",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_3.unit_03.score",
+      "label": "第三次学习 N3·要点 3 2只",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_3.unit_04.score",
+      "label": "第三次学习 N3·要点 4 灰色",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_3.unit_05.score",
+      "label": "第三次学习 N3·要点 5 小狗",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_3.unit_06.score",
+      "label": "第三次学习 N3·要点 6 永安",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_3.unit_07.score",
+      "label": "第三次学习 N3·要点 7 县",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_3.unit_08.score",
+      "label": "第三次学习 N3·要点 8 河西",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_3.unit_09.score",
+      "label": "第三次学习 N3·要点 9 镇",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_3.unit_10.score",
+      "label": "第三次学习 N3·要点 10 58号",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1/N3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.fluency.score",
+      "label": "厨房物品流畅性得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 10,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.fluency.words",
+      "label": "厨房物品·30秒按序记录",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "2"
+      },
+      "type": "TEXTS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.elapsed_seconds",
+      "label": "矛盾刺激耗时",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.score",
+      "label": "矛盾刺激得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 10,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_01.error",
+      "label": "矛盾刺激·第1拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_01.response",
+      "label": "矛盾刺激·第1拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_02.error",
+      "label": "矛盾刺激·第2拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_02.response",
+      "label": "矛盾刺激·第2拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_03.error",
+      "label": "矛盾刺激·第3拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_03.response",
+      "label": "矛盾刺激·第3拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_04.error",
+      "label": "矛盾刺激·第4拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_04.response",
+      "label": "矛盾刺激·第4拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_05.error",
+      "label": "矛盾刺激·第5拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_05.response",
+      "label": "矛盾刺激·第5拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_06.error",
+      "label": "矛盾刺激·第6拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_06.response",
+      "label": "矛盾刺激·第6拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_07.error",
+      "label": "矛盾刺激·第7拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_07.response",
+      "label": "矛盾刺激·第7拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_08.error",
+      "label": "矛盾刺激·第8拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_08.response",
+      "label": "矛盾刺激·第8拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_09.error",
+      "label": "矛盾刺激·第9拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_09.response",
+      "label": "矛盾刺激·第9拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_10.error",
+      "label": "矛盾刺激·第10拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_10.response",
+      "label": "矛盾刺激·第10拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_11.error",
+      "label": "矛盾刺激·第11拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_11.response",
+      "label": "矛盾刺激·第11拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_12.error",
+      "label": "矛盾刺激·第12拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_12.response",
+      "label": "矛盾刺激·第12拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_13.error",
+      "label": "矛盾刺激·第13拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_13.response",
+      "label": "矛盾刺激·第13拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_14.error",
+      "label": "矛盾刺激·第14拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_14.response",
+      "label": "矛盾刺激·第14拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_15.error",
+      "label": "矛盾刺激·第15拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.tap_15.response",
+      "label": "矛盾刺激·第15拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_4.score",
+      "label": "短延迟 N4·回合得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 10,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_4.spoken",
+      "label": "短延迟 N4·实际复述",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "4"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_4.unit_01.score",
+      "label": "短延迟 N4·要点 1 李",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_4.unit_02.score",
+      "label": "短延迟 N4·要点 2 小明",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_4.unit_03.score",
+      "label": "短延迟 N4·要点 3 2只",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_4.unit_04.score",
+      "label": "短延迟 N4·要点 4 灰色",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_4.unit_05.score",
+      "label": "短延迟 N4·要点 5 小狗",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_4.unit_06.score",
+      "label": "短延迟 N4·要点 6 永安",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_4.unit_07.score",
+      "label": "短延迟 N4·要点 7 县",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_4.unit_08.score",
+      "label": "短延迟 N4·要点 8 河西",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_4.unit_09.score",
+      "label": "短延迟 N4·要点 9 镇",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_4.unit_10.score",
+      "label": "短延迟 N4·要点 10 58号",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.score",
+      "label": "手指结构得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 20,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_01.left.attempts",
+      "label": "拇指依次触另四指·左手各次观察",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/1"
+      },
+      "type": "RECORDS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_01.left.score",
+      "label": "拇指依次触另四指·左手评分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 2,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_01.right.attempts",
+      "label": "拇指依次触另四指·右手各次观察",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/1"
+      },
+      "type": "RECORDS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_01.right.score",
+      "label": "拇指依次触另四指·右手评分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 2,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_02.left.attempts",
+      "label": "剪刀状·左手各次观察",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/2"
+      },
+      "type": "RECORDS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_02.left.score",
+      "label": "剪刀状·左手评分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 2,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_02.right.attempts",
+      "label": "剪刀状·右手各次观察",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/2"
+      },
+      "type": "RECORDS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_02.right.score",
+      "label": "剪刀状·右手评分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 2,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_03.left.attempts",
+      "label": "望远镜—倾听—喝水·左手各次观察",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/3"
+      },
+      "type": "RECORDS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_03.left.score",
+      "label": "望远镜—倾听—喝水·左手评分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 2,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_03.right.attempts",
+      "label": "望远镜—倾听—喝水·右手各次观察",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/3"
+      },
+      "type": "RECORDS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_03.right.score",
+      "label": "望远镜—倾听—喝水·右手评分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 2,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_04.left.attempts",
+      "label": "画十字·左手各次观察",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/4"
+      },
+      "type": "RECORDS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_04.left.score",
+      "label": "画十字·左手评分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 2,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_04.right.attempts",
+      "label": "画十字·右手各次观察",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/4"
+      },
+      "type": "RECORDS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_04.right.score",
+      "label": "画十字·右手评分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 2,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_05.left.attempts",
+      "label": "拳—掌缘—手平放·左手各次观察",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/5"
+      },
+      "type": "RECORDS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_05.left.score",
+      "label": "拳—掌缘—手平放·左手评分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/5"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 2,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_05.right.attempts",
+      "label": "拳—掌缘—手平放·右手各次观察",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/5"
+      },
+      "type": "RECORDS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.motor.action_05.right.score",
+      "label": "拳—掌缘—手平放·右手评分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5/5"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 2,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.elapsed_seconds",
+      "label": "敲-不敲耗时",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.score",
+      "label": "敲-不敲得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 10,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_01.error",
+      "label": "敲-不敲·第1拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_01.response",
+      "label": "敲-不敲·第1拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_02.error",
+      "label": "敲-不敲·第2拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_02.response",
+      "label": "敲-不敲·第2拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_03.error",
+      "label": "敲-不敲·第3拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_03.response",
+      "label": "敲-不敲·第3拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_04.error",
+      "label": "敲-不敲·第4拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_04.response",
+      "label": "敲-不敲·第4拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_05.error",
+      "label": "敲-不敲·第5拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_05.response",
+      "label": "敲-不敲·第5拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_06.error",
+      "label": "敲-不敲·第6拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_06.response",
+      "label": "敲-不敲·第6拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_07.error",
+      "label": "敲-不敲·第7拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_07.response",
+      "label": "敲-不敲·第7拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_08.error",
+      "label": "敲-不敲·第8拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_08.response",
+      "label": "敲-不敲·第8拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_09.error",
+      "label": "敲-不敲·第9拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_09.response",
+      "label": "敲-不敲·第9拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_10.error",
+      "label": "敲-不敲·第10拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_10.response",
+      "label": "敲-不敲·第10拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_11.error",
+      "label": "敲-不敲·第11拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_11.response",
+      "label": "敲-不敲·第11拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_12.error",
+      "label": "敲-不敲·第12拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_12.response",
+      "label": "敲-不敲·第12拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_13.error",
+      "label": "敲-不敲·第13拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_13.response",
+      "label": "敲-不敲·第13拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_14.error",
+      "label": "敲-不敲·第14拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_14.response",
+      "label": "敲-不敲·第14拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_15.error",
+      "label": "敲-不敲·第15拍是否错误",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.go_no_go.tap_15.response",
+      "label": "敲-不敲·第15拍受试者敲击",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_5.score",
+      "label": "长延迟 N5·回合得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "7"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 10,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_5.spoken",
+      "label": "长延迟 N5·实际复述",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "7"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_5.unit_01.score",
+      "label": "长延迟 N5·要点 1 李",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "7"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_5.unit_02.score",
+      "label": "长延迟 N5·要点 2 小明",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "7"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_5.unit_03.score",
+      "label": "长延迟 N5·要点 3 2只",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "7"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_5.unit_04.score",
+      "label": "长延迟 N5·要点 4 灰色",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "7"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_5.unit_05.score",
+      "label": "长延迟 N5·要点 5 小狗",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "7"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_5.unit_06.score",
+      "label": "长延迟 N5·要点 6 永安",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "7"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_5.unit_07.score",
+      "label": "长延迟 N5·要点 7 县",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "7"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_5.unit_08.score",
+      "label": "长延迟 N5·要点 8 河西",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "7"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_5.unit_09.score",
+      "label": "长延迟 N5·要点 9 镇",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "7"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.recall_5.unit_10.score",
+      "label": "长延迟 N5·要点 10 58号",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "7"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "mes.total_score",
+      "label": "MES 总分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "24",
+        "item": "总分"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 100,
+      "allowUnable": true,
+      "requiresAssess": true
+    }
+  ]
+}

@@ -40,6 +40,21 @@ class ReportFieldsTest {
     }
 
     @Test
+    void draftReferenceMeanUsesAllThreeAdasTrials() throws IOException {
+        var fields = new ReportFields(new ScaleCatalog(new PathMatchingResourcePatternResolver(), json), json);
+        var states = fields.applicable("ADAS-Cog", "1", "ad-course-adascog12-v1", """
+                [
+                  {"fieldId":"adas.word_recall.trial_errors","occurrenceKey":"trial-1","answerState":"ANSWERED","value":0},
+                  {"fieldId":"adas.word_recall.trial_errors","occurrenceKey":"trial-2","answerState":"ANSWERED","value":1},
+                  {"fieldId":"adas.word_recall.trial_errors","occurrenceKey":"trial-3","answerState":"ANSWERED","value":2}
+                ]
+                """, false);
+        assertEquals(List.of("ANSWERED"), states.stream()
+                .filter(state -> state.fieldId().equals("adas.word_recall.reference_mean"))
+                .map(ReportFields.State::answerState).toList());
+    }
+
+    @Test
     void olderMmseDraftInfersPresentationButExplicitFalseHidesStaleRepeat() throws IOException {
         var fields = new ReportFields(new ScaleCatalog(new PathMatchingResourcePatternResolver(), json), json);
         var states = fields.applicable("MMSE", "1", "ad-course-mmse-v1", """

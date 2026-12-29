@@ -8,14 +8,22 @@ import type {
 
 const inputTypes: Readonly<Record<string, ScaleField['type']>> = {
   CHOICE: 'single',
+  RATING: 'single',
+  DERIVED: 'number',
+  CHOICES: 'multiple',
+  NUMBER: 'number',
   INTEGER: 'integer',
+  INTEGER_OR_NA: 'integer_or_na',
   DATE: 'date',
+  TIME: 'time',
   TEXT: 'text',
   single: 'single',
   multiple: 'multiple',
   integer: 'integer',
+  integer_or_na: 'integer_or_na',
   number: 'number',
   date: 'date',
+  time: 'time',
   text: 'text',
 }
 
@@ -43,7 +51,24 @@ export function normalizeScaleField({
             values: [displayCondition.value],
           },
         ]
-      : field.visibleWhen
+      : displayCondition?.operator === 'IN'
+        ? [
+            {
+              fieldId: displayCondition.fieldId,
+              occurrenceKey: displayCondition.occurrenceKey,
+              values: displayCondition.values,
+            },
+          ]
+        : displayCondition?.operator === 'IS_NULL'
+          ? [
+              {
+                fieldId: displayCondition.fieldId,
+                occurrenceKey: displayCondition.occurrenceKey,
+                values: [],
+                isNull: true,
+              },
+            ]
+          : field.visibleWhen
 
   return {
     ...field,
@@ -52,6 +77,7 @@ export function normalizeScaleField({
     options: choices,
     visibleWhen,
     readOnly: field.readOnly || type === 'DERIVED',
+    manualRating: type === 'RATING',
   }
 }
 
@@ -147,6 +173,13 @@ export function visibleFields(
       if (!dependency) return field.applicable === true
       if (!applicable(dependency)) return false
       const answer = answerFor(dependency)
+      if (rule.isNull) {
+        return (
+          !answer ||
+          answer.answerState === 'UNANSWERED' ||
+          answer.value === null
+        )
+      }
       if (answer?.answerState !== 'ANSWERED' || answer.value === null)
         return false
       const selected = Array.isArray(answer.value)

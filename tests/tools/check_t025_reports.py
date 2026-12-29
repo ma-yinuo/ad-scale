@@ -111,6 +111,17 @@ def exercise_reports(base, sql, client, imported):
     other(STATS + DAY + "&hospitalId=1&scaleCode=MEDICAL-HISTORY", status=404)
     admin("/access-grants/" + scoped + "/revoke", {})
     other(STATS + DAY, status=403)
+    adas_grant = grant("5", "1", ["READ", "QUERY", "STAT"], scaleScope=["ADAS-Cog"])
+    adas = "patientId=1&scaleCode=ADAS-Cog&status=APPROVED"
+    assert other(RECORDS + adas)["total"] == 1
+    assert groups(other(STATS + adas))["adas.word_recall.trial_errors"]["answered"] == 3
+    other(STATS + "hospitalId=1&scaleCode=ADAS-COG", status=404)
+    admin("/access-grants/" + adas_grant + "/revoke", {})
+    hamd = groups(staff(STATS + "patientId=1&scaleCode=HAMD&status=APPROVED"))
+    assert hamd["hamd.item_01.rating"]["answered"] == hamd["hamd.total_score"]["answered"] == 2
+    demo = groups(staff(STATS + "scaleCode=DEMOGRAPHICS&from=2026-01-12"))
+    assert "demographics.a1" in demo
+    assert demo.keys().isdisjoint({"demographics.wechat", "demographics.phone_1", "demographics.phone_2"})
     imported_query = f"patientId={imported[0]}&status=DRAFT"
     imported_row = staff(RECORDS + imported_query)["items"][0]
     assert imported_row["sourceStatus"] == "APPROVED" and imported_row["origin"] == "IMPORT"

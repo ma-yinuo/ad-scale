@@ -69,6 +69,11 @@ class SessionController {
 
 @RestControllerAdvice
 class AccessErrors {
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    ResponseEntity<?> oversizedUpload() {
+        return ResponseEntity.status(413).body(Map.of("code", "UPLOAD_TOO_LARGE", "message", "上传文件或请求超过大小限制"));
+    }
+
     @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
             org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
             org.springframework.web.bind.MissingServletRequestParameterException.class})

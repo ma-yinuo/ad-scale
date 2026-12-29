@@ -39,14 +39,19 @@ class ScaleCatalog {
     }
 
     private record Key(String code, String version) {}
-    record Condition(String fieldId, JsonNode value) {}
+    record Condition(String fieldId, JsonNode value, List<JsonNode> values, Boolean isNull) {}
     record Source(String materialId, String page, String item) {}
     record Spec(String id, String label, MmseFields.Type type, Boolean required, Boolean reusable,
                 Integer min, Integer max, Map<String, String> options, Condition when,
                 String publicCode, Map<String, String> publicMissingOptions, Map<String, BigDecimal> points,
-                Source source, List<String> occurrences) {}
+                Source source, String publicPurpose, String publicPointsCode, String publicValueType,
+                Boolean allowUnable, Boolean allowNotChecked, Boolean readOnly, Boolean doctorOnly,
+                Integer maxLength, String pattern, Boolean allowEmpty, List<String> occurrences,
+                String publicDurationUnit, Integer exclusiveOption, Boolean numericText,
+                Boolean profileOnly, Boolean profileSnapshot, Boolean requiresAssess,
+                Integer maxItems, Boolean strictOrder) {}
     private record Definition(String scaleCode, String version, String ruleVersion, String publicScale,
-                              String builtin, List<Spec> fields) {}
+                              String builtin, List<Spec> fields, List<String> ratingOccurrences, Integer referenceMinimum) {}
 
     static final class Scale {
         private final Definition definition;
@@ -71,11 +76,11 @@ class ScaleCatalog {
             fields = List.copyOf(configured);
             var indexed = new LinkedHashMap<String, MmseFields.Field>();
             for (var field : fields) {
-                if (indexed.putIfAbsent(field.fieldId(), field) != null) {
-                    throw new IllegalStateException("Duplicate field " + field.fieldId());
-                }
                 if (field.conditionFieldId() != null && !indexed.containsKey(field.conditionFieldId())) {
                     throw new IllegalStateException("Condition must follow its controlling field: " + field.fieldId());
+                }
+                if (indexed.putIfAbsent(field.fieldId(), field) != null) {
+                    throw new IllegalStateException("Duplicate field " + field.fieldId());
                 }
             }
             byId = Map.copyOf(indexed);
@@ -90,37 +95,61 @@ class ScaleCatalog {
         String publicScale() { return definition.publicScale(); }
         boolean mmse() { return MmseFields.SCALE.equals(code()); }
         List<MmseFields.Field> fields() { return fields; }
+        boolean multiRater() { return definition.ratingOccurrences() != null; }
+        Integer referenceMinimum() { return definition.referenceMinimum(); }
+
+        List<String> occurrences() {
+            return multiRater() ? definition.ratingOccurrences() : List.of(MmseFields.DEFAULT);
+        }
+
         List<String> occurrences(MmseFields.Field field) {
             if (field.spec() != null && field.spec().occurrences() != null && !field.spec().occurrences().isEmpty()) {
                 return field.spec().occurrences();
             }
-            return List.of(MmseFields.DEFAULT);
+            return occurrences();
         }
+
+        boolean professionalRatings() {
+            return fields.stream().anyMatch(field -> field.type() == MmseFields.Type.RATING);
+        }
+
         MmseFields.Field field(String id) { return byId.get(id); }
 
         List<MmseFields.Entry> withTotal(Map<String, MmseFields.Entry> values) {
+            return ScaleRules.derive(this, values).entries();
+        }
+
+        ScaleRules.Derived derive(Map<String, MmseFields.Entry> values) {
+            return ScaleRules.derive(this, values);
+        }
+
+        List<MmseFields.Entry> defaultDerived(Map<String, MmseFields.Entry> values) {
             var entries = new ArrayList<>(values.values());
             if (total == null) {
                 return entries;
             }
+            for (String occurrence : occurrences()) {
+                BigDecimal amount = totalFor(values, occurrence);
+                if (amount == null) continue;
+                JsonNode value = amount.stripTrailingZeros().scale() <= 0
+                        ? JsonNodeFactory.instance.numberNode(amount.intValueExact())
+                        : JsonNodeFactory.instance.numberNode(amount);
+                entries.add(new MmseFields.Entry(total.fieldId(), occurrence, "ANSWERED", value));
+            }
+            return entries;
+        }
+
+        private BigDecimal totalFor(Map<String, MmseFields.Entry> values, String occurrence) {
             BigDecimal amount = BigDecimal.ZERO;
             for (var field : scored) {
-                var entry = values.get(field.fieldId());
-                if (entry == null || !"ANSWERED".equals(entry.answerState())) {
-                    return entries;
-                }
+                var entry = values.get(MmseFields.Entry.key(field.fieldId(), occurrence));
+                if (entry == null || !"ANSWERED".equals(entry.answerState())) return null;
                 BigDecimal points = field.spec() == null ? BigDecimal.valueOf(entry.value().asInt())
                         : field.spec().points().get(MmseFields.choiceCode(entry.value()));
-                if (points == null) {
-                    return entries;
-                }
+                if (points == null) return null;
                 amount = amount.add(points);
             }
-            JsonNode value = amount.scale() <= 0 || amount.stripTrailingZeros().scale() <= 0
-                    ? JsonNodeFactory.instance.numberNode(amount.intValueExact())
-                    : JsonNodeFactory.instance.numberNode(amount);
-            entries.add(new MmseFields.Entry(total.fieldId(), MmseFields.DEFAULT, "ANSWERED", value));
-            return entries;
+            return amount;
         }
     }
 }

@@ -72,14 +72,15 @@ class Client:
     def raw(self, path, data, headers, status, method=None):
         return self.exchange(path, data, headers, status, method)[0]
 
-    def upload(self, record_id, image, status):
+    def upload(self, record_id, image, status, mime="image/png", csrf=True):
         boundary = secrets.token_hex(16)
         form = (f'--{boundary}\r\nContent-Disposition: form-data; name="recordId"\r\n\r\n'
                 f'{record_id}\r\n--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="evidence.png"\r\n'
-                'Content-Type: image/png\r\n\r\n').encode() + image + f'\r\n--{boundary}--\r\n'.encode()
-        return json.loads(self.raw("/attachments", form, {
-            "Content-Type": f"multipart/form-data; boundary={boundary}", "X-XSRF-TOKEN": self.token
-        }, status, "POST"))
+                f'Content-Type: {mime}\r\n\r\n').encode() + image + f'\r\n--{boundary}--\r\n'.encode()
+        headers = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
+        if csrf:
+            headers["X-XSRF-TOKEN"] = self.token
+        return json.loads(self.raw("/attachments", form, headers, status, "POST"))
 
 
 def exercise(base, sql, mmse, verify):
@@ -215,8 +216,10 @@ def exercise(base, sql, mmse, verify):
     print("DOCTOR login, creation, query and two-hospital isolation passed")
     if mmse:
         for name in ("001_assessment_mmse.sql", "002_scale_record_change.sql", "003_assessment_profile_and_evidence.sql",
-                     "014_exchange.sql"):
+                     "014_exchange.sql", "015_attachment.sql", "016_selected_rating.sql"):
             sql((BACKEND / "db/migrations" / name).read_text(encoding="utf-8"))
+        for table in ("attachment", "mmse_evidence"):
+            sql(f"GRANT DELETE ON ad_scale_test.{table} TO 'app'@'localhost'")
         exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family, history, verify)
     else:
         print("T-018 integration not requested (use --mmse with the combined backend)")
@@ -394,6 +397,10 @@ def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family,
     assert visible["total"] == 1 and visible["items"][0]["statusCounts"] == {"DRAFT": 1}
     assert "MMSE" not in json.dumps(visible)
     exercise_representative(base, sql, admin, doctor, other, family)
+    exercise_scoring_batch(base, sql, admin, doctor, family)
+    exercise_batch3(base, sql, admin, doctor, family)
+    exercise_batch4(base, sql, admin, doctor, family)
+    exercise_batch5(base, sql, admin, doctor, family)
     admin("/access-grants/" + doctor_grant + "/revoke", {})
     doctor(record, status=404)
     doctor(history, status=404)
@@ -503,6 +510,8 @@ def exercise_representative(base, sql, admin, doctor, other, family):
     assert doctor_client.raw(attachment_path + "/content", None, {}, 200) == image
     other(attachment_path, status=404)
     family(attachment_path, status=404)
+    other(attachment_path + "/content", status=404)
+    family(attachment_path + "/content", status=404)
     write(mmse, 0, [entry("mmse.item_30.evidence", attached)],
           [entry(f"mmse.item_{i:02}.score", 0) for i in range(1, 31)])
     assert answer_map(approve(mmse, 1))["mmse.item_30.evidence"]["value"] == attached
@@ -538,6 +547,685 @@ def exercise_representative(base, sql, admin, doctor, other, family):
     admin("/access-grants/" + family_grant + "/revoke", {})
     print("T-018 representatives: SCD-Q9, FAQ, A/B rules, profile snapshot, reuse and MMSE evidence passed")
 
+    # T-023: coexistence of the two profile versions on the same real server.
+    old_demographics = doctor(demographics)
+    old_history = doctor(history_record)
+    assert len(doctor(demographics + "/configuration")["fields"]) == 6
+    assert len(doctor(history_record + "/configuration")["fields"]) == 4
+    v2 = paths(doctor(history, dict(assessedAt="2026-01-06T08:00:00+08:00",
+                     scales=[patient_assessment(code, "2") for code in ("DEMOGRAPHICS", "MEDICAL-HISTORY")],
+                     confirmedProfileFields=["birthDate", "age"]), 201))
+    demo2, history2 = v2["DEMOGRAPHICS"], v2["MEDICAL-HISTORY"]
+    demo_id = demo2.rsplit("/", 1)[-1]
+    demo_config = doctor(demo2 + "/configuration")
+    history_config = doctor(history2 + "/configuration")
+    assert demo_config["scaleVersion"] == history_config["scaleVersion"] == "2"
+    assert len(demo_config["fields"]) == 16 and len(history_config["fields"]) == 54
+    assert set(answer_map(doctor(demo2))) == {"demographics.a1", "demographics.a2", "demographics.a3", "demographics.a10"}
+    assert "demographics.a1" not in demo_config["editableFieldIds"]
+    assert not any(f["fieldId"].startswith(("demographics.phone_", "demographics.wechat"))
+                   for f in demo_config["fields"])
+    scope = admin("/access-grants", dict(accountId="3", hospitalId="1", patientId="1",
+                  role="FAMILY", actions=["READ", "EDIT"], scaleScope=["demographics.a5", "demographics.a9_2"]), 201)
+    family_fields = {f["fieldId"] for f in family(demo2 + "/configuration")["fields"]}
+    assert family_fields == {"demographics.a2", "demographics.a5", "demographics.a9_2"}
+    family(history2, status=404)
+    other(history2, status=404)
+    write(demo2, 0, [entry("demographics.a1", 2)], status=403)
+    write(demo2, 0, [entry("demographics.phone_1", "13800000000")], status=403)
+    family(demo2 + "/answers", dict(expectedRevision=0, changes=[entry("demographics.a7", 5)]), 403, "PATCH")
+    family(demo2 + "/submissions", dict(expectedRevision=0), 403)
+    for invalid in ([1, 6], [2, 1], [1, 1], ["6"], "NA"):
+        write(demo2, 0, [entry("demographics.a9_2", invalid)], status=422)
+    family(demo2 + "/answers", dict(expectedRevision=0, changes=[entry("demographics.a5", 62.5),
+           entry("demographics.a9_2", [6])]), 200, "PATCH")
+    write(demo2, 1, [entry("demographics.a7", 5), entry("demographics.a7_other", "虚构职业")])
+    write(demo2, 2, [entry("demographics.a7", 1)])
+    assert answer_map(doctor(demo2))["demographics.a7_other"]["answerState"] == "NOT_APPLICABLE"
+    write(demo2, 3, [entry("demographics.a7_other", "隐藏值")], status=422)
+    required = {"a4": 173, "a6": 0, "a7_1": 1, "a8": 1,
+                "a9_1": 1, "a9_3": 1, "a9_4": 1, "a9_5": 1}
+    write(demo2, 3, [entry("demographics." + k, value) for k, value in required.items()])
+    approve(demo2, 4)
+    write(history2, 0, [entry("history.b1_1", "01")], status=422)
+    write(history2, 0, [entry("history.b3", 1), entry("history.b3_1", 98)], status=422)
+    write(history2, 0, [entry("history.b2", 1), entry("history.b2_2.systolic", 80),
+                        entry("history.b2_2.diastolic", 90)], status=422)
+    write(history2, 0, [entry("history.b12", 2), entry("history.b12_1", "虚构 MRI 说明")])
+    write(history2, 1, [entry("history.b12", 1)])
+    assert answer_map(doctor(history2))["history.b12_1"]["answerState"] == "NOT_APPLICABLE"
+    write(history2, 2, [entry("history.b12", 2)])
+    assert answer_map(doctor(history2))["history.b12_1"]["answerState"] == "UNANSWERED"
+    write(history2, 3, [entry("history.b1", 1), entry("history.b1_1", "01")]
+          + [entry(f"history.b1_{i}", 1) for i in range(2, 6)]
+          + [entry(f"history.b{i}", 2) for i in range(2, 12)]
+          + [entry("history.b12", 1)])
+    accepted = approve(history2, 4)
+    assert answer_map(accepted)["history.b1_1"]["value"] == "01"
+    assert answer_map(doctor(demographics)) == answer_map(old_demographics)
+    assert answer_map(doctor(history_record)) == answer_map(old_history)
+    assert doctor(demographics)["scaleVersion"] == doctor(history_record)["scaleVersion"] == "1"
+    assert sql(f"SELECT JSON_TYPE(value), JSON_UNQUOTE(value) FROM scale_result WHERE response_id='{demo_id}' "
+               "AND field_code IN ('a5','a6','b1_1') ORDER BY field_code").splitlines() == [
+                   "DOUBLE	62.5", "INTEGER	0", "INTEGER	1"]
+    assert sql(f"SELECT JSON_UNQUOTE(JSON_EXTRACT(value, '$[0]')) FROM scale_result WHERE response_id='{demo_id}' "
+               "AND field_code='a9_2' AND value_type='choices'") == "6"
+    assert sql(f"SELECT COUNT(*) FROM scale_result WHERE response_id='{demo_id}' "
+               "AND field_code IN ('a3','a7_other','b12_details','phone_1','phone_2','wechat')") == "0"
+    admin("/access-grants/" + scope["grantId"] + "/revoke", {})
+    print("T-023: A/B v1 readback, v2 branches, permissions, choices, decimal and public projection passed")
+
+
+def exercise_scoring_batch(base, sql, admin, doctor, family):
+    history = "/patients/1/assessments"
+    requested = ("GDS", "HAMA", "HAMD", "ESS")
+    assessment = doctor(history, dict(assessedAt="2026-01-08T08:00:00+08:00", scales=[
+        dict(scaleCode=code, scaleVersion="1") for code in requested
+    ]), 201)
+    records = {record["scaleCode"]: "/scale-records/" + record["recordId"]
+               for record in assessment["records"]}
+    staff = Client(base, "staff").request
+    for code, count in zip(requested, (16, 15, 36, 9)):
+        path = records[code]
+        field_config = doctor(path + "/configuration")
+        assert field_config["scaleVersion"] == "1" and len(field_config["fields"]) == count
+        family(path, status=404)
+
+    def inputs(code, grades, occurrence="default"):
+        field_type = "rating" if code in ("HAMA", "HAMD") else "answer"
+        return [dict(fieldId=f"{code.lower()}.item_{item:02}.{field_type}", occurrenceKey=occurrence,
+                     answerState="ANSWERED", value=grade) for item, grade in enumerate(grades, 1)]
+
+    def save(client, code, rev, changes, status=200):
+        group = "scoreChanges" if code in ("HAMA", "HAMD") else "changes"
+        return client(records[code] + "/answers", {"expectedRevision": rev, group: changes}, status, "PATCH")
+
+    def totals(response):
+        return {entry["occurrenceKey"]: entry["value"] for entry in response["scores"]
+                if entry["fieldId"].endswith(".total_score")}
+
+    def submit(code, rev, status=201):
+        return doctor(records[code] + "/submissions", {"expectedRevision": rev}, status)
+
+    def review(code, submission, rev, status=201, **payload):
+        path = records[code] + "/submissions/" + submission["submissionId"]
+        return doctor(path + "/review", dict(expectedRevision=rev, decision="APPROVE", **payload), status)
+
+    reverse = {1, 5, 7, 11, 13}
+    zero_gds = [int(item in reverse) for item in range(1, 16)]
+    assert totals(save(doctor, "GDS", 0, inputs("GDS", zero_gds[:1]))) == {}
+    submit("GDS", 1, 422)
+    save(doctor, "GDS", 1, inputs("GDS", [2]), 422)
+    assert totals(save(doctor, "GDS", 1, inputs("GDS", zero_gds))) == {"default": 0}
+    assert totals(doctor(records["GDS"])) == {"default": 0}
+    assert totals(save(doctor, "GDS", 2, inputs("GDS", [1 - grade for grade in zero_gds]))) == {"default": 15}
+    review("GDS", submit("GDS", 3), 4)
+
+    partial = save(doctor, "ESS", 0, inputs("ESS", [0]))
+    assert partial["answers"][0]["value"] == 0 and totals(partial) == {}
+    assert totals(save(doctor, "ESS", 1, inputs("ESS", [0, 1, 2, 3, 0, 1, 2, 3]))) == {"default": 12}
+    assert totals(doctor(records["ESS"])) == {"default": 12}
+    review("ESS", submit("ESS", 2), 3)
+
+    save(staff, "HAMA", 0, inputs("HAMA", [0]), 403)
+    save(doctor, "HAMA", 0, inputs("HAMA", [5]), 422)
+    six = save(doctor, "HAMA", 0, inputs("HAMA", [4, 2] + [0] * 12))
+    assert totals(six) == {"default": 6} and not six["scoreReference"]["meetsMinimum"]
+    seven = save(doctor, "HAMA", 1, inputs("HAMA", [4, 3]))
+    assert totals(seven) == {"default": 7} and seven["scoreReference"] == {
+        "minimumInclusive": 7, "meetsMinimum": True}
+    assert totals(doctor(records["HAMA"])) == {"default": 7}
+    review("HAMA", submit("HAMA", 2), 3)
+
+    second_id = admin("/admin/accounts", dict(username="batch2rater", displayName="Rater 2",
+                                              password="T017-demo"), 201)["accountId"]
+    admin("/access-grants", dict(accountId=second_id, hospitalId="1", role="STAFF",
+                                actions=["READ", "ASSESS"], scaleScope=["HAMD"]), 201)
+    second = Client(base, "batch2rater").request
+    save(doctor, "HAMD", 0, inputs("HAMD", [0]), 422)
+    save(doctor, "HAMD", 0, inputs("HAMD", [0, 0, 0, 3], "rater-1"), 422)
+    assert totals(save(doctor, "HAMD", 0, inputs("HAMD", [0] * 17, "rater-1"))) == {"rater-1": 0}
+    submit("HAMD", 1, 422)
+    save(doctor, "HAMD", 1, inputs("HAMD", [1], "rater-2"), 403)
+    save(second, "HAMD", 1, inputs("HAMD", [1], "rater-1"), 403)
+    assert "EDIT" not in second(records["HAMD"])["effectiveActions"]
+    assert totals(save(second, "HAMD", 1, inputs("HAMD", [1] * 17, "rater-2"))) == {"rater-2": 17}
+    assert totals(doctor(records["HAMD"])) == {"rater-1": 0, "rater-2": 17}
+    submission = submit("HAMD", 2)
+    review("HAMD", submission, 3, 422)
+    review("HAMD", submission, 3, 422, selectedOccurrenceKey="rater-2")
+    accepted = review("HAMD", submission, 3, selectedOccurrenceKey="rater-2", reason="虚构复核依据")
+    assert review("HAMD", submission, 3, 200, selectedOccurrenceKey="rater-2", reason="虚构复核依据") == accepted
+    snapshot = doctor(records["HAMD"] + "/submissions/" + submission["submissionId"])
+    assert totals(snapshot) == {"rater-1": 0, "rater-2": 17}
+    assert snapshot["review"]["selectedOccurrenceKey"] == "rater-2"
+    assert snapshot["review"]["reason"] == "虚构复核依据"
+    assert len({entry["ratedBy"] for entry in snapshot["scores"] if "ratedBy" in entry}) == 2
+
+    def public(code, field):
+        response = records[code].rsplit("/", 1)[-1]
+        return sql(f"SELECT purpose, value_type, JSON_UNQUOTE(value) FROM scale_result "
+                   f"WHERE response_id='{response}' AND field_code='{field}'")
+
+    assert public("GDS", "q1") == "response\tchoice\t0"
+    assert public("GDS", "q1_score") == "derived\tnumber\t1"
+    assert public("GDS", "total") == "derived\tnumber\t15"
+    assert public("ESS", "situations[q1].response") == "response\tchoice\t0"
+    assert public("ESS", "total") == ""
+    assert public("HAMA", "total") == "rating\tnumber\t7"
+    assert public("HAMD", "score_01") == "rating\tnumber\t1"
+    assert public("HAMD", "total") == "derived\tnumber\t17"
+    print("T-023 batch 2: GDS, HAMA, HAMD, ESS save, scoring, readback and publication passed")
+
+
+def exercise_batch3(base, sql, admin, doctor, family):
+    history = "/patients/1/assessments"
+    staff = Client(base, "staff").request
+
+    a1 = doctor(history, dict(assessedAt="2026-01-09T08:00:00+08:00", scales=[
+        dict(scaleCode=code, scaleVersion="1") for code in ("ECOG", "RBDSQ", "SCENARIO")
+    ]), 201)
+    a2 = doctor(history, dict(assessedAt="2026-01-09T09:00:00+08:00", scales=[
+        dict(scaleCode=code, scaleVersion="1") for code in ("HANDEDNESS", "NPI", "PSQI")
+    ]), 201)
+    records = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a1["records"] + a2["records"]}
+
+    for code, count in (("ECOG", 19), ("RBDSQ", 16), ("SCENARIO", 6), ("HANDEDNESS", 21), ("NPI", 64), ("PSQI", 34)):
+        cfg = doctor(records[code] + "/configuration")
+        assert cfg["scaleVersion"] == "1" and len(cfg["fields"]) == count
+        family(records[code], status=404)
+
+    def patch(client, code, rev, changes=None, scores=None, status=200):
+        body = {"expectedRevision": rev}
+        if changes is not None:
+            body["changes"] = changes
+        if scores is not None:
+            body["scoreChanges"] = scores
+        return client(records[code] + "/answers", body, status, "PATCH")
+
+    def entry(fid, val, state="ANSWERED"):
+        return dict(fieldId=fid, occurrenceKey="default", answerState=state, value=val)
+
+    def score_map(resp):
+        return {e["fieldId"]: e["value"] for e in resp["scores"] if e["answerState"] == "ANSWERED"}
+
+    def submit_and_approve(code, rev):
+        sub = doctor(records[code] + "/submissions", {"expectedRevision": rev}, 201)
+        return doctor(records[code] + "/submissions/" + sub["submissionId"] + "/review",
+                      {"expectedRevision": rev + 1, "decision": "APPROVE"}, 201)
+
+    # 1. ECOG: NA vs complete numeric mean & informant cascade
+    ecog_na = [entry("ecog.informant_present", 1), entry("ecog.informant_relation", 3),
+               entry("ecog.item_01.answer", "NA")] + [
+        entry(f"ecog.item_{i:02}.answer", 2) for i in range(2, 13)]
+    res = patch(staff, "ECOG", 0, ecog_na)
+    assert score_map(res) == {"ecog.valid_count": 11}
+    doctor(records["ECOG"] + "/submissions", {"expectedRevision": 1}, 422)  # missing relation detail
+    res2 = patch(staff, "ECOG", 1, [entry("ecog.informant_relation_detail", "邻居"),
+                                    entry("ecog.item_01.answer", 3)])
+    sm = score_map(res2)
+    assert sm["ecog.valid_count"] == 12 and sm["ecog.score_sum"] == 25 and "ecog.total_score" not in sm
+    assert abs(sm["ecog.mean_score"] - 2.08) < 1e-9
+    patch(doctor, "ECOG", 2, [entry("ecog.total_score", 26)])
+    assert any(a["fieldId"] == "ecog.total_score" and a["value"] == 26 for a in doctor(records["ECOG"])["answers"])
+    submit_and_approve("ECOG", 3)
+
+    # 2. RBDSQ: item_06=0 with item_06_1=1 allowed + manual total 0..13
+    rbdsq_ids = [f"rbdsq.item_{i:02}.answer" for i in range(1, 7)] + [
+        f"rbdsq.item_06_{j}.answer" for j in range(1, 5)] + [f"rbdsq.item_{i:02}.answer" for i in range(7, 11)]
+    rbdsq_vals = [entry("rbdsq.respondent_source", "共同提供")] + [
+        entry(fid, 1 if fid == "rbdsq.item_06_1.answer" else 0) for fid in rbdsq_ids] + [
+        entry("rbdsq.total_score", 1)]
+    patch(staff, "RBDSQ", 0, [entry("rbdsq.total_score", 14)], status=422)
+    patch(staff, "RBDSQ", 0, rbdsq_vals)
+    submit_and_approve("RBDSQ", 1)
+
+    # 3. SCENARIO: 6 existing items (no cog_02)
+    scen_ids = ("scenario.cog_01.answer", "scenario.cog_03.answer", "scenario.cog_04.answer",
+                "scenario.emo_01.answer", "scenario.emo_02.answer", "scenario.emo_03.answer")
+    patch(staff, "SCENARIO", 0, [entry(fid, i) for i, fid in enumerate(scen_ids[:5], 1)])
+    doctor(records["SCENARIO"] + "/submissions", {"expectedRevision": 1}, 422)
+    patch(staff, "SCENARIO", 1, [entry("scenario.emo_03.answer", 5)])
+    submit_and_approve("SCENARIO", 2)
+
+    # 4. HANDEDNESS: requires ASSESS, validates pair sum=2, -40/+40 ambidextrous
+    patch(staff, "HANDEDNESS", 0, scores=[entry("handedness.item_01.left_score", 2)], status=403)
+    patch(doctor, "HANDEDNESS", 0, scores=[
+        entry("handedness.item_01.left_score", 2), entry("handedness.item_01.right_score", 1)], status=422)
+    nine_pairs = []
+    for i in range(1, 10):
+        l, r = (2, 0) if i <= 7 else (0, 2)
+        nine_pairs += [entry(f"handedness.item_{i:02}.left_score", l), entry(f"handedness.item_{i:02}.right_score", r)]
+    partial_hand = patch(doctor, "HANDEDNESS", 0, scores=nine_pairs)
+    assert "handedness.laterality_score" not in score_map(partial_hand)
+    assert partial_hand["scoreNotes"]["handedness.laterality_score"] == "分项未完成"
+    ten_hand = patch(doctor, "HANDEDNESS", 1, scores=[
+        entry("handedness.item_10.left_score", 0), entry("handedness.item_10.right_score", 2)])
+    assert score_map(ten_hand)["handedness.laterality_score"] == -40
+    assert ten_hand["scoreNotes"]["handedness.laterality_score"] == "双利手"
+    submit_and_approve("HANDEDNESS", 2)
+
+    # 5. NPI: requires ASSESS, independent totals, UNABLE_TO_COMPLETE distress
+    patch(staff, "NPI", 0, [entry("npi.informant_relation", 1)], status=403)
+    npi_changes = [entry("npi.informant_relation", 3), entry("npi.informant_relation_text", "护工")] + [
+        entry(f"npi.domain_{i:02}.present", 1 if i == 1 else 0) for i in range(1, 13)] + [
+        entry("npi.domain_01.frequency", 2), entry("npi.domain_01.severity", 3)]
+    npi_unable = patch(doctor, "NPI", 0, npi_changes, [entry("npi.domain_01.distress_rating", None, "UNABLE_TO_COMPLETE")])
+    assert score_map(npi_unable)["npi.patient_total"] == 6
+    assert "npi.distress_total" not in score_map(npi_unable)
+    assert npi_unable["scoreNotes"]["npi.distress_total"] == "资料不足，无法汇总"
+    npi_zero = patch(doctor, "NPI", 1, scores=[entry("npi.domain_01.distress_rating", 0)])
+    assert score_map(npi_zero)["npi.distress_total"] == 0
+    submit_and_approve("NPI", 2)
+
+    # 6. PSQI: IN conditions, boundaries, cross-midnight & time anomaly
+    psqi_base = [
+        entry("psqi.q01", "23:00"), entry("psqi.q02", 60), entry("psqi.q03", "07:00"), entry("psqi.q04", 6.8),
+        entry("psqi.q06", 1), entry("psqi.q07", 1), entry("psqi.q08", 1), entry("psqi.q09", 1), entry("psqi.q10", 2),
+        entry("psqi.q10e", 3), entry("psqi.q10e_detail", "翻身"),
+    ] + [entry(f"psqi.q05{s}", 1) for s in "abcdefghij"]
+    psqi_ok = patch(staff, "PSQI", 0, psqi_base)
+    psqi_scores = score_map(psqi_ok)
+    assert psqi_scores["psqi.component_b"] == 1 and psqi_scores["psqi.component_c"] == 1
+    assert psqi_scores["psqi.component_d"] == 0 and psqi_scores["psqi.total_score"] == 2
+    psqi_bad = patch(staff, "PSQI", 1, [entry("psqi.q04", 8.1)])
+    assert "psqi.component_d" not in score_map(psqi_bad) and "psqi.total_score" not in score_map(psqi_bad)
+    assert psqi_bad["scoreNotes"]["psqi.component_d"] == "时间数据异常"
+    # Switch q10 back to 1 -> q10e & q10e_detail cascade to NOT_APPLICABLE; fix q04 to 6.0 (75% -> D=1)
+    psqi_fixed = patch(staff, "PSQI", 2, [entry("psqi.q10", 1), entry("psqi.q04", 6)])
+    assert any(a["fieldId"] == "psqi.q10e_detail" and a["answerState"] == "NOT_APPLICABLE" for a in psqi_fixed["answers"])
+    assert score_map(psqi_fixed)["psqi.component_d"] == 1 and score_map(psqi_fixed)["psqi.total_score"] == 3
+    submit_and_approve("PSQI", 3)
+
+    def public(code, field):
+        response = records[code].rsplit("/", 1)[-1]
+        return sql(f"SELECT purpose, value_type, COALESCE(CAST(value AS CHAR), ''), answer_state FROM scale_result "
+                   f"WHERE response_id='{response}' AND field_code='{field}'")
+
+    assert public("ECOG", "q1") == "response\tchoice\t\"3\"\tanswered"
+    assert public("ECOG", "item_sum") == "derived\tnumber\t25\tanswered"
+    assert public("RBDSQ", "q6_1") == "response\tchoice\t\"1\"\tanswered"
+    assert public("RBDSQ", "total_score") == "rating\tnumber\t1\tanswered"
+    assert public("SCENARIO", "cognitive_1.severity") == "response\tchoice\t\"1\"\tanswered"
+    assert public("HANDEDNESS", "movements[write].hand") == "response\tchoice\t\"2/0\"\tanswered"
+    assert public("HANDEDNESS", "laterality_index") == "derived\tnumber\t-40\tanswered"
+    assert public("NPI", "symptoms[q1].product") == "derived\tnumber\t6\tanswered"
+    assert public("NPI", "distress_total") == "derived\tnumber\t0\tanswered"
+    assert public("PSQI", "q1") == "response\ttime\t\"23:00\"\tanswered"
+    assert public("PSQI", "q4") == "response\tduration\t21600\tanswered"
+    assert public("PSQI", "total_score") == "rating\tnumber\t3\tanswered"
+    print("T-023 batch 3: ECOG, RBDSQ, SCENARIO, HANDEDNESS, NPI, PSQI rules, readback and publication passed")
+
+
+def exercise_batch4(base, sql, admin, doctor, family):
+    history = "/patients/1/assessments"
+    staff = Client(base, "staff").request
+
+    a1 = doctor(history, dict(assessedAt="2026-01-10T08:00:00+08:00", scales=[
+        dict(scaleCode=code, scaleVersion="1")
+        for code in ("LIFESTYLE", "MAIN-COVER", "SCD-INTERVIEW-PAT", "SCD-INTERVIEW-INF", "CURRENT-HISTORY")
+    ]), 201)
+    a2 = doctor(history, dict(assessedAt="2026-01-10T09:00:00+08:00", scales=[
+        dict(scaleCode=code, scaleVersion="1")
+        for code in ("LABS", "BIOMARKERS", "DIAGNOSIS", "FOLLOWUP")
+    ]), 201)
+    records = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a1["records"] + a2["records"]}
+
+    def patch(client, code, rev, changes, status=200):
+        return client(records[code] + "/answers", {"expectedRevision": rev, "changes": changes}, status, "PATCH")
+
+    def entry(fid, val, state="ANSWERED"):
+        return dict(fieldId=fid, occurrenceKey="default", answerState=state, value=val)
+
+    def submit_and_approve(code, rev):
+        sub = doctor(records[code] + "/submissions", {"expectedRevision": rev}, 201)
+        return doctor(records[code] + "/submissions/" + sub["submissionId"] + "/review",
+                      {"expectedRevision": rev + 1, "decision": "APPROVE"}, 201)
+
+    # 1. LIFESTYLE: family whitelist READ+EDIT, cannot SUBMIT; c1_1 <= age rejected
+    lifestyle_grant = admin("/access-grants", dict(accountId="3", hospitalId="1", role="FAMILY", patientId="1",
+                                                   actions=["READ", "EDIT"], scaleScope=["LIFESTYLE"]), 201)["grantId"]
+    patch(family, "LIFESTYLE", 0, [entry("lifestyle.c1", 1), entry("lifestyle.c1_1", 100)], status=422)
+    patch(family, "LIFESTYLE", 0, [
+        entry("lifestyle.c1", 1), entry("lifestyle.c1_1", 5), entry("lifestyle.c1_2", 10),
+        entry("lifestyle.c1_3", 2), entry("lifestyle.c2", 2), entry("lifestyle.c3_1", 3),
+        entry("lifestyle.c3_2", 2), entry("lifestyle.c3_3", 2), entry("lifestyle.c3_4", 2), entry("lifestyle.c3_5", 2),
+    ])
+    family(records["LIFESTYLE"] + "/submissions", {"expectedRevision": 1}, 403)
+    submit_and_approve("LIFESTYLE", 1)
+
+    # 2. MAIN-COVER: readOnly printed fields & doctorOnly diagnosis_text
+    patch(staff, "MAIN-COVER", 0, [entry("cover.institution_printed", "篡改")], status=403)
+    patch(staff, "MAIN-COVER", 0, [entry("cover.diagnosis_text", "SCD")], status=403)
+    patch(staff, "MAIN-COVER", 0, [
+        entry("cover.study_no", "AD-001"), entry("cover.start_date", "2026-01-10"),
+        entry("cover.patient_name", "示例患者甲"), entry("cover.id_card", "11010119600101123X"),
+    ])
+    patch(doctor, "MAIN-COVER", 1, [entry("cover.diagnosis_text", "主观认知下降")])
+    submit_and_approve("MAIN-COVER", 2)
+
+    # 3. SCD-INTERVIEW-PAT: INTEGER_OR_NA ("NA" vs NOT_APPLICABLE) & public structured_interview
+    pat_changes = [entry(f"scd_interview.init_{i}", 1 if i == 1 else 0) for i in range(1, 6)] + [
+        entry("scd_interview.p1", 1), entry("scd_interview.p1.worry", 1),
+        entry("scd_interview.p1.onset", 2), entry("scd_interview.p1.peer_worse", 0),
+        entry("scd_interview.p1.saw_doctor", 0), entry("scd_interview.p1.first_told_months", "NA"),
+        entry("scd_interview.p2", 0), entry("scd_interview.p3", 0),
+        entry("scd_interview.p4", 0), entry("scd_interview.p5", 0),
+    ]
+    patch(staff, "SCD-INTERVIEW-PAT", 0, pat_changes)
+    submit_and_approve("SCD-INTERVIEW-PAT", 1)
+
+    # 4. SCD-INTERVIEW-INF: null-status exception -> block -> reopen
+    inf_open = patch(staff, "SCD-INTERVIEW-INF", 0, [
+        entry("scd_informant.relation", 1), entry("scd_informant.q1", 1), entry("scd_informant.q1.onset", 2),
+        entry("scd_informant.q2", 0), entry("scd_informant.q3", 0), entry("scd_informant.q4", 0),
+        entry("scd_informant.q5", 0), entry("scd_informant.q6", 0),
+        entry("scd_informant.extra_1", 0), entry("scd_informant.extra_2", 0),
+        entry("scd_informant.extra_3", 3), entry("scd_informant.extra_4", 3),
+    ])
+    assert any(a["fieldId"] == "scd_informant.q1.onset" and a["value"] == 2 for a in inf_open["answers"])
+    inf_blocked = patch(staff, "SCD-INTERVIEW-INF", 1, [entry("scd_informant.status", 1)])
+    assert any(a["fieldId"] == "scd_informant.q1.onset" and a["answerState"] == "NOT_APPLICABLE"
+               for a in inf_blocked["answers"])
+    submit_and_approve("SCD-INTERVIEW-INF", 2)
+
+    # 5. CURRENT-HISTORY: present_illness public mapping
+    patch(staff, "CURRENT-HISTORY", 0, [
+        entry("current_history.chief_complaint", "记忆力下降1年"),
+        entry("current_history.present_illness", "近1年渐进性记忆减退"),
+        entry("current_history.cognitive_symptoms", "偶忘近期事件"),
+        entry("current_history.bpsd", "无明显精神行为症状"),
+    ])
+    submit_and_approve("CURRENT-HISTORY", 1)
+
+    # 6. LABS + BIOMARKERS + DIAGNOSIS + FOLLOWUP -> merged exam_diagnosis
+    patch(staff, "LABS", 0, [entry("labs.g1", None, "NOT_CHECKED")] + [
+        entry(f"labs.g{i}", 2) for i in range(2, 7)])
+    submit_and_approve("LABS", 1)
+
+    patch(staff, "BIOMARKERS", 0, [
+        entry("biomarkers.i1", 1), entry("biomarkers.i1_1", 1),
+        entry("biomarkers.i1_1_2", 1), entry("biomarkers.i1_1_3", 3),
+        entry("biomarkers.i1_2_2", 2), entry("biomarkers.i1_2_3", 2),
+        entry("biomarkers.i2", 2), entry("biomarkers.i3", 2),
+        entry("biomarkers.i4", 2), entry("biomarkers.i5", 2),
+        entry("biomarkers.i6", 1), entry("biomarkers.i6_1", "E3/E4"),
+        entry("biomarkers.i7", 2),
+    ])
+    bio_closed = patch(staff, "BIOMARKERS", 1, [entry("biomarkers.i1", 2)])
+    assert any(a["fieldId"] == "biomarkers.i1_1_2" and a["answerState"] == "NOT_APPLICABLE"
+               for a in bio_closed["answers"])
+    submit_and_approve("BIOMARKERS", 2)
+
+    patch(staff, "FOLLOWUP", 0, [entry("followup.k_date", "2026-07-10"), entry("followup.k_signer", "张医生")])
+    submit_and_approve("FOLLOWUP", 1)
+
+    patch(staff, "DIAGNOSIS", 0, [entry("diagnosis.j", 1)], status=403)
+    patch(doctor, "DIAGNOSIS", 0, [entry("diagnosis.j", 1)])
+    submit_and_approve("DIAGNOSIS", 1)
+
+    def pub(code, field):
+        response = records[code].rsplit("/", 1)[-1]
+        return sql(f"SELECT purpose, value_type, COALESCE(CAST(value AS CHAR), ''), answer_state, COALESCE(option_code, '-') "
+                   f"FROM scale_result WHERE response_id='{response}' AND field_code='{field}'")
+
+    assert pub("SCD-INTERVIEW-PAT", "initial_memory") == "response\tchoice\t\"1\"\tanswered\t-"
+    assert pub("SCD-INTERVIEW-PAT", "patient_memory.months") == "response\tnumber\t\tna\t-"
+    assert pub("CURRENT-HISTORY", "chief_complaint") == "response\ttext\t\"记忆力下降1年\"\tanswered\t-"
+    assert pub("DIAGNOSIS", "g1") == "clinical\tchoice\t\tnot_checked\t3"
+    assert pub("DIAGNOSIS", "j") == "diagnosis\tchoice\t\"1\"\tanswered\t-"
+    assert pub("DIAGNOSIS", "k_date") == "follow_up\tdate\t\"2026-07-10\"\tanswered\t-"
+    admin(f"/access-grants/{lifestyle_grant}/revoke", {})
+    print("T-023 batch 4: 9 clinical/interview/lifestyle modules, cascade, roles and publication passed")
+
+
+def exercise_batch5(base, sql, admin, doctor, family):
+    history = "/patients/1/assessments"
+    staff = Client(base, "staff").request
+
+    a1 = doctor(history, dict(assessedAt="2026-01-11T08:00:00+08:00", scales=[
+        dict(scaleCode=code, scaleVersion="1")
+        for code in ("VFT", "STT", "ADAS-Cog", "CDR", "LOGICAL-MEMORY")
+    ]), 201)
+    a2 = doctor(history, dict(assessedAt="2026-01-11T09:00:00+08:00", scales=[
+        dict(scaleCode=code, scaleVersion="1")
+        for code in ("MOCA-B", "AVLT", "BNT", "MES")
+    ]), 201)
+    records = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a1["records"] + a2["records"]}
+
+    for code, count in (("VFT", 5), ("STT", 10), ("ADAS-Cog", 88), ("CDR", 37),
+                        ("LOGICAL-MEMORY", 73), ("MOCA-B", 97), ("AVLT", 110), ("BNT", 121), ("MES", 148)):
+        cfg = doctor(records[code] + "/configuration")
+        assert cfg["scaleVersion"] == "1" and len(cfg["fields"]) == count
+
+    def patch(client, code, rev, changes, status=200):
+        return client(records[code] + "/answers", {"expectedRevision": rev, "changes": changes}, status, "PATCH")
+
+    def entry(fid, val, occ="default", state="ANSWERED"):
+        return dict(fieldId=fid, occurrenceKey=occ, answerState=state, value=val)
+
+    def submit_and_approve(code, rev):
+        sub = doctor(records[code] + "/submissions", {"expectedRevision": rev}, 201)
+        return doctor(records[code] + "/submissions/" + sub["submissionId"] + "/review",
+                      {"expectedRevision": rev + 1, "decision": "APPROVE"}, 201)
+
+    # P1-03: staff (READ/EDIT/GRANT, no ASSESS) cannot write requiresAssess fields
+    patch(staff, "MES", 0, [entry("mes.total_score", 82)], status=403)
+    patch(staff, "ADAS-Cog", 0, [entry("adas.word_recall", 1.333333)], status=403)
+    patch(staff, "CDR", 0, [entry("cdr.global", "0.5")], status=403)
+    assert doctor(records["MES"])["revision"] == 0
+    assert doctor(records["ADAS-Cog"])["revision"] == 0
+    assert doctor(records["CDR"])["revision"] == 0
+    assert "ASSESS" not in staff(records["MES"])["effectiveActions"]
+    assert "ASSESS" not in staff(records["ADAS-Cog"])["effectiveActions"]
+
+    # 1. VFT: ordered texts (including empty []) + rating total + public publication
+    patch(doctor, "VFT", 0, [
+        entry("vft.period_1.words", ["猫", "狗", "猫"]),
+        entry("vft.period_2.words", ["马"]),
+        entry("vft.period_3.words", []),
+        entry("vft.period_4.words", []),
+        entry("vft.total_score", 3),
+    ])
+    submit_and_approve("VFT", 1)
+
+    # 2. STT: seconds duration + UNABLE_TO_COMPLETE + public publication
+    patch(doctor, "STT", 0, [
+        entry("stt.a.practice.elapsed_seconds", 12),
+        entry("stt.a.test.elapsed_seconds", 45),
+        entry("stt.b.practice.elapsed_seconds", 18),
+        entry("stt.b.test.elapsed_seconds", 95),
+        entry("stt.b.test.prompt_count", 0),
+        entry("stt.b.test.observation", None, state="UNABLE_TO_COMPLETE"),
+    ])
+    submit_and_approve("STT", 1)
+
+    # 3. ADAS-Cog: 12 items + Q1/Q7 trial errors + 2-decimal HALF_UP total & reference_total
+    adas_vals = [
+        entry("adas.word_recall", 1.333333),
+        entry("adas.word_recognition", 1.333333),
+        entry("adas.word_recall.trial_errors", 1, occ="trial-1"),
+        entry("adas.word_recall.trial_errors", 1, occ="trial-2"),
+        entry("adas.word_recall.trial_errors", 2, occ="trial-3"),
+        entry("adas.word_recognition.trial_errors", 1, occ="trial-1"),
+        entry("adas.word_recognition.trial_errors", 1, occ="trial-2"),
+        entry("adas.word_recognition.trial_errors", 2, occ="trial-3"),
+    ] + [entry(f"adas.{name}", 0) for name in (
+        "naming", "commands", "construction", "ideational", "orientation",
+        "recall_instructions", "spoken_language", "word_finding", "comprehension", "attention")]
+    adas_res = patch(doctor, "ADAS-Cog", 0, adas_vals)
+    assert any(s["fieldId"] == "adas.total" and abs(s["value"] - 2.67) < 1e-9 for s in adas_res["scores"])
+    assert any(s["fieldId"] == "adas.reference_total" and abs(s["value"] - 2.67) < 1e-9 for s in adas_res["scores"])
+    submit_and_approve("ADAS-Cog", 1)
+
+    # 4. CDR: 26 required original fields + 3 independent trials on name_address_repeat + [] + cdr.sb
+    cdr_cfg = doctor(records["CDR"] + "/configuration")["fields"]
+    cdr_domains = [
+        entry("cdr.subj.name_address_repeat", [], occ="trial-1"),
+        entry("cdr.subj.name_address_repeat", ["1", "2"], occ="trial-2"),
+        entry("cdr.subj.name_address_recall", []),
+        entry("cdr.global", "0.5"),
+        entry("cdr.domain.memory", "0.5"),
+        entry("cdr.domain.orientation", "0"),
+        entry("cdr.domain.judgment", "0.5"),
+        entry("cdr.domain.social", "0"),
+        entry("cdr.domain.home_hobby", "0.5"),
+        entry("cdr.domain.selfcare", "0"),
+    ]
+    cdr_res = patch(doctor, "CDR", 0, cdr_domains)
+    assert any(s["fieldId"] == "cdr.sb" and abs(s["value"] - 1.5) < 1e-9 for s in cdr_res["scores"])
+    # P2-5: CDR ascending order and 1000-char limit
+    patch(staff, "CDR", 1, [entry("cdr.subj.name_address_repeat", ["2", "1"], occ="trial-3")], status=422)
+    patch(staff, "CDR", 1, [entry("cdr.inf.memory_record", "x" * 1001)], status=422)
+    missing_cdr = doctor(records["CDR"] + "/submissions", {"expectedRevision": 1}, 422)
+    missing_cdr_ids = {e["fieldId"] for e in missing_cdr["fieldErrors"]}
+    assert {"cdr.inf.memory_record", "cdr.subj.orientation_date"} <= missing_cdr_ids
+
+    # Staff (EDIT only, no ASSESS) can fill the 26 non-requiresAssess original CDR fields
+    cdr_originals = []
+    for f in cdr_cfg:
+        fid = f["fieldId"]
+        if f.get("requiredOnSubmit") and (fid.startswith("cdr.inf.") or fid.startswith("cdr.subj.")):
+            if f["type"] == "TEXT":
+                cdr_originals.append(entry(fid, "正常"))
+            elif f["type"] == "CHOICE":
+                cdr_originals.append(entry(fid, next(iter(f["options"].keys()))))
+            elif f["type"] == "CHOICES":
+                cdr_originals.append(entry(fid, []))
+    assert len(cdr_originals) == 26
+    patch(staff, "CDR", 1, cdr_originals)
+    submit_and_approve("CDR", 2)
+
+    # 5. LOGICAL-MEMORY, MOCA-B, AVLT, BNT, MES: save & approve
+    patch(doctor, "LOGICAL-MEMORY", 0, [
+        entry("logical_memory.delayed.spoken", "看电视"),
+        entry("logical_memory.reported_score", 12),
+    ])
+    submit_and_approve("LOGICAL-MEMORY", 1)
+
+    patch(doctor, "MOCA-B", 0, [
+        entry("moca_b.recall.immediate_1.spoken", ["桃花", "萝卜"]),
+        entry("moca_b.calculation.correct_slots", ["①", "②"]),
+    ])
+    submit_and_approve("MOCA-B", 1)
+
+    patch(doctor, "AVLT", 0, [entry("avlt.n1.spoken", ["大衣", "司机"]), entry("avlt.n1.score", 2)])
+    submit_and_approve("AVLT", 1)
+
+    patch(doctor, "BNT", 0, [
+        entry("bnt.item_14.initial_answer", "树"),
+        entry("bnt.item_14.cue_attempts", [{"type": "语义", "answer": "植物"}]),
+    ])
+    submit_and_approve("BNT", 1)
+
+    patch(doctor, "MES", 0, [
+        entry("mes.recall_1.score", 8),
+        entry("mes.total_score", 82),
+    ])
+    submit_and_approve("MES", 1)
+
+    def pub(code, field):
+        response = records[code].rsplit("/", 1)[-1]
+        return sql(f"SELECT purpose, value_type, COALESCE(CAST(value AS CHAR), ''), answer_state "
+                   f"FROM scale_result WHERE response_id='{response}' AND field_code='{field}'")
+
+    assert pub("VFT", "animals[seconds_01_15].words") == 'response\ttexts\t["猫", "狗", "猫"]\tanswered'
+    assert pub("VFT", "correct_count") == "rating\tnumber\t3\tanswered"
+    assert pub("STT", "a_test_elapsed") == "response\tduration\t45\tanswered"
+    assert pub("STT", "b_test_elapsed") == "response\tduration\t95\tanswered"
+    print("T-023 batch 5: VFT, STT, ADAS-Cog, CDR, LOGICAL-MEMORY, MOCA-B, AVLT, BNT, MES passed")
+    exercise_p1_fixes(base, sql, doctor, staff)
+
+
+def exercise_p1_fixes(base, sql, doctor, staff):
+    def entry(fid, val, occ="default", state="ANSWERED"):
+        return dict(fieldId=fid, occurrenceKey=occ, answerState=state, value=val)
+
+    # P1-01: DEMOGRAPHICS v2 requires valid gender/caseSource on patient profile at create,
+    # and backfills missing profileSnapshot fields on submit for legacy incomplete drafts.
+    p1 = staff("/patients", dict(hospitalId="1", localNo="P-P1", name="IncompleteProfile",
+                                 phone1="13800000011"), 201)["patientId"]
+    err = doctor(f"/patients/{p1}/assessments", dict(
+        assessedAt="2026-01-12T08:00:00+08:00",
+        scales=[dict(scaleCode="DEMOGRAPHICS", scaleVersion="2")]), 422)
+    assert {e["fieldId"] for e in err["fieldErrors"]} == {"demographics.a1", "demographics.a10"}
+
+    staff(f"/patients/{p1}", dict(expectedRevision=0, gender="9", caseSource="2"), 200, "PATCH")
+    err_invalid = doctor(f"/patients/{p1}/assessments", dict(
+        assessedAt="2026-01-12T08:00:00+08:00",
+        scales=[dict(scaleCode="DEMOGRAPHICS", scaleVersion="2")]), 422)
+    assert {e["fieldId"] for e in err_invalid["fieldErrors"]} == {"demographics.a1"}
+
+    staff(f"/patients/{p1}", dict(expectedRevision=1, gender="1"), 200, "PATCH")
+    created_demo = doctor(f"/patients/{p1}/assessments", dict(
+        assessedAt="2026-01-12T08:00:00+08:00",
+        scales=[dict(scaleCode="DEMOGRAPHICS", scaleVersion="2")]), 201)
+    demo_rec = "/scale-records/" + created_demo["records"][0]["recordId"]
+    demo_req = dict(a2=65, a3="1961-01-01", a4=173, a5=62.5, a6=0, a7=1, a7_1=1, a8=1,
+                    a9_1=1, a9_2=[1], a9_3=1, a9_4=1, a9_5=1)
+    staff(demo_rec + "/answers", dict(expectedRevision=0, changes=[
+        entry("demographics." + k, v) for k, v in demo_req.items()]), 200, "PATCH")
+
+    # Simulate a legacy incomplete draft created before profile completion
+    legacy_id = created_demo["records"][0]["recordId"]
+    draft_json = json.loads(sql(f"SELECT draft FROM scale_record WHERE record_id = '{legacy_id}'"))
+    filtered_draft = json.dumps([e for e in draft_json if e["fieldId"] != "demographics.a1"], ensure_ascii=False)
+    sql("UPDATE scale_record SET draft = '" + filtered_draft.replace("'", "''") + f"' WHERE record_id = '{legacy_id}'")
+    # If profile is still missing gender, submit must reject (422)
+    sql(f"UPDATE patient SET gender = NULL WHERE id = {p1}")
+    doctor(demo_rec + "/submissions", dict(expectedRevision=1), 422)
+    # Completing profile allows submit() to backfill demographics.a1 without touching earlier snapshots
+    sql(f"UPDATE patient SET gender = '2' WHERE id = {p1}")
+    sub_demo = doctor(demo_rec + "/submissions", dict(expectedRevision=1), 201)
+    snap_demo = doctor(demo_rec + "/submissions/" + sub_demo["submissionId"])
+    assert any(a["fieldId"] == "demographics.a1" and a["value"] == 2 for a in snap_demo["answers"])
+    # P2-1: backfill also persists to record draft & reuseSources
+    demo_detail = doctor(demo_rec)
+    assert any(a["fieldId"] == "demographics.a1" and a["value"] == 2 for a in demo_detail["answers"])
+    assert demo_detail["reuseSources"]["demographics.a1"]["source"] == "PATIENT_PROFILE"
+
+    # P1-B: exam_diagnosis public result is independent of approval order (DIAGNOSIS first, LABS later)
+    a_diag = doctor(f"/patients/{p1}/assessments", dict(
+        assessedAt="2026-01-12T08:30:00+08:00",
+        scales=[dict(scaleCode="DIAGNOSIS", scaleVersion="1"),
+                dict(scaleCode="LABS", scaleVersion="1")]), 201)
+    diag_recs = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a_diag["records"]}
+    diag_id = diag_recs["DIAGNOSIS"].rsplit("/", 1)[-1]
+    doctor(diag_recs["DIAGNOSIS"] + "/answers", dict(expectedRevision=0, changes=[
+        entry("diagnosis.j", 1)]), 200, "PATCH")
+    d_sub = doctor(diag_recs["DIAGNOSIS"] + "/submissions", dict(expectedRevision=1), 201)
+    doctor(diag_recs["DIAGNOSIS"] + "/submissions/" + d_sub["submissionId"] + "/review",
+           dict(expectedRevision=2, decision="APPROVE"), 201)
+    staff(diag_recs["LABS"] + "/answers", dict(expectedRevision=0, changes=[
+        entry(f"labs.g{i}", 2) for i in range(1, 7)]), 200, "PATCH")
+    l_sub = doctor(diag_recs["LABS"] + "/submissions", dict(expectedRevision=1), 201)
+    doctor(diag_recs["LABS"] + "/submissions/" + l_sub["submissionId"] + "/review",
+           dict(expectedRevision=2, decision="APPROVE"), 201)
+    assert sql(f"SELECT COUNT(*) FROM scale_result WHERE response_id='{diag_id}' AND field_code='g1'") == "1"
+
+    # P1-02: MEDICAL-HISTORY v2 duration validation uses demographics.a2 / a3 when birthDate is null
+    p2 = staff("/patients", dict(hospitalId="1", localNo="P-P2", name="NoBirthDate",
+                                 gender="1", caseSource="2", phone1="13800000012"), 201)["patientId"]
+    a_p2 = doctor(f"/patients/{p2}/assessments", dict(
+        assessedAt="2026-01-12T09:00:00+08:00",
+        scales=[dict(scaleCode="DEMOGRAPHICS", scaleVersion="2"),
+                dict(scaleCode="MEDICAL-HISTORY", scaleVersion="2"),
+                dict(scaleCode="MAIN-COVER", scaleVersion="1")]), 201)
+    p2_recs = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a_p2["records"]}
+    staff(p2_recs["DEMOGRAPHICS"] + "/answers", dict(expectedRevision=0, changes=[
+        entry("demographics.a2", 60), entry("demographics.a3", "1966-01-02")]), 200, "PATCH")
+    # P2-5: cover.start_date must not be earlier than birthDate
+    err_cover = staff(p2_recs["MAIN-COVER"] + "/answers", dict(expectedRevision=0, changes=[
+        entry("cover.start_date", "1960-01-01")]), 422, "PATCH")
+    assert err_cover["fieldErrors"][0]["fieldId"] == "cover.start_date"
+    err_dur = staff(p2_recs["MEDICAL-HISTORY"] + "/answers", dict(expectedRevision=0, changes=[
+        entry("history.b3", 1), entry("history.b3_1", 98)]), 422, "PATCH")
+    assert err_dur["fieldErrors"][0]["fieldId"] == "history.b3_1"
+    assert doctor(p2_recs["MEDICAL-HISTORY"])["revision"] == 0
+    staff(p2_recs["MEDICAL-HISTORY"] + "/answers", dict(expectedRevision=0, changes=[
+        entry("history.b3", 1), entry("history.b3_1", 60), entry("history.b1", 1), entry("history.b1_1", "60")]), 200, "PATCH")
+    print("T-023 P1 fixes: demographics a1/a10, medical-history age fallback, requiresAssess, ADAS-Cog & CDR passed")
+
 
 def fake_evidence_png():
     import struct
@@ -559,6 +1247,7 @@ def application(work, db_port, password):
         app = sp.Popen(["java", "-jar", str(BACKEND / "target/ad-scale-0.1.0-SNAPSHOT.jar"),
                         "--server.address=127.0.0.1", f"--server.port={web}"], stdout=out, stderr=out, cwd=work,
                         env=dict(os.environ, AD_SCALE_DB_HOST="127.0.0.1", AD_SCALE_DB_PORT=str(db_port),
+                                 AD_SCALE_UPLOAD_DIR=str(work / "private evidence"),
                                  AD_SCALE_DB_USER="app", AD_SCALE_DB_PASSWORD=password, AD_SCALE_DB_NAME="ad_scale_test"))
         try:
             for _ in range(90):
@@ -650,6 +1339,9 @@ def run(work, mmse, verify, exchange=False, reports=False):
                     assert staff("/scale-records/" + record["recordId"])["status"] == "APPROVED"
             if exchange:
                 verify_restart(base, sql, Client, imported)
+            if mmse:
+                from check_t024_attachments import exercise_attachments
+                exercise_attachments(base, sql, Client, work / "private evidence", fake_evidence_png())
             if reports:
                 from check_t025_reports import exercise_reports
                 exercise_reports(base, sql, Client, imported[0])

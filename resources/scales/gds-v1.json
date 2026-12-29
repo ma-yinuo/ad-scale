@@ -1,0 +1,334 @@
+{
+  "scaleCode": "GDS",
+  "version": "1",
+  "ruleVersion": "ad-course-gds15-h7-v1",
+  "publicScale": "gds15",
+  "fields": [
+    {
+      "id": "gds.item_01.answer",
+      "label": "你对你的生活基本满意吗？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 1,
+        "1": 0
+      },
+      "publicCode": "q1",
+      "publicPointsCode": "q1_score"
+    },
+    {
+      "id": "gds.item_02.answer",
+      "label": "你是否已经放弃了许多爱好与兴趣",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 0,
+        "1": 1
+      },
+      "publicCode": "q2",
+      "publicPointsCode": "q2_score"
+    },
+    {
+      "id": "gds.item_03.answer",
+      "label": "你是否觉得生活空虚？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 0,
+        "1": 1
+      },
+      "publicCode": "q3",
+      "publicPointsCode": "q3_score"
+    },
+    {
+      "id": "gds.item_04.answer",
+      "label": "你是否感到厌倦？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "4"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 0,
+        "1": 1
+      },
+      "publicCode": "q4",
+      "publicPointsCode": "q4_score"
+    },
+    {
+      "id": "gds.item_05.answer",
+      "label": "你是否大部分时间精力充沛？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "5"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 1,
+        "1": 0
+      },
+      "publicCode": "q5",
+      "publicPointsCode": "q5_score"
+    },
+    {
+      "id": "gds.item_06.answer",
+      "label": "你是否害怕会有不幸的事落到你头上？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 0,
+        "1": 1
+      },
+      "publicCode": "q6",
+      "publicPointsCode": "q6_score"
+    },
+    {
+      "id": "gds.item_07.answer",
+      "label": "你是否大部分时间感到幸福？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "7"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 1,
+        "1": 0
+      },
+      "publicCode": "q7",
+      "publicPointsCode": "q7_score"
+    },
+    {
+      "id": "gds.item_08.answer",
+      "label": "你是否经常感到孤立无援？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "8"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 0,
+        "1": 1
+      },
+      "publicCode": "q8",
+      "publicPointsCode": "q8_score"
+    },
+    {
+      "id": "gds.item_09.answer",
+      "label": "你是否愿意呆在家里而不愿去室外做些新鲜事？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "9"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 0,
+        "1": 1
+      },
+      "publicCode": "q9",
+      "publicPointsCode": "q9_score"
+    },
+    {
+      "id": "gds.item_10.answer",
+      "label": "你是否觉得记忆力比以前差？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "10"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 0,
+        "1": 1
+      },
+      "publicCode": "q10",
+      "publicPointsCode": "q10_score"
+    },
+    {
+      "id": "gds.item_11.answer",
+      "label": "你觉得现在活着很开心吗？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "11"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 1,
+        "1": 0
+      },
+      "publicCode": "q11",
+      "publicPointsCode": "q11_score"
+    },
+    {
+      "id": "gds.item_12.answer",
+      "label": "你是否觉得像现在这样活着毫无意义？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "12"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 0,
+        "1": 1
+      },
+      "publicCode": "q12",
+      "publicPointsCode": "q12_score"
+    },
+    {
+      "id": "gds.item_13.answer",
+      "label": "你觉得生活充满活力吗？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "13"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 1,
+        "1": 0
+      },
+      "publicCode": "q13",
+      "publicPointsCode": "q13_score"
+    },
+    {
+      "id": "gds.item_14.answer",
+      "label": "你是否觉得你的处境已毫无希望？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "14"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 0,
+        "1": 1
+      },
+      "publicCode": "q14",
+      "publicPointsCode": "q14_score"
+    },
+    {
+      "id": "gds.item_15.answer",
+      "label": "你是否觉得大多数人比你强得多？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "15"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "points": {
+        "0": 0,
+        "1": 1
+      },
+      "publicCode": "q15",
+      "publicPointsCode": "q15_score"
+    },
+    {
+      "id": "gds.total_score",
+      "label": "GDS 总分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "23",
+        "item": "16"
+      },
+      "type": "DERIVED",
+      "publicCode": "total"
+    }
+  ]
+}

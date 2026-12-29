@@ -2,9 +2,9 @@
 
 ## T-025 历史筛选和基础统计
 
-`GET /api/reports/records` 返回授权范围内的量表记录，`GET /api/reports/stats` 统计记录数、已提交率和适用字段的作答状态。授权、参数、响应和错误码见 [API §4.1](../docs/week1/api.md#41-查询与统计)。使用现有 001–003、010–014 迁移。按原始时区偏移解析评估时刻，按上海日历日筛选。列表仅加载记录元数据，统计在校验授权后分批读取答案。
+`GET /api/reports/records` 返回授权范围内的量表记录，`GET /api/reports/stats` 统计记录数、已提交率和适用字段的作答状态。授权、参数、响应和错误码见 [API §4.1](../docs/week1/api.md#41-查询与统计)。使用现有 001–003、010–016 迁移。按原始时区偏移解析评估时刻，按上海日历日筛选。列表仅加载记录元数据，统计在校验授权后分批读取答案。
 
-在 `backend` 目录用 Maven Wrapper 执行 `package`，回到仓库根目录运行 `python -B tests/tools/check_t017_mysql.py --reports`。该命令包含 T-017、T-018 和 T-021 回归，使用独立临时 MySQL 实例和虚构账号，需将 Java、Python、mysqld 和 mysql 加入 PATH。
+在 `backend` 目录用 Maven Wrapper 执行 `clean package`，回到仓库根目录运行 `python -B tests/tools/check_t017_mysql.py --reports`。该命令包含 T-017、T-018、T-021、T-023 和 T-024 回归，使用独立临时 MySQL 实例和虚构账号，需将 Java、Python、mysqld 和 mysql 加入 PATH。
 
 在 MySQL 8.4.13 上通过 [UC-26 自测](../tests/tools/check_t025_reports.py)。同名患者分属两院，甲院一次评估有两份记录，提交一份时为 1/2，合并乙院一份草稿后为 1/3。撤销乙院授权后恢复 1/2，甲院记录退回后为 0/2。空范围计数为 0、比率为 `null`。另核对跨时区日期边界、同一时刻分页、导入来源、量表限定授权、隐藏追问、有效 0、主动 NA、MMSE 两个版本的评分与附件读取权限。
 
@@ -118,9 +118,26 @@ BE1 组织数据关系和接口确认，BE2 提供统一授权能力，两人各
 
 构建生成物留在 `target/`。运行数据库、上传文件和备份统一放到被忽略的 `runtime/`、`uploads/`、`backups/` 等目录。不要提交口令和运行数据。
 
+## T-024 附件存储与升级
+
+空库按 001–003、010–015 执行。已应用 014 的库先停写并备份，再由迁移账号执行 [015_attachment.sql](db/migrations/015_attachment.sql)。本次只新增 `attachment` 表。应用账号需要此表的 SELECT、INSERT 和旧表 `mmse_evidence` 的 SELECT 权限。撤回未引用上传还需要读取 `scale_record_change`、`scale_submission`，并在这两张附件表上单独授予 DELETE 权限。已应用 015 的库只需核对授权。
+
+```sql
+GRANT DELETE ON ad_scale.attachment TO 'ad_scale_app'@'localhost';
+GRANT DELETE ON ad_scale.mmse_evidence TO 'ad_scale_app'@'localhost';
+```
+
+撤回时，服务锁定答卷并检查当前草稿、历次保存的字段变更和全部提交快照。只有从未被引用的上传可撤回。旧附件随事务删除，目录文件在元信息删除提交后清理。若清理失败，名额已释放，按日志中的 UUID 与元信息核对残留文件。
+
+启动前将 `AD_SCALE_UPLOAD_DIR` 指向持久化的私有目录。默认 `./uploads` 相对服务工作目录解析，首次写入时自动建目录。只允许服务账号读写，禁止把该目录映射为静态资源。更换路径前先停写并复制原目录。每个新文件以服务端 UUID 命名，数据库记录同名 ID、所属记录、原文件名末段、类型、长度、SHA-256、上传账号与时间。医院、患者和评估经记录外键确定。
+
+备份时暂停写入，同批保存数据库、附件目录、量表配置和应用版本。恢复到隔离环境后，对照 `SELECT attachment_id, byte_count, sha256 FROM attachment` 逐文件核对，再用授权账号抽查新旧附件。数据库回滚会触发本次新文件清理。异常断电可能遗留无元信息的文件，停写后核对并隔离，勿直接删除。已有新附件时，单独回退旧版服务将无法读取这些文件。
+
+复验使用下节的构建命令和 `python -B tests/tools/check_t017_mysql.py --mmse`，也可用 `--exchange` 一并回归两院交换。见 [T-024 验证记录](../docs/testing/t024-attachments.md)。
+
 ## T-021 跨院交换与升级
 
-当前版本的历史查询和导出需要 [014_exchange.sql](db/migrations/014_exchange.sql)。空库按 001–003、010–014 执行。已有 T-018 代表量表库备份后只补 014，确认四张 InnoDB 表和唯一键均已建好再启动新版。应用账号沿用本地业务读写权限，对新增四表授予 SELECT、INSERT，对 `exchange_identity`、`exchange_conflict` 另授 UPDATE。记录库名、时间、执行人、脚本校验值和结果。014 不修改既有表，MySQL DDL 不随业务事务回滚。中途失败时核查已建对象并补齐，或恢复备份。已有导入数据时需同时恢复本地记录及来源映射，不能只删交换表或切回把导入数据视为本地数据的旧版。
+当前版本的历史查询和导出需要 [014_exchange.sql](db/migrations/014_exchange.sql)。从 T-018 升级时先补 014，再按上节完成 015。执行 014 后确认四张 InnoDB 表和唯一键均已建好再启动新版。应用账号沿用本地业务读写权限，对新增四表授予 SELECT、INSERT，对 `exchange_identity`、`exchange_conflict` 另授 UPDATE。记录库名、时间、执行人、脚本校验值和结果。014 不修改既有表，MySQL DDL 不随业务事务回滚。中途失败时核查已建对象并补齐，或恢复备份。已有导入数据时需同时恢复本地记录及来源映射，不能只删交换表或切回把导入数据视为本地数据的旧版。
 
 在仓库根目录执行以下命令。需 Java 21、Python 3、MySQL 8.4 的 `mysql` 和 `mysqld` 在 PATH 中。脚本自建临时库、使用真实登录与 CSRF、重启应用，退出后清理，不连接工作站原有实例。
 
@@ -195,9 +212,35 @@ python -B tests/tools/check_t017_mysql.py --exchange
 
 创建时可确认复用档案出生日期或评估年龄，也可明确选择同院同患者、同版本且已通过的既往记录字段。旧值与来源快照留存，后续修改档案不影响已建立的评估。请求形状、条件和授权见 [API §3.4](../docs/week1/api.md#34-代表量表档案复用与-mmse-证据)。
 
-MMSE v2 增加可选的 `mmse.item_30.evidence`。原 MMSE v1 保持原字段与规则。首轮证据仅接纳至多 1 MiB 的 PNG/JPEG，每条记录最多 8 个文件，通过同记录关联和医务权限校验。受控内容随附件元数据在本地 MySQL 保存，公共表只写评分。T-024 继续负责通用附件存储和运维约定。更正与作废按既有约定另做；其余全量字段和页面验收继续按 T-023 和 T-022 跟踪。
+MMSE v2 增加可选的 `mmse.item_30.evidence`。原 MMSE v1 保持原字段与规则。首轮证据仅接纳至多 1 MiB 的 PNG/JPEG，每条记录最多 8 个文件，通过同记录关联和医务权限校验。T-024 起新附件写入私有目录，仍可读取 003 的 MySQL 存量附件，公共表只写评分。更正与作废按既有约定另做；其余全量字段和页面验收继续按 T-023 和 T-022 跟踪。
+
+### T-023 基本资料与既往史 v2
+
+- 新建评估默认使用 `DEMOGRAPHICS/2` 和 `MEDICAL-HISTORY/2`，规则版本为 `ad-course-main-records-v2`。已有记录继续按绑定版本加载，无需数据库迁移。先更新后端，再部署默认选择 v2 的前端。
+- 基本资料 19 项中，16 项进入评估配置，微信和两个电话由患者档案管理。A1 和 A10 从建评估时的档案生成只读快照，A3 沿用出生日期确认方式。联系方式和出生日期不写入公共结果。
+- A9.2 使用升序整数数组，互斥原码 6 保存为 `ANSWERED/[6]`，公共结果使用 v1.0.0 的字符串编码数组。既往史两位年份在本地保留前导零，公共结果按字段字典写入数字。
+- 家属仅能编辑获授权的基本资料字段，无既往史访问权或提交权。关闭跳题后旧值退出有效数据，重新打开时需重新填写。
+
 
 ### 扩展复验 · 2026-12-24
 
 - 隔离 MySQL 8.4.11 上启用 `AD_SCALE_MMSE_TEST=isolated` 运行 Maven `clean verify`，15 项 JUnit 全部通过。另行核对 35 个代表字段的原件定位、规则版本和适用的公共字段，现有字典合并测试 9 项通过。
 - 在另一套隔离库运行 `python -B tests/tools/check_t017_mysql.py --mmse --results-zip <v1.0.0-zip>`，300 次正式会话 HTTP 检查全部通过。覆盖 SCD-Q9 半分、FAQ 主动 NA 和 0 分、A/B 条件及合并发布、档案更改后旧快照保持、明确复用、证据格式与跨记录关联拒绝、MMSE v1/v2 重启回读。独立运行同版 `verify-mysql.sql` 返回零行问题。
+
+### T-023 第二批量表部署
+
+部署包含 GDS、HAMA、HAMD、ESS v1 的后端前，对已有库应用 [016_selected_rating.sql](db/migrations/016_selected_rating.sql)，再发布前端。该迁移仅给 `scale_submission` 增加可空的 HAMD 评定选择列，原有答卷及快照无需重写。若库尚未建好，应先执行 001–003、010–014 及目标版本已交付的其他迁移。
+
+接口及权限见 [API §3.5](../docs/week1/api.md#35-gdshamahamdess-v1)。用 `python -B tests/tools/check_t017_mysql.py --exchange --results-zip <v1.0.0 原包>` 在临时 MySQL 库跑四表和旧流程回归。
+
+### T-023 第三批量表（ECOG、RBDSQ、SCENARIO、HANDEDNESS、NPI、PSQI）
+
+第三批无新增数据库迁移，直接复用既有表结构和版本化配置加载。接口、权限及边界规则见 [API §3.6](../docs/week1/api.md#36-ecogrbdsqscenariohandednessnpipsqi-v1)。运行 `backend/mvnw test` 执行 `ScaleRulesTest` 边界单测，运行 `python -B tests/tools/check_t017_mysql.py --exchange` 在临时 MySQL 库执行全流程回归。
+
+### T-023 第四批量表（LIFESTYLE、MAIN-COVER、SCD 访谈、现病史、化验、标志物、诊断、随访）
+
+第四批无新增数据库迁移。接口、权限、多级级联及公共结果合并见 [API §3.7](../docs/week1/api.md#37-lifestylemain-coverscd-访谈现病史化验标志物诊断随访-v1)。运行 `backend/mvnw test` 执行 `Batch4RulesTest`，运行 `python -B tests/tools/check_t017_mysql.py --exchange --results-zip <v1.0.0 原包>` 执行全流程及公共表校验。
+
+### T-023 第五批量表（VFT、STT、ADAS-Cog、CDR、LOGICAL-MEMORY、MOCA-B、AVLT、BNT、MES）
+
+第五批无新增数据库迁移，补齐全部剩余 9 张复杂临床量表（至此 33 个模块 1,111 个源字段全部覆盖；`ADAS-Cog` 另含 7 个本地辅助字段，共 20 定义字段 / 88 实例）。接口及规则见 [API §3.8](../docs/week1/api.md#38-复杂临床量表vftsttadas-cogcdrlogical-memorymoca-bavltbntmes-v1)。运行 `backend/mvnw test` 执行 `Batch5RulesTest`，运行 `python -B tests/tools/check_t017_mysql.py --exchange --results-zip <v1.0.0 原包>` 执行全流程及公共表校验。

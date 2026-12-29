@@ -56,7 +56,7 @@ final class GrantPolicy {
                     && MMSE_INPUTS.containsAll(scope);
         }
         return patient == null && (scope == null || (!scope.isEmpty() && !role.equals("SYS_ADMIN")
-                && scope.stream().allMatch(s -> s.matches("[A-Z][A-Z0-9_-]{0,63}"))));
+                && scope.stream().allMatch(s -> s.matches("[A-Z][A-Za-z0-9_-]{0,63}"))));
     }
 
     private static boolean matchesFamily(String code, String item, String field) {

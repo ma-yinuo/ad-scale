@@ -1,0 +1,993 @@
+{
+  "scaleCode": "LOGICAL-MEMORY",
+  "version": "1",
+  "ruleVersion": "ad-course-logical-memory-v1",
+  "fields": [
+    {
+      "id": "logical_memory.immediate.spoken",
+      "label": "即时回忆·实际复述",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_01.score",
+      "label": "即时回忆·故事单元 1 6点钟",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_02.score",
+      "label": "即时回忆·故事单元 2 星期一",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_03.score",
+      "label": "即时回忆·故事单元 3 晚上",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_04.score",
+      "label": "即时回忆·故事单元 4 王",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_05.score",
+      "label": "即时回忆·故事单元 5 建国",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_06.score",
+      "label": "即时回忆·故事单元 6 深圳",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_07.score",
+      "label": "即时回忆·故事单元 7 看电视（起始）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_08.score",
+      "label": "即时回忆·故事单元 8 穿外套",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_09.score",
+      "label": "即时回忆·故事单元 9 出门",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_10.score",
+      "label": "即时回忆·故事单元 10 天气预报",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_11.score",
+      "label": "即时回忆·故事单元 11 改变出行计划",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_12.score",
+      "label": "即时回忆·故事单元 12 提醒暴风雨",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_13.score",
+      "label": "即时回忆·故事单元 13 深圳周边地区",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_14.score",
+      "label": "即时回忆·故事单元 14 在未来2–3小时",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_15.score",
+      "label": "即时回忆·故事单元 15 持续到早上",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_16.score",
+      "label": "即时回忆·故事单元 16 预报员说",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_17.score",
+      "label": "即时回忆·故事单元 17 暴风雨会带来冰雹",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_18.score",
+      "label": "即时回忆·故事单元 18 和多达1米",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_19.score",
+      "label": "即时回忆·故事单元 19 雨",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_20.score",
+      "label": "即时回忆·故事单元 20 造成气温下降",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_21.score",
+      "label": "即时回忆·故事单元 21 15摄氏度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_22.score",
+      "label": "即时回忆·故事单元 22 建国决定待在家里",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_23.score",
+      "label": "即时回忆·故事单元 23 他脱掉了外套",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_24.score",
+      "label": "即时回忆·故事单元 24 坐下",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_25.score",
+      "label": "即时回忆·故事单元 25 看电视（结尾）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.story_total",
+      "label": "即时回忆·故事单元得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 25,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.theme_01.mark",
+      "label": "即时回忆·主题单元 1 主人公是男性",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.theme_02.mark",
+      "label": "即时回忆·主题单元 2 主人公准备好要走",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.theme_03.mark",
+      "label": "即时回忆·主题单元 3 有天气预报",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.theme_04.mark",
+      "label": "即时回忆·主题单元 4 该地区将迎来暴风雨",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.theme_05.mark",
+      "label": "即时回忆·主题单元 5 暴风雨持续时间",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.theme_06.mark",
+      "label": "即时回忆·主题单元 6 暴风雨的情况",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.theme_07.mark",
+      "label": "即时回忆·主题单元 7 主人公决定待在屋内",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.theme_08.mark",
+      "label": "即时回忆·主题单元 8 主人公决定看老电影",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.immediate.theme_total",
+      "label": "即时回忆·主题单元得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 25,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.spoken",
+      "label": "延时回忆（30分钟后）·实际复述",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_01.score",
+      "label": "延时回忆（30分钟后）·故事单元 1 6点钟",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_02.score",
+      "label": "延时回忆（30分钟后）·故事单元 2 星期一",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_03.score",
+      "label": "延时回忆（30分钟后）·故事单元 3 晚上",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_04.score",
+      "label": "延时回忆（30分钟后）·故事单元 4 王",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_05.score",
+      "label": "延时回忆（30分钟后）·故事单元 5 建国",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_06.score",
+      "label": "延时回忆（30分钟后）·故事单元 6 深圳",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_07.score",
+      "label": "延时回忆（30分钟后）·故事单元 7 看电视（起始）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_08.score",
+      "label": "延时回忆（30分钟后）·故事单元 8 穿外套",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_09.score",
+      "label": "延时回忆（30分钟后）·故事单元 9 出门",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_10.score",
+      "label": "延时回忆（30分钟后）·故事单元 10 天气预报",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_11.score",
+      "label": "延时回忆（30分钟后）·故事单元 11 改变出行计划",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_12.score",
+      "label": "延时回忆（30分钟后）·故事单元 12 提醒暴风雨",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_13.score",
+      "label": "延时回忆（30分钟后）·故事单元 13 深圳周边地区",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_14.score",
+      "label": "延时回忆（30分钟后）·故事单元 14 在未来2–3小时",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_15.score",
+      "label": "延时回忆（30分钟后）·故事单元 15 持续到早上",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_16.score",
+      "label": "延时回忆（30分钟后）·故事单元 16 预报员说",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_17.score",
+      "label": "延时回忆（30分钟后）·故事单元 17 暴风雨会带来冰雹",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_18.score",
+      "label": "延时回忆（30分钟后）·故事单元 18 和多达1米",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_19.score",
+      "label": "延时回忆（30分钟后）·故事单元 19 雨",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_20.score",
+      "label": "延时回忆（30分钟后）·故事单元 20 造成气温下降",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_21.score",
+      "label": "延时回忆（30分钟后）·故事单元 21 15摄氏度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_22.score",
+      "label": "延时回忆（30分钟后）·故事单元 22 建国决定待在家里",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_23.score",
+      "label": "延时回忆（30分钟后）·故事单元 23 他脱掉了外套",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_24.score",
+      "label": "延时回忆（30分钟后）·故事单元 24 坐下",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_25.score",
+      "label": "延时回忆（30分钟后）·故事单元 25 看电视（结尾）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.story_total",
+      "label": "延时回忆（30分钟后）·故事单元得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 25,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.theme_01.mark",
+      "label": "延时回忆（30分钟后）·主题单元 1 主人公是男性",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.theme_02.mark",
+      "label": "延时回忆（30分钟后）·主题单元 2 主人公准备好要走",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.theme_03.mark",
+      "label": "延时回忆（30分钟后）·主题单元 3 有天气预报",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.theme_04.mark",
+      "label": "延时回忆（30分钟后）·主题单元 4 该地区将迎来暴风雨",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.theme_05.mark",
+      "label": "延时回忆（30分钟后）·主题单元 5 暴风雨持续时间",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.theme_06.mark",
+      "label": "延时回忆（30分钟后）·主题单元 6 暴风雨的情况",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.theme_07.mark",
+      "label": "延时回忆（30分钟后）·主题单元 7 主人公决定待在屋内",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.theme_08.mark",
+      "label": "延时回忆（30分钟后）·主题单元 8 主人公决定看老电影",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.delayed.theme_total",
+      "label": "延时回忆（30分钟后）·主题单元得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 25,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "logical_memory.reported_score",
+      "label": "逻辑记忆正式得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "得分"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 25,
+      "allowUnable": true,
+      "requiresAssess": true
+    }
+  ]
+}
