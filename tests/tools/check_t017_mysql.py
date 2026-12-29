@@ -72,14 +72,15 @@ class Client:
     def raw(self, path, data, headers, status, method=None):
         return self.exchange(path, data, headers, status, method)[0]
 
-    def upload(self, record_id, image, status):
+    def upload(self, record_id, image, status, mime="image/png", csrf=True):
         boundary = secrets.token_hex(16)
         form = (f'--{boundary}\r\nContent-Disposition: form-data; name="recordId"\r\n\r\n'
                 f'{record_id}\r\n--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="evidence.png"\r\n'
-                'Content-Type: image/png\r\n\r\n').encode() + image + f'\r\n--{boundary}--\r\n'.encode()
-        return json.loads(self.raw("/attachments", form, {
-            "Content-Type": f"multipart/form-data; boundary={boundary}", "X-XSRF-TOKEN": self.token
-        }, status, "POST"))
+                f'Content-Type: {mime}\r\n\r\n').encode() + image + f'\r\n--{boundary}--\r\n'.encode()
+        headers = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
+        if csrf:
+            headers["X-XSRF-TOKEN"] = self.token
+        return json.loads(self.raw("/attachments", form, headers, status, "POST"))
 
 
 def exercise(base, sql, mmse, verify):
@@ -215,8 +216,10 @@ def exercise(base, sql, mmse, verify):
     print("DOCTOR login, creation, query and two-hospital isolation passed")
     if mmse:
         for name in ("001_assessment_mmse.sql", "002_scale_record_change.sql", "003_assessment_profile_and_evidence.sql",
-                     "014_exchange.sql"):
+                     "014_exchange.sql", "015_attachment.sql"):
             sql((BACKEND / "db/migrations" / name).read_text(encoding="utf-8"))
+        for table in ("attachment", "mmse_evidence"):
+            sql(f"GRANT DELETE ON ad_scale_test.{table} TO 'app'@'localhost'")
         exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family, history, verify)
     else:
         print("T-018 integration not requested (use --mmse with the combined backend)")
@@ -503,6 +506,8 @@ def exercise_representative(base, sql, admin, doctor, other, family):
     assert doctor_client.raw(attachment_path + "/content", None, {}, 200) == image
     other(attachment_path, status=404)
     family(attachment_path, status=404)
+    other(attachment_path + "/content", status=404)
+    family(attachment_path + "/content", status=404)
     write(mmse, 0, [entry("mmse.item_30.evidence", attached)],
           [entry(f"mmse.item_{i:02}.score", 0) for i in range(1, 31)])
     assert answer_map(approve(mmse, 1))["mmse.item_30.evidence"]["value"] == attached
@@ -559,6 +564,7 @@ def application(work, db_port, password):
         app = sp.Popen(["java", "-jar", str(BACKEND / "target/ad-scale-0.1.0-SNAPSHOT.jar"),
                         "--server.address=127.0.0.1", f"--server.port={web}"], stdout=out, stderr=out, cwd=work,
                         env=dict(os.environ, AD_SCALE_DB_HOST="127.0.0.1", AD_SCALE_DB_PORT=str(db_port),
+                                 AD_SCALE_UPLOAD_DIR=str(work / "private evidence"),
                                  AD_SCALE_DB_USER="app", AD_SCALE_DB_PASSWORD=password, AD_SCALE_DB_NAME="ad_scale_test"))
         try:
             for _ in range(90):
@@ -650,6 +656,9 @@ def run(work, mmse, verify, exchange=False):
                     assert staff("/scale-records/" + record["recordId"])["status"] == "APPROVED"
             if exchange:
                 verify_restart(base, sql, Client, imported)
+            if mmse:
+                from check_t024_attachments import exercise_attachments
+                exercise_attachments(base, sql, Client, work / "private evidence", fake_evidence_png())
         print("T-017 HTTP/MySQL checks passed including application restart")
     finally:
         if db.poll() is None:

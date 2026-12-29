@@ -22,6 +22,8 @@ import org.adscale.assessments.AssessmentDates;
 import org.adscale.assessments.MmseAccess;
 import org.adscale.assessments.MmseAccess.Action;
 import org.adscale.assessments.MmseAccess.Scope;
+import org.adscale.attachments.AttachmentStore;
+import org.adscale.attachments.AttachmentStore.Metadata;
 import org.adscale.auth.AccessGuard;
 import org.adscale.records.MmseFailure.FieldError;
 import org.adscale.records.MmseFields.Entry;
@@ -37,8 +39,11 @@ public class MmseService {
     private final ObjectProvider<MmseAccess> access;
     private final AccessGuard guard;
     private final ScaleCatalog catalog;
+    private final AttachmentStore attachments;
 
-    MmseService(MmseStore store, ObjectProvider<MmseAccess> access, AccessGuard guard, ScaleCatalog catalog) {
+    MmseService(MmseStore store, ObjectProvider<MmseAccess> access, AccessGuard guard,
+                ScaleCatalog catalog, AttachmentStore attachments) {
+        this.attachments = attachments;
         this.store = store;
         this.access = access;
         this.guard = guard;
@@ -142,7 +147,8 @@ public class MmseService {
                     || !scope.publicPatientId().equals(source.publicPatientId())) throw MmseFailure.missing();
             Scale scale = selected.get(source.scaleCode());
             Field field = scale == null ? null : scale.field(reuse.fieldId());
-            if (field == null || field.spec() == null || !Boolean.TRUE.equals(field.spec().reusable())
+            if (field == null || field.type() == MmseFields.Type.ATTACHMENT
+                    || field.spec() == null || !Boolean.TRUE.equals(field.spec().reusable())
                     || !scale.version().equals(source.scaleVersion()) || !scale.ruleVersion().equals(source.ruleVersion())
                     || !"APPROVED".equals(source.status()) || !source.assessedAt().isBefore(assessedAt)) {
                 throw MmseFailure.parameter("reusedFields", "仅可复用同版本、已通过的既往允许字段");
@@ -185,8 +191,9 @@ public class MmseService {
         var effective = new LinkedHashSet<String>();
         effective.add("READ");
         List<String> editableFields = editableFields(scale, record, scope, values);
-        if (!editableFields.isEmpty()) {
-            effective.add(scale.mmse() ? "ASSESS" : "EDIT");
+        for (String id : editableFields) {
+            boolean clinical = scale.mmse() || scale.field(id).type() == MmseFields.Type.ATTACHMENT;
+            effective.add(clinical ? "ASSESS" : "EDIT");
         }
         if (editable(record) && scope.allows(Action.SUBMIT)) {
             effective.add("SUBMIT");
@@ -218,7 +225,9 @@ public class MmseService {
         Record record = load(recordId, true);
         Scope scope = recordScope(actor, record);
         Scale scale = bound(record);
-        require(scope, scale.mmse() ? Action.ASSESS : Action.EDIT);
+        if (!scope.allows(Action.ASSESS_EVIDENCE) || !hasAttachment(scale)) {
+            require(scope, scale.mmse() ? Action.ASSESS : Action.EDIT);
+        }
         if (!editable(record)) {
             throw MmseFailure.state();
         }
@@ -234,7 +243,7 @@ public class MmseService {
         values.putAll(changes);
         applyConditions(scale, values, changes);
         validateContext(values, record.assessmentDate(), record.ageAtAssessment());
-        verifyEvidence(record, changes.get(MmseFields.EVIDENCE));
+        verifyEvidence(record, scale, changes);
         var draft = List.copyOf(values.values());
         var after = byId(scale.withTotal(values));
         var affected = new LinkedHashSet<>(before.keySet());
@@ -270,7 +279,7 @@ public class MmseService {
         requireComplete(scale, answers);
         String submissionId = UUID.randomUUID().toString();
         validateContext(answers, record.assessmentDate(), record.ageAtAssessment());
-        verifyEvidence(record, answers.get(MmseFields.EVIDENCE));
+        verifyEvidence(record, scale, answers);
         store.submit(record, submissionId, scale.withTotal(answers), actor.getName());
         return new Result(true, submitted(record, submissionId, record.revision() + 1));
     }
@@ -339,6 +348,7 @@ public class MmseService {
             throw MmseFailure.state();
         }
         checkRevision(request.expectedRevision(), record);
+        if (approves) verifyEvidence(record, scale, byId(submission.snapshot()));
         String reviewId = UUID.randomUUID().toString();
         store.review(record, submission, reviewId, request.decision(), storedReason, status, actor.getName());
         if (approves) {
@@ -517,18 +527,48 @@ public class MmseService {
         }
     }
 
+    private static boolean hasAttachment(Scale scale) {
+        return scale.fields().stream().anyMatch(field -> field.type() == MmseFields.Type.ATTACHMENT);
+    }
+
+    private Scale requireEvidenceWrite(Authentication actor, Record record) {
+        Scope scope = recordScope(actor, record);
+        Scale scale = bound(record);
+        if (!hasAttachment(scale)) throw MmseFailure.missing();
+        require(scope, Action.ASSESS_EVIDENCE);
+        if (!editable(record)) throw MmseFailure.state();
+        return scale;
+    }
+
     @Transactional
     public Map<String, Object> uploadEvidence(Authentication actor, String recordId, MultipartFile file) {
         Record record = load(recordId, true);
-        Scope scope = recordScope(actor, record);
-        if (bound(record).field(MmseFields.EVIDENCE) == null) throw MmseFailure.missing();
-        require(scope, Action.ASSESS_EVIDENCE);
-        if (!editable(record)) throw MmseFailure.state();
-        if (store.evidenceCount(record) >= 8) throw MmseFailure.parameter("file", "一份记录最多上传 8 个证据文件");
+        requireEvidenceWrite(actor, record);
+        if (attachments.count(record.id()) >= 8) throw MmseFailure.parameter("file", "一份记录最多上传 8 个证据文件");
         EvidenceImage image = EvidenceImage.read(file);
-        String id = UUID.randomUUID().toString();
-        store.addEvidence(id, record, image.mediaType(), image.bytes(), actor.getName());
-        return evidenceMetadata(new MmseStore.Evidence(id, recordId, image.mediaType(), image.bytes().length, null));
+        return evidenceMetadata(attachments.save(record.id(), file.getOriginalFilename(), image.mediaType(),
+                image.bytes(), actor.getName()));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> unreferencedEvidence(Authentication actor, String recordId) {
+        Record record = load(recordId, false);
+        Scale scale = requireEvidenceWrite(actor, record);
+        var referenced = store.referencedEvidence(record, scale);
+        return attachments.forRecord(record.id()).stream()
+                .filter(item -> !referenced.contains(item.id()))
+                .map(MmseService::evidenceMetadata).toList();
+    }
+
+    @Transactional
+    public void discardEvidence(Authentication actor, String recordId, String id) {
+        // Lock before the first read, just as save/submit/upload do. The list may already be stale.
+        Record record = load(recordId, true);
+        Scale scale = requireEvidenceWrite(actor, record);
+        var item = attachments.find(id).filter(m -> record.id().equals(m.recordId()))
+                .orElseThrow(MmseFailure::missing);
+        if (store.referencedEvidence(record, scale).contains(item.id())) throw MmseFailure.evidenceInUse();
+        if (!attachments.discard(item)) throw MmseFailure.missing();
     }
 
     @Transactional(readOnly = true)
@@ -536,28 +576,35 @@ public class MmseService {
         return evidenceMetadata(authorizedEvidence(actor, id));
     }
 
+    record Evidence(String id, String mediaType, byte[] content) {}
+
     @Transactional(readOnly = true)
-    public MmseStore.Evidence evidenceContent(Authentication actor, String id) {
-        authorizedEvidence(actor, id);
-        return store.evidence(id, true).orElseThrow(MmseFailure::missing);
+    public Evidence evidenceContent(Authentication actor, String id) {
+        var item = authorizedEvidence(actor, id);
+        return new Evidence(item.id(), item.mediaType(), attachments.read(item));
     }
 
-    private MmseStore.Evidence authorizedEvidence(Authentication actor, String id) {
-        var metadata = store.evidence(id, false).orElseThrow(MmseFailure::missing);
+    private Metadata authorizedEvidence(Authentication actor, String id) {
+        var metadata = attachments.find(id).orElseThrow(MmseFailure::missing);
         Record record = load(metadata.recordId(), false);
         require(recordScope(actor, record), Action.READ_EVIDENCE);
         return metadata;
     }
 
-    private static Map<String, Object> evidenceMetadata(MmseStore.Evidence item) {
+    private static Map<String, Object> evidenceMetadata(Metadata item) {
         return Map.of("attachmentId", item.id(), "recordId", item.recordId(),
                 "mediaType", item.mediaType(), "byteCount", item.byteCount());
     }
 
-    private void verifyEvidence(Record record, Entry entry) {
-        if (entry == null || !"ANSWERED".equals(entry.answerState())) return;
-        if (store.evidence(entry.value().asString(), false).filter(item -> record.id().equals(item.recordId())).isEmpty()) {
-            throw MmseFailure.validation(List.of(fieldError(entry.fieldId(), "附件不存在或不属于此记录")));
+    private void verifyEvidence(Record record, Scale scale, Map<String, Entry> entries) {
+        for (Field field : scale.fields()) {
+            if (field.type() != MmseFields.Type.ATTACHMENT) continue;
+            Entry entry = entries.get(field.fieldId());
+            if (entry == null || !"ANSWERED".equals(entry.answerState())) continue;
+            var item = attachments.find(entry.value().asString())
+                    .filter(metadata -> record.id().equals(metadata.recordId()))
+                    .orElseThrow(() -> MmseFailure.validation(List.of(fieldError(entry.fieldId(), "附件不存在或不属于此记录"))));
+            attachments.read(item);
         }
     }
 

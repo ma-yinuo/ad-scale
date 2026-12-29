@@ -32,6 +32,10 @@ final class MmseFailure extends RuntimeException {
         return new MmseFailure(409, "STATE_CONFLICT", "记录状态或提交对象不符", List.of());
     }
 
+    static MmseFailure evidenceInUse() {
+        return new MmseFailure(409, "ATTACHMENT_IN_USE", "草稿或提交快照已引用过该附件，无法撤回", List.of());
+    }
+
     static MmseFailure revision() {
         return new MmseFailure(409, "REVISION_CONFLICT", "记录修订号已变更", List.of());
     }
