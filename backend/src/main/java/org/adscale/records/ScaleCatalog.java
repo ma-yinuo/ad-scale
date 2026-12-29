@@ -48,7 +48,8 @@ class ScaleCatalog {
                 Boolean allowUnable, Boolean allowNotChecked, Boolean readOnly, Boolean doctorOnly,
                 Integer maxLength, String pattern, Boolean allowEmpty, List<String> occurrences,
                 String publicDurationUnit, Integer exclusiveOption, Boolean numericText,
-                Boolean profileOnly, Boolean profileSnapshot, Boolean requiresAssess) {}
+                Boolean profileOnly, Boolean profileSnapshot, Boolean requiresAssess,
+                Integer maxItems, Boolean strictOrder) {}
     private record Definition(String scaleCode, String version, String ruleVersion, String publicScale,
                               String builtin, List<Spec> fields, List<String> ratingOccurrences, Integer referenceMinimum) {}
 

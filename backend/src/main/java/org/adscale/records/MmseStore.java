@@ -142,6 +142,11 @@ class MmseStore {
         logChange(record, "SAVE", record.status(), null, previousFields, currentFields, account);
     }
 
+    void backfillDraftAndSources(String recordId, List<Entry> draft, Map<String, ?> reuseSources, String account) {
+        db.update("UPDATE scale_record SET draft = ?, reuse_sources = ?, updated_by = ? WHERE record_id = ?",
+                json.writeValueAsString(draft), json.writeValueAsString(reuseSources), account, recordId);
+    }
+
     void submit(Record record, String submissionId, List<Entry> snapshot, String account) {
         db.update("""
                 INSERT INTO scale_submission (submission_id, record_id, submitted_from_revision, snapshot, submitted_by)
@@ -220,6 +225,13 @@ class MmseStore {
                     ORDER BY r.scale_code
                     """, (rs, row) -> new BaselinePart(rs.getString(1), rs.getString(2), rs.getString(3),
                     rs.getString(4), rs.getString(5)), record.assessmentId());
+            var diagnosis = parts.stream()
+                    .filter(part -> "DIAGNOSIS".equals(part.code()) && "APPROVED".equals(part.status()))
+                    .findFirst().orElse(null);
+            if (diagnosis == null) {
+                return;
+            }
+            responseId = diagnosis.id();
             for (var part : parts) {
                 if ("APPROVED".equals(part.status()) && part.snapshot() != null) {
                     addPublicFields(fields, catalog.find(part.code(), part.version()), entries(part.snapshot()));
@@ -234,6 +246,7 @@ class MmseStore {
                 INSERT INTO scale_response
                   (hospital_id, response_id, patient_id, scale_code, assessment_date, revision)
                 VALUES (?, ?, ?, ?, ?, 1)
+                ON DUPLICATE KEY UPDATE revision = revision + 1, assessment_date = VALUES(assessment_date)
                 """, record.hospitalCode(), responseId, record.publicPatientId(), scale.publicScale(), record.assessmentDate());
 
         for (var pair : fields) {
@@ -306,6 +319,8 @@ class MmseStore {
                 INSERT INTO scale_result
                   (hospital_id, response_id, field_code, purpose, value_type, value, answer_state, option_code)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE purpose = VALUES(purpose), value_type = VALUES(value_type),
+                  value = VALUES(value), answer_state = VALUES(answer_state), option_code = VALUES(option_code)
                 """, parameters);
     }
 

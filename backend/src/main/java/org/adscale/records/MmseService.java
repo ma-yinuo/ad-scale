@@ -115,6 +115,13 @@ public class MmseService {
         if (demographics != null) {
             var values = drafts.get("DEMOGRAPHICS");
             var origins = sources.get("DEMOGRAPHICS");
+            boolean requiresSnapshot = List.of("demographics.a1", "demographics.a10").stream().anyMatch(id -> {
+                Field f = demographics.field(id);
+                return f != null && f.profileSnapshot() && f.required() && !answered(values.get(id));
+            });
+            if (requiresSnapshot && !authorizations.get("DEMOGRAPHICS").allows(Action.READ_PROFILE)) {
+                throw MmseFailure.forbidden();
+            }
             if (profile != null && authorizations.get("DEMOGRAPHICS").allows(Action.READ_PROFILE)) {
                 captureProfileChoice(demographics, values, origins, "demographics.a1", profile.gender(), profile.revision());
                 captureProfileChoice(demographics, values, origins, "demographics.a10", profile.caseSource(), profile.revision());
@@ -129,7 +136,7 @@ public class MmseService {
         for (Scale scale : selected.values()) {
             var values = drafts.get(scale.code());
             applyConditions(scale, values, values);
-            validateContext(values, day, age);
+            validateContext(values, day, age, birth);
             String recordId = UUID.randomUUID().toString();
             store.createRecord(assessmentId, recordId, scale, List.copyOf(values.values()),
                     sources.get(scale.code()), actor.getName());
@@ -269,7 +276,7 @@ public class MmseService {
         var before = byId(scale.withTotal(byId(record.draft())));
         values.putAll(changes);
         applyConditions(scale, values, changes);
-        validateContext(values, record.assessmentDate(), effectiveAge(record));
+        validateContext(values, record.assessmentDate(), effectiveAge(record), effectiveBirthDate(record, scope));
         ScaleRules.validate(scale, values);
         verifyEvidence(record, changes.get(MmseFields.EVIDENCE));
         var draft = List.copyOf(values.values());
@@ -312,10 +319,10 @@ public class MmseService {
         }
         checkRevision(request.expectedRevision(), record);
         Map<String, Entry> answers = draftValues(scale, record);
-        backfillMissingProfileSnapshots(record, scale, scope, answers);
+        backfillMissingProfileSnapshots(record, scale, scope, answers, actor.getName());
         requireComplete(scale, answers);
         String submissionId = UUID.randomUUID().toString();
-        validateContext(answers, record.assessmentDate(), effectiveAge(record));
+        validateContext(answers, record.assessmentDate(), effectiveAge(record), effectiveBirthDate(record, scope));
         ScaleRules.validate(scale, answers);
         verifyEvidence(record, answers.get(MmseFields.EVIDENCE));
         store.submit(record, submissionId, scale.withTotal(answers), actor.getName());
@@ -506,7 +513,8 @@ public class MmseService {
         }
     }
 
-    private void backfillMissingProfileSnapshots(Record record, Scale scale, Scope scope, Map<String, Entry> answers) {
+    private void backfillMissingProfileSnapshots(Record record, Scale scale, Scope scope,
+                                                 Map<String, Entry> answers, String account) {
         if (!"DEMOGRAPHICS".equals(scale.code()) || !scope.allows(Action.READ_PROFILE)) {
             return;
         }
@@ -525,6 +533,14 @@ public class MmseService {
         }
         if (needsA10) {
             captureProfileChoice(scale, answers, origins, "demographics.a10", profile.caseSource(), profile.revision());
+        }
+        if (!origins.isEmpty()) {
+            var mergedSources = new LinkedHashMap<String, Object>();
+            if (record.reuseSources() != null && record.reuseSources().isObject()) {
+                record.reuseSources().properties().forEach(entry -> mergedSources.put(entry.getKey(), entry.getValue()));
+            }
+            mergedSources.putAll(origins);
+            store.backfillDraftAndSources(record.id(), List.copyOf(answers.values()), mergedSources, account);
         }
     }
 
@@ -607,6 +623,9 @@ public class MmseService {
             if (field.spec().min() != null) {
                 config.put("minimum", field.spec().min());
                 config.put("maximum", field.spec().max());
+            }
+            if (field.spec().maxItems() != null) {
+                config.put("maxItems", field.spec().maxItems());
             }
         }
         if (field.conditionFieldId() != null) {
@@ -756,15 +775,45 @@ public class MmseService {
         }
     }
 
-    private static void validateContext(Map<String, Entry> values, LocalDate assessmentDate, Integer age) {
+    private LocalDate effectiveBirthDate(Record record, Scope scope) {
+        var snapBirth = record.profileSnapshot() == null ? null : record.profileSnapshot().path("birthDate").path("value");
+        if (snapBirth != null && snapBirth.isString()) {
+            try {
+                return LocalDate.parse(snapBirth.asString());
+            } catch (RuntimeException ignored) {
+            }
+        }
+        var demo = byId(store.findDemographicsEntries(record.assessmentId()).orElse(List.of()));
+        Entry a3 = demo.get("demographics.a3");
+        if (answered(a3) && a3.value() != null) {
+            try {
+                return LocalDate.parse(a3.value().asString());
+            } catch (RuntimeException ignored) {
+            }
+        }
+        if (scope.allows(Action.READ_PROFILE)) {
+            var profile = guard.assessmentProfile(record.patientId(), scope).orElse(null);
+            if (profile != null && profile.birthDate() != null) {
+                return profile.birthDate();
+            }
+        }
+        return null;
+    }
+
+    private static void validateContext(Map<String, Entry> values, LocalDate assessmentDate, Integer age, LocalDate birthDate) {
         Entry birth = values.get("demographics.a3");
         if (birth != null && "ANSWERED".equals(birth.answerState()) && LocalDate.parse(birth.value().asString()).isAfter(assessmentDate)) {
             throw MmseFailure.validation(List.of(fieldError(birth.fieldId(), "出生日期不晚于评估日期")));
         }
         Entry coverStart = values.get("cover.start_date");
-        if (coverStart != null && "ANSWERED".equals(coverStart.answerState())
-                && LocalDate.parse(coverStart.value().asString()).isAfter(AssessmentDates.reportingDate(Instant.now()))) {
-            throw MmseFailure.validation(List.of(fieldError(coverStart.fieldId(), "开始日期不晚于今天")));
+        if (coverStart != null && "ANSWERED".equals(coverStart.answerState())) {
+            LocalDate start = LocalDate.parse(coverStart.value().asString());
+            if (start.isAfter(AssessmentDates.reportingDate(Instant.now()))) {
+                throw MmseFailure.validation(List.of(fieldError(coverStart.fieldId(), "开始日期不晚于今天")));
+            }
+            if (birthDate != null && start.isBefore(birthDate)) {
+                throw MmseFailure.validation(List.of(fieldError(coverStart.fieldId(), "开始日期不得早于出生日期")));
+            }
         }
         if (age != null) {
             for (int index = 2; index <= 6; index++) {

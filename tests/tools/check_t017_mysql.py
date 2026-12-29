@@ -759,9 +759,11 @@ def exercise_batch3(base, sql, admin, doctor, family):
     res2 = patch(staff, "ECOG", 1, [entry("ecog.informant_relation_detail", "邻居"),
                                     entry("ecog.item_01.answer", 3)])
     sm = score_map(res2)
-    assert sm["ecog.valid_count"] == 12 and sm["ecog.score_sum"] == 25 and sm["ecog.total_score"] == 25
+    assert sm["ecog.valid_count"] == 12 and sm["ecog.score_sum"] == 25 and "ecog.total_score" not in sm
     assert abs(sm["ecog.mean_score"] - 2.08) < 1e-9
-    submit_and_approve("ECOG", 2)
+    patch(doctor, "ECOG", 2, [entry("ecog.total_score", 26)])
+    assert any(a["fieldId"] == "ecog.total_score" and a["value"] == 26 for a in doctor(records["ECOG"])["answers"])
+    submit_and_approve("ECOG", 3)
 
     # 2. RBDSQ: item_06=0 with item_06_1=1 allowed + manual total 0..13
     rbdsq_ids = [f"rbdsq.item_{i:02}.answer" for i in range(1, 7)] + [
@@ -1067,6 +1069,9 @@ def exercise_batch5(base, sql, admin, doctor, family):
     ]
     cdr_res = patch(doctor, "CDR", 0, cdr_domains)
     assert any(s["fieldId"] == "cdr.sb" and abs(s["value"] - 1.5) < 1e-9 for s in cdr_res["scores"])
+    # P2-5: CDR ascending order and 1000-char limit
+    patch(staff, "CDR", 1, [entry("cdr.subj.name_address_repeat", ["2", "1"], occ="trial-3")], status=422)
+    patch(staff, "CDR", 1, [entry("cdr.inf.memory_record", "x" * 1001)], status=422)
     missing_cdr = doctor(records["CDR"] + "/submissions", {"expectedRevision": 1}, 422)
     missing_cdr_ids = {e["fieldId"] for e in missing_cdr["fieldErrors"]}
     assert {"cdr.inf.memory_record", "cdr.subj.orientation_date"} <= missing_cdr_ids
@@ -1169,6 +1174,29 @@ def exercise_p1_fixes(base, sql, doctor, staff):
     sub_demo = doctor(demo_rec + "/submissions", dict(expectedRevision=1), 201)
     snap_demo = doctor(demo_rec + "/submissions/" + sub_demo["submissionId"])
     assert any(a["fieldId"] == "demographics.a1" and a["value"] == 2 for a in snap_demo["answers"])
+    # P2-1: backfill also persists to record draft & reuseSources
+    demo_detail = doctor(demo_rec)
+    assert any(a["fieldId"] == "demographics.a1" and a["value"] == 2 for a in demo_detail["answers"])
+    assert demo_detail["reuseSources"]["demographics.a1"]["source"] == "PATIENT_PROFILE"
+
+    # P1-B: exam_diagnosis public result is independent of approval order (DIAGNOSIS first, LABS later)
+    a_diag = doctor(f"/patients/{p1}/assessments", dict(
+        assessedAt="2026-01-12T08:30:00+08:00",
+        scales=[dict(scaleCode="DIAGNOSIS", scaleVersion="1"),
+                dict(scaleCode="LABS", scaleVersion="1")]), 201)
+    diag_recs = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a_diag["records"]}
+    diag_id = diag_recs["DIAGNOSIS"].rsplit("/", 1)[-1]
+    doctor(diag_recs["DIAGNOSIS"] + "/answers", dict(expectedRevision=0, changes=[
+        entry("diagnosis.j", 1)]), 200, "PATCH")
+    d_sub = doctor(diag_recs["DIAGNOSIS"] + "/submissions", dict(expectedRevision=1), 201)
+    doctor(diag_recs["DIAGNOSIS"] + "/submissions/" + d_sub["submissionId"] + "/review",
+           dict(expectedRevision=2, decision="APPROVE"), 201)
+    staff(diag_recs["LABS"] + "/answers", dict(expectedRevision=0, changes=[
+        entry(f"labs.g{i}", 2) for i in range(1, 7)]), 200, "PATCH")
+    l_sub = doctor(diag_recs["LABS"] + "/submissions", dict(expectedRevision=1), 201)
+    doctor(diag_recs["LABS"] + "/submissions/" + l_sub["submissionId"] + "/review",
+           dict(expectedRevision=2, decision="APPROVE"), 201)
+    assert sql(f"SELECT COUNT(*) FROM scale_result WHERE response_id='{diag_id}' AND field_code='g1'") == "1"
 
     # P1-02: MEDICAL-HISTORY v2 duration validation uses demographics.a2 / a3 when birthDate is null
     p2 = staff("/patients", dict(hospitalId="1", localNo="P-P2", name="NoBirthDate",
@@ -1176,10 +1204,15 @@ def exercise_p1_fixes(base, sql, doctor, staff):
     a_p2 = doctor(f"/patients/{p2}/assessments", dict(
         assessedAt="2026-01-12T09:00:00+08:00",
         scales=[dict(scaleCode="DEMOGRAPHICS", scaleVersion="2"),
-                dict(scaleCode="MEDICAL-HISTORY", scaleVersion="2")]), 201)
+                dict(scaleCode="MEDICAL-HISTORY", scaleVersion="2"),
+                dict(scaleCode="MAIN-COVER", scaleVersion="1")]), 201)
     p2_recs = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a_p2["records"]}
     staff(p2_recs["DEMOGRAPHICS"] + "/answers", dict(expectedRevision=0, changes=[
         entry("demographics.a2", 60), entry("demographics.a3", "1966-01-02")]), 200, "PATCH")
+    # P2-5: cover.start_date must not be earlier than birthDate
+    err_cover = staff(p2_recs["MAIN-COVER"] + "/answers", dict(expectedRevision=0, changes=[
+        entry("cover.start_date", "1960-01-01")]), 422, "PATCH")
+    assert err_cover["fieldErrors"][0]["fieldId"] == "cover.start_date"
     err_dur = staff(p2_recs["MEDICAL-HISTORY"] + "/answers", dict(expectedRevision=0, changes=[
         entry("history.b3", 1), entry("history.b3_1", 98)]), 422, "PATCH")
     assert err_dur["fieldErrors"][0]["fieldId"] == "history.b3_1"

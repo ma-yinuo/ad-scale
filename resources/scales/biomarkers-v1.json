@@ -2,6 +2,7 @@
   "scaleCode": "BIOMARKERS",
   "version": "1",
   "ruleVersion": "ad-course-main-records-v1",
+  "publicScale": "exam_diagnosis",
   "fields": [
     {
       "id": "biomarkers.i1",

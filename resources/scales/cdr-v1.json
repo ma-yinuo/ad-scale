@@ -12,6 +12,7 @@
         "item": "（1）第9题"
       },
       "type": "TEXT",
+      "maxLength": 1000,
       "required": true
     },
     {
@@ -23,6 +24,7 @@
         "item": "（2）第1–8题"
       },
       "type": "TEXT",
+      "maxLength": 1000,
       "required": true
     },
     {
@@ -34,6 +36,7 @@
         "item": "（3）第1–6题"
       },
       "type": "TEXT",
+      "maxLength": 1000,
       "required": true
     },
     {
@@ -45,6 +48,7 @@
         "item": "（4）第1–12题"
       },
       "type": "TEXT",
+      "maxLength": 1000,
       "required": true
     },
     {
@@ -56,6 +60,7 @@
         "item": "（5）第1a–5题"
       },
       "type": "TEXT",
+      "maxLength": 1000,
       "required": true
     },
     {
@@ -67,6 +72,7 @@
         "item": "（6）穿衣/清洁/吃饭/括约肌"
       },
       "type": "TEXT",
+      "maxLength": 1000,
       "required": true
     },
     {
@@ -94,6 +100,7 @@
       },
       "type": "CHOICES",
       "allowEmpty": true,
+      "strictOrder": true,
       "options": {
         "1": "张丹",
         "2": "北京市",
@@ -174,6 +181,7 @@
       },
       "type": "CHOICES",
       "allowEmpty": true,
+      "strictOrder": true,
       "options": {
         "1": "张丹",
         "2": "北京市",

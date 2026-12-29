@@ -85,7 +85,6 @@ final class ScaleRules {
                 entries.add(derived("ecog.score_sum", JsonNodeFactory.instance.numberNode(sum)));
                 BigDecimal mean = BigDecimal.valueOf(sum).divide(BigDecimal.valueOf(12), 2, RoundingMode.HALF_UP);
                 entries.add(derived("ecog.mean_score", JsonNodeFactory.instance.numberNode(mean)));
-                entries.add(derived("ecog.total_score", JsonNodeFactory.instance.numberNode(sum)));
             }
         }
         return new Derived(entries, Map.of());

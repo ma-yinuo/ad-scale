@@ -93,7 +93,7 @@ class ScaleRulesTest {
         var full = derivedMap(scale.derive(complete), scale);
         assertEquals(12, full.get("ecog.valid_count").asInt());
         assertEquals(28, full.get("ecog.score_sum").asInt());
-        assertEquals(28, full.get("ecog.total_score").asInt());
+        assertFalse(full.containsKey("ecog.total_score"));
         assertEquals(new BigDecimal("2.33"), full.get("ecog.mean_score").decimalValue());
     }
 

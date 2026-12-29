@@ -376,9 +376,10 @@
 ### 3.8 复杂临床量表（VFT、STT、ADAS-Cog、CDR、LOGICAL-MEMORY、MOCA-B、AVLT、BNT、MES）v1
 
 - **VFT & STT**：支持 `TEXTS`（含空列表 `[]`）及 `UNABLE_TO_COMPLETE`；`VFT` 4 时段词表与 `correct_count` 写入公共 `vft`，`STT` 练习/正式秒数（`duration`）写入公共 `stt`。
-- **ADAS-Cog**：12 项人工评分（含第 12 项 `adas.attention`）与 `adas.total`（0–75），按原始精度求和后四舍五入保留两位小数（MAT-T011-01、MAT-020）。
-- **CDR**：`cdr.subj.name_address_repeat` 按 `trial-1`、`trial-2`、`trial-3` 独立保存（允许空数组 `[]`）；`cdr.global` 保留人工判定，`cdr.sb` 在六域齐全时求和（MAT-T011-02、MAT-T011-03）。
-- **LOGICAL-MEMORY、MOCA-B、AVLT、BNT、MES**：支持 `RECORDS` 有序记录列表（`cue_attempts`、`judgement`、动作尝试记录）、`CHOICES` 多选与 `UNABLE_TO_COMPLETE`；至此总表 33 个模块、1,111 个字段已全部配置化覆盖。
+- **ADAS-Cog**：12 项人工评分（含第 12 项 `adas.attention`）与 `adas.total`（0–75），按原始精度求和后四舍五入保留两位小数（MAT-T011-01、MAT-020）；另配 7 个本地辅助字段（`adas.word_recall.word_response`、`adas.word_recall.trial_errors`、`adas.word_recall.reference_mean`、`adas.word_recognition.word_response`、`adas.word_recognition.trial_errors`、`adas.word_recognition.reference_mean` 与 `adas.reference_total`），共 20 个定义字段（`/configuration` 按 `occurrence` 展开为 88 项）。
+- **CDR**：`cdr.subj.name_address_repeat` 按 `trial-1`、`trial-2`、`trial-3` 独立保存（允许空数组 `[]`，多选须严格升序）；6 项知情者访谈记录 `maxLength: 1000`；`cdr.global` 保留人工判定，`cdr.sb` 在六域齐全时求和（MAT-T011-02、MAT-T011-03）。
+- **LOGICAL-MEMORY、MOCA-B、AVLT、BNT、MES**：支持 `TEXTS`（不设 30 项固定上限；MMSE 重试字段固定 `maxItems: 5`）、`RECORDS` 有序记录列表（`cue_attempts`、`judgement`、动作尝试记录）、`CHOICES` 多选与 `UNABLE_TO_COMPLETE`；至此总表 33 个模块、1,111 个源字段已全部配置化覆盖（`ADAS-Cog` 另含上述 7 个本地辅助字段）。
+- **DEMOGRAPHICS v2 权限边界**：创建 `DEMOGRAPHICS` v2 需同时具备 `READ_PROFILE` 权限以读取患者档案中的 `demographics.a1`/`a10`；仅授权 `scaleScope=["DEMOGRAPHICS"]` 而无 `READ_PROFILE` 时返回 `403 FORBIDDEN`。
 
 
 

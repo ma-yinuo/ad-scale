@@ -358,7 +358,10 @@
         "page": "26",
         "item": "总分"
       },
-      "type": "DERIVED"
+      "type": "INTEGER",
+      "min": 0,
+      "max": 48,
+      "requiresAssess": true
     }
   ],
   "publicScale": "ecog"

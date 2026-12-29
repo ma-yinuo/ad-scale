@@ -150,7 +150,42 @@ class Batch5RulesTest {
         assertFalse(faq.field("faq.total_score").requiresAssess());
         assertFalse(faq.field("faq.item_01.answer").requiresAssess());
         var ecog = CATALOG.find("ECOG", "1");
-        assertFalse(ecog.field("ecog.total_score").requiresAssess());
+        assertTrue(ecog.field("ecog.total_score").requiresAssess());
         assertFalse(ecog.field("ecog.item_01.answer").requiresAssess());
+
+        // P1-A: MMSE retries maxItems=5, VFT words allow > 30 items
+        var mmseRetries = MmseFields.field("mmse.item_11.retries");
+        var five = JsonNodeFactory.instance.arrayNode();
+        for (int i = 0; i < 5; i++) five.add("词" + i);
+        assertTrue(mmseRetries.accepts(ans("mmse.item_11.retries", "default", five)));
+        var six = JsonNodeFactory.instance.arrayNode();
+        for (int i = 0; i < 6; i++) six.add("词" + i);
+        assertFalse(mmseRetries.accepts(ans("mmse.item_11.retries", "default", six)));
+
+        var vft = CATALOG.find("VFT", "1");
+        var thirtyOne = JsonNodeFactory.instance.arrayNode();
+        for (int i = 0; i < 31; i++) thirtyOne.add("词" + i);
+        assertTrue(vft.field("vft.period_1.words").accepts(ans("vft.period_1.words", "default", thirtyOne)));
+
+        // P2-5: CDR ascending order, 1000-char limit, and ECOG manual total_score preserved
+        assertFalse(cdr.field("cdr.subj.name_address_repeat").accepts(
+                ans("cdr.subj.name_address_repeat", "trial-1",
+                        JsonNodeFactory.instance.arrayNode().add("2").add("1"))));
+        assertTrue(cdr.field("cdr.inf.memory_record").accepts(
+                ans("cdr.inf.memory_record", "a".repeat(1000))));
+        assertFalse(cdr.field("cdr.inf.memory_record").accepts(
+                ans("cdr.inf.memory_record", "a".repeat(1001))));
+
+        var ecogVals = new LinkedHashMap<String, Entry>();
+        for (int i = 1; i <= 12; i++) {
+            String id = String.format("ecog.item_%02d.answer", i);
+            ecogVals.put(id, ans(id, "1"));
+        }
+        ecogVals.put("ecog.total_score", ans("ecog.total_score", 20));
+        var ecogDerived = ecog.derive(ecogVals).entries();
+        assertEquals(20, ecogDerived.stream().filter(e -> "ecog.total_score".equals(e.fieldId()))
+                .findFirst().orElseThrow().value().asInt());
+        assertEquals(12, ecogDerived.stream().filter(e -> "ecog.score_sum".equals(e.fieldId()))
+                .findFirst().orElseThrow().value().asInt());
     }
 }

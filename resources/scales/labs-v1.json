@@ -2,6 +2,7 @@
   "scaleCode": "LABS",
   "version": "1",
   "ruleVersion": "ad-course-main-records-v1",
+  "publicScale": "exam_diagnosis",
   "fields": [
     {
       "id": "labs.g1",

@@ -218,4 +218,4 @@ MMSE v2 增加可选的 `mmse.item_30.evidence`。原 MMSE v1 保持原字段与
 
 ### T-023 第五批量表（VFT、STT、ADAS-Cog、CDR、LOGICAL-MEMORY、MOCA-B、AVLT、BNT、MES）
 
-第五批无新增数据库迁移，补齐全部剩余 9 张复杂临床量表（至此 33 个模块 1,111 字段全部覆盖）。接口及规则见 [API §3.8](../docs/week1/api.md#38-复杂临床量表vftsttadas-cogcdrlogical-memorymoca-bavltbntmes-v1)。运行 `backend/mvnw test` 执行 `Batch5RulesTest`，运行 `python -B tests/tools/check_t017_mysql.py --exchange --results-zip <v1.0.0 原包>` 执行全流程及公共表校验。
+第五批无新增数据库迁移，补齐全部剩余 9 张复杂临床量表（至此 33 个模块 1,111 个源字段全部覆盖；`ADAS-Cog` 另含 7 个本地辅助字段，共 20 定义字段 / 88 实例）。接口及规则见 [API §3.8](../docs/week1/api.md#38-复杂临床量表vftsttadas-cogcdrlogical-memorymoca-bavltbntmes-v1)。运行 `backend/mvnw test` 执行 `Batch5RulesTest`，运行 `python -B tests/tools/check_t017_mysql.py --exchange --results-zip <v1.0.0 原包>` 执行全流程及公共表校验。

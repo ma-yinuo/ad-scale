@@ -75,7 +75,9 @@ final class MmseFields {
                         && (!numericText() || value.asString().matches("[0-9]{1,2}"))
                         && (spec == null || spec.maxLength() == null || value.asString().length() <= spec.maxLength())
                         && (spec == null || spec.pattern() == null || value.asString().matches(spec.pattern()));
-                case TEXTS -> value.isArray() && (allowEmpty() || !value.isEmpty()) && value.size() <= 30 && validTexts(value);
+                case TEXTS -> value.isArray() && (allowEmpty() || !value.isEmpty())
+                        && (spec == null || spec.maxItems() == null || value.size() <= spec.maxItems())
+                        && validTexts(value);
                 case RECORDS -> value.isArray() && (allowEmpty() || !value.isEmpty()) && value.size() <= 50 && validRecords(value);
                 case BOOLEAN -> value.isBoolean();
                 case RATING -> value.isIntegralNumber() && spec.options().containsKey(choiceCode(value));
@@ -107,6 +109,7 @@ final class MmseFields {
             var seen = new java.util.HashSet<String>();
             int previous = -1;
             boolean strictIntOrder = spec != null && spec.exclusiveOption() != null;
+            boolean strictCodeOrder = spec != null && Boolean.TRUE.equals(spec.strictOrder());
             for (JsonNode option : value) {
                 String code = choiceCode(option);
                 if ((!option.isString() && !option.isIntegralNumber())
@@ -119,6 +122,15 @@ final class MmseFields {
                         return false;
                     }
                     previous = option.asInt();
+                } else if (strictCodeOrder) {
+                    if (!code.matches("0|[1-9][0-9]{0,8}")) {
+                        return false;
+                    }
+                    int numeric = Integer.parseInt(code);
+                    if (numeric <= previous) {
+                        return false;
+                    }
+                    previous = numeric;
                 }
             }
             return true;
@@ -263,7 +275,11 @@ final class MmseFields {
                 String retries = prefix + ".retries";
                 String repeated = prefix + ".repeat_presented";
                 fields.add(new Field(repeated, Type.BOOLEAN, null, retries, null, null));
-                fields.add(new Field(retries, Type.TEXTS, null, retries, repeated, null));
+                var retrySpec = new ScaleCatalog.Spec(retries, "已实际重复呈现记录", Type.TEXTS, null, null, null, null, null,
+                        new ScaleCatalog.Condition(repeated, JsonNodeFactory.instance.booleanNode(true), null, null),
+                        null, null, null, null, null, null, null, null, null, null, null, null,
+                        null, null, null, null, null, null, null, null, null, 5, null);
+                fields.add(new Field(retries, Type.TEXTS, null, retries, repeated, retrySpec));
             }
         });
         fields.add(new Field(TOTAL, Type.DERIVED, "total"));

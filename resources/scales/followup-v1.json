@@ -2,6 +2,7 @@
   "scaleCode": "FOLLOWUP",
   "version": "1",
   "ruleVersion": "ad-course-main-records-v1",
+  "publicScale": "exam_diagnosis",
   "fields": [
     {
       "id": "followup.k_date",
