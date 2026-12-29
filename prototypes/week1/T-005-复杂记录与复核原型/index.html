@@ -155,6 +155,21 @@
       <p class="small muted">与 MMSE／VFT 复核同一设计语言的复核报告：患者基本信息、量表评分结果（STT-A／STT-B 正式耗时与年龄分层节点对照、10 个字段记录，是否同意与问题是什么，点击项目查看提交快照的题图与患者端施测记录）、评分复核情况、认知能力分析、综合复核意见、后续建议、复核人员签字、提交历史、审计轨迹与复核结论（通过前完成清单；退回弹窗原因必填，空白 422；无 REVIEW 403；重复复核 409）。</p>
       <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
     </a>
+    <a class="nav-card" href="mes-form-patient.html">
+      <h3>㉕ MES 记忆与执行功能量表 · 患者端 →</h3>
+      <p class="small muted">按 SRC-01 p23–24 H8：一、学习与回忆（N1–N3 首次/第二次/第三次学习，朗读句子 TTS 接口预留且不显示句面；N4 短延迟、N5 长延迟回忆）；二、厨房物品流畅性（30 秒计时器，点击「语音输入」自动计时、重新录音重置，STT 接口预留）；三、拍指（矛盾刺激、敲-不敲）与四、手指结构为医生施测只读说明；只采集受试者口头作答（5 轮实际复述 + 厨房物品词语），患者语音与转写同步评分端，不显示评分。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="mes-form-scored.html">
+      <h3>㉖ MES 评分端（scored） →</h3>
+      <p class="small muted">按 H8 原表逐项记录 148 字段：N1–N3 学习（10 个方括号要点 0/1、回合得分、实际复述）；厨房物品流畅性（30 秒按序文本列表 + 得分，按词数填入参考分；含空列表 [] 勾选）；拍指（1）矛盾刺激与（2）敲-不敲（原文 15 拍序列、主试敲击／应答参考／受试者敲击／是否错误，耗时，按应答填入参考判定、按错误数填入参考分 10−错误数）；N4 短延迟与 N5 长延迟回忆；手指结构（5 动作×左右手各次观察 RECORDS 与 2/1/0 评分，MAT-018 左右手／两次尝试／无法完成独立保存，按 10 项评分填入参考分）；MES 总分 0–100（按 9 部分填入参考总分，界值 75 分）；显示患者原录音与转写；参考值仅界面辅助、人工可改、缺项留空不自动补 0；暂存草稿、提交复核，staff_mmse 只读 403、li 404。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="mes-review.html">
+      <h3>㉗ MES 复核端（review） →</h3>
+      <p class="small muted">仿 mmse-review 复核报告：患者基本信息（界值 75 分）；量表评分结果（学习回忆 N1–N3、短延迟 N4、长延迟 N5、厨房物品流畅性、拍指两项、手指结构、MES 总分 8 项，是否同意与问题是什么，点击项目查看提交快照的要点评分／拍指 15 拍应答与判定／左右手观察与患者原录音）；评分复核情况；认知能力分析（记忆／执行／语言流畅性／手指结构）；综合复核意见；后续建议；复核人员签字；提交历史；审计轨迹与复核结论（通过前完成清单；退回弹窗原因必填，空白 422；无 REVIEW 403；重复复核 409）。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
 
   </div>
 
