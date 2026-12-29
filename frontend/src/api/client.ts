@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 
 export interface FieldError {
+  code?: string
   fieldId?: string
   occurrenceKey?: string
   path?: string
@@ -34,7 +35,15 @@ export async function refreshCsrf() {
   csrf = await request<CsrfToken>('/auth/csrf')
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+function parseJson(body: string) {
+  try {
+    return JSON.parse(body)
+  } catch {
+    return null
+  }
+}
+
+async function fetchResponse(path: string, init?: RequestInit) {
   const response = await fetch('/api' + path, {
     ...init,
     credentials: 'same-origin',
@@ -42,19 +51,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }).catch(() => {
     throw new Error('无法连接服务，请稍后重试。')
   })
-  if (response.status === 204) return undefined as T
-  const body = await response.text()
-  if (response.ok && path === '/auth/logout' && !body.trim()) {
-    return undefined as T
-  }
-  const data = await Promise.resolve()
-    .then(() => JSON.parse(body))
-    .catch(() => null)
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith('/auth/')) {
       resetCsrf()
       sessionExpired.value = true
     }
+    const data = parseJson(await response.text())
     throw new ApiError(
       response.status,
       data?.code ?? '',
@@ -65,8 +67,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       data?.fieldErrors,
     )
   }
+  return response
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetchResponse(path, init)
+  if (response.status === 204) return undefined as T
+  const body = await response.text()
+  if (path === '/auth/logout' && !body.trim()) return undefined as T
+  const data = parseJson(body)
   if (data === null) throw new Error('服务返回了无法读取的数据。')
   return data as T
+}
+
+export async function apiDownload(path: string, accept: string) {
+  const response = await fetchResponse(path, { headers: { Accept: accept } })
+  return response.blob()
 }
 
 export const apiGet = request
@@ -81,13 +97,14 @@ export async function apiWrite<T>(
     const token = csrf
     if (!token?.token || !token.headerName)
       throw new Error('无法获取会话令牌，请重试。')
+    const multipart = body instanceof FormData
     return request<T>(path, {
       method,
       headers: {
-        'Content-Type': 'application/json',
+        ...(multipart ? {} : { 'Content-Type': 'application/json' }),
         [token.headerName]: token.token,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: multipart || body === undefined ? body : JSON.stringify(body),
     })
   }
   try {

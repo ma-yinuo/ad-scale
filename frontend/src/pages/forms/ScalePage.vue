@@ -39,13 +39,31 @@ const { patientId, recordId } = defineProps<{
 const path = recordPath(recordId)
 const route = useRoute()
 const reportsBack = computed(() => {
-  const { by, scope, keyword, start, end, scale, status, page } = route.query
+  const {
+    by,
+    scope,
+    keyword,
+    start,
+    end,
+    scale,
+    status,
+    page,
+    hospitalId,
+    patientId: filterPatient,
+    fromDate,
+    toDate,
+    search,
+  } = route.query
   const crossMode = by === 'scale' || by === 'status'
   return {
     name: 'scales',
     query: {
       by,
-      patientId: crossMode ? undefined : patientId,
+      patientId: crossMode ? filterPatient : patientId,
+      hospitalId,
+      fromDate,
+      toDate,
+      search,
       scope,
       keyword,
       start,

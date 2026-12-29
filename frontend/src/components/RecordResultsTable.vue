@@ -30,7 +30,7 @@ const respondentLabels = {
       <tbody>
         <tr v-for="row in rows" :key="row.recordId">
           <td>
-            {{ row.patientName || '患者' }}
+            {{ row.patientName || '患者 ' + row.patientId }}
             <span v-if="row.localNo" class="report-secondary">{{
               row.localNo
             }}</span>
@@ -51,6 +51,12 @@ const respondentLabels = {
           </td>
           <td>
             <span class="status">{{ recordStatus(row.status) }}</span>
+            <span v-if="row.origin" class="report-secondary">
+              {{ row.origin === 'IMPORT' ? '导入' : '本地'
+              }}<template v-if="row.hospitalId">
+                · 医院 {{ row.hospitalId }}</template
+              >
+            </span>
           </td>
           <td>
             <a

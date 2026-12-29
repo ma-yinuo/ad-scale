@@ -16,6 +16,7 @@ export interface RecordRow extends RecordSummary {
   hospitalId?: string
   assessedAt: string
   day: string
+  origin?: 'LOCAL' | 'IMPORT'
 }
 
 export const recordStatuses = [
@@ -63,9 +64,46 @@ export async function readHistory(id: string, signal: AbortSignal) {
   return [...new Map(items.map((item) => [item.assessmentId, item])).values()]
 }
 
-interface CrossRecordFilters {
+export interface CrossRecordFilters {
+  hospitalId: string
+  patientId: string
+  from: string
+  to: string
   scaleCode: string
   status: string
+}
+
+export interface ReportStats {
+  recordCount: number
+  submittedCount: number
+  submittedRate: number | null
+  missingGroups: {
+    fieldId: string
+    applicableCount: number
+    unanswered: number
+    notChecked: number
+    unableToComplete: number
+    answered: number
+  }[]
+}
+
+export function reportQuery(filters: Partial<CrossRecordFilters>) {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) query.set(key, value)
+  }
+  return query
+}
+
+export function readReportStats(
+  filters: CrossRecordFilters,
+  signal: AbortSignal,
+) {
+  const query = reportQuery(filters).toString()
+  return apiGet<ReportStats>(
+    query ? '/reports/stats?' + query : '/reports/stats',
+    { signal },
+  )
 }
 
 async function recordsFromPatientHistories(
@@ -73,14 +111,26 @@ async function recordsFromPatientHistories(
   page: number,
   signal: AbortSignal,
 ): Promise<Page<RecordRow>> {
-  const profiles = (await readAll<PatientResponse>('/patients', signal)).map(
-    normalizePatient,
-  )
+  const profiles = (await readAll<PatientResponse>('/patients', signal))
+    .map(normalizePatient)
+    .filter(
+      (patient) =>
+        (!filters.hospitalId || patient.hospitalId === filters.hospitalId) &&
+        (!filters.patientId || patient.patientId === filters.patientId),
+    )
   const matches: RecordRow[] = []
   for (let index = 0; index < profiles.length; index += 5) {
     const batch = await Promise.all(
       profiles.slice(index, index + 5).map(async (patient) => {
-        const history = await readHistory(patient.patientId, signal)
+        const history = (await readHistory(patient.patientId, signal)).filter(
+          ({ assessedAt }) => {
+            const day = assessmentDay(assessedAt)
+            return (
+              (!filters.from || day >= filters.from) &&
+              (!filters.to || day <= filters.to)
+            )
+          },
+        )
         return history.flatMap(({ assessedAt, records }) =>
           records
             .filter(
@@ -124,12 +174,9 @@ export async function findCrossPatientRecords(
 ): Promise<Page<RecordRow>> {
   if (clinicDemo) return recordsFromPatientHistories(filters, page, signal)
 
-  const query = new URLSearchParams({
-    page: String(page),
-    size: String(recordsPageSize),
-  })
-  if (filters.scaleCode) query.set('scaleCode', filters.scaleCode)
-  if (filters.status) query.set('status', filters.status)
+  const query = reportQuery(filters)
+  query.set('page', String(page))
+  query.set('size', String(recordsPageSize))
   const result = await apiGet<Page<Omit<RecordRow, 'day'>>>(
     '/reports/records?' + query,
     { signal },
