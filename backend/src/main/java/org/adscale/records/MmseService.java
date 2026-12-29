@@ -632,6 +632,9 @@ public class MmseService {
                 config.put("minimum", field.spec().min());
                 config.put("maximum", field.spec().max());
             }
+            if (field.spec().maxLength() != null) {
+                config.put("maxLength", field.spec().maxLength());
+            }
             if (field.spec().maxItems() != null) {
                 config.put("maxItems", field.spec().maxItems());
             }

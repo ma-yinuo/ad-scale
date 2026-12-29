@@ -19,6 +19,7 @@ import {
   recordStatus,
   assessmentScale,
   assessmentScales,
+  complexScaleForm,
   mmseScale,
   type Assessment,
   type Page,
@@ -53,14 +54,17 @@ const clinicDemoScaleCodes = new Set([
 ])
 const ordinaryEnabled =
   clinicDemo || import.meta.env.VITE_ENABLE_ORDINARY_SCALES === 'true'
+const complexDraftsEnabled =
+  !clinicDemo && import.meta.env.VITE_ENABLE_COMPLEX_DRAFTS === 'true'
 const availableScales = computed(() => {
   const hospitalId = patient.value?.hospitalId
   if (!hospitalId) return []
-  return (ordinaryEnabled ? assessmentScales : [mmseScale]).filter(
-    ({ code }) =>
-      (!clinicDemo || clinicDemoScaleCodes.has(code)) &&
-      canCreateScale(hospitalId, patientId, code),
-  )
+  return assessmentScales.filter(({ code }) => {
+    if (!canCreateScale(hospitalId, patientId, code)) return false
+    if (clinicDemo) return clinicDemoScaleCodes.has(code)
+    if (code === mmseScale.code) return true
+    return complexScaleForm(code) ? complexDraftsEnabled : ordinaryEnabled
+  })
 })
 const selectedScales = ref<string[]>([])
 const selectingMmse = computed(() =>
@@ -344,7 +348,10 @@ onMounted(async () => {
                 "
               />
               {{ scale.label }}
-              <span>版本 {{ scale.version }}</span>
+              <span>
+                版本 {{ scale.version
+                }}{{ complexScaleForm(scale.code) ? ' · 公共字段' : '' }}
+              </span>
             </label>
           </div>
           <p v-if="selectedScales.length >= maxScalesPerAssessment" class="muted">

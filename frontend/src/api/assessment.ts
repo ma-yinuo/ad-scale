@@ -85,6 +85,9 @@ export interface ScaleField {
   answerStates?: string[]
   readOnly?: boolean
   manualRating?: boolean
+  minimum?: number
+  maximum?: number
+  maxLength?: number
   applicable?: boolean
   section?: string
   visibleWhen?: FieldCondition[]
@@ -177,8 +180,84 @@ export const ordinaryScales = [
   },
 ]
 
+interface ComplexScaleForm {
+  code: string
+  label: string
+  version: string
+  description?: string
+  sections: { title: string; fieldIds: string[] }[]
+}
+
+export const complexScaleForms: ComplexScaleForm[] = [
+  {
+    code: 'AVLT',
+    label: 'AVLT',
+    version: '1',
+    sections: [{ title: '表头得分', fieldIds: ['avlt.reported_score'] }],
+  },
+  {
+    code: 'VFT',
+    label: 'VFT',
+    version: '1',
+    sections: [{ title: '结果', fieldIds: ['vft.total_score'] }],
+  },
+  {
+    code: 'BNT',
+    label: 'BNT',
+    version: '1',
+    sections: [{ title: '结果', fieldIds: ['bnt.total_score'] }],
+  },
+  {
+    code: 'MES',
+    label: 'MES',
+    version: '1',
+    sections: [{ title: '结果', fieldIds: ['mes.total_score'] }],
+  },
+  {
+    code: 'MOCA-B',
+    label: 'MoCA-B',
+    version: '1',
+    sections: [
+      {
+        title: '施测时间',
+        fieldIds: [
+          'moca_b.started_at',
+          'moca_b.ended_at',
+          'moca_b.elapsed_seconds',
+        ],
+      },
+      { title: '结果', fieldIds: ['moca_b.total_score'] },
+    ],
+  },
+  {
+    code: 'CDR',
+    label: 'CDR',
+    version: '1',
+    sections: [
+      {
+        title: '知情者访谈',
+        fieldIds: [
+          'cdr.inf.memory_record',
+          'cdr.inf.orientation_record',
+          'cdr.inf.judgment_record',
+          'cdr.inf.social_record',
+          'cdr.inf.home_hobby_record',
+          'cdr.inf.selfcare_record',
+        ],
+      },
+    ],
+  },
+]
+
+export const complexScaleForm = (code: string) =>
+  complexScaleForms.find((scale) => scale.code === code)
+
 export const mmseScale = { code: 'MMSE', label: 'MMSE', version: '1' }
-export const assessmentScales = [mmseScale, ...ordinaryScales]
+export const assessmentScales = [
+  mmseScale,
+  ...ordinaryScales,
+  ...complexScaleForms,
+]
 export const assessmentScale = (code: string) =>
   assessmentScales.find((scale) => scale.code === code)
 
