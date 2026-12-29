@@ -78,6 +78,21 @@
       <p class="small muted">只读展示提交快照：各轮评分汇总（不生成单一 AVLT 分，附手册 -1.0SD 节点）、12 词多轮标记、分类线索、24 词再认判准与正确／错误徽标、提交历史与审计；获 REVIEW 的医生通过或带原因退回（空白 422），重复复核 409，无 REVIEW 403，家属 404。</p>
       <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
     </a>
+    <a class="nav-card" href="bnt-form-patient.html">
+      <h3>⑩ BNT 波士顿命名测验 · 患者端 →</h3>
+      <p class="small muted">与 MMSE 患者版同一设计语言：30 题命名图卡（SRC-02 裁剪线稿，不显示目标名称）、首次命名、提示逐层推进（是否需要提示 1 → 第 1 层原表提示词 → 是否需要提示 2 → 第 2 层 AI 深入提示词；不可增删提示记录）、选择辨认（是否需要 → 原顺序三选项含原标）、填空旁 MMSE 同款语音输入（STT 预留）；患者作答写入存储供评分端只读读取。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="bnt-form-scored.html">
+      <h3>⑪ BNT 评分端（scored） →</h3>
+      <p class="small muted">从患者端读取首次命名 / 提示作答 / 选择辨认（只读，评分端不可再次填写）；医生仅填按阶段人工判定（√ 答对 / X 答错；阶段随首次命名、各层提示后作答、选择辨认生成）与 BNT 人工总分；含进度、接口预览、暂存草稿与提交复核。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="bnt-review.html">
+      <h3>⑫ BNT 复核端（review） →</h3>
+      <p class="small muted">按 mmse-review 七节复核报告：提交快照 30 题只读明细（题图缩略图、首次命名、两层提示词与作答、选择辨认所选答案、按阶段人工判定）与总分；评分结果表显示「所选答案」；含提交快照用途说明；通过前完成清单，退回弹窗去空白后必填（空白 422），重复复核 409，无 REVIEW 403，家属 404。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
   </div>
 
   <div class="card">
@@ -93,6 +108,8 @@
         <tr><td>退回原因去除首尾空白后必填；重复复核 <code>409</code>；过期 <code>expectedRevision</code> <code>409 REVISION_CONFLICT</code></td><td><a href="review.html">review.html</a>；<a href="complex-record.html">complex-record.html</a> 过期修订号演示</td></tr>
         <tr><td>附件按目标记录归属授权，一期家属无附件权限；不可见 404、可见无权 403（T-012 §2）</td><td><a href="attachment.html">attachment.html</a></td></tr>
         <tr><td>多轮/矩阵按 <code>fieldId + occurrenceKey</code> 定位；CDR 第 3 题 <code>trial-1/2/3</code>、第 10 题 <code>default</code>；零项正确 <code>ANSWERED</code>／<code>[]</code></td><td><a href="complex-record.html">complex-record.html</a> AVLT 矩阵说明</td></tr>
+        <tr><td>量表字段按绑定配置校验：BNT 121 字段含 <code>judgement</code>（RECORDS）与 <code>bnt.total_score</code>（INTEGER），当前配置均非 SCORE 型统一走 <code>changes</code>；60 项 <code>when</code> 条件由患者端「是否需要提示 1/2」「是否需要选择辨认」预演（<code>NOT_APPLICABLE</code> 旧值退出有效数据与载荷）</td><td><a href="bnt-form-scored.html">bnt-form-scored.html</a> 接口数据预览；<a href="bnt-form-patient.html">bnt-form-patient.html</a> 提示逐层推进</td></tr>
+        <tr><td>记录详情不含 <code>submissionId</code>：提交后取 <code>POST /submissions</code> 响应；复核端缺省按 <code>GET /api/patients/{patientId}/assessments</code> 的 <code>items[].records[].latestSubmissionId</code> 定位当前快照；<code>RETURNED</code> 读取 <code>returnReview {reason, reviewedBy}</code></td><td><a href="bnt-review.html">bnt-review.html</a> 提交快照用途说明；<a href="bnt-form-scored.html">bnt-form-scored.html</a> 退回横幅</td></tr>
       </tbody>
     </table>
     <p class="small muted">用例与虚构数据见 <a href="../../../tests/cases/week1-acceptance-cases.csv">week1-acceptance-cases.csv</a>（UC-03、UC-12、UC-21、UC-33）与 <a href="../../../tests/fixtures/two-hospital-dataset.md">two-hospital-dataset.md</a>。</p>
