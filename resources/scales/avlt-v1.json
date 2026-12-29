@@ -1,0 +1,1733 @@
+{
+  "scaleCode": "AVLT",
+  "version": "1",
+  "ruleVersion": "ad-course-avlt-v1",
+  "fields": [
+    {
+      "id": "avlt.reported_score",
+      "label": "H3 表头得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "H3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n1.score",
+      "label": "即刻第 1 轮·正确数",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 12,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n1.spoken",
+      "label": "即刻第 1 轮·实际复述",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N1"
+      },
+      "type": "TEXTS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n1.word_01.mark",
+      "label": "即刻第 1 轮·大衣",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N1 / 1"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n1.word_10.mark",
+      "label": "即刻第 1 轮·玉兰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N1 / 10"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n1.word_11.mark",
+      "label": "即刻第 1 轮·律师",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N1 / 11"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n1.word_12.mark",
+      "label": "即刻第 1 轮·手套",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N1 / 12"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n1.word_02.mark",
+      "label": "即刻第 1 轮·司机",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N1 / 2"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n1.word_03.mark",
+      "label": "即刻第 1 轮·海棠",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N1 / 3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n1.word_04.mark",
+      "label": "即刻第 1 轮·木工",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N1 / 4"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n1.word_05.mark",
+      "label": "即刻第 1 轮·长裤",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N1 / 5"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n1.word_06.mark",
+      "label": "即刻第 1 轮·百合",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N1 / 6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n1.word_07.mark",
+      "label": "即刻第 1 轮·头巾",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N1 / 7"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n1.word_08.mark",
+      "label": "即刻第 1 轮·腊梅",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N1 / 8"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n1.word_09.mark",
+      "label": "即刻第 1 轮·士兵",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N1 / 9"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n2.score",
+      "label": "即刻第 2 轮·正确数",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 12,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n2.spoken",
+      "label": "即刻第 2 轮·实际复述",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N2"
+      },
+      "type": "TEXTS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n2.word_01.mark",
+      "label": "即刻第 2 轮·大衣",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N2 / 1"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n2.word_10.mark",
+      "label": "即刻第 2 轮·玉兰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N2 / 10"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n2.word_11.mark",
+      "label": "即刻第 2 轮·律师",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N2 / 11"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n2.word_12.mark",
+      "label": "即刻第 2 轮·手套",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N2 / 12"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n2.word_02.mark",
+      "label": "即刻第 2 轮·司机",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N2 / 2"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n2.word_03.mark",
+      "label": "即刻第 2 轮·海棠",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N2 / 3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n2.word_04.mark",
+      "label": "即刻第 2 轮·木工",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N2 / 4"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n2.word_05.mark",
+      "label": "即刻第 2 轮·长裤",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N2 / 5"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n2.word_06.mark",
+      "label": "即刻第 2 轮·百合",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N2 / 6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n2.word_07.mark",
+      "label": "即刻第 2 轮·头巾",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N2 / 7"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n2.word_08.mark",
+      "label": "即刻第 2 轮·腊梅",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N2 / 8"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n2.word_09.mark",
+      "label": "即刻第 2 轮·士兵",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N2 / 9"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n3.score",
+      "label": "即刻第 3 轮·正确数",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N3"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 12,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n3.spoken",
+      "label": "即刻第 3 轮·实际复述",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N3"
+      },
+      "type": "TEXTS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n3.word_01.mark",
+      "label": "即刻第 3 轮·大衣",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N3 / 1"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n3.word_10.mark",
+      "label": "即刻第 3 轮·玉兰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N3 / 10"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n3.word_11.mark",
+      "label": "即刻第 3 轮·律师",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N3 / 11"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n3.word_12.mark",
+      "label": "即刻第 3 轮·手套",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N3 / 12"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n3.word_02.mark",
+      "label": "即刻第 3 轮·司机",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N3 / 2"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n3.word_03.mark",
+      "label": "即刻第 3 轮·海棠",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N3 / 3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n3.word_04.mark",
+      "label": "即刻第 3 轮·木工",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N3 / 4"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n3.word_05.mark",
+      "label": "即刻第 3 轮·长裤",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N3 / 5"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n3.word_06.mark",
+      "label": "即刻第 3 轮·百合",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N3 / 6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n3.word_07.mark",
+      "label": "即刻第 3 轮·头巾",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N3 / 7"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n3.word_08.mark",
+      "label": "即刻第 3 轮·腊梅",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N3 / 8"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n3.word_09.mark",
+      "label": "即刻第 3 轮·士兵",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N3 / 9"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n4.score",
+      "label": "5 分钟延迟·正确数",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 12,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n4.spoken",
+      "label": "5 分钟延迟·实际复述",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N4"
+      },
+      "type": "TEXTS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n4.word_01.mark",
+      "label": "5 分钟延迟·大衣",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N4 / 1"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n4.word_10.mark",
+      "label": "5 分钟延迟·玉兰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N4 / 10"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n4.word_11.mark",
+      "label": "5 分钟延迟·律师",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N4 / 11"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n4.word_12.mark",
+      "label": "5 分钟延迟·手套",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N4 / 12"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n4.word_02.mark",
+      "label": "5 分钟延迟·司机",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N4 / 2"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n4.word_03.mark",
+      "label": "5 分钟延迟·海棠",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N4 / 3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n4.word_04.mark",
+      "label": "5 分钟延迟·木工",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N4 / 4"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n4.word_05.mark",
+      "label": "5 分钟延迟·长裤",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N4 / 5"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n4.word_06.mark",
+      "label": "5 分钟延迟·百合",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N4 / 6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n4.word_07.mark",
+      "label": "5 分钟延迟·头巾",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N4 / 7"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n4.word_08.mark",
+      "label": "5 分钟延迟·腊梅",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N4 / 8"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n4.word_09.mark",
+      "label": "5 分钟延迟·士兵",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N4 / 9"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n5.score",
+      "label": "20 分钟延迟·正确数",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N5"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 12,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n5.spoken",
+      "label": "20 分钟延迟·实际复述",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N5"
+      },
+      "type": "TEXTS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n5.word_01.mark",
+      "label": "20 分钟延迟·大衣",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N5 / 1"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n5.word_10.mark",
+      "label": "20 分钟延迟·玉兰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N5 / 10"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n5.word_11.mark",
+      "label": "20 分钟延迟·律师",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N5 / 11"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n5.word_12.mark",
+      "label": "20 分钟延迟·手套",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N5 / 12"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n5.word_02.mark",
+      "label": "20 分钟延迟·司机",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N5 / 2"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n5.word_03.mark",
+      "label": "20 分钟延迟·海棠",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N5 / 3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n5.word_04.mark",
+      "label": "20 分钟延迟·木工",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N5 / 4"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n5.word_05.mark",
+      "label": "20 分钟延迟·长裤",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N5 / 5"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n5.word_06.mark",
+      "label": "20 分钟延迟·百合",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N5 / 6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n5.word_07.mark",
+      "label": "20 分钟延迟·头巾",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N5 / 7"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n5.word_08.mark",
+      "label": "20 分钟延迟·腊梅",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N5 / 8"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n5.word_09.mark",
+      "label": "20 分钟延迟·士兵",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N5 / 9"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n6.score",
+      "label": "分类线索回忆·正确数",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N6"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 12,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n6.spoken",
+      "label": "分类线索回忆·实际复述",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N6"
+      },
+      "type": "TEXTS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n6.word_01.mark",
+      "label": "分类线索回忆·腊梅",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N6 / 1"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n6.word_10.mark",
+      "label": "分类线索回忆·手套",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N6 / 10"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n6.word_11.mark",
+      "label": "分类线索回忆·头巾",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N6 / 11"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n6.word_12.mark",
+      "label": "分类线索回忆·大衣",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N6 / 12"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n6.word_02.mark",
+      "label": "分类线索回忆·海棠",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N6 / 2"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n6.word_03.mark",
+      "label": "分类线索回忆·玉兰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N6 / 3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n6.word_04.mark",
+      "label": "分类线索回忆·百合",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N6 / 4"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n6.word_05.mark",
+      "label": "分类线索回忆·律师",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N6 / 5"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n6.word_06.mark",
+      "label": "分类线索回忆·司机",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N6 / 6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n6.word_07.mark",
+      "label": "分类线索回忆·士兵",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N6 / 7"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n6.word_08.mark",
+      "label": "分类线索回忆·木工",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N6 / 8"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n6.word_09.mark",
+      "label": "分类线索回忆·长裤",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "N6 / 9"
+      },
+      "type": "CHOICE",
+      "options": {
+        "回忆正确": "回忆正确",
+        "未正确回忆": "未正确回忆"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.score",
+      "label": "再认·正确数",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 24,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.right_01.answer",
+      "label": "再认·长裤",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 右1"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.right_10.answer",
+      "label": "再认·律师",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 右10"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.right_11.answer",
+      "label": "再认·校长",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 右11"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.right_12.answer",
+      "label": "再认·腊梅",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 右12"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.right_02.answer",
+      "label": "再认·手套",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 右2"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.right_03.answer",
+      "label": "再认·军人",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 右3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.right_04.answer",
+      "label": "再认·海棠",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 右4"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.right_05.answer",
+      "label": "再认·杜鹃",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 右5"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.right_06.answer",
+      "label": "再认·木工",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 右6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.right_07.answer",
+      "label": "再认·牡丹",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 右7"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.right_08.answer",
+      "label": "再认·大衣",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 右8"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.right_09.answer",
+      "label": "再认·衬衫",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 右9"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.left_01.answer",
+      "label": "再认·士兵",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 左1"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.left_10.answer",
+      "label": "再认·司机",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 左10"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.left_11.answer",
+      "label": "再认·皮鞋",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 左11"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.left_12.answer",
+      "label": "再认·玉米",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 左12"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.left_02.answer",
+      "label": "再认·纽扣",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 左2"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.left_03.answer",
+      "label": "再认·百合",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 左3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.left_04.answer",
+      "label": "再认·西装",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 左4"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.left_05.answer",
+      "label": "再认·耳环",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 左5"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.left_06.answer",
+      "label": "再认·玉兰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 左6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.left_07.answer",
+      "label": "再认·主任",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 左7"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.left_08.answer",
+      "label": "再认·荷花",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 左8"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "avlt.n7.left_09.answer",
+      "label": "再认·头巾",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "再认 左9"
+      },
+      "type": "CHOICE",
+      "options": {
+        "是": "是",
+        "否": "否"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    }
+  ]
+}

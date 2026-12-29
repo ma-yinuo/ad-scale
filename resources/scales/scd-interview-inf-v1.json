@@ -1,0 +1,382 @@
+{
+  "scaleCode": "SCD-INTERVIEW-INF",
+  "version": "1",
+  "ruleVersion": "ad-course-main-records-v1",
+  "fields": [
+    {
+      "id": "scd_informant.status",
+      "label": "无知情者 受访者不希望知情者提供信息",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "知情者状态"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "无知情者",
+        "2": "受访者不希望知情者提供信息"
+      }
+    },
+    {
+      "id": "scd_informant.relation",
+      "label": "提供信息的知情者身份（只可以选择一个）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "知情者身份"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "配偶",
+        "2": "孩子",
+        "3": "兄弟姐妹",
+        "4": "朋友",
+        "5": "其他"
+      },
+      "when": {
+        "fieldId": "scd_informant.status",
+        "isNull": true
+      }
+    },
+    {
+      "id": "scd_informant.relation_other",
+      "label": "其他",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "知情者身份-其他"
+      },
+      "type": "TEXT",
+      "required": true,
+      "when": {
+        "fieldId": "scd_informant.relation",
+        "value": "5"
+      }
+    },
+    {
+      "id": "scd_informant.q1",
+      "label": "你是否觉得受访者的记性变差了",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "知情者1."
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_informant.status",
+        "isNull": true
+      }
+    },
+    {
+      "id": "scd_informant.q1.onset",
+      "label": "减退是从什么时候开始的",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "知情者1-A"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "近6个月内",
+        "2": "6个月-2年前",
+        "3": "2-5年内",
+        "4": "5年前",
+        "5": "不清楚"
+      },
+      "when": {
+        "fieldId": "scd_informant.q1",
+        "value": "1"
+      }
+    },
+    {
+      "id": "scd_informant.q2",
+      "label": "受访者是否比以前要找词困难",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "知情者2."
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_informant.status",
+        "isNull": true
+      }
+    },
+    {
+      "id": "scd_informant.q2.onset",
+      "label": "减退是从什么时候开始的",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "知情者2-A"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "近6个月内",
+        "2": "6个月-2年前",
+        "3": "2-5年内",
+        "4": "5年前",
+        "5": "不清楚"
+      },
+      "when": {
+        "fieldId": "scd_informant.q2",
+        "value": "1"
+      }
+    },
+    {
+      "id": "scd_informant.q3",
+      "label": "受访者是否越来越难做计划、有序安排事情",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "知情者3."
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_informant.status",
+        "isNull": true
+      }
+    },
+    {
+      "id": "scd_informant.q3.onset",
+      "label": "减退是从什么时候开始的",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "知情者3-A"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "近6个月内",
+        "2": "6个月-2年前",
+        "3": "2-5年内",
+        "4": "5年前",
+        "5": "不清楚"
+      },
+      "when": {
+        "fieldId": "scd_informant.q3",
+        "value": "1"
+      }
+    },
+    {
+      "id": "scd_informant.q4",
+      "label": "受访者不专心做一件事情时是否比以前更容易犯错",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "知情者（原件缺题号）"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_informant.status",
+        "isNull": true
+      }
+    },
+    {
+      "id": "scd_informant.q4.onset",
+      "label": "减退是从什么时候开始的",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "知情者4-A"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "近6个月内",
+        "2": "6个月-2年前",
+        "3": "2-5年内",
+        "4": "5年前",
+        "5": "不清楚"
+      },
+      "when": {
+        "fieldId": "scd_informant.q4",
+        "value": "1"
+      }
+    },
+    {
+      "id": "scd_informant.q5",
+      "label": "受访者在其他认知方面是否变差？是哪些方面",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "知情者5."
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_informant.status",
+        "isNull": true
+      }
+    },
+    {
+      "id": "scd_informant.q5_text",
+      "label": "是哪些方面（横线填写）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "知情者5-横线"
+      },
+      "type": "TEXT",
+      "required": true,
+      "when": {
+        "fieldId": "scd_informant.q5",
+        "value": "1"
+      }
+    },
+    {
+      "id": "scd_informant.q5.onset",
+      "label": "减退是从什么时候开始的",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "知情者5-A"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "近6个月内",
+        "2": "6个月-2年前",
+        "3": "2-5年内",
+        "4": "5年前",
+        "5": "不清楚"
+      },
+      "when": {
+        "fieldId": "scd_informant.q5",
+        "value": "1"
+      }
+    },
+    {
+      "id": "scd_informant.q6",
+      "label": "受访者行为或性格是否有变化",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "知情者6."
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_informant.status",
+        "isNull": true
+      }
+    },
+    {
+      "id": "scd_informant.q6.onset",
+      "label": "减退是从什么时候开始的",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "知情者6-A"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "近6个月内",
+        "2": "6个月-2年前",
+        "3": "2-5年内",
+        "4": "5年前",
+        "5": "不清楚"
+      },
+      "when": {
+        "fieldId": "scd_informant.q6",
+        "value": "1"
+      }
+    },
+    {
+      "id": "scd_informant.extra_1",
+      "label": "是否存在其他已知导致认知障碍的病因",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "附加信息1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      }
+    },
+    {
+      "id": "scd_informant.extra_2",
+      "label": "认知表现是否存在明显波动",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "附加信息2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      }
+    },
+    {
+      "id": "scd_informant.extra_3",
+      "label": "认知主诉的出现形式",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "附加信息3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "突然的",
+        "2": "不知道",
+        "3": "慢性的"
+      }
+    },
+    {
+      "id": "scd_informant.extra_4",
+      "label": "认知损害的进展特点",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "附加信息4"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "迅速",
+        "2": "不知道",
+        "3": "缓慢",
+        "4": "阶梯式"
+      }
+    }
+  ]
+}

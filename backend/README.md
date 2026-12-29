@@ -206,7 +206,33 @@ python -B tests/tools/check_t017_mysql.py --exchange
 
 MMSE v2 增加可选的 `mmse.item_30.evidence`。原 MMSE v1 保持原字段与规则。首轮证据仅接纳至多 1 MiB 的 PNG/JPEG，每条记录最多 8 个文件，通过同记录关联和医务权限校验。T-024 起新附件写入私有目录，仍可读取 003 的 MySQL 存量附件，公共表只写评分。更正与作废按既有约定另做；其余全量字段和页面验收继续按 T-023 和 T-022 跟踪。
 
+### T-023 基本资料与既往史 v2
+
+- 新建评估默认使用 `DEMOGRAPHICS/2` 和 `MEDICAL-HISTORY/2`，规则版本为 `ad-course-main-records-v2`。已有记录继续按绑定版本加载，无需数据库迁移。先更新后端，再部署默认选择 v2 的前端。
+- 基本资料 19 项中，16 项进入评估配置，微信和两个电话由患者档案管理。A1 和 A10 从建评估时的档案生成只读快照，A3 沿用出生日期确认方式。联系方式和出生日期不写入公共结果。
+- A9.2 使用升序整数数组，互斥原码 6 保存为 `ANSWERED/[6]`，公共结果使用 v1.0.0 的字符串编码数组。既往史两位年份在本地保留前导零，公共结果按字段字典写入数字。
+- 家属仅能编辑获授权的基本资料字段，无既往史访问权或提交权。关闭跳题后旧值退出有效数据，重新打开时需重新填写。
+
+
 ### 扩展复验 · 2026-12-24
 
 - 隔离 MySQL 8.4.11 上启用 `AD_SCALE_MMSE_TEST=isolated` 运行 Maven `clean verify`，15 项 JUnit 全部通过。另行核对 35 个代表字段的原件定位、规则版本和适用的公共字段，现有字典合并测试 9 项通过。
 - 在另一套隔离库运行 `python -B tests/tools/check_t017_mysql.py --mmse --results-zip <v1.0.0-zip>`，300 次正式会话 HTTP 检查全部通过。覆盖 SCD-Q9 半分、FAQ 主动 NA 和 0 分、A/B 条件及合并发布、档案更改后旧快照保持、明确复用、证据格式与跨记录关联拒绝、MMSE v1/v2 重启回读。独立运行同版 `verify-mysql.sql` 返回零行问题。
+
+### T-023 第二批量表部署
+
+部署包含 GDS、HAMA、HAMD、ESS v1 的后端前，对已有库应用 [016_selected_rating.sql](db/migrations/016_selected_rating.sql)，再发布前端。该迁移仅给 `scale_submission` 增加可空的 HAMD 评定选择列，原有答卷及快照无需重写。若库尚未建好，应先执行 001–003、010–014 及目标版本已交付的其他迁移。
+
+接口及权限见 [API §3.5](../docs/week1/api.md#35-gdshamahamdess-v1)。用 `python -B tests/tools/check_t017_mysql.py --exchange --results-zip <v1.0.0 原包>` 在临时 MySQL 库跑四表和旧流程回归。
+
+### T-023 第三批量表（ECOG、RBDSQ、SCENARIO、HANDEDNESS、NPI、PSQI）
+
+第三批无新增数据库迁移，直接复用既有表结构和版本化配置加载。接口、权限及边界规则见 [API §3.6](../docs/week1/api.md#36-ecogrbdsqscenariohandednessnpipsqi-v1)。运行 `backend/mvnw test` 执行 `ScaleRulesTest` 边界单测，运行 `python -B tests/tools/check_t017_mysql.py --exchange` 在临时 MySQL 库执行全流程回归。
+
+### T-023 第四批量表（LIFESTYLE、MAIN-COVER、SCD 访谈、现病史、化验、标志物、诊断、随访）
+
+第四批无新增数据库迁移。接口、权限、多级级联及公共结果合并见 [API §3.7](../docs/week1/api.md#37-lifestylemain-coverscd-访谈现病史化验标志物诊断随访-v1)。运行 `backend/mvnw test` 执行 `Batch4RulesTest`，运行 `python -B tests/tools/check_t017_mysql.py --exchange --results-zip <v1.0.0 原包>` 执行全流程及公共表校验。
+
+### T-023 第五批量表（VFT、STT、ADAS-Cog、CDR、LOGICAL-MEMORY、MOCA-B、AVLT、BNT、MES）
+
+第五批无新增数据库迁移，补齐全部剩余 9 张复杂临床量表（至此 33 个模块 1,111 个源字段全部覆盖；`ADAS-Cog` 另含 7 个本地辅助字段，共 20 定义字段 / 88 实例）。接口及规则见 [API §3.8](../docs/week1/api.md#38-复杂临床量表vftsttadas-cogcdrlogical-memorymoca-bavltbntmes-v1)。运行 `backend/mvnw test` 执行 `Batch5RulesTest`，运行 `python -B tests/tools/check_t017_mysql.py --exchange --results-zip <v1.0.0 原包>` 执行全流程及公共表校验。

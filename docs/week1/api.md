@@ -353,6 +353,41 @@
 - 不可见或附件不存在返回 `404`，记录可见但缺少附件权限返回 `403`，不可编辑返回 `409`。默认容器超限返回 `413 UPLOAD_TOO_LARGE`，图片解码失败、声明类型不符、像素超过 1200 万、数量超限或跨记录关联返回 `422 VALIDATION_FAILED`。文件缺失、损坏或写入失败返回 `503 ATTACHMENT_UNAVAILABLE`。失败时保留表单输入，修复后重试。
 
 
+
+### 3.5 GDS、HAMA、HAMD、ESS v1
+
+- 四表继续使用已有评估、配置、保存、提交和复核端点。GDS 和 ESS 原答放入 `changes`，HAMA 和 HAMD 人工评分放入 `scoreChanges` 并校验医务 `ASSESS`。缺项不汇总，总分只读。GDS、ESS 和 HAMA 的字段实例为 `default`。
+- GDS 第 1、5、7、11、13 题反向计分；ESS 八个场景按 0–3 原码求和，近期未做的场景按假设作答。HAMA 14 项均齐全时回读总分，`scoreReference.minimumInclusive=7`，`meetsMinimum` 表示是否达到参考阈值。
+- HAMD 的同一分项以 `rater-1`、`rater-2` 分别保存，每份 17 项单独汇总。首次保存绑定当前已授权账号，同一账号只能写一份。两个实例都齐全后可正式提交。复核通过同时传 `selectedOccurrenceKey` 和 `reason`，如 `"rater-2"` 和采用理由。提交快照和复核回读保留两份分项、总分、录入账号以及选定实例和理由。
+- 公共结果在复核通过后写入。GDS 写原答、派生分项和总分，HAMA 写人工分项和总分，HAMD 仅写选定评定的 17 项与总分，ESS 写 8 个原答（公共 v1.0.0 未定义 ESS 总分）。
+
+### 3.6 ECOG、RBDSQ、SCENARIO、HANDEDNESS、NPI、PSQI v1
+
+- 六表沿用已有评估、配置、保存、提交和复核端点；条件数组使用 `displayCondition.operator="IN"` 与 `values`。六表复核通过后均按公共 v1.0.0 `fields.csv` 写入 `scale_response` 与 `scale_result`（其中 `HANDEDNESS` 两侧合并输出 `movements[<action>].hand`，`PSQI q4` 按秒换算 `duration`）。
+- **ECOG**：12 题保留 `1–4`、`NA` 及未填；在场与知情者关系（代码 `3` 须补说明）按条件级联。12 题全答后回读 `ecog.valid_count`（全 `NA` 为 `0`）；仅 12 题均为有效数值 `1–4` 时生成 `ecog.score_sum`、`ecog.total_score`（同项目和）及保留两位小数的 `ecog.mean_score`（MAT-013、MAT-022）。
+- **RBDSQ**：保留实际信息提供者、第 1–10 题含独立勾选位 `6` 与 `6.1–6.4`（互不联动）及人工核定总分 `rbdsq.total_score`（`0–13` 整数，不从勾选位自动求和，MAT-T009-01）。
+- **SCENARIO（情景选择题）**：按原件交付认知 `1、3、4` 与情绪 `1、2、3` 共 6 题（原码 `1–5`），不生成认知第 2 题，无自动计分（MAT-002）。
+- **HANDEDNESS（爱丁堡利手量表）**：10 对左右手分项经 `scoreChanges` 写入并校验医务 `ASSESS`，同项目两侧齐全时只接受 `(2,0)/(1,1)/(0,2)`。10 对齐备按 `(右总分 − 左总分) × 5` 计算 `handedness.laterality_score`，并在 `scoreNotes` 返回分档（`−40` 至 `+40` 含端点为「双利手」）；未齐时返回「分项未完成」（MAT-004）。
+- **NPI**：全表要求医务 `ASSESS`。知情者关系代码 `3` 须补说明（MAT-T007-04）。12 域各自按 `present=1` 展开频率、严重度、派生 `patient_score` 及 `distress_rating`（放 `scoreChanges`，允许 `UNABLE_TO_COMPLETE`）。`npi.patient_total` 与 `npi.distress_total` 各自独立汇总，明确无症状域贡献 `0`，缺所需输入或困扰无法回答时对应总分留空并在 `scoreNotes` 返回「资料不足，无法汇总」（MAT-T007-05）。
+- **PSQI**：`psqi.q01`/`q03` 为本地时刻 `HH:mm`（或 `HH:mm:ss`），`psqi.q02` 为非负整数分钟，`psqi.q04` 为保留原精度的非负小时；`q05j_detail`、`q10a–q10e`、`q10e_detail` 按 `IN (2,3,4)` 级联显示。成分 A–G 与 `psqi.total_score` 按匹兹堡大学校正边界精确派生；起床早于上床按次日处理，相同时刻或实际睡眠超过卧床时长时保留原值、停止生成 `component_d` 和 `total_score`，并在 `scoreNotes` 返回「时间数据异常」（MAT-T007-06、MAT-T007-07）。
+
+### 3.7 LIFESTYLE、MAIN-COVER、SCD 访谈、现病史、化验、标志物、诊断、随访 v1
+
+- **LIFESTYLE**：支持 `c1`/`c2`/`c3_2–c3_5` 条件级联与 `c2_1.*` 小数；`c1_1`、`c2_2` 年数不得超过评估年龄；`FAMILY` 账号按 `T-012` 白名单可读写，不可提交。
+- **MAIN-COVER & DIAGNOSIS**：`cover.institution_printed`、`cover.researcher_printed` 只读；`cover.diagnosis_text` 与 `diagnosis.j` 仅 `DOCTOR` 角色可写（`STAFF` 返回 `403`）；`cover.start_date` 不晚于今天，`cover.id_card` 校验 18 位格式。
+- **SCD-INTERVIEW-PAT & SCD-INTERVIEW-INF**：`p1..p5.first_told_months` 支持 `0–99` 整数或字面 `"NA"`（公共 `structured_interview` 中 `"NA"` 写 `answer_state='na'`）；知情者字段依 `scd_informant.status` 为空（`operator="IS_NULL"`）显示，选 `1`/`2` 后整组关闭（MAT-T008-04、MAT-T008-10）。
+- **CURRENT-HISTORY、LABS、BIOMARKERS、FOLLOWUP**：`CURRENT-HISTORY` 对应公共 `present_illness`；`labs.g1–g6` 支持 `NOT_CHECKED`（公共表写 `not_checked` + `option_code='3'`）；`BIOMARKERS` 沿 `i1` 多级级联关闭（MAT-T008-05）；`LABS`、`BIOMARKERS`、`DIAGNOSIS`、`FOLLOWUP` 复核通过后在 `DIAGNOSIS` 合并写入公共 `exam_diagnosis`。
+
+### 3.8 复杂临床量表（VFT、STT、ADAS-Cog、CDR、LOGICAL-MEMORY、MOCA-B、AVLT、BNT、MES）v1
+
+- **VFT & STT**：支持 `TEXTS`（含空列表 `[]`）及 `UNABLE_TO_COMPLETE`；`VFT` 4 时段词表与 `correct_count` 写入公共 `vft`，`STT` 练习/正式秒数（`duration`）写入公共 `stt`。
+- **ADAS-Cog**：12 项人工评分（含第 12 项 `adas.attention`）与 `adas.total`（0–75），按原始精度求和后四舍五入保留两位小数（MAT-T011-01、MAT-020）；另配 7 个本地辅助字段（`adas.word_recall.word_response`、`adas.word_recall.trial_errors`、`adas.word_recall.reference_mean`、`adas.word_recognition.word_response`、`adas.word_recognition.trial_errors`、`adas.word_recognition.reference_mean` 与 `adas.reference_total`），共 20 个定义字段（`/configuration` 按 `occurrence` 展开为 88 项）。
+- **CDR**：`cdr.subj.name_address_repeat` 按 `trial-1`、`trial-2`、`trial-3` 独立保存（允许空数组 `[]`，多选须严格升序）；6 项知情者访谈记录 `maxLength: 1000`；`cdr.global` 保留人工判定，`cdr.sb` 在六域齐全时求和（MAT-T011-02、MAT-T011-03）。
+- **LOGICAL-MEMORY、MOCA-B、AVLT、BNT、MES**：支持 `TEXTS`（不设 30 项固定上限；MMSE 重试字段固定 `maxItems: 5`）、`RECORDS` 有序记录列表（`cue_attempts`、`judgement`、动作尝试记录）、`CHOICES` 多选与 `UNABLE_TO_COMPLETE`；至此总表 33 个模块、1,111 个源字段已全部配置化覆盖（`ADAS-Cog` 另含上述 7 个本地辅助字段）。
+- **DEMOGRAPHICS v2 权限边界**：创建 `DEMOGRAPHICS` v2 需同时具备 `READ_PROFILE` 权限以读取患者档案中的 `demographics.a1`/`a10`；仅授权 `scaleScope=["DEMOGRAPHICS"]` 而无 `READ_PROFILE` 时返回 `403 FORBIDDEN`。
+
+
+
 ## 4. 统计和交换
 
 ### 4.1 查询与统计

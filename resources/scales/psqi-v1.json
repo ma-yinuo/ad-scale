@@ -1,0 +1,593 @@
+{
+  "scaleCode": "PSQI",
+  "version": "1",
+  "ruleVersion": "ad-course-psqi-h12-v1",
+  "fields": [
+    {
+      "id": "psqi.q01",
+      "label": "通常上床时间",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "1"
+      },
+      "type": "TIME",
+      "required": true,
+      "publicCode": "q1"
+    },
+    {
+      "id": "psqi.q02",
+      "label": "通常入睡所需时间",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "2"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 1440,
+      "publicCode": "q2"
+    },
+    {
+      "id": "psqi.q03",
+      "label": "通常起床时间",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "3"
+      },
+      "type": "TIME",
+      "required": true,
+      "publicCode": "q3"
+    },
+    {
+      "id": "psqi.q04",
+      "label": "每夜实际睡眠时间",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "4"
+      },
+      "type": "NUMBER",
+      "required": true,
+      "min": 0,
+      "max": 24,
+      "publicCode": "q4",
+      "publicValueType": "duration",
+      "publicDurationUnit": "HOURS"
+    },
+    {
+      "id": "psqi.q05a",
+      "label": "30分钟内不能入睡",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "5a"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "publicCode": "q5a"
+    },
+    {
+      "id": "psqi.q05b",
+      "label": "夜间易醒或早醒",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "5b"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "publicCode": "q5b"
+    },
+    {
+      "id": "psqi.q05c",
+      "label": "夜间去厕所",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "5c"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "publicCode": "q5c"
+    },
+    {
+      "id": "psqi.q05d",
+      "label": "呼吸不畅",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "5d"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "publicCode": "q5d"
+    },
+    {
+      "id": "psqi.q05e",
+      "label": "咳嗽或鼾声高",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "5e"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "publicCode": "q5e"
+    },
+    {
+      "id": "psqi.q05f",
+      "label": "感觉冷",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "5f"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "publicCode": "q5f"
+    },
+    {
+      "id": "psqi.q05g",
+      "label": "感觉热",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "5g"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "publicCode": "q5g"
+    },
+    {
+      "id": "psqi.q05h",
+      "label": "做噩梦",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "5h"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "publicCode": "q5h"
+    },
+    {
+      "id": "psqi.q05i",
+      "label": "疼痛不适",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "5i"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "publicCode": "q5i"
+    },
+    {
+      "id": "psqi.q05j",
+      "label": "其他影响睡眠的事情",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "5j"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "publicCode": "q5j"
+    },
+    {
+      "id": "psqi.q05j_detail",
+      "label": "其他睡眠影响说明",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "5j"
+      },
+      "type": "TEXT",
+      "required": true,
+      "when": {
+        "fieldId": "psqi.q05j",
+        "values": [
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      "publicCode": "q5j_description"
+    },
+    {
+      "id": "psqi.q06",
+      "label": "总体睡眠质量",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "很好",
+        "2": "较好",
+        "3": "较差",
+        "4": "很差"
+      },
+      "publicCode": "q6"
+    },
+    {
+      "id": "psqi.q07",
+      "label": "使用催眠药物的频率",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27",
+        "item": "7"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "publicCode": "q7"
+    },
+    {
+      "id": "psqi.q08",
+      "label": "活动中难以保持清醒的频率",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "27-28",
+        "item": "8"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "publicCode": "q8"
+    },
+    {
+      "id": "psqi.q09",
+      "label": "做事情精力不足",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "9"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "没有",
+        "2": "偶尔有",
+        "3": "有时有",
+        "4": "经常有"
+      },
+      "publicCode": "q9"
+    },
+    {
+      "id": "psqi.q10",
+      "label": "同睡或室友情况",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "10"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "无同睡者或室友",
+        "2": "同伴或室友在另外房间",
+        "3": "同房间不同床",
+        "4": "同床"
+      },
+      "publicCode": "q10"
+    },
+    {
+      "id": "psqi.q10a",
+      "label": "大鼾声",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "10a"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "when": {
+        "fieldId": "psqi.q10",
+        "values": [
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      "publicCode": "partner_a"
+    },
+    {
+      "id": "psqi.q10b",
+      "label": "呼吸长时间停顿",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "10b"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "when": {
+        "fieldId": "psqi.q10",
+        "values": [
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      "publicCode": "partner_b"
+    },
+    {
+      "id": "psqi.q10c",
+      "label": "腿部抽动或痉挛",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "10c"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "when": {
+        "fieldId": "psqi.q10",
+        "values": [
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      "publicCode": "partner_c"
+    },
+    {
+      "id": "psqi.q10d",
+      "label": "不能辨认方向或混乱",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "10d"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "when": {
+        "fieldId": "psqi.q10",
+        "values": [
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      "publicCode": "partner_d"
+    },
+    {
+      "id": "psqi.q10e",
+      "label": "其他睡不安宁",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "10e"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "无",
+        "2": "小于1次/周",
+        "3": "1-2次/周",
+        "4": "≥3次/周"
+      },
+      "when": {
+        "fieldId": "psqi.q10",
+        "values": [
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      "publicCode": "partner_e"
+    },
+    {
+      "id": "psqi.q10e_detail",
+      "label": "同伴补充描述",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "10e"
+      },
+      "type": "TEXT",
+      "required": true,
+      "when": {
+        "fieldId": "psqi.q10e",
+        "values": [
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      "publicCode": "partner_e_description"
+    },
+    {
+      "id": "psqi.component_a",
+      "label": "睡眠质量得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "未印题号"
+      },
+      "type": "DERIVED",
+      "publicCode": "sleep_quality_score",
+      "publicPurpose": "rating"
+    },
+    {
+      "id": "psqi.component_b",
+      "label": "入睡时间得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "未印题号"
+      },
+      "type": "DERIVED",
+      "publicCode": "sleep_latency_score",
+      "publicPurpose": "rating"
+    },
+    {
+      "id": "psqi.component_c",
+      "label": "睡眠时间得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "未印题号"
+      },
+      "type": "DERIVED",
+      "publicCode": "sleep_duration_score",
+      "publicPurpose": "rating"
+    },
+    {
+      "id": "psqi.component_d",
+      "label": "睡眠效率得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "未印题号"
+      },
+      "type": "DERIVED",
+      "publicCode": "sleep_efficiency_score",
+      "publicPurpose": "rating"
+    },
+    {
+      "id": "psqi.component_e",
+      "label": "睡眠障碍得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "未印题号"
+      },
+      "type": "DERIVED",
+      "publicCode": "sleep_disturbances_score",
+      "publicPurpose": "rating"
+    },
+    {
+      "id": "psqi.component_f",
+      "label": "催眠药物得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "未印题号"
+      },
+      "type": "DERIVED",
+      "publicCode": "sleeping_medication_score",
+      "publicPurpose": "rating"
+    },
+    {
+      "id": "psqi.component_g",
+      "label": "日间功能障碍得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "未印题号"
+      },
+      "type": "DERIVED",
+      "publicCode": "daytime_dysfunction_score",
+      "publicPurpose": "rating"
+    },
+    {
+      "id": "psqi.total_score",
+      "label": "PSQI 总分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "28",
+        "item": "总分"
+      },
+      "type": "DERIVED",
+      "publicCode": "total_score",
+      "publicPurpose": "rating"
+    }
+  ],
+  "publicScale": "psqi"
+}

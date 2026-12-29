@@ -1,0 +1,33 @@
+{
+  "scaleCode": "DIAGNOSIS",
+  "version": "1",
+  "ruleVersion": "ad-course-main-records-v1",
+  "publicScale": "exam_diagnosis",
+  "fields": [
+    {
+      "id": "diagnosis.j",
+      "label": "诊断",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "J"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "doctorOnly": true,
+      "options": {
+        "1": "SCD",
+        "2": "aMCI",
+        "3": "AD",
+        "4": "NC",
+        "5": "svMCI",
+        "6": "FTD",
+        "7": "Depression",
+        "8": "FAD",
+        "9": "DLB"
+      },
+      "publicCode": "j",
+      "publicPurpose": "diagnosis"
+    }
+  ]
+}

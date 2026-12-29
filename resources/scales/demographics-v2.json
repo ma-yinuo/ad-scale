@@ -1,0 +1,315 @@
+{
+  "scaleCode": "DEMOGRAPHICS",
+  "version": "2",
+  "ruleVersion": "ad-course-main-records-v2",
+  "publicScale": "baseline_profile",
+  "fields": [
+    {
+      "id": "demographics.a1",
+      "label": "性别",
+      "type": "CHOICE",
+      "options": {
+        "1": "男",
+        "2": "女"
+      },
+      "publicCode": "a1",
+      "profileSnapshot": true,
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A1"
+      },
+      "required": true
+    },
+    {
+      "id": "demographics.a10",
+      "label": "病例来源",
+      "type": "CHOICE",
+      "options": {
+        "1": "社区",
+        "2": "医院"
+      },
+      "publicCode": "a10",
+      "profileSnapshot": true,
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A10"
+      },
+      "required": true
+    },
+    {
+      "id": "demographics.a2",
+      "label": "年龄（岁）",
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 120,
+      "publicCode": "a2",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A2"
+      }
+    },
+    {
+      "id": "demographics.a3",
+      "label": "出生日期（年月日）",
+      "type": "DATE",
+      "required": true,
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A3"
+      }
+    },
+    {
+      "id": "demographics.a4",
+      "label": "身高（cm）",
+      "type": "INTEGER",
+      "required": true,
+      "reusable": true,
+      "min": 50,
+      "max": 250,
+      "publicCode": "a4",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A4"
+      }
+    },
+    {
+      "id": "demographics.a5",
+      "label": "体重（kg）",
+      "type": "NUMBER",
+      "required": true,
+      "reusable": true,
+      "min": 20,
+      "max": 250,
+      "publicCode": "a5",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A5"
+      }
+    },
+    {
+      "id": "demographics.a6",
+      "label": "受教育程度（包括职业教育及函授等）（年）",
+      "type": "INTEGER",
+      "required": true,
+      "reusable": true,
+      "min": 0,
+      "max": 30,
+      "publicCode": "a6",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A6"
+      }
+    },
+    {
+      "id": "demographics.a7",
+      "label": "职业",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "干部",
+        "2": "工人",
+        "3": "农民",
+        "4": "个体商业人员",
+        "5": "其他（请填写）"
+      },
+      "publicCode": "a7",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A7"
+      }
+    },
+    {
+      "id": "demographics.a7_other",
+      "label": "职业（5.其他）填写内容",
+      "type": "TEXT",
+      "required": true,
+      "reusable": true,
+      "when": {
+        "fieldId": "demographics.a7",
+        "value": 5
+      },
+      "publicCode": "a7_other",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A7-5横线"
+      }
+    },
+    {
+      "id": "demographics.a7_1",
+      "label": "工作性质",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "脑力劳动者",
+        "2": "体力劳动者",
+        "3": "脑力+体力",
+        "4": "其他"
+      },
+      "publicCode": "a7_1",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A7.1"
+      }
+    },
+    {
+      "id": "demographics.a8",
+      "label": "婚姻状况",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "已婚(配偶健在)",
+        "2": "未婚",
+        "3": "离异",
+        "4": "丧偶",
+        "5": "再婚"
+      },
+      "publicCode": "a8",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A8"
+      }
+    },
+    {
+      "id": "demographics.a9_1",
+      "label": "近一年来您和谁住在一起",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "一个人住",
+        "2": "和家人一起住"
+      },
+      "publicCode": "a9_1",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A9.1"
+      }
+    },
+    {
+      "id": "demographics.a9_2",
+      "label": "和您一起居住的有以下哪些人（可多选）",
+      "type": "CHOICES",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "配偶",
+        "2": "子女",
+        "3": "孙子女",
+        "4": "父母",
+        "5": "其他",
+        "6": "NA"
+      },
+      "publicCode": "a9_2",
+      "exclusiveOption": 6,
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A9.2"
+      }
+    },
+    {
+      "id": "demographics.a9_3",
+      "label": "您有健在的兄弟姐妹吗",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "无",
+        "2": "有"
+      },
+      "publicCode": "a9_3",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A9.3"
+      }
+    },
+    {
+      "id": "demographics.a9_4",
+      "label": "您有多少关系密切，可以得到支持和帮助的朋友",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "一个也没有",
+        "2": "1-2个",
+        "3": "3-5个",
+        "4": "6个或6个以上"
+      },
+      "publicCode": "a9_4",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A9.4"
+      }
+    },
+    {
+      "id": "demographics.a9_5",
+      "label": "您与邻居",
+      "type": "CHOICE",
+      "required": true,
+      "reusable": true,
+      "options": {
+        "1": "相互之间从不关心只是点头之交",
+        "2": "遇到困难可能稍微关心",
+        "3": "有些邻居很关心您",
+        "4": "大多数邻居都很关心"
+      },
+      "publicCode": "a9_5",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "A9.5"
+      }
+    },
+    {
+      "id": "demographics.wechat",
+      "label": "微信号",
+      "type": "TEXT",
+      "profileOnly": true,
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "微信号"
+      }
+    },
+    {
+      "id": "demographics.phone_1",
+      "label": "手机号码1",
+      "type": "TEXT",
+      "profileOnly": true,
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "手机号码1"
+      }
+    },
+    {
+      "id": "demographics.phone_2",
+      "label": "手机号码2",
+      "type": "TEXT",
+      "profileOnly": true,
+      "source": {
+        "materialId": "SRC-01",
+        "page": "3",
+        "item": "手机号码2"
+      }
+    }
+  ]
+}

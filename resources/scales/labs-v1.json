@@ -1,0 +1,140 @@
+{
+  "scaleCode": "LABS",
+  "version": "1",
+  "ruleVersion": "ad-course-main-records-v1",
+  "publicScale": "exam_diagnosis",
+  "fields": [
+    {
+      "id": "labs.g1",
+      "label": "梅毒抗体是否阳性（近1年内）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "13",
+        "item": "G1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否",
+        "3": "未查"
+      },
+      "allowNotChecked": true,
+      "publicCode": "g1",
+      "publicPurpose": "clinical",
+      "publicMissingOptions": {
+        "3": "not_checked"
+      }
+    },
+    {
+      "id": "labs.g2",
+      "label": "同型半胱氨酸是否异常（近1年内）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "13",
+        "item": "G2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否",
+        "3": "未查"
+      },
+      "allowNotChecked": true,
+      "publicCode": "g2",
+      "publicPurpose": "clinical",
+      "publicMissingOptions": {
+        "3": "not_checked"
+      }
+    },
+    {
+      "id": "labs.g3",
+      "label": "是否有叶酸缺乏（近1年内）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "13",
+        "item": "G3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否",
+        "3": "未查"
+      },
+      "allowNotChecked": true,
+      "publicCode": "g3",
+      "publicPurpose": "clinical",
+      "publicMissingOptions": {
+        "3": "not_checked"
+      }
+    },
+    {
+      "id": "labs.g4",
+      "label": "血清维生素B12降低（近1年内）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "13",
+        "item": "G4"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否",
+        "3": "未查"
+      },
+      "allowNotChecked": true,
+      "publicCode": "g4",
+      "publicPurpose": "clinical",
+      "publicMissingOptions": {
+        "3": "not_checked"
+      }
+    },
+    {
+      "id": "labs.g5",
+      "label": "甲状腺激素是否异常（近1年内）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "13",
+        "item": "G5"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否",
+        "3": "未查"
+      },
+      "allowNotChecked": true,
+      "publicCode": "g5",
+      "publicPurpose": "clinical",
+      "publicMissingOptions": {
+        "3": "not_checked"
+      }
+    },
+    {
+      "id": "labs.g6",
+      "label": "血红蛋白是否低下（近1年内）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "13",
+        "item": "G6"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否",
+        "3": "未查"
+      },
+      "allowNotChecked": true,
+      "publicCode": "g6",
+      "publicPurpose": "clinical",
+      "publicMissingOptions": {
+        "3": "not_checked"
+      }
+    }
+  ]
+}
