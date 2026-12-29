@@ -21,7 +21,9 @@ const emit = defineEmits<{
 }>()
 const id = computed(() => 'scale-field-' + props.index)
 const inputType = computed(() =>
-  props.field.type === 'integer' || props.field.type === 'number'
+  props.field.type === 'integer' ||
+  props.field.type === 'integer_or_na' ||
+  props.field.type === 'number'
     ? 'number'
     : props.field.type === 'date'
       ? 'date'
@@ -35,11 +37,16 @@ const allowsUnable = computed(() =>
 const isUnable = computed(
   () => props.answer?.answerState === 'UNABLE_TO_COMPLETE',
 )
+const allowsNotChecked = computed(() =>
+  Boolean(props.field.answerStates?.includes('NOT_CHECKED')),
+)
+const isNotChecked = computed(() => props.answer?.answerState === 'NOT_CHECKED')
 const value = computed(() =>
   props.answer?.answerState === 'ANSWERED' ? props.answer.value : null,
 )
 const displayValue = computed(() => {
   if (props.answer?.answerState === 'UNABLE_TO_COMPLETE') return '无法回答'
+  if (props.answer?.answerState === 'NOT_CHECKED') return '未查'
   if (value.value === null)
     return props.answer?.answerState === 'NOT_APPLICABLE' ? '不适用' : '未记录'
   const entries = Array.isArray(value.value) ? value.value : [value.value]
@@ -116,7 +123,18 @@ function editMultiple(code: AnswerCode, event: Event) {
         {{ isUnable ? '取消无法回答' : '无法回答' }}
       </button>
       <button
-        v-if="!disabled && (value !== null || isUnable)"
+        v-if="!disabled && allowsNotChecked"
+        type="button"
+        class="text-button"
+        :aria-pressed="isNotChecked"
+        @click="
+          emit('change', null, isNotChecked ? 'UNANSWERED' : 'NOT_CHECKED')
+        "
+      >
+        {{ isNotChecked ? '取消未查' : '未查' }}
+      </button>
+      <button
+        v-if="!disabled && (value !== null || isUnable || isNotChecked)"
         type="button"
         class="text-button"
         :aria-label="'清除第 ' + (index + 1) + ' 题答案'"
@@ -125,24 +143,41 @@ function editMultiple(code: AnswerCode, event: Event) {
         清除
       </button>
     </div>
-    <input
-      v-else
-      :id="id"
-      class="scale-scalar"
-      :type="inputType"
-      :step="
-        field.type === 'integer'
-          ? 1
-          : field.type === 'number'
-            ? 'any'
-            : undefined
-      "
-      :value="value ?? ''"
-      :aria-label="field.label"
-      :aria-invalid="Boolean(error)"
-      :aria-describedby="error ? id + '-error' : undefined"
-      @input="editScalar"
-    />
+    <template v-else>
+      <input
+        :id="id"
+        class="scale-scalar"
+        :type="value === 'NA' ? 'text' : inputType"
+        :step="
+          field.type === 'integer' || field.type === 'integer_or_na'
+            ? 1
+            : field.type === 'number'
+              ? 'any'
+              : undefined
+        "
+        :value="value ?? ''"
+        :readonly="value === 'NA'"
+        :aria-label="field.label"
+        :aria-invalid="Boolean(error)"
+        :aria-describedby="error ? id + '-error' : undefined"
+        @input="editScalar"
+      />
+      <button
+        v-if="!disabled && field.type === 'integer_or_na'"
+        type="button"
+        class="text-button"
+        :aria-pressed="value === 'NA'"
+        @click="
+          emit(
+            'change',
+            value === 'NA' ? null : 'NA',
+            value === 'NA' ? 'UNANSWERED' : 'ANSWERED',
+          )
+        "
+      >
+        {{ value === 'NA' ? '改填月数' : '标为 NA' }}
+      </button>
+    </template>
     <p v-if="pendingPermission" class="muted">保存前置答案后可填写此项。</p>
     <p v-if="error" :id="id + '-error'" class="field-error">{{ error }}</p>
   </fieldset>

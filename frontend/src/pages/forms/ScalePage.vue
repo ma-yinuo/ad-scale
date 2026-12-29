@@ -194,6 +194,7 @@ function update(field: ScaleField, value: AnswerValue, explicitState?: string) {
 function describeAnswer(field: ScaleField, answer?: Answer) {
   if (answer?.answerState === 'NOT_APPLICABLE') return '不适用'
   if (answer?.answerState === 'UNABLE_TO_COMPLETE') return '无法回答'
+  if (answer?.answerState === 'NOT_CHECKED') return '未查'
   if (answer?.value == null) return '未填写'
   const values = Array.isArray(answer.value) ? answer.value : [answer.value]
   return values

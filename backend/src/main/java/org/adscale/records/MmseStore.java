@@ -191,6 +191,21 @@ class MmseStore {
             for (var part : parts) {
                 addPublicFields(fields, catalog.find(part.code(), part.version()), entries(part.snapshot()));
             }
+        } else if ("exam_diagnosis".equals(scale.publicScale())) {
+            var parts = db.query("""
+                    SELECT r.record_id, r.scale_code, r.scale_version, r.status,
+                           (SELECT s.snapshot FROM scale_submission s
+                            WHERE s.record_id=r.record_id AND s.decision='APPROVE'
+                            ORDER BY s.submitted_from_revision DESC LIMIT 1) AS snapshot
+                    FROM scale_record r WHERE r.assessment_id=? AND r.scale_code IN ('LABS','BIOMARKERS','DIAGNOSIS','FOLLOWUP')
+                    ORDER BY r.scale_code
+                    """, (rs, row) -> new BaselinePart(rs.getString(1), rs.getString(2), rs.getString(3),
+                    rs.getString(4), rs.getString(5)), record.assessmentId());
+            for (var part : parts) {
+                if ("APPROVED".equals(part.status()) && part.snapshot() != null) {
+                    addPublicFields(fields, catalog.find(part.code(), part.version()), entries(part.snapshot()));
+                }
+            }
         } else if ("HANDEDNESS".equals(scale.code())) {
             publishHandedness(record, responseId, snapshot, parameters);
         } else {
@@ -208,15 +223,20 @@ class MmseStore {
             String state = switch (entry.answerState()) {
                 case "ANSWERED" -> "answered";
                 case "UNABLE_TO_COMPLETE" -> "unable";
+                case "NOT_CHECKED" -> "not_checked";
                 default -> throw new IllegalStateException("Unsupported public result state: " + entry.answerState());
             };
-            String option = null;
+            String option = "not_checked".equals(state) ? "3" : null;
             if ("answered".equals(state) && field.spec() != null && field.spec().publicMissingOptions() != null) {
                 String missing = field.spec().publicMissingOptions().get(MmseFields.choiceCode(entry.value()));
                 if (missing != null) {
                     state = missing;
                     option = MmseFields.choiceCode(entry.value());
                 }
+            }
+            if ("answered".equals(state) && field.type() == MmseFields.Type.INTEGER_OR_NA
+                    && entry.value() != null && "NA".equals(MmseFields.choiceCode(entry.value()))) {
+                state = "na";
             }
             String valueType = field.spec() != null && field.spec().publicValueType() != null
                     ? field.spec().publicValueType()
@@ -229,7 +249,8 @@ class MmseStore {
                     };
             Object value = switch (valueType) {
                 case "choice" -> entry.value() == null ? null : MmseFields.choiceCode(entry.value());
-                case "number" -> entry.value() != null && entry.value().isString()
+                case "number" -> !"answered".equals(state) ? null
+                        : entry.value() != null && entry.value().isString()
                         ? Integer.parseInt(entry.value().asString()) : entry.value();
                 case "duration" -> entry.value() == null ? null
                         : entry.value().decimalValue().multiply(SECONDS_PER_HOUR).setScale(0, RoundingMode.HALF_UP).longValueExact();
@@ -283,7 +304,8 @@ class MmseStore {
         for (Entry entry : entries) {
             var field = scale.field(entry.fieldId());
             if (field.publicCode() != null && ("ANSWERED".equals(entry.answerState())
-                    || "UNABLE_TO_COMPLETE".equals(entry.answerState()))) {
+                    || "UNABLE_TO_COMPLETE".equals(entry.answerState())
+                    || "NOT_CHECKED".equals(entry.answerState()))) {
                 fields.add(new PublishedField(field, entry));
             }
         }

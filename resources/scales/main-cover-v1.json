@@ -1,0 +1,105 @@
+{
+  "scaleCode": "MAIN-COVER",
+  "version": "1",
+  "ruleVersion": "ad-course-main-records-v1",
+  "fields": [
+    {
+      "id": "cover.study_no",
+      "label": "编号",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "1",
+        "item": "编号"
+      },
+      "type": "TEXT",
+      "required": true
+    },
+    {
+      "id": "cover.start_date",
+      "label": "开始日期",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "1",
+        "item": "开始日期"
+      },
+      "type": "DATE",
+      "required": true
+    },
+    {
+      "id": "cover.patient_name",
+      "label": "患者姓名",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "1",
+        "item": "患者姓名"
+      },
+      "type": "TEXT",
+      "required": true,
+      "maxLength": 50
+    },
+    {
+      "id": "cover.id_card",
+      "label": "身份证号码",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "1",
+        "item": "身份证号码"
+      },
+      "type": "TEXT",
+      "pattern": "^[0-9]{17}[0-9Xx]$"
+    },
+    {
+      "id": "cover.address",
+      "label": "地址",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "1",
+        "item": "地址"
+      },
+      "type": "TEXT"
+    },
+    {
+      "id": "cover.diagnosis_text",
+      "label": "诊断（封面自由填写）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "1",
+        "item": "诊断"
+      },
+      "type": "TEXT",
+      "doctorOnly": true
+    },
+    {
+      "id": "cover.remark",
+      "label": "备注",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "1",
+        "item": "备注"
+      },
+      "type": "TEXT"
+    },
+    {
+      "id": "cover.institution_printed",
+      "label": "研究单位（原件为印刷固定单位）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "1",
+        "item": "研究单位"
+      },
+      "type": "TEXT",
+      "readOnly": true
+    },
+    {
+      "id": "cover.researcher_printed",
+      "label": "研究者姓名（原件为印刷固定姓名）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "1",
+        "item": "研究者姓名"
+      },
+      "type": "TEXT",
+      "readOnly": true
+    }
+  ]
+}

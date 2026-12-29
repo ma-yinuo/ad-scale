@@ -450,6 +450,9 @@ public class MmseService {
 
     private static boolean canWrite(Scale scale, Field field, Scope scope) {
         if (field.type() == MmseFields.Type.DERIVED) return false;
+        if (field.spec() != null && Boolean.TRUE.equals(field.spec().readOnly())) return false;
+        if (field.spec() != null && Boolean.TRUE.equals(field.spec().doctorOnly())
+                && scope.role() != MmseAccess.Role.DOCTOR) return false;
         if (field.type() == MmseFields.Type.ATTACHMENT) return scope.allows(Action.ASSESS_EVIDENCE);
         return scale.mmse() || scale.professionalRatings()
                 ? scope.canAssess(field.permissionFieldId()) : scope.canEdit(field.permissionFieldId());
@@ -473,7 +476,8 @@ public class MmseService {
         if (!MmseFields.DEFAULT.equals(occurrence)) {
             config.put("section", "rater-1".equals(occurrence) ? "评定一" : "评定二");
         }
-        if (!mayRate || field.type() == MmseFields.Type.DERIVED) config.put("readOnly", true);
+        if (!mayRate || field.type() == MmseFields.Type.DERIVED
+                || (field.spec() != null && Boolean.TRUE.equals(field.spec().readOnly()))) config.put("readOnly", true);
         config.put("answerStates", field.answerStates());
         config.put("requiredOnSubmit", field.required());
         config.put("applicable", field.applicable(values));
@@ -492,7 +496,10 @@ public class MmseService {
         }
         if (field.conditionFieldId() != null) {
             var allowedValues = field.conditionValues();
-            if (allowedValues != null) {
+            if (field.spec() != null && field.spec().when() != null && Boolean.TRUE.equals(field.spec().when().isNull())) {
+                config.put("displayCondition", Map.of("fieldId", field.conditionFieldId(),
+                        "occurrenceKey", MmseFields.DEFAULT, "operator", "IS_NULL"));
+            } else if (allowedValues != null) {
                 config.put("displayCondition", Map.of("fieldId", field.conditionFieldId(),
                         "occurrenceKey", MmseFields.DEFAULT, "operator", "IN", "values", allowedValues));
             } else {
@@ -639,9 +646,16 @@ public class MmseService {
         if (birth != null && "ANSWERED".equals(birth.answerState()) && LocalDate.parse(birth.value().asString()).isAfter(assessmentDate)) {
             throw MmseFailure.validation(List.of(fieldError(birth.fieldId(), "出生日期不晚于评估日期")));
         }
-        Entry duration = values.get("history.b2_1");
-        if (age != null && duration != null && "ANSWERED".equals(duration.answerState()) && duration.value().asInt() > age) {
-            throw MmseFailure.validation(List.of(fieldError(duration.fieldId(), "病程不得超过本次评估年龄")));
+        Entry coverStart = values.get("cover.start_date");
+        if (coverStart != null && "ANSWERED".equals(coverStart.answerState())
+                && LocalDate.parse(coverStart.value().asString()).isAfter(AssessmentDates.reportingDate(Instant.now()))) {
+            throw MmseFailure.validation(List.of(fieldError(coverStart.fieldId(), "开始日期不晚于今天")));
+        }
+        for (String durationId : List.of("history.b2_1", "lifestyle.c1_1", "lifestyle.c2_2")) {
+            Entry duration = values.get(durationId);
+            if (age != null && duration != null && "ANSWERED".equals(duration.answerState()) && duration.value().asInt() > age) {
+                throw MmseFailure.validation(List.of(fieldError(duration.fieldId(), "年数不得超过本次评估年龄")));
+            }
         }
     }
 

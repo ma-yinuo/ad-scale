@@ -366,6 +366,13 @@
 - **NPI**：全表要求医务 `ASSESS`。知情者关系代码 `3` 须补说明（MAT-T007-04）。12 域各自按 `present=1` 展开频率、严重度、派生 `patient_score` 及 `distress_rating`（放 `scoreChanges`，允许 `UNABLE_TO_COMPLETE`）。`npi.patient_total` 与 `npi.distress_total` 各自独立汇总，明确无症状域贡献 `0`，缺所需输入或困扰无法回答时对应总分留空并在 `scoreNotes` 返回「资料不足，无法汇总」（MAT-T007-05）。
 - **PSQI**：`psqi.q01`/`q03` 为本地时刻 `HH:mm`（或 `HH:mm:ss`），`psqi.q02` 为非负整数分钟，`psqi.q04` 为保留原精度的非负小时；`q05j_detail`、`q10a–q10e`、`q10e_detail` 按 `IN (2,3,4)` 级联显示。成分 A–G 与 `psqi.total_score` 按匹兹堡大学校正边界精确派生；起床早于上床按次日处理，相同时刻或实际睡眠超过卧床时长时保留原值、停止生成 `component_d` 和 `total_score`，并在 `scoreNotes` 返回「时间数据异常」（MAT-T007-06、MAT-T007-07）。
 
+### 3.7 LIFESTYLE、MAIN-COVER、SCD 访谈、现病史、化验、标志物、诊断、随访 v1
+
+- **LIFESTYLE**：支持 `c1`/`c2`/`c3_2–c3_5` 条件级联与 `c2_1.*` 小数；`c1_1`、`c2_2` 年数不得超过评估年龄；`FAMILY` 账号按 `T-012` 白名单可读写，不可提交。
+- **MAIN-COVER & DIAGNOSIS**：`cover.institution_printed`、`cover.researcher_printed` 只读；`cover.diagnosis_text` 与 `diagnosis.j` 仅 `DOCTOR` 角色可写（`STAFF` 返回 `403`）；`cover.start_date` 不晚于今天，`cover.id_card` 校验 18 位格式。
+- **SCD-INTERVIEW-PAT & SCD-INTERVIEW-INF**：`p1..p5.first_told_months` 支持 `0–99` 整数或字面 `"NA"`（公共 `structured_interview` 中 `"NA"` 写 `answer_state='na'`）；知情者字段依 `scd_informant.status` 为空（`operator="IS_NULL"`）显示，选 `1`/`2` 后整组关闭（MAT-T008-04、MAT-T008-10）。
+- **CURRENT-HISTORY、LABS、BIOMARKERS、FOLLOWUP**：`CURRENT-HISTORY` 对应公共 `present_illness`；`labs.g1–g6` 支持 `NOT_CHECKED`（公共表写 `not_checked` + `option_code='3'`）；`BIOMARKERS` 沿 `i1` 多级级联关闭（MAT-T008-05）；`LABS`、`BIOMARKERS`、`DIAGNOSIS`、`FOLLOWUP` 复核通过后在 `DIAGNOSIS` 合并写入公共 `exam_diagnosis`。
+
 
 
 ## 4. 统计和交换

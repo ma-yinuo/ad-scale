@@ -1,0 +1,372 @@
+{
+  "scaleCode": "LIFESTYLE",
+  "version": "1",
+  "ruleVersion": "ad-course-main-records-v1",
+  "fields": [
+    {
+      "id": "lifestyle.c1",
+      "label": "是否有吸烟史",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      }
+    },
+    {
+      "id": "lifestyle.c1_1",
+      "label": "吸烟（年）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C1.1"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "lifestyle.c1",
+        "value": "1"
+      }
+    },
+    {
+      "id": "lifestyle.c1_2",
+      "label": "吸烟（支/d）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C1.2"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "lifestyle.c1",
+        "value": "1"
+      }
+    },
+    {
+      "id": "lifestyle.c1_3",
+      "label": "是否已经戒烟",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C1.3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "lifestyle.c1",
+        "value": "1"
+      }
+    },
+    {
+      "id": "lifestyle.c1_4",
+      "label": "戒烟（年）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C1.4"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "lifestyle.c1_3",
+        "value": "1"
+      }
+    },
+    {
+      "id": "lifestyle.c2",
+      "label": "是否有饮酒史",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      }
+    },
+    {
+      "id": "lifestyle.c2_1.beer",
+      "label": "每日饮酒量：啤酒每日（瓶）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C2.1"
+      },
+      "type": "NUMBER",
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "lifestyle.c2",
+        "value": "1"
+      }
+    },
+    {
+      "id": "lifestyle.c2_1.liquor",
+      "label": "每日饮酒量：白酒每日（两）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C2.1"
+      },
+      "type": "NUMBER",
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "lifestyle.c2",
+        "value": "1"
+      }
+    },
+    {
+      "id": "lifestyle.c2_1.red_wine",
+      "label": "每日饮酒量：红酒每日（两）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C2.1"
+      },
+      "type": "NUMBER",
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "lifestyle.c2",
+        "value": "1"
+      }
+    },
+    {
+      "id": "lifestyle.c2_2",
+      "label": "饮酒（年）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C2.2"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "lifestyle.c2",
+        "value": "1"
+      }
+    },
+    {
+      "id": "lifestyle.c2_3",
+      "label": "是否已经戒酒",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C2.3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      },
+      "when": {
+        "fieldId": "lifestyle.c2",
+        "value": "1"
+      }
+    },
+    {
+      "id": "lifestyle.c2_3_1",
+      "label": "戒酒（年）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C2.3.1"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "lifestyle.c2_3",
+        "value": "1"
+      }
+    },
+    {
+      "id": "lifestyle.c3_1",
+      "label": "平时的饮食偏向下列哪一种",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C3.1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "素食",
+        "2": "肉食",
+        "3": "普通饮食"
+      }
+    },
+    {
+      "id": "lifestyle.c3_2",
+      "label": "平时是否饮酒",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C3.2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      }
+    },
+    {
+      "id": "lifestyle.c3_2_1",
+      "label": "（饮酒）频率为",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C3.2.1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "每天",
+        "2": "每周多次",
+        "3": "每周一次",
+        "4": "很少",
+        "5": "从不"
+      },
+      "when": {
+        "fieldId": "lifestyle.c3_2",
+        "value": "1"
+      }
+    },
+    {
+      "id": "lifestyle.c3_3",
+      "label": "平时是否喝茶",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C3.3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      }
+    },
+    {
+      "id": "lifestyle.c3_3_1",
+      "label": "（喝茶）频率为",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "6",
+        "item": "C3.3.1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "每天",
+        "2": "每周多次",
+        "3": "每周一次",
+        "4": "很少",
+        "5": "从不"
+      },
+      "when": {
+        "fieldId": "lifestyle.c3_3",
+        "value": "1"
+      }
+    },
+    {
+      "id": "lifestyle.c3_4",
+      "label": "平时是否喝咖啡",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "7",
+        "item": "C3.4"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      }
+    },
+    {
+      "id": "lifestyle.c3_4_1",
+      "label": "（喝咖啡）频率为",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "7",
+        "item": "C3.4.1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "每天",
+        "2": "每周多次",
+        "3": "每周一次",
+        "4": "很少",
+        "5": "从不"
+      },
+      "when": {
+        "fieldId": "lifestyle.c3_4",
+        "value": "1"
+      }
+    },
+    {
+      "id": "lifestyle.c3_5",
+      "label": "平时是否吃鱼",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "7",
+        "item": "C3.5"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "是",
+        "2": "否"
+      }
+    },
+    {
+      "id": "lifestyle.c3_5_1",
+      "label": "（吃鱼）频率为",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "7",
+        "item": "C3.5.1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "每天",
+        "2": "每周多次",
+        "3": "每周一次",
+        "4": "很少",
+        "5": "从不"
+      },
+      "when": {
+        "fieldId": "lifestyle.c3_5",
+        "value": "1"
+      }
+    }
+  ]
+}

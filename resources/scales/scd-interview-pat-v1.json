@@ -1,0 +1,689 @@
+{
+  "scaleCode": "SCD-INTERVIEW-PAT",
+  "version": "1",
+  "ruleVersion": "ad-course-main-records-v1",
+  "publicScale": "structured_interview",
+  "fields": [
+    {
+      "id": "scd_interview.init_1",
+      "label": "你觉得以下哪方面有问题？（受访者需要即刻回答）记忆力",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "8",
+        "item": "初次问题-记忆力"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "publicCode": "initial_memory"
+    },
+    {
+      "id": "scd_interview.init_2",
+      "label": "你觉得以下哪方面有问题？（受访者需要即刻回答）语言/找词困难",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "8",
+        "item": "初次问题-语言/找词困难"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "publicCode": "initial_language"
+    },
+    {
+      "id": "scd_interview.init_3",
+      "label": "你觉得以下哪方面有问题？（受访者需要即刻回答）组织能力/计划能力",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "8",
+        "item": "初次问题-组织能力/计划能力"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "publicCode": "initial_planning"
+    },
+    {
+      "id": "scd_interview.init_4",
+      "label": "你觉得以下哪方面有问题？（受访者需要即刻回答）注意力/专心",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "8",
+        "item": "初次问题-注意力/专心"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "publicCode": "initial_attention"
+    },
+    {
+      "id": "scd_interview.init_5",
+      "label": "你觉得以下哪方面有问题？（受访者需要即刻回答）其他认知功能方面",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "8",
+        "item": "初次问题-其他认知功能方面"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "publicCode": "initial_other"
+    },
+    {
+      "id": "scd_interview.p1",
+      "label": "你是否觉得你的记性变差了",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "8",
+        "item": "E受访者1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "publicCode": "patient_memory.decline"
+    },
+    {
+      "id": "scd_interview.p1.worry",
+      "label": "如果是，你是否会担心",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "1-A"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p1",
+        "value": "1"
+      },
+      "publicCode": "patient_memory.worry"
+    },
+    {
+      "id": "scd_interview.p1.onset",
+      "label": "如果是，你觉得什么时候情况变差的",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "1-B"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "近6个月内",
+        "2": "近6个月-2年",
+        "3": "2-5年",
+        "4": "超过5年",
+        "5": "不清楚"
+      },
+      "when": {
+        "fieldId": "scd_interview.p1",
+        "value": "1"
+      },
+      "publicCode": "patient_memory.onset"
+    },
+    {
+      "id": "scd_interview.p1.peer_worse",
+      "label": "如果是：你是否觉得你这方面表现的比同龄人差",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "1-C"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p1",
+        "value": "1"
+      },
+      "publicCode": "patient_memory.peers"
+    },
+    {
+      "id": "scd_interview.p1.saw_doctor",
+      "label": "如果是：你是否因为这些问题去看过医生/同医生谈过（在来记忆门诊之前）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "1-D"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p1",
+        "value": "1"
+      },
+      "publicCode": "patient_memory.consulted"
+    },
+    {
+      "id": "scd_interview.p1.first_told_months",
+      "label": "如果是：你第一次跟你的医生谈这些问题是什么时候（□□月前／NA）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "1-E"
+      },
+      "type": "INTEGER_OR_NA",
+      "required": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "scd_interview.p1",
+        "value": "1"
+      },
+      "publicCode": "patient_memory.months"
+    },
+    {
+      "id": "scd_interview.p2",
+      "label": "你是否比以前更频繁得寻找合适的词",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "E受访者2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "publicCode": "patient_language.decline"
+    },
+    {
+      "id": "scd_interview.p2.worry",
+      "label": "如果是，你是否会担心",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "2-A"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p2",
+        "value": "1"
+      },
+      "publicCode": "patient_language.worry"
+    },
+    {
+      "id": "scd_interview.p2.onset",
+      "label": "如果是，你觉得什么时候情况变差的",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "2-B"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "近6个月内",
+        "2": "近6个月-2年",
+        "3": "2-5年",
+        "4": "超过5年",
+        "5": "不清楚"
+      },
+      "when": {
+        "fieldId": "scd_interview.p2",
+        "value": "1"
+      },
+      "publicCode": "patient_language.onset"
+    },
+    {
+      "id": "scd_interview.p2.peer_worse",
+      "label": "如果是：你是否觉得你这方面表现的比同龄人差",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "2-C"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p2",
+        "value": "1"
+      },
+      "publicCode": "patient_language.peers"
+    },
+    {
+      "id": "scd_interview.p2.saw_doctor",
+      "label": "如果是：你是否因为这些问题去看过医生/同医生谈过（在来记忆门诊之前）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "2-D"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p2",
+        "value": "1"
+      },
+      "publicCode": "patient_language.consulted"
+    },
+    {
+      "id": "scd_interview.p2.first_told_months",
+      "label": "如果是：你第一次跟你的医生谈这些问题是什么时候（□□月前／NA）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "2-E"
+      },
+      "type": "INTEGER_OR_NA",
+      "required": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "scd_interview.p2",
+        "value": "1"
+      },
+      "publicCode": "patient_language.months"
+    },
+    {
+      "id": "scd_interview.p3",
+      "label": "你是否感觉在做计划或有序地安排事情时越来越困难",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "E受访者3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "publicCode": "patient_planning.decline"
+    },
+    {
+      "id": "scd_interview.p3.worry",
+      "label": "如果是，你是否会担心",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "3-A"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p3",
+        "value": "1"
+      },
+      "publicCode": "patient_planning.worry"
+    },
+    {
+      "id": "scd_interview.p3.onset",
+      "label": "如果是，你觉得什么时候情况变差的",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "3-B"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "近6个月内",
+        "2": "近6个月-2年",
+        "3": "2-5年",
+        "4": "超过5年",
+        "5": "不清楚"
+      },
+      "when": {
+        "fieldId": "scd_interview.p3",
+        "value": "1"
+      },
+      "publicCode": "patient_planning.onset"
+    },
+    {
+      "id": "scd_interview.p3.peer_worse",
+      "label": "如果是：你是否觉得你这方面表现的比同龄人差",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "3-C"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p3",
+        "value": "1"
+      },
+      "publicCode": "patient_planning.peers"
+    },
+    {
+      "id": "scd_interview.p3.saw_doctor",
+      "label": "如果是：你是否因为这些问题去看过医生/同医生谈过（在来记忆门诊之前）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "3-D"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p3",
+        "value": "1"
+      },
+      "publicCode": "patient_planning.consulted"
+    },
+    {
+      "id": "scd_interview.p3.first_told_months",
+      "label": "如果是：你第一次跟你的医生谈这些问题是什么时候（□□月前／NA）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "3-E"
+      },
+      "type": "INTEGER_OR_NA",
+      "required": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "scd_interview.p3",
+        "value": "1"
+      },
+      "publicCode": "patient_planning.months"
+    },
+    {
+      "id": "scd_interview.p4",
+      "label": "如果你不专心做一件事情是否比以前更容易犯错",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "E受访者4"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "publicCode": "patient_attention.decline"
+    },
+    {
+      "id": "scd_interview.p4.worry",
+      "label": "如果是，你是否会担心",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "4-A"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p4",
+        "value": "1"
+      },
+      "publicCode": "patient_attention.worry"
+    },
+    {
+      "id": "scd_interview.p4.onset",
+      "label": "如果是，你觉得什么时候情况变差的",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "4-B"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "近6个月内",
+        "2": "近6个月-2年",
+        "3": "2-5年",
+        "4": "超过5年",
+        "5": "不清楚"
+      },
+      "when": {
+        "fieldId": "scd_interview.p4",
+        "value": "1"
+      },
+      "publicCode": "patient_attention.onset"
+    },
+    {
+      "id": "scd_interview.p4.peer_worse",
+      "label": "如果是：你是否觉得你这方面表现的比同龄人差",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "4-C"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p4",
+        "value": "1"
+      },
+      "publicCode": "patient_attention.peers"
+    },
+    {
+      "id": "scd_interview.p4.saw_doctor",
+      "label": "如果是：你是否因为这些问题去看过医生/同医生谈过（在来记忆门诊之前）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "4-D"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p4",
+        "value": "1"
+      },
+      "publicCode": "patient_attention.consulted"
+    },
+    {
+      "id": "scd_interview.p4.first_told_months",
+      "label": "如果是：你第一次跟你的医生谈这些问题是什么时候（□□月前／NA）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "4-E"
+      },
+      "type": "INTEGER_OR_NA",
+      "required": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "scd_interview.p4",
+        "value": "1"
+      },
+      "publicCode": "patient_attention.months"
+    },
+    {
+      "id": "scd_interview.p5",
+      "label": "你是否意识到其他认知方面的问题",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "E受访者5"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "publicCode": "patient_other.decline"
+    },
+    {
+      "id": "scd_interview.p5_text",
+      "label": "它们是什么?",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "E受访者5-它们是什么"
+      },
+      "type": "TEXT",
+      "required": true,
+      "when": {
+        "fieldId": "scd_interview.p5",
+        "value": "1"
+      },
+      "publicCode": "patient_other.description"
+    },
+    {
+      "id": "scd_interview.p5.worry",
+      "label": "如果是，你是否会担心",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "5-A"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p5",
+        "value": "1"
+      },
+      "publicCode": "patient_other.worry"
+    },
+    {
+      "id": "scd_interview.p5.onset",
+      "label": "如果是，你觉得什么时候情况变差的",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "5-B"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "近6个月内",
+        "2": "近6个月-2年",
+        "3": "2-5年",
+        "4": "超过5年",
+        "5": "不清楚"
+      },
+      "when": {
+        "fieldId": "scd_interview.p5",
+        "value": "1"
+      },
+      "publicCode": "patient_other.onset"
+    },
+    {
+      "id": "scd_interview.p5.peer_worse",
+      "label": "如果是：你是否觉得你这方面表现的比同龄人差",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "5-C"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p5",
+        "value": "1"
+      },
+      "publicCode": "patient_other.peers"
+    },
+    {
+      "id": "scd_interview.p5.saw_doctor",
+      "label": "如果是：你是否因为这些问题去看过医生/同医生谈过（在来记忆门诊之前）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "5-D"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "否",
+        "1": "是"
+      },
+      "when": {
+        "fieldId": "scd_interview.p5",
+        "value": "1"
+      },
+      "publicCode": "patient_other.consulted"
+    },
+    {
+      "id": "scd_interview.p5.first_told_months",
+      "label": "如果是：你第一次跟你的医生谈这些问题是什么时候（□□月前／NA）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "9",
+        "item": "5-E"
+      },
+      "type": "INTEGER_OR_NA",
+      "required": true,
+      "min": 0,
+      "max": 99,
+      "when": {
+        "fieldId": "scd_interview.p5",
+        "value": "1"
+      },
+      "publicCode": "patient_other.months"
+    }
+  ]
+}

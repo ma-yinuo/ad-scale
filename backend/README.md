@@ -203,3 +203,7 @@ MMSE v2 增加可选的 `mmse.item_30.evidence`。原 MMSE v1 保持原字段与
 ### T-023 第三批量表（ECOG、RBDSQ、SCENARIO、HANDEDNESS、NPI、PSQI）
 
 第三批无新增数据库迁移，直接复用既有表结构和版本化配置加载。接口、权限及边界规则见 [API §3.6](../docs/week1/api.md#36-ecogrbdsqscenariohandednessnpipsqi-v1)。运行 `backend/mvnw test` 执行 `ScaleRulesTest` 边界单测，运行 `python -B tests/tools/check_t017_mysql.py --exchange` 在临时 MySQL 库执行全流程回归。
+
+### T-023 第四批量表（LIFESTYLE、MAIN-COVER、SCD 访谈、现病史、化验、标志物、诊断、随访）
+
+第四批无新增数据库迁移。接口、权限、多级级联及公共结果合并见 [API §3.7](../docs/week1/api.md#37-lifestylemain-coverscd-访谈现病史化验标志物诊断随访-v1)。运行 `backend/mvnw test` 执行 `Batch4RulesTest`，运行 `python -B tests/tools/check_t017_mysql.py --exchange --results-zip <v1.0.0 原包>` 执行全流程及公共表校验。

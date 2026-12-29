@@ -396,6 +396,7 @@ def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family,
     exercise_representative(base, sql, admin, doctor, other, family)
     exercise_scoring_batch(base, sql, admin, doctor, family)
     exercise_batch3(base, sql, admin, doctor, family)
+    exercise_batch4(base, sql, admin, doctor, family)
     admin("/access-grants/" + doctor_grant + "/revoke", {})
     doctor(record, status=404)
     doctor(history, status=404)
@@ -778,6 +779,128 @@ def exercise_batch3(base, sql, admin, doctor, family):
     assert public("PSQI", "q4") == "response\tduration\t21600\tanswered"
     assert public("PSQI", "total_score") == "rating\tnumber\t3\tanswered"
     print("T-023 batch 3: ECOG, RBDSQ, SCENARIO, HANDEDNESS, NPI, PSQI rules, readback and publication passed")
+
+
+def exercise_batch4(base, sql, admin, doctor, family):
+    history = "/patients/1/assessments"
+    staff = Client(base, "staff").request
+
+    a1 = doctor(history, dict(assessedAt="2026-01-10T08:00:00+08:00", scales=[
+        dict(scaleCode=code, scaleVersion="1")
+        for code in ("LIFESTYLE", "MAIN-COVER", "SCD-INTERVIEW-PAT", "SCD-INTERVIEW-INF", "CURRENT-HISTORY")
+    ]), 201)
+    a2 = doctor(history, dict(assessedAt="2026-01-10T09:00:00+08:00", scales=[
+        dict(scaleCode=code, scaleVersion="1")
+        for code in ("LABS", "BIOMARKERS", "DIAGNOSIS", "FOLLOWUP")
+    ]), 201)
+    records = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a1["records"] + a2["records"]}
+
+    def patch(client, code, rev, changes, status=200):
+        return client(records[code] + "/answers", {"expectedRevision": rev, "changes": changes}, status, "PATCH")
+
+    def entry(fid, val, state="ANSWERED"):
+        return dict(fieldId=fid, occurrenceKey="default", answerState=state, value=val)
+
+    def submit_and_approve(code, rev):
+        sub = doctor(records[code] + "/submissions", {"expectedRevision": rev}, 201)
+        return doctor(records[code] + "/submissions/" + sub["submissionId"] + "/review",
+                      {"expectedRevision": rev + 1, "decision": "APPROVE"}, 201)
+
+    # 1. LIFESTYLE: family whitelist READ+EDIT, cannot SUBMIT; c1_1 <= age rejected
+    lifestyle_grant = admin("/access-grants", dict(accountId="3", hospitalId="1", role="FAMILY", patientId="1",
+                                                   actions=["READ", "EDIT"], scaleScope=["LIFESTYLE"]), 201)["grantId"]
+    patch(family, "LIFESTYLE", 0, [entry("lifestyle.c1", 1), entry("lifestyle.c1_1", 100)], status=422)
+    patch(family, "LIFESTYLE", 0, [
+        entry("lifestyle.c1", 1), entry("lifestyle.c1_1", 5), entry("lifestyle.c1_2", 10),
+        entry("lifestyle.c1_3", 2), entry("lifestyle.c2", 2), entry("lifestyle.c3_1", 3),
+        entry("lifestyle.c3_2", 2), entry("lifestyle.c3_3", 2), entry("lifestyle.c3_4", 2), entry("lifestyle.c3_5", 2),
+    ])
+    family(records["LIFESTYLE"] + "/submissions", {"expectedRevision": 1}, 403)
+    submit_and_approve("LIFESTYLE", 1)
+
+    # 2. MAIN-COVER: readOnly printed fields & doctorOnly diagnosis_text
+    patch(staff, "MAIN-COVER", 0, [entry("cover.institution_printed", "篡改")], status=403)
+    patch(staff, "MAIN-COVER", 0, [entry("cover.diagnosis_text", "SCD")], status=403)
+    patch(staff, "MAIN-COVER", 0, [
+        entry("cover.study_no", "AD-001"), entry("cover.start_date", "2026-01-10"),
+        entry("cover.patient_name", "示例患者甲"), entry("cover.id_card", "11010119600101123X"),
+    ])
+    patch(doctor, "MAIN-COVER", 1, [entry("cover.diagnosis_text", "主观认知下降")])
+    submit_and_approve("MAIN-COVER", 2)
+
+    # 3. SCD-INTERVIEW-PAT: INTEGER_OR_NA ("NA" vs NOT_APPLICABLE) & public structured_interview
+    pat_changes = [entry(f"scd_interview.init_{i}", 1 if i == 1 else 0) for i in range(1, 6)] + [
+        entry("scd_interview.p1", 1), entry("scd_interview.p1.worry", 1),
+        entry("scd_interview.p1.onset", 2), entry("scd_interview.p1.peer_worse", 0),
+        entry("scd_interview.p1.saw_doctor", 0), entry("scd_interview.p1.first_told_months", "NA"),
+        entry("scd_interview.p2", 0), entry("scd_interview.p3", 0),
+        entry("scd_interview.p4", 0), entry("scd_interview.p5", 0),
+    ]
+    patch(staff, "SCD-INTERVIEW-PAT", 0, pat_changes)
+    submit_and_approve("SCD-INTERVIEW-PAT", 1)
+
+    # 4. SCD-INTERVIEW-INF: null-status exception -> block -> reopen
+    inf_open = patch(staff, "SCD-INTERVIEW-INF", 0, [
+        entry("scd_informant.relation", 1), entry("scd_informant.q1", 1), entry("scd_informant.q1.onset", 2),
+        entry("scd_informant.q2", 0), entry("scd_informant.q3", 0), entry("scd_informant.q4", 0),
+        entry("scd_informant.q5", 0), entry("scd_informant.q6", 0),
+        entry("scd_informant.extra_1", 0), entry("scd_informant.extra_2", 0),
+        entry("scd_informant.extra_3", 3), entry("scd_informant.extra_4", 3),
+    ])
+    assert any(a["fieldId"] == "scd_informant.q1.onset" and a["value"] == 2 for a in inf_open["answers"])
+    inf_blocked = patch(staff, "SCD-INTERVIEW-INF", 1, [entry("scd_informant.status", 1)])
+    assert any(a["fieldId"] == "scd_informant.q1.onset" and a["answerState"] == "NOT_APPLICABLE"
+               for a in inf_blocked["answers"])
+    submit_and_approve("SCD-INTERVIEW-INF", 2)
+
+    # 5. CURRENT-HISTORY: present_illness public mapping
+    patch(staff, "CURRENT-HISTORY", 0, [
+        entry("current_history.chief_complaint", "记忆力下降1年"),
+        entry("current_history.present_illness", "近1年渐进性记忆减退"),
+        entry("current_history.cognitive_symptoms", "偶忘近期事件"),
+        entry("current_history.bpsd", "无明显精神行为症状"),
+    ])
+    submit_and_approve("CURRENT-HISTORY", 1)
+
+    # 6. LABS + BIOMARKERS + DIAGNOSIS + FOLLOWUP -> merged exam_diagnosis
+    patch(staff, "LABS", 0, [entry("labs.g1", None, "NOT_CHECKED")] + [
+        entry(f"labs.g{i}", 2) for i in range(2, 7)])
+    submit_and_approve("LABS", 1)
+
+    patch(staff, "BIOMARKERS", 0, [
+        entry("biomarkers.i1", 1), entry("biomarkers.i1_1", 1),
+        entry("biomarkers.i1_1_2", 1), entry("biomarkers.i1_1_3", 3),
+        entry("biomarkers.i1_2_2", 2), entry("biomarkers.i1_2_3", 2),
+        entry("biomarkers.i2", 2), entry("biomarkers.i3", 2),
+        entry("biomarkers.i4", 2), entry("biomarkers.i5", 2),
+        entry("biomarkers.i6", 1), entry("biomarkers.i6_1", "E3/E4"),
+        entry("biomarkers.i7", 2),
+    ])
+    bio_closed = patch(staff, "BIOMARKERS", 1, [entry("biomarkers.i1", 2)])
+    assert any(a["fieldId"] == "biomarkers.i1_1_2" and a["answerState"] == "NOT_APPLICABLE"
+               for a in bio_closed["answers"])
+    submit_and_approve("BIOMARKERS", 2)
+
+    patch(staff, "FOLLOWUP", 0, [entry("followup.k_date", "2026-07-10"), entry("followup.k_signer", "张医生")])
+    submit_and_approve("FOLLOWUP", 1)
+
+    patch(staff, "DIAGNOSIS", 0, [entry("diagnosis.j", 1)], status=403)
+    patch(doctor, "DIAGNOSIS", 0, [entry("diagnosis.j", 1)])
+    submit_and_approve("DIAGNOSIS", 1)
+
+    def pub(code, field):
+        response = records[code].rsplit("/", 1)[-1]
+        return sql(f"SELECT purpose, value_type, COALESCE(CAST(value AS CHAR), ''), answer_state, COALESCE(option_code, '-') "
+                   f"FROM scale_result WHERE response_id='{response}' AND field_code='{field}'")
+
+    assert pub("SCD-INTERVIEW-PAT", "initial_memory") == "response\tchoice\t\"1\"\tanswered\t-"
+    assert pub("SCD-INTERVIEW-PAT", "patient_memory.months") == "response\tnumber\t\tna\t-"
+    assert pub("CURRENT-HISTORY", "chief_complaint") == "response\ttext\t\"记忆力下降1年\"\tanswered\t-"
+    assert pub("DIAGNOSIS", "g1") == "clinical\tchoice\t\tnot_checked\t3"
+    assert pub("DIAGNOSIS", "j") == "diagnosis\tchoice\t\"1\"\tanswered\t-"
+    assert pub("DIAGNOSIS", "k_date") == "follow_up\tdate\t\"2026-07-10\"\tanswered\t-"
+    admin(f"/access-grants/{lifestyle_grant}/revoke", {})
+    print("T-023 batch 4: 9 clinical/interview/lifestyle modules, cascade, roles and publication passed")
 
 
 def fake_evidence_png():

@@ -72,7 +72,15 @@ export interface ScaleField {
   fieldId: string
   label: string
   occurrenceKey?: string
-  type?: 'single' | 'multiple' | 'text' | 'integer' | 'number' | 'date' | 'time'
+  type?:
+    | 'single'
+    | 'multiple'
+    | 'text'
+    | 'integer'
+    | 'integer_or_na'
+    | 'number'
+    | 'date'
+    | 'time'
   options?: { label: string; value: AnswerCode; exclusive?: boolean }[]
   answerStates?: string[]
   readOnly?: boolean
@@ -86,6 +94,7 @@ export interface FieldCondition {
   fieldId: string
   occurrenceKey?: string
   values: AnswerCode[]
+  isNull?: boolean
 }
 
 export interface ScaleConfiguration {
@@ -108,6 +117,9 @@ export interface ScaleConfigurationField extends Omit<
     | (Omit<FieldCondition, 'values'> & {
         operator: 'IN'
         values: AnswerCode[]
+      })
+    | (Omit<FieldCondition, 'values'> & {
+        operator: 'IS_NULL'
       })
 }
 
@@ -132,6 +144,15 @@ export const ordinaryScales = [
     description: '匹兹堡睡眠质量指数量表',
     version: '1',
   },
+  { code: 'LIFESTYLE', label: '个人史', version: '1' },
+  { code: 'MAIN-COVER', label: '封面', version: '1' },
+  { code: 'SCD-INTERVIEW-PAT', label: 'SCD 访谈（受访者）', version: '1' },
+  { code: 'SCD-INTERVIEW-INF', label: 'SCD 访谈（知情者）', version: '1' },
+  { code: 'CURRENT-HISTORY', label: '现病史', version: '1' },
+  { code: 'LABS', label: '化验检查', version: '1' },
+  { code: 'BIOMARKERS', label: '生物标志物', version: '1' },
+  { code: 'DIAGNOSIS', label: '诊断', version: '1' },
+  { code: 'FOLLOWUP', label: '随访', version: '1' },
   {
     code: 'SCD-Q9',
     label: 'SCD-Q9',

@@ -39,13 +39,14 @@ class ScaleCatalog {
     }
 
     private record Key(String code, String version) {}
-    record Condition(String fieldId, JsonNode value, List<JsonNode> values) {}
+    record Condition(String fieldId, JsonNode value, List<JsonNode> values, Boolean isNull) {}
     record Source(String materialId, String page, String item) {}
     record Spec(String id, String label, MmseFields.Type type, Boolean required, Boolean reusable,
                 Integer min, Integer max, Map<String, String> options, Condition when,
                 String publicCode, Map<String, String> publicMissingOptions, Map<String, BigDecimal> points,
                 Source source, String publicPurpose, String publicPointsCode, String publicValueType,
-                Boolean allowUnable) {}
+                Boolean allowUnable, Boolean allowNotChecked, Boolean readOnly, Boolean doctorOnly,
+                Integer maxLength, String pattern) {}
     private record Definition(String scaleCode, String version, String ruleVersion, String publicScale,
                               String builtin, List<Spec> fields, List<String> ratingOccurrences, Integer referenceMinimum) {}
 

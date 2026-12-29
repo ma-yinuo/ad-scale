@@ -11,6 +11,7 @@ const inputTypes: Readonly<Record<string, ScaleField['type']>> = {
   RATING: 'single',
   DERIVED: 'number',
   INTEGER: 'integer',
+  INTEGER_OR_NA: 'integer_or_na',
   NUMBER: 'number',
   DATE: 'date',
   TIME: 'time',
@@ -18,6 +19,7 @@ const inputTypes: Readonly<Record<string, ScaleField['type']>> = {
   single: 'single',
   multiple: 'multiple',
   integer: 'integer',
+  integer_or_na: 'integer_or_na',
   number: 'number',
   date: 'date',
   time: 'time',
@@ -56,7 +58,16 @@ export function normalizeScaleField({
               values: displayCondition.values,
             },
           ]
-        : field.visibleWhen
+        : displayCondition?.operator === 'IS_NULL'
+          ? [
+              {
+                fieldId: displayCondition.fieldId,
+                occurrenceKey: displayCondition.occurrenceKey,
+                values: [],
+                isNull: true,
+              },
+            ]
+          : field.visibleWhen
 
   return {
     ...field,
@@ -161,6 +172,13 @@ export function visibleFields(
       if (!dependency) return field.applicable === true
       if (!applicable(dependency)) return false
       const answer = answerFor(dependency)
+      if (rule.isNull) {
+        return (
+          !answer ||
+          answer.answerState === 'UNANSWERED' ||
+          answer.value === null
+        )
+      }
       if (answer?.answerState !== 'ANSWERED' || answer.value === null)
         return false
       const selected = Array.isArray(answer.value)

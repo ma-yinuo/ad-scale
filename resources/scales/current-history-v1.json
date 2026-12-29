@@ -1,0 +1,53 @@
+{
+  "scaleCode": "CURRENT-HISTORY",
+  "version": "1",
+  "ruleVersion": "ad-course-main-records-v1",
+  "publicScale": "present_illness",
+  "fields": [
+    {
+      "id": "current_history.chief_complaint",
+      "label": "主诉",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "13",
+        "item": "主诉"
+      },
+      "type": "TEXT",
+      "required": true,
+      "publicCode": "chief_complaint"
+    },
+    {
+      "id": "current_history.present_illness",
+      "label": "现病史",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "13",
+        "item": "现病史"
+      },
+      "type": "TEXT",
+      "required": true
+    },
+    {
+      "id": "current_history.cognitive_symptoms",
+      "label": "认知障碍（请举例描述认知障碍的表现）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "13",
+        "item": "1"
+      },
+      "type": "TEXT",
+      "publicCode": "cognitive_manifestations"
+    },
+    {
+      "id": "current_history.bpsd",
+      "label": "痴呆的精神行为症状（BPSD）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "13",
+        "item": "2"
+      },
+      "type": "TEXT",
+      "publicCode": "bpsd"
+    }
+  ]
+}

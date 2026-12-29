@@ -25,7 +25,7 @@ final class MmseFields {
     static final List<Field> RETRIES = FIELDS.stream().filter(field -> field.conditionFieldId() != null).toList();
     private static final Map<String, Field> BY_ID = index();
 
-    enum Type { TEXT, TEXTS, BOOLEAN, SCORE, RATING, DERIVED, CHOICE, INTEGER, NUMBER, DATE, TIME, ATTACHMENT }
+    enum Type { TEXT, TEXTS, BOOLEAN, SCORE, RATING, DERIVED, CHOICE, INTEGER, INTEGER_OR_NA, NUMBER, DATE, TIME, ATTACHMENT }
 
     record Field(String fieldId, Type type, String publicCode, String permissionFieldId, String conditionFieldId,
                  ScaleCatalog.Spec spec) {
@@ -46,9 +46,13 @@ final class MmseFields {
                 return List.of("ANSWERED", "UNANSWERED");
             }
             if (spec != null) {
-                return Boolean.TRUE.equals(spec.allowUnable())
-                        ? List.of("ANSWERED", "UNANSWERED", "UNABLE_TO_COMPLETE")
-                        : List.of("ANSWERED", "UNANSWERED");
+                if (Boolean.TRUE.equals(spec.allowUnable())) {
+                    return List.of("ANSWERED", "UNANSWERED", "UNABLE_TO_COMPLETE");
+                }
+                if (Boolean.TRUE.equals(spec.allowNotChecked())) {
+                    return List.of("ANSWERED", "UNANSWERED", "NOT_CHECKED");
+                }
+                return List.of("ANSWERED", "UNANSWERED");
             }
             return List.of("ANSWERED", "UNANSWERED", "UNABLE_TO_COMPLETE");
         }
@@ -67,13 +71,18 @@ final class MmseFields {
             return switch (type) {
                 case SCORE -> value.isIntegralNumber() && value.canConvertToInt()
                         && value.asInt() >= 0 && value.asInt() <= 1;
-                case TEXT -> validText(value);
+                case TEXT -> validText(value)
+                        && (spec == null || spec.maxLength() == null || value.asString().length() <= spec.maxLength())
+                        && (spec == null || spec.pattern() == null || value.asString().matches(spec.pattern()));
                 case TEXTS -> value.isArray() && !value.isEmpty() && value.size() <= 5 && validTexts(value);
                 case BOOLEAN -> value.isBoolean();
                 case RATING -> value.isIntegralNumber() && spec.options().containsKey(choiceCode(value));
                 case CHOICE -> (value.isString() || value.isIntegralNumber()) && spec.options().containsKey(choiceCode(value));
                 case INTEGER -> value.isIntegralNumber() && value.canConvertToInt()
                         && value.asInt() >= spec.min() && value.asInt() <= spec.max();
+                case INTEGER_OR_NA -> ("NA".equals(choiceCode(value)) && value.isString())
+                        || (value.isIntegralNumber() && value.canConvertToInt()
+                            && value.asInt() >= spec.min() && value.asInt() <= spec.max());
                 case NUMBER -> value.isNumber()
                         && value.decimalValue().compareTo(BigDecimal.valueOf(spec.min())) >= 0
                         && value.decimalValue().compareTo(BigDecimal.valueOf(spec.max())) <= 0;
@@ -93,6 +102,9 @@ final class MmseFields {
                 return true;
             }
             Entry control = values.get(conditionFieldId);
+            if (spec != null && spec.when() != null && Boolean.TRUE.equals(spec.when().isNull())) {
+                return control == null || "UNANSWERED".equals(control.answerState());
+            }
             if (control == null || !"ANSWERED".equals(control.answerState()) || control.value() == null) {
                 return false;
             }

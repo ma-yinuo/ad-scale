@@ -1,0 +1,29 @@
+{
+  "scaleCode": "FOLLOWUP",
+  "version": "1",
+  "ruleVersion": "ad-course-main-records-v1",
+  "fields": [
+    {
+      "id": "followup.k_date",
+      "label": "预计随访时间（年月日）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "K"
+      },
+      "type": "DATE",
+      "publicCode": "k_date",
+      "publicPurpose": "follow_up"
+    },
+    {
+      "id": "followup.k_signer",
+      "label": "原表做量表者签字",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "33",
+        "item": "K-做量表者签字"
+      },
+      "type": "TEXT"
+    }
+  ]
+}
