@@ -15,7 +15,8 @@
       "options": {
         "1": "是",
         "2": "否"
-      }
+      },
+      "publicCode": "informant_present"
     },
     {
       "id": "ecog.informant_relation",
@@ -35,7 +36,8 @@
       "when": {
         "fieldId": "ecog.informant_present",
         "value": "1"
-      }
+      },
+      "publicCode": "informant_relation"
     },
     {
       "id": "ecog.informant_relation_detail",
@@ -50,7 +52,8 @@
       "when": {
         "fieldId": "ecog.informant_relation",
         "value": "3"
-      }
+      },
+      "publicCode": "informant_relation_other"
     },
     {
       "id": "ecog.item_01.answer",
@@ -71,7 +74,8 @@
       },
       "publicMissingOptions": {
         "NA": "na"
-      }
+      },
+      "publicCode": "q1"
     },
     {
       "id": "ecog.item_02.answer",
@@ -92,7 +96,8 @@
       },
       "publicMissingOptions": {
         "NA": "na"
-      }
+      },
+      "publicCode": "q2"
     },
     {
       "id": "ecog.item_03.answer",
@@ -113,7 +118,8 @@
       },
       "publicMissingOptions": {
         "NA": "na"
-      }
+      },
+      "publicCode": "q3"
     },
     {
       "id": "ecog.item_04.answer",
@@ -134,7 +140,8 @@
       },
       "publicMissingOptions": {
         "NA": "na"
-      }
+      },
+      "publicCode": "q4"
     },
     {
       "id": "ecog.item_05.answer",
@@ -155,7 +162,8 @@
       },
       "publicMissingOptions": {
         "NA": "na"
-      }
+      },
+      "publicCode": "q5"
     },
     {
       "id": "ecog.item_06.answer",
@@ -176,7 +184,8 @@
       },
       "publicMissingOptions": {
         "NA": "na"
-      }
+      },
+      "publicCode": "q6"
     },
     {
       "id": "ecog.item_07.answer",
@@ -197,7 +206,8 @@
       },
       "publicMissingOptions": {
         "NA": "na"
-      }
+      },
+      "publicCode": "q7"
     },
     {
       "id": "ecog.item_08.answer",
@@ -218,7 +228,8 @@
       },
       "publicMissingOptions": {
         "NA": "na"
-      }
+      },
+      "publicCode": "q8"
     },
     {
       "id": "ecog.item_09.answer",
@@ -239,7 +250,8 @@
       },
       "publicMissingOptions": {
         "NA": "na"
-      }
+      },
+      "publicCode": "q9"
     },
     {
       "id": "ecog.item_10.answer",
@@ -260,7 +272,8 @@
       },
       "publicMissingOptions": {
         "NA": "na"
-      }
+      },
+      "publicCode": "q10"
     },
     {
       "id": "ecog.item_11.answer",
@@ -281,7 +294,8 @@
       },
       "publicMissingOptions": {
         "NA": "na"
-      }
+      },
+      "publicCode": "q11"
     },
     {
       "id": "ecog.item_12.answer",
@@ -302,7 +316,8 @@
       },
       "publicMissingOptions": {
         "NA": "na"
-      }
+      },
+      "publicCode": "q12"
     },
     {
       "id": "ecog.valid_count",
@@ -322,7 +337,8 @@
         "page": "8",
         "item": "H11 说明汇总"
       },
-      "type": "DERIVED"
+      "type": "DERIVED",
+      "publicCode": "item_sum"
     },
     {
       "id": "ecog.mean_score",
@@ -344,5 +360,6 @@
       },
       "type": "DERIVED"
     }
-  ]
+  ],
+  "publicScale": "ecog"
 }

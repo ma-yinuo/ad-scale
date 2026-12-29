@@ -12,7 +12,8 @@
         "item": "1"
       },
       "type": "TIME",
-      "required": true
+      "required": true,
+      "publicCode": "q1"
     },
     {
       "id": "psqi.q02",
@@ -25,7 +26,8 @@
       "type": "INTEGER",
       "required": true,
       "min": 0,
-      "max": 1440
+      "max": 1440,
+      "publicCode": "q2"
     },
     {
       "id": "psqi.q03",
@@ -36,7 +38,8 @@
         "item": "3"
       },
       "type": "TIME",
-      "required": true
+      "required": true,
+      "publicCode": "q3"
     },
     {
       "id": "psqi.q04",
@@ -49,7 +52,9 @@
       "type": "NUMBER",
       "required": true,
       "min": 0,
-      "max": 24
+      "max": 24,
+      "publicCode": "q4",
+      "publicValueType": "duration"
     },
     {
       "id": "psqi.q05a",
@@ -66,7 +71,8 @@
         "2": "小于1次/周",
         "3": "1-2次/周",
         "4": "≥3次/周"
-      }
+      },
+      "publicCode": "q5a"
     },
     {
       "id": "psqi.q05b",
@@ -83,7 +89,8 @@
         "2": "小于1次/周",
         "3": "1-2次/周",
         "4": "≥3次/周"
-      }
+      },
+      "publicCode": "q5b"
     },
     {
       "id": "psqi.q05c",
@@ -100,7 +107,8 @@
         "2": "小于1次/周",
         "3": "1-2次/周",
         "4": "≥3次/周"
-      }
+      },
+      "publicCode": "q5c"
     },
     {
       "id": "psqi.q05d",
@@ -117,7 +125,8 @@
         "2": "小于1次/周",
         "3": "1-2次/周",
         "4": "≥3次/周"
-      }
+      },
+      "publicCode": "q5d"
     },
     {
       "id": "psqi.q05e",
@@ -134,7 +143,8 @@
         "2": "小于1次/周",
         "3": "1-2次/周",
         "4": "≥3次/周"
-      }
+      },
+      "publicCode": "q5e"
     },
     {
       "id": "psqi.q05f",
@@ -151,7 +161,8 @@
         "2": "小于1次/周",
         "3": "1-2次/周",
         "4": "≥3次/周"
-      }
+      },
+      "publicCode": "q5f"
     },
     {
       "id": "psqi.q05g",
@@ -168,7 +179,8 @@
         "2": "小于1次/周",
         "3": "1-2次/周",
         "4": "≥3次/周"
-      }
+      },
+      "publicCode": "q5g"
     },
     {
       "id": "psqi.q05h",
@@ -185,7 +197,8 @@
         "2": "小于1次/周",
         "3": "1-2次/周",
         "4": "≥3次/周"
-      }
+      },
+      "publicCode": "q5h"
     },
     {
       "id": "psqi.q05i",
@@ -202,7 +215,8 @@
         "2": "小于1次/周",
         "3": "1-2次/周",
         "4": "≥3次/周"
-      }
+      },
+      "publicCode": "q5i"
     },
     {
       "id": "psqi.q05j",
@@ -219,7 +233,8 @@
         "2": "小于1次/周",
         "3": "1-2次/周",
         "4": "≥3次/周"
-      }
+      },
+      "publicCode": "q5j"
     },
     {
       "id": "psqi.q05j_detail",
@@ -238,7 +253,8 @@
           "3",
           "4"
         ]
-      }
+      },
+      "publicCode": "q5j_description"
     },
     {
       "id": "psqi.q06",
@@ -255,7 +271,8 @@
         "2": "较好",
         "3": "较差",
         "4": "很差"
-      }
+      },
+      "publicCode": "q6"
     },
     {
       "id": "psqi.q07",
@@ -272,7 +289,8 @@
         "2": "小于1次/周",
         "3": "1-2次/周",
         "4": "≥3次/周"
-      }
+      },
+      "publicCode": "q7"
     },
     {
       "id": "psqi.q08",
@@ -289,7 +307,8 @@
         "2": "小于1次/周",
         "3": "1-2次/周",
         "4": "≥3次/周"
-      }
+      },
+      "publicCode": "q8"
     },
     {
       "id": "psqi.q09",
@@ -306,7 +325,8 @@
         "2": "偶尔有",
         "3": "有时有",
         "4": "经常有"
-      }
+      },
+      "publicCode": "q9"
     },
     {
       "id": "psqi.q10",
@@ -323,7 +343,8 @@
         "2": "同伴或室友在另外房间",
         "3": "同房间不同床",
         "4": "同床"
-      }
+      },
+      "publicCode": "q10"
     },
     {
       "id": "psqi.q10a",
@@ -347,7 +368,8 @@
           "3",
           "4"
         ]
-      }
+      },
+      "publicCode": "partner_a"
     },
     {
       "id": "psqi.q10b",
@@ -371,7 +393,8 @@
           "3",
           "4"
         ]
-      }
+      },
+      "publicCode": "partner_b"
     },
     {
       "id": "psqi.q10c",
@@ -395,7 +418,8 @@
           "3",
           "4"
         ]
-      }
+      },
+      "publicCode": "partner_c"
     },
     {
       "id": "psqi.q10d",
@@ -419,7 +443,8 @@
           "3",
           "4"
         ]
-      }
+      },
+      "publicCode": "partner_d"
     },
     {
       "id": "psqi.q10e",
@@ -443,7 +468,8 @@
           "3",
           "4"
         ]
-      }
+      },
+      "publicCode": "partner_e"
     },
     {
       "id": "psqi.q10e_detail",
@@ -462,7 +488,8 @@
           "3",
           "4"
         ]
-      }
+      },
+      "publicCode": "partner_e_description"
     },
     {
       "id": "psqi.component_a",
@@ -472,7 +499,9 @@
         "page": "28",
         "item": "未印题号"
       },
-      "type": "DERIVED"
+      "type": "DERIVED",
+      "publicCode": "sleep_quality_score",
+      "publicPurpose": "rating"
     },
     {
       "id": "psqi.component_b",
@@ -482,7 +511,9 @@
         "page": "28",
         "item": "未印题号"
       },
-      "type": "DERIVED"
+      "type": "DERIVED",
+      "publicCode": "sleep_latency_score",
+      "publicPurpose": "rating"
     },
     {
       "id": "psqi.component_c",
@@ -492,7 +523,9 @@
         "page": "28",
         "item": "未印题号"
       },
-      "type": "DERIVED"
+      "type": "DERIVED",
+      "publicCode": "sleep_duration_score",
+      "publicPurpose": "rating"
     },
     {
       "id": "psqi.component_d",
@@ -502,7 +535,9 @@
         "page": "28",
         "item": "未印题号"
       },
-      "type": "DERIVED"
+      "type": "DERIVED",
+      "publicCode": "sleep_efficiency_score",
+      "publicPurpose": "rating"
     },
     {
       "id": "psqi.component_e",
@@ -512,7 +547,9 @@
         "page": "28",
         "item": "未印题号"
       },
-      "type": "DERIVED"
+      "type": "DERIVED",
+      "publicCode": "sleep_disturbances_score",
+      "publicPurpose": "rating"
     },
     {
       "id": "psqi.component_f",
@@ -522,7 +559,9 @@
         "page": "28",
         "item": "未印题号"
       },
-      "type": "DERIVED"
+      "type": "DERIVED",
+      "publicCode": "sleeping_medication_score",
+      "publicPurpose": "rating"
     },
     {
       "id": "psqi.component_g",
@@ -532,7 +571,9 @@
         "page": "28",
         "item": "未印题号"
       },
-      "type": "DERIVED"
+      "type": "DERIVED",
+      "publicCode": "daytime_dysfunction_score",
+      "publicPurpose": "rating"
     },
     {
       "id": "psqi.total_score",
@@ -542,7 +583,10 @@
         "page": "28",
         "item": "总分"
       },
-      "type": "DERIVED"
+      "type": "DERIVED",
+      "publicCode": "total_score",
+      "publicPurpose": "rating"
     }
-  ]
+  ],
+  "publicScale": "psqi"
 }

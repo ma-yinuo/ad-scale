@@ -32,7 +32,8 @@
       "options": {
         "0": "否",
         "1": "是"
-      }
+      },
+      "publicCode": "q1"
     },
     {
       "id": "rbdsq.item_02.answer",
@@ -47,7 +48,8 @@
       "options": {
         "0": "否",
         "1": "是"
-      }
+      },
+      "publicCode": "q2"
     },
     {
       "id": "rbdsq.item_03.answer",
@@ -62,7 +64,8 @@
       "options": {
         "0": "否",
         "1": "是"
-      }
+      },
+      "publicCode": "q3"
     },
     {
       "id": "rbdsq.item_04.answer",
@@ -77,7 +80,8 @@
       "options": {
         "0": "否",
         "1": "是"
-      }
+      },
+      "publicCode": "q4"
     },
     {
       "id": "rbdsq.item_05.answer",
@@ -92,7 +96,8 @@
       "options": {
         "0": "否",
         "1": "是"
-      }
+      },
+      "publicCode": "q5"
     },
     {
       "id": "rbdsq.item_06.answer",
@@ -107,7 +112,8 @@
       "options": {
         "0": "否",
         "1": "是"
-      }
+      },
+      "publicCode": "q6"
     },
     {
       "id": "rbdsq.item_06_1.answer",
@@ -122,7 +128,8 @@
       "options": {
         "0": "否",
         "1": "是"
-      }
+      },
+      "publicCode": "q6_1"
     },
     {
       "id": "rbdsq.item_06_2.answer",
@@ -137,7 +144,8 @@
       "options": {
         "0": "否",
         "1": "是"
-      }
+      },
+      "publicCode": "q6_2"
     },
     {
       "id": "rbdsq.item_06_3.answer",
@@ -152,7 +160,8 @@
       "options": {
         "0": "否",
         "1": "是"
-      }
+      },
+      "publicCode": "q6_3"
     },
     {
       "id": "rbdsq.item_06_4.answer",
@@ -167,7 +176,8 @@
       "options": {
         "0": "否",
         "1": "是"
-      }
+      },
+      "publicCode": "q6_4"
     },
     {
       "id": "rbdsq.item_07.answer",
@@ -182,7 +192,8 @@
       "options": {
         "0": "否",
         "1": "是"
-      }
+      },
+      "publicCode": "q7"
     },
     {
       "id": "rbdsq.item_08.answer",
@@ -197,7 +208,8 @@
       "options": {
         "0": "否",
         "1": "是"
-      }
+      },
+      "publicCode": "q8"
     },
     {
       "id": "rbdsq.item_09.answer",
@@ -212,7 +224,8 @@
       "options": {
         "0": "否",
         "1": "是"
-      }
+      },
+      "publicCode": "q9"
     },
     {
       "id": "rbdsq.item_10.answer",
@@ -227,7 +240,8 @@
       "options": {
         "0": "否",
         "1": "是"
-      }
+      },
+      "publicCode": "q10"
     },
     {
       "id": "rbdsq.total_score",
@@ -239,7 +253,10 @@
       },
       "type": "INTEGER",
       "min": 0,
-      "max": 13
+      "max": 13,
+      "publicCode": "total_score",
+      "publicPurpose": "rating"
     }
-  ]
+  ],
+  "publicScale": "rbdsq"
 }

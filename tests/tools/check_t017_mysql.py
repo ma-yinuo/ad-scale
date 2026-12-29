@@ -759,7 +759,25 @@ def exercise_batch3(base, sql, admin, doctor, family):
     assert any(a["fieldId"] == "psqi.q10e_detail" and a["answerState"] == "NOT_APPLICABLE" for a in psqi_fixed["answers"])
     assert score_map(psqi_fixed)["psqi.component_d"] == 1 and score_map(psqi_fixed)["psqi.total_score"] == 3
     submit_and_approve("PSQI", 3)
-    print("T-023 batch 3: ECOG, RBDSQ, SCENARIO, HANDEDNESS, NPI, PSQI rules, readback and approval passed")
+
+    def public(code, field):
+        response = records[code].rsplit("/", 1)[-1]
+        return sql(f"SELECT purpose, value_type, COALESCE(CAST(value AS CHAR), ''), answer_state FROM scale_result "
+                   f"WHERE response_id='{response}' AND field_code='{field}'")
+
+    assert public("ECOG", "q1") == "response\tchoice\t\"3\"\tanswered"
+    assert public("ECOG", "item_sum") == "derived\tnumber\t25\tanswered"
+    assert public("RBDSQ", "q6_1") == "response\tchoice\t\"1\"\tanswered"
+    assert public("RBDSQ", "total_score") == "rating\tnumber\t1\tanswered"
+    assert public("SCENARIO", "cognitive_1.severity") == "response\tchoice\t\"1\"\tanswered"
+    assert public("HANDEDNESS", "movements[write].hand") == "response\tchoice\t\"2/0\"\tanswered"
+    assert public("HANDEDNESS", "laterality_index") == "derived\tnumber\t-40\tanswered"
+    assert public("NPI", "symptoms[q1].product") == "derived\tnumber\t6\tanswered"
+    assert public("NPI", "distress_total") == "derived\tnumber\t0\tanswered"
+    assert public("PSQI", "q1") == "response\ttime\t\"23:00\"\tanswered"
+    assert public("PSQI", "q4") == "response\tduration\t21600\tanswered"
+    assert public("PSQI", "total_score") == "rating\tnumber\t3\tanswered"
+    print("T-023 batch 3: ECOG, RBDSQ, SCENARIO, HANDEDNESS, NPI, PSQI rules, readback and publication passed")
 
 
 def fake_evidence_png():

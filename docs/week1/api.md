@@ -358,7 +358,7 @@
 
 ### 3.6 ECOG、RBDSQ、SCENARIO、HANDEDNESS、NPI、PSQI v1
 
-- 六表沿用已有评估、配置、保存、提交和复核端点；条件数组使用 `displayCondition.operator="IN"` 与 `values`。无自动公共映射的量表复核通过后仅保留本地不可变快照，待核对公共 v1.0.0 `fields.csv` 后补充公共写入。
+- 六表沿用已有评估、配置、保存、提交和复核端点；条件数组使用 `displayCondition.operator="IN"` 与 `values`。六表复核通过后均按公共 v1.0.0 `fields.csv` 写入 `scale_response` 与 `scale_result`（其中 `HANDEDNESS` 两侧合并输出 `movements[<action>].hand`，`PSQI q4` 按秒换算 `duration`）。
 - **ECOG**：12 题保留 `1–4`、`NA` 及未填；在场与知情者关系（代码 `3` 须补说明）按条件级联。12 题全答后回读 `ecog.valid_count`（全 `NA` 为 `0`）；仅 12 题均为有效数值 `1–4` 时生成 `ecog.score_sum`、`ecog.total_score`（同项目和）及保留两位小数的 `ecog.mean_score`（MAT-013、MAT-022）。
 - **RBDSQ**：保留实际信息提供者、第 1–10 题含独立勾选位 `6` 与 `6.1–6.4`（互不联动）及人工核定总分 `rbdsq.total_score`（`0–13` 整数，不从勾选位自动求和，MAT-T009-01）。
 - **SCENARIO（情景选择题）**：按原件交付认知 `1、3、4` 与情绪 `1、2、3` 共 6 题（原码 `1–5`），不生成认知第 2 题，无自动计分（MAT-002）。

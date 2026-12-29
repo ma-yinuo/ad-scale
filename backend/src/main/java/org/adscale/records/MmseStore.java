@@ -1,11 +1,15 @@
 package org.adscale.records;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -157,12 +161,16 @@ class MmseStore {
 
     private record BaselinePart(String id, String code, String version, String status, String snapshot) {}
     private record PublishedField(MmseFields.Field field, Entry entry) {}
+    private static final List<String> HANDEDNESS_ACTIONS = List.of(
+            "write", "draw", "throw", "scissors", "brush", "knife", "spoon", "comb", "match", "lid");
+    private static final BigDecimal SECONDS_PER_HOUR = BigDecimal.valueOf(3600);
 
     void publish(Record record, Scale scale, List<Entry> snapshot) {
         if (scale.publicScale() == null) {
             return;
         }
         var fields = new ArrayList<PublishedField>();
+        var parameters = new ArrayList<Object[]>();
         String responseId = record.id();
         if ("baseline_profile".equals(scale.publicScale())) {
             // The common dictionary combines A and B in one response and only A contains a core field.
@@ -183,6 +191,8 @@ class MmseStore {
             for (var part : parts) {
                 addPublicFields(fields, catalog.find(part.code(), part.version()), entries(part.snapshot()));
             }
+        } else if ("HANDEDNESS".equals(scale.code())) {
+            publishHandedness(record, responseId, snapshot, parameters);
         } else {
             addPublicFields(fields, scale, snapshot);
         }
@@ -192,14 +202,13 @@ class MmseStore {
                 VALUES (?, ?, ?, ?, ?, 1)
                 """, record.hospitalCode(), responseId, record.publicPatientId(), scale.publicScale(), record.assessmentDate());
 
-        var parameters = new ArrayList<Object[]>();
         for (var pair : fields) {
             var field = pair.field();
             Entry entry = pair.entry();
             String state = switch (entry.answerState()) {
                 case "ANSWERED" -> "answered";
                 case "UNABLE_TO_COMPLETE" -> "unable";
-                default -> throw new IllegalStateException("Unsupported MMSE public result state");
+                default -> throw new IllegalStateException("Unsupported public result state: " + entry.answerState());
             };
             String option = null;
             if ("answered".equals(state) && field.spec() != null && field.spec().publicMissingOptions() != null) {
@@ -209,14 +218,23 @@ class MmseStore {
                     option = MmseFields.choiceCode(entry.value());
                 }
             }
-            String valueType = switch (field.type()) {
-                case CHOICE -> "choice";
-                case TEXT -> "text";
-                case DATE -> "date";
-                default -> "number";
+            String valueType = field.spec() != null && field.spec().publicValueType() != null
+                    ? field.spec().publicValueType()
+                    : switch (field.type()) {
+                        case CHOICE -> "choice";
+                        case TEXT -> "text";
+                        case DATE -> "date";
+                        case TIME -> "time";
+                        default -> "number";
+                    };
+            Object value = switch (valueType) {
+                case "choice" -> entry.value() == null ? null : MmseFields.choiceCode(entry.value());
+                case "number" -> entry.value() != null && entry.value().isString()
+                        ? Integer.parseInt(entry.value().asString()) : entry.value();
+                case "duration" -> entry.value() == null ? null
+                        : entry.value().decimalValue().multiply(SECONDS_PER_HOUR).setScale(0, RoundingMode.HALF_UP).longValueExact();
+                default -> entry.value();
             };
-            Object value = "choice".equals(valueType) && entry.value() != null
-                    ? MmseFields.choiceCode(entry.value()) : entry.value();
             String purpose = field.spec() != null && field.spec().publicPurpose() != null
                     ? field.spec().publicPurpose()
                     : switch (field.type()) {
@@ -237,6 +255,28 @@ class MmseStore {
                   (hospital_id, response_id, field_code, purpose, value_type, value, answer_state, option_code)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """, parameters);
+    }
+
+    private void publishHandedness(Record record, String responseId, List<Entry> snapshot, List<Object[]> parameters) {
+        var byId = new LinkedHashMap<String, Entry>();
+        snapshot.forEach(e -> byId.put(e.fieldId(), e));
+        for (int i = 1; i <= HANDEDNESS_ACTIONS.size(); i++) {
+            String prefix = String.format(Locale.ROOT, "handedness.item_%02d.", i);
+            Entry left = byId.get(prefix + "left_score");
+            Entry right = byId.get(prefix + "right_score");
+            if (left != null && right != null
+                    && "ANSWERED".equals(left.answerState()) && "ANSWERED".equals(right.answerState())) {
+                String combined = left.value().asInt() + "/" + right.value().asInt();
+                parameters.add(new Object[]{record.hospitalCode(), responseId,
+                        "movements[" + HANDEDNESS_ACTIONS.get(i - 1) + "].hand", "response", "choice",
+                        json.writeValueAsString(combined), "answered", null});
+            }
+        }
+        Entry total = byId.get("handedness.laterality_score");
+        if (total != null && "ANSWERED".equals(total.answerState())) {
+            parameters.add(new Object[]{record.hospitalCode(), responseId, "laterality_index", "derived", "number",
+                    json.writeValueAsString(total.value()), "answered", null});
+        }
     }
 
     private void addPublicFields(List<PublishedField> fields, Scale scale, List<Entry> entries) {

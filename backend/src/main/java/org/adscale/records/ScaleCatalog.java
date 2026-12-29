@@ -44,7 +44,8 @@ class ScaleCatalog {
     record Spec(String id, String label, MmseFields.Type type, Boolean required, Boolean reusable,
                 Integer min, Integer max, Map<String, String> options, Condition when,
                 String publicCode, Map<String, String> publicMissingOptions, Map<String, BigDecimal> points,
-                Source source, String publicPurpose, String publicPointsCode, Boolean allowUnable) {}
+                Source source, String publicPurpose, String publicPointsCode, String publicValueType,
+                Boolean allowUnable) {}
     private record Definition(String scaleCode, String version, String ruleVersion, String publicScale,
                               String builtin, List<Spec> fields, List<String> ratingOccurrences, Integer referenceMinimum) {}
 

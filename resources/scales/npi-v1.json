@@ -17,7 +17,8 @@
         "1": "老伴",
         "2": "子女",
         "3": "其他关系（请填写）"
-      }
+      },
+      "publicCode": "informant_relation"
     },
     {
       "id": "npi.informant_relation_text",
@@ -32,7 +33,8 @@
       "when": {
         "fieldId": "npi.informant_relation",
         "value": "3"
-      }
+      },
+      "publicCode": "informant_relation_other"
     },
     {
       "id": "npi.domain_01.present",
@@ -47,7 +49,8 @@
       "options": {
         "0": "无",
         "1": "有"
-      }
+      },
+      "publicCode": "symptoms[q1].present"
     },
     {
       "id": "npi.domain_01.frequency",
@@ -68,7 +71,9 @@
       "when": {
         "fieldId": "npi.domain_01.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q1].frequency",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_01.severity",
@@ -88,7 +93,9 @@
       "when": {
         "fieldId": "npi.domain_01.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q1].severity",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_01.patient_score",
@@ -102,7 +109,8 @@
       "when": {
         "fieldId": "npi.domain_01.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q1].product"
     },
     {
       "id": "npi.domain_01.distress_rating",
@@ -126,7 +134,10 @@
       "when": {
         "fieldId": "npi.domain_01.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q1].distress",
+      "publicPurpose": "response",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_02.present",
@@ -141,7 +152,8 @@
       "options": {
         "0": "无",
         "1": "有"
-      }
+      },
+      "publicCode": "symptoms[q2].present"
     },
     {
       "id": "npi.domain_02.frequency",
@@ -162,7 +174,9 @@
       "when": {
         "fieldId": "npi.domain_02.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q2].frequency",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_02.severity",
@@ -182,7 +196,9 @@
       "when": {
         "fieldId": "npi.domain_02.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q2].severity",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_02.patient_score",
@@ -196,7 +212,8 @@
       "when": {
         "fieldId": "npi.domain_02.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q2].product"
     },
     {
       "id": "npi.domain_02.distress_rating",
@@ -220,7 +237,10 @@
       "when": {
         "fieldId": "npi.domain_02.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q2].distress",
+      "publicPurpose": "response",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_03.present",
@@ -235,7 +255,8 @@
       "options": {
         "0": "无",
         "1": "有"
-      }
+      },
+      "publicCode": "symptoms[q3].present"
     },
     {
       "id": "npi.domain_03.frequency",
@@ -256,7 +277,9 @@
       "when": {
         "fieldId": "npi.domain_03.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q3].frequency",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_03.severity",
@@ -276,7 +299,9 @@
       "when": {
         "fieldId": "npi.domain_03.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q3].severity",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_03.patient_score",
@@ -290,7 +315,8 @@
       "when": {
         "fieldId": "npi.domain_03.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q3].product"
     },
     {
       "id": "npi.domain_03.distress_rating",
@@ -314,7 +340,10 @@
       "when": {
         "fieldId": "npi.domain_03.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q3].distress",
+      "publicPurpose": "response",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_04.present",
@@ -329,7 +358,8 @@
       "options": {
         "0": "无",
         "1": "有"
-      }
+      },
+      "publicCode": "symptoms[q4].present"
     },
     {
       "id": "npi.domain_04.frequency",
@@ -350,7 +380,9 @@
       "when": {
         "fieldId": "npi.domain_04.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q4].frequency",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_04.severity",
@@ -370,7 +402,9 @@
       "when": {
         "fieldId": "npi.domain_04.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q4].severity",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_04.patient_score",
@@ -384,7 +418,8 @@
       "when": {
         "fieldId": "npi.domain_04.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q4].product"
     },
     {
       "id": "npi.domain_04.distress_rating",
@@ -408,7 +443,10 @@
       "when": {
         "fieldId": "npi.domain_04.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q4].distress",
+      "publicPurpose": "response",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_05.present",
@@ -423,7 +461,8 @@
       "options": {
         "0": "无",
         "1": "有"
-      }
+      },
+      "publicCode": "symptoms[q5].present"
     },
     {
       "id": "npi.domain_05.frequency",
@@ -444,7 +483,9 @@
       "when": {
         "fieldId": "npi.domain_05.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q5].frequency",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_05.severity",
@@ -464,7 +505,9 @@
       "when": {
         "fieldId": "npi.domain_05.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q5].severity",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_05.patient_score",
@@ -478,7 +521,8 @@
       "when": {
         "fieldId": "npi.domain_05.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q5].product"
     },
     {
       "id": "npi.domain_05.distress_rating",
@@ -502,7 +546,10 @@
       "when": {
         "fieldId": "npi.domain_05.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q5].distress",
+      "publicPurpose": "response",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_06.present",
@@ -517,7 +564,8 @@
       "options": {
         "0": "无",
         "1": "有"
-      }
+      },
+      "publicCode": "symptoms[q6].present"
     },
     {
       "id": "npi.domain_06.frequency",
@@ -538,7 +586,9 @@
       "when": {
         "fieldId": "npi.domain_06.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q6].frequency",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_06.severity",
@@ -558,7 +608,9 @@
       "when": {
         "fieldId": "npi.domain_06.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q6].severity",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_06.patient_score",
@@ -572,7 +624,8 @@
       "when": {
         "fieldId": "npi.domain_06.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q6].product"
     },
     {
       "id": "npi.domain_06.distress_rating",
@@ -596,7 +649,10 @@
       "when": {
         "fieldId": "npi.domain_06.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q6].distress",
+      "publicPurpose": "response",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_07.present",
@@ -611,7 +667,8 @@
       "options": {
         "0": "无",
         "1": "有"
-      }
+      },
+      "publicCode": "symptoms[q7].present"
     },
     {
       "id": "npi.domain_07.frequency",
@@ -632,7 +689,9 @@
       "when": {
         "fieldId": "npi.domain_07.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q7].frequency",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_07.severity",
@@ -652,7 +711,9 @@
       "when": {
         "fieldId": "npi.domain_07.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q7].severity",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_07.patient_score",
@@ -666,7 +727,8 @@
       "when": {
         "fieldId": "npi.domain_07.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q7].product"
     },
     {
       "id": "npi.domain_07.distress_rating",
@@ -690,7 +752,10 @@
       "when": {
         "fieldId": "npi.domain_07.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q7].distress",
+      "publicPurpose": "response",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_08.present",
@@ -705,7 +770,8 @@
       "options": {
         "0": "无",
         "1": "有"
-      }
+      },
+      "publicCode": "symptoms[q8].present"
     },
     {
       "id": "npi.domain_08.frequency",
@@ -726,7 +792,9 @@
       "when": {
         "fieldId": "npi.domain_08.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q8].frequency",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_08.severity",
@@ -746,7 +814,9 @@
       "when": {
         "fieldId": "npi.domain_08.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q8].severity",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_08.patient_score",
@@ -760,7 +830,8 @@
       "when": {
         "fieldId": "npi.domain_08.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q8].product"
     },
     {
       "id": "npi.domain_08.distress_rating",
@@ -784,7 +855,10 @@
       "when": {
         "fieldId": "npi.domain_08.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q8].distress",
+      "publicPurpose": "response",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_09.present",
@@ -799,7 +873,8 @@
       "options": {
         "0": "无",
         "1": "有"
-      }
+      },
+      "publicCode": "symptoms[q9].present"
     },
     {
       "id": "npi.domain_09.frequency",
@@ -820,7 +895,9 @@
       "when": {
         "fieldId": "npi.domain_09.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q9].frequency",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_09.severity",
@@ -840,7 +917,9 @@
       "when": {
         "fieldId": "npi.domain_09.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q9].severity",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_09.patient_score",
@@ -854,7 +933,8 @@
       "when": {
         "fieldId": "npi.domain_09.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q9].product"
     },
     {
       "id": "npi.domain_09.distress_rating",
@@ -878,7 +958,10 @@
       "when": {
         "fieldId": "npi.domain_09.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q9].distress",
+      "publicPurpose": "response",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_10.present",
@@ -893,7 +976,8 @@
       "options": {
         "0": "无",
         "1": "有"
-      }
+      },
+      "publicCode": "symptoms[q10].present"
     },
     {
       "id": "npi.domain_10.frequency",
@@ -914,7 +998,9 @@
       "when": {
         "fieldId": "npi.domain_10.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q10].frequency",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_10.severity",
@@ -934,7 +1020,9 @@
       "when": {
         "fieldId": "npi.domain_10.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q10].severity",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_10.patient_score",
@@ -948,7 +1036,8 @@
       "when": {
         "fieldId": "npi.domain_10.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q10].product"
     },
     {
       "id": "npi.domain_10.distress_rating",
@@ -972,7 +1061,10 @@
       "when": {
         "fieldId": "npi.domain_10.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q10].distress",
+      "publicPurpose": "response",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_11.present",
@@ -987,7 +1079,8 @@
       "options": {
         "0": "无",
         "1": "有"
-      }
+      },
+      "publicCode": "symptoms[q11].present"
     },
     {
       "id": "npi.domain_11.frequency",
@@ -1008,7 +1101,9 @@
       "when": {
         "fieldId": "npi.domain_11.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q11].frequency",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_11.severity",
@@ -1028,7 +1123,9 @@
       "when": {
         "fieldId": "npi.domain_11.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q11].severity",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_11.patient_score",
@@ -1042,7 +1139,8 @@
       "when": {
         "fieldId": "npi.domain_11.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q11].product"
     },
     {
       "id": "npi.domain_11.distress_rating",
@@ -1066,7 +1164,10 @@
       "when": {
         "fieldId": "npi.domain_11.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q11].distress",
+      "publicPurpose": "response",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_12.present",
@@ -1081,7 +1182,8 @@
       "options": {
         "0": "无",
         "1": "有"
-      }
+      },
+      "publicCode": "symptoms[q12].present"
     },
     {
       "id": "npi.domain_12.frequency",
@@ -1102,7 +1204,9 @@
       "when": {
         "fieldId": "npi.domain_12.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q12].frequency",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_12.severity",
@@ -1122,7 +1226,9 @@
       "when": {
         "fieldId": "npi.domain_12.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q12].severity",
+      "publicValueType": "number"
     },
     {
       "id": "npi.domain_12.patient_score",
@@ -1136,7 +1242,8 @@
       "when": {
         "fieldId": "npi.domain_12.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q12].product"
     },
     {
       "id": "npi.domain_12.distress_rating",
@@ -1160,7 +1267,10 @@
       "when": {
         "fieldId": "npi.domain_12.present",
         "value": "1"
-      }
+      },
+      "publicCode": "symptoms[q12].distress",
+      "publicPurpose": "response",
+      "publicValueType": "number"
     },
     {
       "id": "npi.patient_total",
@@ -1170,7 +1280,8 @@
         "page": "26",
         "item": "13"
       },
-      "type": "DERIVED"
+      "type": "DERIVED",
+      "publicCode": "symptom_total"
     },
     {
       "id": "npi.distress_total",
@@ -1180,7 +1291,9 @@
         "page": "26",
         "item": "13"
       },
-      "type": "DERIVED"
+      "type": "DERIVED",
+      "publicCode": "distress_total"
     }
-  ]
+  ],
+  "publicScale": "npi"
 }

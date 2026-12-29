@@ -333,5 +333,6 @@
       },
       "type": "DERIVED"
     }
-  ]
+  ],
+  "publicScale": "handedness"
 }

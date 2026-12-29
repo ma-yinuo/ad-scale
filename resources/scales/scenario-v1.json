@@ -19,7 +19,8 @@
         "3": "Moderate 中等",
         "4": "Severe 严重",
         "5": "Extreme 非常严重"
-      }
+      },
+      "publicCode": "cognitive_1.severity"
     },
     {
       "id": "scenario.cog_03.answer",
@@ -37,7 +38,8 @@
         "3": "Moderate 中等",
         "4": "Severe 严重",
         "5": "Extreme 非常严重"
-      }
+      },
+      "publicCode": "cognitive_3.severity"
     },
     {
       "id": "scenario.cog_04.answer",
@@ -55,7 +57,8 @@
         "3": "Moderate 中等",
         "4": "Severe 严重",
         "5": "Extreme 非常严重"
-      }
+      },
+      "publicCode": "cognitive_4.severity"
     },
     {
       "id": "scenario.emo_01.answer",
@@ -73,7 +76,8 @@
         "3": "Moderate 中等",
         "4": "Severe 严重",
         "5": "Extreme 非常严重"
-      }
+      },
+      "publicCode": "emotional_1.severity"
     },
     {
       "id": "scenario.emo_02.answer",
@@ -91,7 +95,8 @@
         "3": "Moderate 中等",
         "4": "Severe 严重",
         "5": "Extreme 非常严重"
-      }
+      },
+      "publicCode": "emotional_2.severity"
     },
     {
       "id": "scenario.emo_03.answer",
@@ -109,7 +114,9 @@
         "3": "Moderate 中等",
         "4": "Severe 严重",
         "5": "Extreme 非常严重"
-      }
+      },
+      "publicCode": "emotional_3.severity"
     }
-  ]
+  ],
+  "publicScale": "scenario"
 }
