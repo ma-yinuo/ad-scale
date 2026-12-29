@@ -21,7 +21,11 @@
 
 > 三个 MMSE 页面共用 `assets/mmse-form.css`（含 FE1 PR #24 分支 `t004.css` 登录页／工作台设计系统）、`assets/mmse-data.js`（H2 题项与字段 ID 公共数据、语音接口预留）以及 `assets/mmse-form.js`（表单两版本）／`assets/mmse-review.js`（复核页），可独立双击打开、不依赖其他原型文件；量表题项文字与题图取自 SRC-01 p14–15 H2，字段 ID、合法值与规则版本取自正式字段总表（`ad-course-mmse-v1`）。
 >
-> **按《复杂表说明》（2026-12-16）补充的交互**：① 每道题保留原文字并加“朗读题目”按钮（文字转语音，当前用浏览器 `speechSynthesis`，接口 `MMSE.SPEECH.tts` 预留后续替换）；② 每题加“语音输入”按钮：录音后经预留的语音转文字接口 `MMSE.SPEECH.stt`（后续接 faster-whisper，当前返回示例转写）填入输入框辅助键盘填写；医生复核页展示已保存的患者语音与原始语音转文字内容，`MMSE.SPEECH.simplify` 预留 Agents 文字简化接口；③ 动作题 2.25–2.28 需上传执行视频，可“本地上传视频”或“申请摄像权限录制”；④ 临摹题 2.30 需上传图片，可“本地上传图片”或“申请拍照权限”；提交校验会检查评分／原答以及视频与图片是否已上传。
+> **按《复杂表说明》（2026-12-16）补充的交互**：① 每道题保留原文字并加“朗读题目”按钮（文字转语音：优先调用语音播报服务 `prototypes/speech-broadcast`（`speech-client.js` / `window.ADSpeech`，edge-tts 在线优先 + Piper 本地兜底），服务不可用时自动回退浏览器 `speechSynthesis`；`MMSE.SPEECH.tts` 返回 `mode: 'speech-broadcast'` 或 `browser-speechSynthesis`）；② 每题加“语音输入”按钮：录音上传到本地 faster-whisper 服务（`services/speech-stt`，`POST /speech/transcribe`），识别结果经 `MMSE.SPEECH.stt` 填入输入框辅助键盘填写；未录到音频（无麦克风／未授权，标为“模拟录音”）时退回各题示例转写并明确标注；**医生评分版**每题（含题组）的「患者录音」可播放示例患者语音（`assets/patient-voice/item-XX.webm`，虚构演示音频，T-018 暂无患者语音存储字段），点击旁边「转文字」把该录音上传 faster-whisper，识别结果显示在相邻的「录音转文字」区（支持重新转文字与失败重试）；**医生复核页**的患者语音块同样可播放示例录音并点击「转文字」；`MMSE.SPEECH.simplify` 预留 Agents 文字简化接口；③ 动作题 2.25–2.28 需上传执行视频，可“本地上传视频”或“申请摄像权限录制”；④ 临摹题 2.30 需上传图片，可“本地上传图片”或“申请拍照权限”；提交校验会检查评分／原答以及视频与图片是否已上传。
+>
+> 语音播报服务：`python prototypes/speech-broadcast/server.py`（默认 `http://127.0.0.1:8787`，Vite 在 `/speech-broadcast/` 提供客户端并注入到原型页；模型与配置见 [speech-broadcast/README.md](../../../speech-broadcast/README.md)）。患者语音识别服务：`python services/speech-stt/server.py`（默认 `http://127.0.0.1:8090`，Vite 将同源 `/speech` 代理到该地址；见 [services/speech-stt/README.md](../../../services/speech-stt/README.md)）。播报服务未启动时自动回退浏览器语音；识别服务未启动时患者版提示“语音识别服务不可用”（录音与手动键盘填写不受影响），医生版在「录音转文字」区显示识别失败并可重试。
+>
+> **患者版「语音输入」在演示模式和真实接口模式都显示**：真实接口模式按字段授权决定是否可点（有 `editableFieldIds` 中的 answer 授权时可录音识别），faster-whisper 识别文本回填原答并随草稿/提交写入记录；T-018 后端暂不保存语音文件本身，界面会提示“语音文件用于本次识别回填原答”。无麦克风/未授权麦克风时退回模拟录音示例转写并明确标注。
 
 直接双击 `.html` 打开即可，无外部依赖、无需服务器。
 
@@ -38,6 +42,7 @@
 | 附件上传/回读 | 模拟 | 接附件接口 + 权限校验（BE2） |
 | 缺失态、条件追问校验 | 模拟 | 后端同样校验（前端隐藏不能替代鉴权） |
 | `effectiveActions`／`editableFieldIds` 与 `ASSESS`／`SUBMIT`／`REVIEW` 权限态 | 模拟（按约定构造响应） | 接 T-018 记录详情/保存/提交/复核真实响应，保存后重新读取刷新 |
+| 患者语音转文字（STT） | **接真实**：本地 faster-whisper 服务（`services/speech-stt`，默认 `large-v2`）。医生评分版/复核页的「患者录音」为随仓库的虚构示例音频（`assets/patient-voice/*.webm`），点击「转文字」真实调用该服务；患者版无麦克风/未录到音频时退回示例转写并标注“模拟录音示例转写” | 语音与转写不落 T-018／公共结果；正式后端接入待定 |
 
 > 规则：**浏览器变量演示 ≠ 后端保存成功**；未接真实存储的项在 `verification.md` 中写明“未验证”。
 

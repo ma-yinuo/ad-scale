@@ -298,9 +298,9 @@ function recordPermissions(record, isFamily) {
       return { effectiveActions: ['READ', 'REVIEW'], editableFieldIds: [] }
     if (record.status === 'APPROVED')
       return { effectiveActions: ['READ'], editableFieldIds: [] }
-    const editable = configurations.MMSE
-      .filter((field) => !field.readOnly)
-      .map((field) => field.fieldId)
+    const editable = configurations.MMSE.filter((field) => !field.readOnly).map(
+      (field) => field.fieldId,
+    )
     return {
       effectiveActions: ['READ', 'ASSESS', 'SUBMIT'],
       editableFieldIds: editable,
@@ -547,8 +547,7 @@ async function handle(req, res) {
           records: item.recordIds
             .map((id) => records.get(id))
             .filter(
-              (record) =>
-                !isFamily || familyScales.includes(record.scaleCode),
+              (record) => !isFamily || familyScales.includes(record.scaleCode),
             )
             .map(summary),
         }))
@@ -627,23 +626,25 @@ async function handle(req, res) {
       return error(404, 'NOT_FOUND', '未找到量表记录。')
     }
     const canReadField = ({ fieldId }) =>
-      !isFamily ||
-      record.scaleCode === 'MMSE' ||
-      familyFields.has(fieldId)
+      !isFamily || record.scaleCode === 'MMSE' || familyFields.has(fieldId)
     const perms = recordPermissions(record, isFamily)
     const editableIds = perms.editableFieldIds
     const canEditField = (fieldId) =>
       editableIds.includes(fieldId) && canReadField({ fieldId })
     if (!endpoint) {
       const split = splitEntries(record)
-      const returned = record.status === 'RETURNED'
-        ? record.submissions?.find((item) => item.submissionId === record.latestSubmissionId)
-        : undefined
+      const returned =
+        record.status === 'RETURNED'
+          ? record.submissions?.find(
+              (item) => item.submissionId === record.latestSubmissionId,
+            )
+          : undefined
       return send(200, {
         recordId: record.recordId,
         scaleCode: record.scaleCode,
         scaleVersion: record.scaleVersion,
-        ruleVersion: record.scaleCode === 'MMSE' ? 'ad-course-mmse-v1' : undefined,
+        ruleVersion:
+          record.scaleCode === 'MMSE' ? 'ad-course-mmse-v1' : undefined,
         status: record.status,
         revision: record.revision,
         latestSubmissionId: record.latestSubmissionId,
@@ -722,7 +723,10 @@ async function handle(req, res) {
       const nextRetries = []
       for (const entry of incoming) {
         if (entry.fieldId.endsWith('.retries')) {
-          const control = entry.fieldId.replace(/\.retries$/, '.repeat_presented')
+          const control = entry.fieldId.replace(
+            /\.retries$/,
+            '.repeat_presented',
+          )
           const presented = byField.get(control)
           const current = (record.answers ?? []).find(
             (prior) => prior.fieldId === control,
@@ -745,8 +749,7 @@ async function handle(req, res) {
       }
       record.answers = (record.answers ?? [])
         .filter(
-          (prior) =>
-            !incoming.some(({ fieldId }) => prior.fieldId === fieldId),
+          (prior) => !incoming.some(({ fieldId }) => prior.fieldId === fieldId),
         )
         .concat(incoming)
       record.revision++
@@ -904,8 +907,7 @@ async function handle(req, res) {
     if (
       !record ||
       record.scaleCode !== 'MMSE' ||
-      (isFamily &&
-        patients.get(record.patientId)?.localNo !== 'T019-001')
+      (isFamily && patients.get(record.patientId)?.localNo !== 'T019-001')
     )
       return error(404, 'NOT_FOUND', '未找到量表记录。')
     if (req.method === 'POST' && !submissionId) {
@@ -917,8 +919,7 @@ async function handle(req, res) {
       const split = splitEntries(record)
       const missing = []
       for (let n = 1; n <= 30; n++) {
-        const fieldId =
-          'mmse.item_' + String(n).padStart(2, '0') + '.score'
+        const fieldId = 'mmse.item_' + String(n).padStart(2, '0') + '.score'
         const entry = split.scores.find((item) => item.fieldId === fieldId)
         const scored =
           entry &&
@@ -974,8 +975,8 @@ async function handle(req, res) {
         answers: (submission.snapshot?.answers ?? []).filter(
           (entry) => !isScoreFieldId(entry.fieldId),
         ),
-        scores: (submission.snapshot?.scores ?? []).filter(
-          (entry) => isScoreFieldId(entry.fieldId),
+        scores: (submission.snapshot?.scores ?? []).filter((entry) =>
+          isScoreFieldId(entry.fieldId),
         ),
       }
       if (submission.reviewId)

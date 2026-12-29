@@ -70,7 +70,8 @@
         answer: '', unable: false, retries: '', repeatPresented: false, score: 'UNANSWERED',
         evidence: '', evidenceUrl: '', evidenceKind: '', mediaStatus: '',
         recording: false, voiceSaved: false, voiceName: '', voiceUrl: '', voiceSource: '',
-        rawTranscript: '', simplifiedNote: '', drawing: ''
+        rawTranscript: '', simplifiedNote: '', drawing: '',
+        sttStatus: '', sttError: ''
       };
     }
     return fields;
@@ -249,7 +250,9 @@
       '<div class="mmse-stt" id="stt-' + p + '" data-stt-item="' + item.n + '">' +
       '<span class="mmse-answer-kind">语音识别</span>' +
       '<p class="mmse-stt-text">' + escapeHtml(f.rawTranscript || '—') + '</p>' +
-      '</div></div>';
+      '</div>' +
+      (API ? '<p class="hint">语音文件用于本次识别回填原答；保存时原答文本随答案写入记录（后端暂不保存语音文件）。</p>' : '') +
+      '</div>';
   }
 
   function voiceInfoHtml(item, f) {
@@ -258,7 +261,7 @@
     return '<div class="mmse-voice-info">' +
       '<span class="status done">患者语音已保存：' + escapeHtml(f.voiceName || '（未命名）') + (f.voiceSource === '模拟录音' ? '（模拟录音）' : '') + '</span>' +
       (f.voiceUrl ? '<audio controls preload="none" src="' + escapeHtml(f.voiceUrl) + '"></audio>' : '') +
-      '<p class="hint">原始语音转文字（faster-whisper 接口预留）：' + escapeHtml(f.rawTranscript || '') + '</p>' +
+      '<p class="hint">原始语音转文字（faster-whisper）：' + escapeHtml(f.rawTranscript || '') + '</p>' +
       '<div class="row"><button type="button" class="link" data-action="simplify" data-item="' + item.n + '">Agents 文字简化（接口预留）</button>' +
       (f.simplifiedNote ? '<span class="hint">' + escapeHtml(f.simplifiedNote) + '</span>' : '') + '</div></div>';
   }
@@ -357,7 +360,7 @@
       '</div>';
   }
 
-  // ---------- 患者语音：语音转文字辅助键盘填写（STT / Agents 简化接口预留） ----------
+  // ---------- 患者语音：语音转文字辅助键盘填写（faster-whisper 服务；Agents 简化接口预留） ----------
   function finishVoice(n) {
     var f = state.fields[n];
     var rec = recordings[n];
@@ -375,8 +378,25 @@
     f.rawTranscript = '';
     f.simplifiedNote = '';
     var audio = rec && rec.blob ? rec.blob : null;
-    // 预留的语音识别（STT）接口：后续接 faster-whisper；当前返回示例转写辅助键盘填写
-    D.SPEECH.stt(audio, n, function (err, text) {
+    if (audio) {
+      // 真实录音：上传到本地 faster-whisper 服务识别（无音频时的模拟录音由 SPEECH.stt 退回示例转写）
+      state.feedback = { type: 'info', text: '正在识别患者语音（faster-whisper）…' };
+      render();
+    }
+    D.SPEECH.stt(audio, n, function (err, text, meta) {
+      var demoSource = !meta || meta.source !== 'faster-whisper';
+      if (err) {
+        f.rawTranscript = '';
+        state.dirty = true;
+        state.feedback = {
+          type: 'error',
+          text: '语音识别失败：' + err.message + '。患者语音 ' + f.voiceName + ' 已保存，可重试录音或直接用键盘填写。'
+        };
+        if (!HAS_SCORE) clearAnswerError(n);
+        revalidateIfShown();
+        render();
+        return;
+      }
       f.rawTranscript = text || '';
       if (text) {
         groupItemsFor(n).forEach(function (g) {
@@ -384,10 +404,14 @@
         });
       }
       state.dirty = true;
-      state.feedback = HAS_SCORE ? {
+      var sourceLabel = demoSource ? '模拟录音示例转写' : 'faster-whisper';
+      var resultText = text
+        ? '已将' + (demoSource ? '示例转写' : '识别结果') + '填入 2.' + n + '，可用键盘继续修改'
+        : '未识别到语音内容，请重试或直接用键盘填写';
+      state.feedback = {
         type: 'info',
-        text: '语音转文字（faster-whisper 接口预留）：已将示例转写填入 2.' + n + '，可用键盘继续修改；患者语音 ' + f.voiceName + ' 已保存。'
-      } : null;
+        text: '语音转文字（' + sourceLabel + '）：' + resultText + '；患者语音 ' + f.voiceName + ' 已保存。'
+      };
       if (!HAS_SCORE) clearAnswerError(n);
       revalidateIfShown();
       render();
@@ -410,7 +434,7 @@
     f.recording = true;
     render();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
-      // 无麦克风环境：降级为模拟录音，仍通过预留 STT 接口给出示例转写辅助键盘填写
+      // 无麦克风环境：降级为模拟录音，由 SPEECH.stt 返回示例转写辅助键盘填写（标注模拟）
       recordings[n] = { stream: null, mediaRecorder: null, chunks: [], blob: null };
       finishVoice(n);
       return;
@@ -1239,7 +1263,7 @@
     if (!PATIENT_FINAL) return answerPlaceholder(kind);
     if (kind === 'observe') return '请输入或语音描述完成情况';
     if (kind === 'sentence') return '请写下您的句子';
-    return '请输入您的回答';
+    return '请输入您的回答，或点击“语音输入”录音';
   }
 
   // 未评分版：这些整节合并的题目共用同一个患者回答（键入或语音输入）
@@ -1281,6 +1305,9 @@
   }
   function cancelDoctorAudio() {
     stopDoctorAudioTimer();
+    if (typeof window !== 'undefined' && window.ADSpeech && typeof window.ADSpeech.stop === 'function') {
+      try { window.ADSpeech.stop(); } catch (e) { /* ignore */ }
+    }
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
     }
@@ -1290,15 +1317,18 @@
     var item = findItem(n);
     if (!item) return;
     var synth = (typeof window !== 'undefined' && window.speechSynthesis) ? window.speechSynthesis : null;
+    var speechSvc = (typeof window !== 'undefined' && window.ADSpeech && typeof window.ADSpeech.pause === 'function') ? window.ADSpeech : null;
     var cur = state.doctorAudio;
     if (cur && cur.item === n) {
       if (!cur.paused) {
         cur.paused = true;
         stopDoctorAudioTimer();
-        if (synth && typeof synth.pause === 'function') { try { synth.pause(); } catch (e) { /* ignore */ } }
+        if (speechSvc) { try { speechSvc.pause(); } catch (e) { /* ignore */ } }
+        else if (synth && typeof synth.pause === 'function') { try { synth.pause(); } catch (e) { /* ignore */ } }
       } else {
         cur.paused = false;
-        if (synth && typeof synth.resume === 'function') { try { synth.resume(); } catch (e) { /* ignore */ } }
+        if (speechSvc) { try { speechSvc.resume(); } catch (e) { /* ignore */ } }
+        else if (synth && typeof synth.resume === 'function') { try { synth.resume(); } catch (e) { /* ignore */ } }
         if (cur.simulated) {
           doctorAudioTimer = setTimeout(function () {
             if (state.doctorAudio && state.doctorAudio.item === n) { state.doctorAudio = null; render(); }
@@ -1345,9 +1375,17 @@
       icon + label + '</button>';
   }
 
-  // 评分版（医生）：患者录音音轨（可拖动进度条 + 播放/暂停）
-  var audioTrack = { item: null, time: 0, playing: false, timer: null };
+  // 评分版（医生）：患者录音音轨——播放示例患者语音（assets/patient-voice/*.webm），
+  // 可拖动进度条 + 播放/暂停，旁边的「转文字」调用本地 faster-whisper 服务识别。
+  var audioTrack = { item: null, time: 0, playing: false, src: '', audio: null };
+  function patientVoice(n) {
+    return D.PATIENT_VOICE && D.PATIENT_VOICE[n] ? D.PATIENT_VOICE[n] : null;
+  }
   function trackDuration(n) {
+    var audio = audioTrack.audio;
+    if (audio && audioTrack.item === n && isFinite(audio.duration) && audio.duration > 0) return audio.duration;
+    var voice = patientVoice(n);
+    if (voice && voice.seconds) return voice.seconds;
     var text = D.SPEECH.demoTranscript ? (D.SPEECH.demoTranscript(n) || '') : '';
     return Math.max(3, Math.min(12, Math.ceil(Array.from(text).length / 2) + 1));
   }
@@ -1376,84 +1414,198 @@
       range.value = String(t);
       range.style.setProperty('--p', pct.toFixed(1) + '%');
     }
-    if (label) label.textContent = fmtClock(t) + ' / ' + fmtClock(dur);
+    if (label) label.textContent = fmtClock(t) + ' / ' + fmtClock(Math.ceil(dur));
   }
-  function stopTrackTimer() {
-    if (audioTrack.timer) { clearInterval(audioTrack.timer); audioTrack.timer = null; }
+  function ensureTrackAudio() {
+    if (audioTrack.audio) return audioTrack.audio;
+    var audio = new Audio();
+    audio.preload = 'metadata';
+    audio.addEventListener('loadedmetadata', function () {
+      var n = audioTrack.item;
+      if (n === null) return;
+      var node = document.querySelector('.mmse-track[data-track="' + n + '"]');
+      if (node && isFinite(audio.duration) && audio.duration > 0) node.dataset.duration = String(audio.duration);
+      refreshTrackNode(n);
+    });
+    audio.addEventListener('timeupdate', function () {
+      if (audioTrack.item === null) return;
+      audioTrack.time = audio.currentTime;
+      refreshTrackNode(audioTrack.item);
+    });
+    audio.addEventListener('ended', function () {
+      var n = audioTrack.item;
+      audioTrack.playing = false;
+      audioTrack.time = 0;
+      if (n !== null) refreshTrackNode(n);
+    });
+    audio.addEventListener('pause', function () {
+      if (audioTrack.item === null) return;
+      audioTrack.playing = false;
+      refreshTrackNode(audioTrack.item);
+    });
+    audio.addEventListener('play', function () {
+      if (audioTrack.item === null) return;
+      audioTrack.playing = true;
+      refreshTrackNode(audioTrack.item);
+    });
+    audioTrack.audio = audio;
+    return audio;
   }
   function stopTrack() {
-    stopTrackTimer();
     var prev = audioTrack.item;
+    if (audioTrack.audio) {
+      try { audioTrack.audio.pause(); } catch (e) { /* ignore */ }
+    }
     audioTrack.item = null; audioTrack.time = 0; audioTrack.playing = false;
     if (prev !== null) refreshTrackNode(prev);
   }
-  function startTrackTimer() {
-    stopTrackTimer();
-    audioTrack.timer = setInterval(function () {
-      if (!audioTrack.playing || audioTrack.item === null) return;
-      var n = audioTrack.item;
-      var dur = trackDuration(n);
-      audioTrack.time = Math.min(dur, audioTrack.time + 0.2);
-      if (audioTrack.time >= dur) {
-        audioTrack.playing = false;
-        stopTrackTimer();
-      }
-      refreshTrackNode(n);
-    }, 200);
-  }
   function toggleTrack(n) {
-    if (audioTrack.item === n && audioTrack.playing) {
+    var voice = patientVoice(n);
+    if (!voice) {
+      state.feedback = { type: 'error', text: '2.' + n + ' 没有可播放的示例患者录音。' };
+      render();
+      return;
+    }
+    var audio = ensureTrackAudio();
+    if (audioTrack.item === n && audioTrack.playing && !audio.paused) {
+      audio.pause();
       audioTrack.playing = false;
-      stopTrackTimer();
       refreshTrackNode(n);
       return;
     }
-    if (audioTrack.item !== n) {
+    if (audioTrack.item !== n || audioTrack.src !== voice.src) {
       var prev = audioTrack.item;
+      audio.pause();
+      audio.src = voice.src;
+      audioTrack.src = voice.src;
       audioTrack.item = n;
       audioTrack.time = 0;
       audioTrack.playing = false;
-      if (prev !== null) refreshTrackNode(prev);
-    } else if (audioTrack.time >= trackDuration(n)) {
-      audioTrack.time = 0;
+      if (prev !== null && prev !== n) refreshTrackNode(prev);
+    }
+    if (isFinite(audio.duration) && audio.duration > 0 && audio.currentTime >= audio.duration - 0.05) {
+      try { audio.currentTime = 0; } catch (e) { /* ignore */ }
     }
     audioTrack.playing = true;
+    var playing = audio.play();
+    if (playing && playing.catch) playing.catch(function () {
+      audioTrack.playing = false;
+      refreshTrackNode(n);
+    });
     refreshTrackNode(n);
-    startTrackTimer();
   }
   function seekTrack(n, value) {
+    var voice = patientVoice(n);
+    var audio = ensureTrackAudio();
     var dur = trackDuration(n);
     var t = Math.max(0, Math.min(dur, isNaN(value) ? 0 : value));
-    if (audioTrack.item !== n) {
+    if (voice && (audioTrack.item !== n || audioTrack.src !== voice.src)) {
       var prev = audioTrack.item;
+      audio.src = voice.src;
+      audioTrack.src = voice.src;
       audioTrack.item = n;
       audioTrack.playing = false;
-      stopTrackTimer();
-      if (prev !== null) refreshTrackNode(prev);
+      if (prev !== null && prev !== n) refreshTrackNode(prev);
     }
     audioTrack.time = t;
-    if (t >= dur) { audioTrack.playing = false; stopTrackTimer(); }
+    if (audioTrack.item === n) {
+      try { audio.currentTime = t; } catch (e) { /* ignore */ }
+    }
     refreshTrackNode(n);
   }
   function trackHtml(item) {
-    var dur = trackDuration(item.n);
+    var dur = Math.ceil(trackDuration(item.n));
     var active = audioTrack.item === item.n;
     var t = active ? Math.min(audioTrack.time, dur) : 0;
     var playing = active && audioTrack.playing;
     var pct = dur ? Math.min(100, t / dur * 100) : 0;
+    var hasVoice = !!patientVoice(item.n);
     return '<div class="mmse-track" data-track="' + item.n + '" data-duration="' + dur + '">' +
       '<button type="button" class="mmse-track-toggle' + (playing ? ' is-playing' : '') + '" data-action="track-toggle" data-item="' + item.n + '"' +
+      (hasVoice ? '' : ' disabled') +
       ' aria-label="' + (playing ? '暂停患者录音' : '播放患者录音') + '">' + (playing ? '❚❚' : '▶') + '</button>' +
       '<input type="range" class="mmse-track-range" min="0" max="' + dur + '" step="0.1" value="' + t.toFixed(1) + '" data-track-range="' + item.n + '"' +
       ' style="--p:' + pct.toFixed(1) + '%" aria-label="2.' + item.n + ' 患者录音进度">' +
       '<span class="mmse-track-time" data-track-time="' + item.n + '">' + fmtClock(t) + ' / ' + fmtClock(dur) + '</span>' +
       '</div>';
   }
+  function transcribeBtnHtml(n) {
+    var f = state.fields[n];
+    var loading = f.sttStatus === 'loading';
+    return '<button type="button" class="mmse-stt-btn' + (loading ? ' is-loading' : '') + '" data-action="transcribe" data-item="' + n + '"' +
+      (loading ? ' disabled' : '') + '>' + (loading ? '转文字中…' : (f.sttStatus === 'done' ? '重新转文字' : '转文字')) + '</button>';
+  }
+  function scoredTranscriptHtml(n) {
+    var f = state.fields[n];
+    var p = pad(n);
+    if (f.sttStatus === 'loading') {
+      return '<p class="mmse-stt-text mmse-stt-loading" id="transcript-' + p + '" role="status">正在识别患者语音（faster-whisper）…</p>';
+    }
+    if (f.sttStatus === 'error') {
+      return '<p class="mmse-stt-text mmse-stt-error" id="transcript-' + p + '" role="alert">语音识别失败：' + escapeHtml(f.sttError || '请重试') + '（点击「转文字」重试）</p>';
+    }
+    if (f.sttStatus === 'done') {
+      return '<p class="mmse-stt-text" id="transcript-' + p + '">' + escapeHtml(f.rawTranscript || '（未识别到语音内容，请重试）') + '</p>' +
+        '<p class="hint">患者语音由 faster-whisper 识别（示例患者录音）</p>';
+    }
+    return '<p class="mmse-stt-text mmse-stt-empty" id="transcript-' + p + '">点击「转文字」识别示例患者录音（faster-whisper）</p>';
+  }
+  function scoredVoiceBlockHtml(rep) {
+    return '<div class="mmse-review-row"><span class="mmse-track-label">患者录音</span>' + trackHtml(rep) + transcribeBtnHtml(rep.n) + '</div>' +
+      '<div class="mmse-stt"><span class="mmse-answer-kind">录音转文字</span>' + scoredTranscriptHtml(rep.n) + '</div>';
+  }
+  function transcribePatientVoice(n) {
+    var f = state.fields[n];
+    if (!HAS_SCORE || f.sttStatus === 'loading') return;
+    var voice = patientVoice(n);
+    if (!voice) {
+      state.feedback = { type: 'error', text: '2.' + n + ' 没有可供识别的示例患者录音。' };
+      render();
+      return;
+    }
+    f.sttStatus = 'loading';
+    f.sttError = '';
+    render();
+    fetch(voice.src, { cache: 'no-store' }).then(function (response) {
+      if (!response.ok) throw new Error('无法读取示例患者录音（HTTP ' + response.status + '）');
+      return response.blob();
+    }).then(function (blob) {
+      return new Promise(function (resolve) {
+        D.SPEECH.stt(blob, n, function (err, text) { resolve({ err: err, text: text || '' }); });
+      });
+    }).then(function (result) {
+      if (result.err) {
+        f.sttStatus = 'error';
+        f.sttError = result.err.message || '语音识别失败';
+        render();
+        return;
+      }
+      f.rawTranscript = result.text || '';
+      f.sttStatus = 'done';
+      f.sttError = '';
+      render();
+    }).catch(function (error) {
+      f.sttStatus = 'error';
+      f.sttError = (error && error.message) || '无法读取示例患者录音';
+      render();
+    });
+  }
+
+  // 语音输入是否可用：演示模式看 canEdit()；真实接口模式按该字段（或题组各题）answer 授权
+  function voiceInputEditable(n) {
+    if (!canEdit()) return false;
+    if (!API) return true;
+    var group = groupItemsFor(n);
+    for (var i = 0; i < group.length; i++) {
+      if (!apiEditable['mmse.item_' + pad(group[i]) + '.answer']) return false;
+    }
+    return true;
+  }
 
   function voiceBtnHtml(item, f) {
-    // 真实接口模式（T-020 首版）不包含语音/示例转写，仅演示模式显示语音输入与示例答案入口
-    if (API) return '';
-    var editable = canEdit();
+    // 患者语音输入在演示模式与真实接口模式均可用：录音→本地 faster-whisper 识别→回填原答并随原答保存；
+    // 真实接口模式按字段授权决定是否可点（T-018 暂不保存语音文件本身）。
+    var editable = voiceInputEditable(item.n);
     var dis = editable ? '' : ' disabled';
     return '<button type="button" class="button mmse-voice-btn' + (HAS_SCORE ? '' : ' mmse-wx-voice-btn') + (f.recording ? ' is-recording' : '') +
       '" data-action="voice" data-item="' + item.n + '"' + dis + '>' +
@@ -1603,9 +1755,7 @@
     var range = '2.' + rep.n + (last.n !== rep.n ? '–2.' + last.n : '');
     var stepsText = (PATIENT_FINAL && sec.finalStepsText) ? sec.finalStepsText : '';
     var mediaHtml = rep.video ? mediaBlockHtml(rep, 'video') : '';
-    var groupPlaceholder = API
-      ? (PATIENT_FINAL ? '请输入您的回答' : '请输入患者回答')
-      : (PATIENT_FINAL ? '请输入您的回答，或点击“语音输入”录音' : '键入患者回答，或点击“语音输入”录音');
+    var groupPlaceholder = PATIENT_FINAL ? '请输入您的回答，或点击“语音输入”录音' : '键入患者回答，或点击“语音输入”录音';
     return '<div class="question mmse-item mmse-voice-group" id="item-' + p + '">' +
       '<div class="mmse-item-head"><h3><span class="question-index">' + range + '</span>' +
       (sec.hasDoctorAudio ? doctorAudioBtnHtml(rep.n) : '') +
@@ -1628,19 +1778,6 @@
 
   // 评分版（医生）：即刻记忆 / 延迟回忆与患者版一致，三个问题合并为一张题卡；
   // 共用一个患者录音与录音转文字，三个 1 分评分项仍分别对应 mmse.item_11–13 / 19–21.score。
-  function groupTranscript(sec) {
-    if (sec.serialGroup) {
-      var whole = D.SPEECH.demoTranscript ? D.SPEECH.demoTranscript(sec.items[0].n) : '';
-      if (whole) return whole;
-    }
-    var parts = [];
-    sec.items.forEach(function (item) {
-      var text = D.SPEECH.demoTranscript ? D.SPEECH.demoTranscript(item.n) : '';
-      if (text) parts.push(text);
-    });
-    return parts.join('、');
-  }
-
   function scoredVoiceGroupHtml(sec) {
     var rep = sec.items[0];
     var last = sec.items[sec.items.length - 1];
@@ -1672,9 +1809,7 @@
     var mediaBlock = API
       ? ((rep.video && !apiHasEvidence) ? '' : (rep.video ? mediaBlockHtml(rep, 'video') : ''))
       : '<div class="mmse-review-block" id="answer-' + p + '">' +
-        '<div class="mmse-review-row"><span class="mmse-track-label">患者录音</span>' + trackHtml(rep) + '</div>' +
-        '<div class="mmse-stt"><span class="mmse-answer-kind">录音转文字</span>' +
-        '<p class="mmse-stt-text" id="transcript-' + p + '">' + escapeHtml(groupTranscript(sec)) + '</p></div>' +
+        scoredVoiceBlockHtml(rep) +
         '</div>';
     return '<div class="question mmse-item mmse-voice-group mmse-scored-group" id="group-' + sec.id + '">' +
       '<div class="mmse-item-head"><h3><span class="question-index">' + range + '</span>' + escapeHtml(groupTitle) + '</h3>' +
@@ -1708,7 +1843,10 @@
     if (PATIENT_FINAL) {
       var pf = state.fields[rep.n];
       var groupIds = sec.items.map(function (item) { return item.n; }).join(',');
-      var ansDis = (!editable || pf.unable) ? ' disabled' : '';
+      var pfEditable = API
+        ? sec.items.every(function (it) { return canEditField('mmse.item_' + pad(it.n) + '.answer'); })
+        : editable;
+      var ansDis = (!pfEditable || pf.unable) ? ' disabled' : '';
       return '<div class="question mmse-item mmse-serial-group mmse-serial-single" id="serial-group-14">' +
         '<div class="mmse-item-head"><h3><span class="question-index">' + range + '</span>连续减 7</h3>' +
         '<div class="row"><button type="button" class="link mmse-tts" data-action="speak" data-item="' + rep.n +
@@ -1719,7 +1857,7 @@
         '<input type="text" data-answer="' + rep.n + '" data-group="' + groupIds + '" value="' + escapeHtml(pf.answer) +
         '" placeholder="请输入连续减 7 的每次得数，或点击“语音输入”录音"' + ansDis + '>' +
         '<label class="mmse-unable"><input type="checkbox" data-unable="' + rep.n + '" data-group="' + groupIds + '"' +
-        (pf.unable ? ' checked' : '') + dis + '> 无法完成</label>' +
+        (pf.unable ? ' checked' : '') + (pfEditable ? '' : ' disabled') + '> 无法完成</label>' +
         voiceBtnHtml(rep, pf) + '</div>' +
         '<p class="field-error mmse-inline-error" id="answer-' + p + '-error" hidden></p>' +
         voiceInfoHtml(rep, pf) +
@@ -1767,12 +1905,10 @@
       '<div class="mmse-instruction mmse-serial-instruction"><p>' + escapeHtml(instruction) + '</p></div>' +
       (HAS_SCORE && !API
         ? '<div class="mmse-review-block" id="serial-audio-' + p + '">' +
-          '<div class="mmse-review-row"><span class="mmse-track-label">患者录音</span>' + trackHtml(rep) + '</div>' +
-          '<div class="mmse-stt"><span class="mmse-answer-kind">录音转文字</span>' +
-          '<p class="mmse-stt-text" id="transcript-' + p + '">' + escapeHtml(groupTranscript(sec)) + '</p></div></div>'
+          scoredVoiceBlockHtml(rep) + '</div>'
         : '') +
-      (PATIENT_FINAL && API ? '' : '<p class="hint mmse-serial-hint">' + (PATIENT_FINAL
-        ? '按医生要求依次填写每次算出的得数；医生口头说“停”后，剩余项可以留空。'
+      (!PATIENT_FINAL && API ? '' : '<p class="hint mmse-serial-hint">' + (PATIENT_FINAL
+        ? '按医生要求依次填写每次算出的得数（可点击“语音输入”说出每次得数）；医生口头说“停”后，剩余项可以留空。'
         : '逐项 1 分：第 1 次以 100−7=93 判定；之后按受试者上一次实际报出的数再减 7 判定（如前一次报 90，本次报 83，第一步 0 分、第二步 1 分）。医生口头说“停”后，未报的项可留空并先保存草稿。') + '</p>') +
       '<div class="mmse-serial-rows">' + rows + '</div>' +
       '</div>';
@@ -1840,7 +1976,7 @@
     var doctorAudioBtn = voiceOnly ? doctorAudioBtnHtml(item.n) : '';
     var drawPad = !HAS_SCORE && kind === 'draw' && !API;
 
-    // 评分版（医生）：演示模式显示患者录音+示例转写；真实接口模式只显示当前原答（2.26–2.28 保留实际观察录入）。
+    // 评分版（医生）：演示模式显示患者录音（示例音频）+ 转文字；真实接口模式只显示当前原答（2.26–2.28 保留实际观察录入）。
     var reviewBlock = '';
     if (HAS_SCORE) {
       if (API) {
@@ -1861,9 +1997,7 @@
         reviewBlock = '<div class="mmse-review-score">' + scoreHtml + '</div>' + errorHtml;
       } else {
         reviewBlock = '<div class="mmse-review-block" id="answer-' + p + '">' +
-          '<div class="mmse-review-row"><span class="mmse-track-label">患者录音</span>' + trackHtml(item) + '</div>' +
-          '<div class="mmse-stt"><span class="mmse-answer-kind">录音转文字</span>' +
-          '<p class="mmse-stt-text" id="transcript-' + p + '">' + escapeHtml(D.SPEECH.demoTranscript ? D.SPEECH.demoTranscript(item.n) : '') + '</p></div>' +
+          scoredVoiceBlockHtml(item) +
           '</div>' +
           '<div class="mmse-review-score">' + scoreHtml + '</div>' + errorHtml;
       }
@@ -2712,7 +2846,7 @@
         state.feedback = {
           type: 'info',
           text: result.ok
-            ? '正在朗读 2.' + speakN + ' 题目文字（TTS 接口预留：当前使用浏览器语音；原文字保留在题面）。'
+            ? '正在朗读 2.' + speakN + ' 题目文字（' + (result.mode === 'speech-broadcast' ? '语音播报服务 edge-tts / Piper；原文字保留在题面' : '浏览器语音；原文字保留在题面') + '）。'
             : 'TTS 接口预留：当前环境不支持浏览器语音播报，题面原文字保留。'
         };
         render();
@@ -2769,6 +2903,10 @@
     }
     if (action === 'track-toggle') {
       toggleTrack(Number(button.dataset.item));
+      return;
+    }
+    if (action === 'transcribe') {
+      transcribePatientVoice(Number(button.dataset.item));
       return;
     }
     if (action === 'simplify') {

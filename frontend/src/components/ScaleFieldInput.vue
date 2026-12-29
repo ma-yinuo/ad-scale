@@ -7,6 +7,7 @@ import type {
   ScaleField,
 } from '../api/assessment'
 import { fieldKey, toggleOption } from '../pages/forms/formRules'
+import SpeechButton from './SpeechButton.vue'
 
 const props = defineProps<{
   field: ScaleField
@@ -87,7 +88,13 @@ function editMultiple(code: AnswerCode, event: Event) {
     :disabled="disabled || readOnly"
     :aria-describedby="error ? id + '-error' : undefined"
   >
-    <legend>{{ index + 1 }}. {{ field.label }}</legend>
+    <legend>
+      {{ index + 1 }}. {{ field.label }}
+      <SpeechButton
+        :text="field.label"
+        :label="'朗读第 ' + (index + 1) + ' 题：' + field.label"
+      />
+    </legend>
     <p v-if="readOnly" class="muted">{{ displayValue }}</p>
     <div v-else-if="field.options?.length" class="options">
       <label

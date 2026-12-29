@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>患者端答题演示 · 语音播报</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; background: #f1f5f9; color: #0f172a;
+         font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 60px; }
+  .demo-tag { display: inline-block; background: #fef3c7; color: #92400e; border-radius: 6px;
+              padding: 2px 8px; font-size: 12px; margin-left: 8px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: #64748b; font-size: 13px; margin: 0 0 18px; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+          padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .question { margin: 0; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { font-size: 16px; font-weight: 600; line-height: 1.5; padding: 0; }
+  .number { color: #2563eb; margin-right: 4px; }
+  .hint { color: #64748b; font-size: 12px; margin: 6px 0 0; }
+  .options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .option { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #cbd5e1;
+            border-radius: 8px; padding: 8px 14px; font-size: 15px; cursor: pointer; background: #fff; }
+  .option:has(input:checked) { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
+  .option input { margin: 0; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #2563eb;
+         background: #2563eb; color: #fff; border-radius: 8px; padding: 10px 18px;
+         font-size: 15px; cursor: pointer; }
+  .note { color: #64748b; font-size: 12px; margin-top: 16px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><h1 style="display:inline">SCD-Q9 认知自评<span class="demo-tag">语音演示页</span></h1></div>
+  <p class="sub">患者端答题示例：每道题标题右侧有朗读按钮，点一下由患者听题。正式患者端页面同样适用。</p>
+
+  <div class="card"><div class="question"><fieldset>
+    <legend><span class="number">1.</span>你认为自己有记忆问题吗？</legend>
+    <div class="options">
+      <label class="option"><input type="radio" name="q1">是</label>
+      <label class="option"><input type="radio" name="q1">否</label>
+    </div>
+  </fieldset></div></div>
+
+  <div class="card"><div class="question"><fieldset>
+    <legend><span class="number">2.</span>你回忆3-5天前的对话有困难吗？</legend>
+    <div class="options">
+      <label class="option"><input type="radio" name="q2">是</label>
+      <label class="option"><input type="radio" name="q2">否</label>
+    </div>
+  </fieldset></div></div>
+
+  <div class="card"><div class="question"><fieldset>
+    <legend><span class="number">3.</span>你觉得自己近两年有记忆问题吗？</legend>
+    <div class="options">
+      <label class="option"><input type="radio" name="q3">是</label>
+      <label class="option"><input type="radio" name="q3">否</label>
+    </div>
+  </fieldset></div></div>
+
+  <div class="card"><div class="question"><fieldset>
+    <legend><span class="number">4.</span>下列问题经常发生吗：忘记对个人来说重要的日期（如生日等）</legend>
+    <div class="options">
+      <label class="option"><input type="radio" name="q4">经常</label>
+      <label class="option"><input type="radio" name="q4">偶尔</label>
+      <label class="option"><input type="radio" name="q4">从未</label>
+    </div>
+  </fieldset></div></div>
+
+  <div class="card"><div class="question"><fieldset>
+    <legend><span class="number">5.</span>下列问题经常发生吗：忘记常用号码</legend>
+    <div class="options">
+      <label class="option"><input type="radio" name="q5">经常</label>
+      <label class="option"><input type="radio" name="q5">偶尔</label>
+      <label class="option"><input type="radio" name="q5">从未</label>
+    </div>
+  </fieldset></div></div>
+
+  <div class="card"><div class="question"><fieldset>
+    <legend><span class="number">6.</span>总的来说，你是否认为自己对要做的事或要说的话容易忘记？</legend>
+    <div class="options">
+      <label class="option"><input type="radio" name="q6">是</label>
+      <label class="option"><input type="radio" name="q6">否</label>
+    </div>
+  </fieldset></div></div>
+
+  <div class="card"><div class="question"><fieldset>
+    <legend><span class="number">7.</span>下列问题经常发生吗：到了商店忘记要买什么</legend>
+    <div class="options">
+      <label class="option"><input type="radio" name="q7">经常</label>
+      <label class="option"><input type="radio" name="q7">偶尔</label>
+      <label class="option"><input type="radio" name="q7">从未</label>
+    </div>
+  </fieldset></div></div>
+
+  <div class="card"><div class="question"><fieldset>
+    <legend><span class="number">8.</span>你认为自己的记忆力比5年前要差吗？</legend>
+    <div class="options">
+      <label class="option"><input type="radio" name="q8">是</label>
+      <label class="option"><input type="radio" name="q8">否</label>
+    </div>
+  </fieldset></div></div>
+
+  <div class="card"><div class="question"><fieldset>
+    <legend><span class="number">9.</span>你认为自己越来越记不住东西放哪儿了吗？</legend>
+    <div class="options">
+      <label class="option"><input type="radio" name="q9">是</label>
+      <label class="option"><input type="radio" name="q9">否</label>
+    </div>
+  </fieldset></div></div>
+
+  <p class="note">本页只是语音播报演示（题面取自 T-004 原型的 SCD-Q9，仅作演示，不保存、不提交）。<br>
+  正式患者端由 FE 负责；页面里只要题目用 <code>.question fieldset legend</code> 的结构，接上 <code>speech-client.js</code> 就会自动出现朗读按钮。</p>
+</div>
+<script src="speech-client.js" data-speech-auto="1"></script>
+</body>
+</html>

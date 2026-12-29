@@ -35,11 +35,17 @@ export const reportGrants = computed(() =>
 export const importHospitals = computed(() => [
   ...new Map(
     (identity.value?.hospitalRoles ?? [])
-      .filter(({ role, actions, patientId, scaleScope }) =>
-        role === 'DATA_MANAGER' && actions?.includes('IMPORT') &&
-        !patientId && scaleScope == null,
+      .filter(
+        ({ role, actions, patientId, scaleScope }) =>
+          role === 'DATA_MANAGER' &&
+          actions?.includes('IMPORT') &&
+          !patientId &&
+          scaleScope == null,
       )
-      .map(({ hospitalId, hospitalName }) => [hospitalId, hospitalName || '医院 ' + hospitalId]),
+      .map(({ hospitalId, hospitalName }) => [
+        hospitalId,
+        hospitalName || '医院 ' + hospitalId,
+      ]),
   ),
 ])
 export const canExportRecords = computed(() =>
@@ -99,7 +105,9 @@ export function canReadScaleRecord(
   patientId: string,
   scaleCode: string,
 ) {
-  return medicalGrants.value.some((grant) => coversScale(grant, hospitalId, patientId, scaleCode))
+  return medicalGrants.value.some((grant) =>
+    coversScale(grant, hospitalId, patientId, scaleCode),
+  )
 }
 
 export function canReviewScaleRecord(

@@ -12,12 +12,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
-import {
-  defineConfig,
-  loadEnv,
-  type Connect,
-  type Plugin,
-} from 'vite'
+import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url))
 // T-005 复杂记录与复核原型：正式前端直接打开这几份 MMSE 原型页
@@ -29,13 +24,21 @@ const PROTOTYPE_DIR = resolve(
 const DOCS_PROTOTYPE_DIR = resolve(rootDir, '../docs/week1/prototype')
 // 主平台导航接入脚本与样式（只注入到原型 MMSE 页，不改原型文件）
 const CHROME_DIR = resolve(rootDir, 'prototype-chrome')
+// 语音播报原型：speech-client.js + 本地 TTS 服务（原型，见 prototypes/speech-broadcast）
+const SPEECH_DIR = resolve(rootDir, '../prototypes/speech-broadcast')
 // 模拟患者问卷：患者版一键预填 + 复核页展示的提交快照
 const QUESTIONNAIRE_FILE = join(CHROME_DIR, 'simulated-questionnaire.json')
 const REVIEW_SCRIPT_PATH = 'assets/mmse-review.js'
 
 const PROTOTYPE_PREFIX = '/mmse-prototype/'
-const CHROME_CSS = '<link rel="stylesheet" href="/mmse-prototype/platform-chrome.css">'
-const CHROME_SCRIPT = '<script src="/mmse-prototype/platform-chrome.js"></script>'
+const SPEECH_CLIENT_FILE = 'speech-client.js'
+const SPEECH_CLIENT_PREFIX = '/speech-broadcast/'
+const SPEECH_CLIENT = `<script src="${SPEECH_CLIENT_PREFIX}${SPEECH_CLIENT_FILE}"></script>`
+const SPEECH_CLIENT_AUTO = `<script src="${SPEECH_CLIENT_PREFIX}${SPEECH_CLIENT_FILE}" data-speech-auto="1"></script>`
+const CHROME_CSS =
+  '<link rel="stylesheet" href="/mmse-prototype/platform-chrome.css">'
+const CHROME_SCRIPT =
+  '<script src="/mmse-prototype/platform-chrome.js"></script>'
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -51,13 +54,62 @@ const MIME: Record<string, string> = {
 
 const isMmsePage = (name: string) => /^mmse-[a-z-]+\.html$/.test(name)
 
+function injectBeforeBody(html: string, tags: string[]) {
+  if (!html.includes('</body>')) return html
+  const missing = tags.filter((tag) => !html.includes(tag))
+  if (!missing.length) return html
+  return html.replace(
+    '</body>',
+    `${missing.map((tag) => `  ${tag}`).join('\n')}\n</body>`,
+  )
+}
+
 function withPlatformChrome(html: string) {
   const withCss = html.includes('</head>')
     ? html.replace('</head>', `  ${CHROME_CSS}\n</head>`)
     : html
-  return withCss.includes('</body>')
-    ? withCss.replace('</body>', `  ${CHROME_SCRIPT}\n</body>`)
-    : withCss
+  return injectBeforeBody(withCss, [CHROME_SCRIPT, SPEECH_CLIENT])
+}
+
+// T-004 原型页（docs/week1/prototype）：注入语音播报客户端自动模式，给题目/评估卡片加朗读按钮
+function withSpeechClientAuto(html: string) {
+  return injectBeforeBody(html, [SPEECH_CLIENT_AUTO])
+}
+
+// 只对外提供语音播报客户端脚本（语音服务与本地模型不通过 Vite 暴露）
+function speechClientMount(req: IncomingMessage, res: ServerResponse): boolean {
+  const url = (req.url ?? '').split('?')[0] ?? ''
+  if (url !== SPEECH_CLIENT_PREFIX + SPEECH_CLIENT_FILE) return false
+  const file = join(SPEECH_DIR, SPEECH_CLIENT_FILE)
+  if (!existsSync(file)) return false
+  const data = readFileSync(file)
+  res.writeHead(200, {
+    'Content-Type': 'text/javascript; charset=utf-8',
+    'Content-Length': data.length,
+    'Cache-Control': 'no-cache',
+  })
+  res.end(data)
+  return true
+}
+
+// /docs/week1/prototype/ 下的 HTML 返回前注入语音播报客户端（不改原文件）
+function docsPrototypeHtmlMount(
+  req: IncomingMessage,
+  res: ServerResponse,
+): boolean {
+  const url = (req.url ?? '').split('?')[0] ?? ''
+  const prefix = '/docs/week1/prototype/'
+  if (!url.startsWith(prefix)) return false
+  const name = decodeURIComponent(url.slice(prefix.length))
+  if (name.includes('/') || !name.endsWith('.html')) return false
+  const file = join(DOCS_PROTOTYPE_DIR, name)
+  if (!existsSync(file)) return false
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-cache',
+  })
+  res.end(withSpeechClientAuto(readFileSync(file, 'utf8')))
+  return true
 }
 
 function staticMount(prefix: string, dir: string) {
@@ -70,14 +122,18 @@ function staticMount(prefix: string, dir: string) {
     if (!existsSync(file) || !statSync(file).isFile()) return false
     const size = statSync(file).size
     const headers: Record<string, string | number> = {
-      'Content-Type': MIME[extname(file).toLowerCase()] ?? 'application/octet-stream',
+      'Content-Type':
+        MIME[extname(file).toLowerCase()] ?? 'application/octet-stream',
       'Accept-Ranges': 'bytes',
       'Cache-Control': 'no-cache',
     }
     const range = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/)
     if (range) {
-      const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2] || 0))
-      const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
+      const start = range[1]
+        ? Number(range[1])
+        : Math.max(0, size - Number(range[2] || 0))
+      const end =
+        range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
       if (start > end || start >= size) {
         res.writeHead(416, { 'Content-Range': `bytes */${size}` })
         res.end()
@@ -98,7 +154,10 @@ function staticMount(prefix: string, dir: string) {
 }
 
 // 注入主平台导航后再返回原型 MMSE 页（HTML 源文件不修改）
-function prototypeHtmlMount(req: IncomingMessage, res: ServerResponse): boolean {
+function prototypeHtmlMount(
+  req: IncomingMessage,
+  res: ServerResponse,
+): boolean {
   const url = (req.url ?? '').split('?')[0] ?? ''
   if (!url.startsWith(PROTOTYPE_PREFIX)) return false
   const name = decodeURIComponent(url.slice(PROTOTYPE_PREFIX.length))
@@ -209,6 +268,8 @@ function mmsePrototypeServe(): Plugin {
       const mounts = [
         prototypeHtmlMount,
         reviewScriptMount,
+        speechClientMount,
+        docsPrototypeHtmlMount,
         staticMount(PROTOTYPE_PREFIX, CHROME_DIR),
         staticMount(PROTOTYPE_PREFIX, PROTOTYPE_DIR),
         staticMount('/docs/week1/prototype/', DOCS_PROTOTYPE_DIR),
@@ -256,16 +317,29 @@ function mmsePrototypeCopy(): Plugin {
       }
       for (const name of readdirSync(CHROME_DIR))
         copyFileSync(join(CHROME_DIR, name), join(target, name))
-      copyDir(
-        DOCS_PROTOTYPE_DIR,
-        resolve(rootDir, outDir, 'docs', 'week1', 'prototype'),
+      const docsTarget = resolve(rootDir, outDir, 'docs', 'week1', 'prototype')
+      copyDir(DOCS_PROTOTYPE_DIR, docsTarget)
+      for (const name of readdirSync(docsTarget)) {
+        if (!name.endsWith('.html')) continue
+        const file = join(docsTarget, name)
+        writeFileSync(file, withSpeechClientAuto(readFileSync(file, 'utf8')))
+      }
+      const speechTarget = resolve(rootDir, outDir, 'speech-broadcast')
+      mkdirSync(speechTarget, { recursive: true })
+      copyFileSync(
+        join(SPEECH_DIR, SPEECH_CLIENT_FILE),
+        join(speechTarget, SPEECH_CLIENT_FILE),
       )
     },
   }
 }
 
 export default defineConfig(({ mode }) => {
-  const { AD_SCALE_API_TARGET } = loadEnv(mode, process.cwd(), 'AD_SCALE_')
+  const { AD_SCALE_API_TARGET, AD_SCALE_STT_TARGET } = loadEnv(
+    mode,
+    process.cwd(),
+    'AD_SCALE_',
+  )
 
   return {
     plugins: [vue(), mmsePrototypeServe(), mmsePrototypeCopy()],
@@ -273,6 +347,10 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '^/api(?:/|\\?|$)': {
           target: AD_SCALE_API_TARGET || 'http://127.0.0.1:8080',
+        },
+        // 患者语音识别（faster-whisper 本地服务，见 services/speech-stt）
+        '^/speech(?:/|\\?|$)': {
+          target: AD_SCALE_STT_TARGET || 'http://127.0.0.1:8090',
         },
       },
     },

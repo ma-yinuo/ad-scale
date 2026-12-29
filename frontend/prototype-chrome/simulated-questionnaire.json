@@ -9,7 +9,12 @@
   },
   "submitter": "演示患者 · T019-001（患者自填）",
   "items": {
-    "1": { "answer": "2026", "score": "ANSWERED:1", "voice": "患者语音-01（示意）", "transcript": "2026" },
+    "1": {
+      "answer": "2026",
+      "score": "ANSWERED:1",
+      "voice": "患者语音-01（示意）",
+      "transcript": "2026"
+    },
     "2": { "answer": "冬季", "score": "ANSWERED:1" },
     "3": { "answer": "12 月", "score": "ANSWERED:1" },
     "4": { "answer": "24 号", "score": "ANSWERED:0" },
@@ -38,10 +43,26 @@
       "voice": "患者语音-24（示意）",
       "transcript": "大家齐心协力拉紧绳"
     },
-    "25": { "answer": "朗读正确，并做出闭眼动作", "score": "ANSWERED:1", "video": "患者执行视频-25（示意）" },
-    "26": { "answer": "右手拿纸", "score": "ANSWERED:1", "video": "患者执行视频-26（示意）" },
-    "27": { "answer": "双手对折", "score": "ANSWERED:1", "video": "患者执行视频-27（示意）" },
-    "28": { "answer": "放到左腿上", "score": "ANSWERED:1", "video": "患者执行视频-28（示意）" },
+    "25": {
+      "answer": "朗读正确，并做出闭眼动作",
+      "score": "ANSWERED:1",
+      "video": "患者执行视频-25（示意）"
+    },
+    "26": {
+      "answer": "右手拿纸",
+      "score": "ANSWERED:1",
+      "video": "患者执行视频-26（示意）"
+    },
+    "27": {
+      "answer": "双手对折",
+      "score": "ANSWERED:1",
+      "video": "患者执行视频-27（示意）"
+    },
+    "28": {
+      "answer": "放到左腿上",
+      "score": "ANSWERED:1",
+      "video": "患者执行视频-28（示意）"
+    },
     "29": {
       "answer": "今天天气很好。",
       "score": "ANSWERED:1",

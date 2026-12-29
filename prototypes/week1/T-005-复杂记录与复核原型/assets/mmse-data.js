@@ -202,8 +202,10 @@
     return parts.join(' ');
   }
 
-  // 语音转文字（STT）接口预留：后续拟接 faster-whisper。
-  // 当前未接入后端，返回各题示例转写文本，仅用于辅助键盘填写（患者可继续用键盘修改）。
+  // 患者语音转文字（STT）调用本地 faster-whisper 服务（services/speech-stt）。
+  // 各题示例转写只在没有麦克风/未录到音频（模拟录音）或直接双击本文件离线演示时使用。
+  var STT_ENDPOINT = '/speech/transcribe';
+  var STT_TIMEOUT_MS = 120000;
   var DEMO_TRANSCRIPTS = {
     1: '2049', 2: '冬季', 3: '12 月', 4: '16 号', 5: '星期三',
     6: '青岛市', 7: '市南区', 8: '医院附近', 9: '二楼', 10: '诊室',
@@ -215,9 +217,44 @@
     29: '今天天气很好。', 30: '画出两个交叉五边形，交集是四边形'
   };
 
+  // 医生评分版「患者录音」示例音频（虚构演示：Windows 中文语音合成；T-018 暂无患者语音存储字段）。
+  // 键为有患者录音的单题或题组代表题号（11 = 2.11–2.13，14 = 2.14–2.18，19 = 2.19–2.21）。
+  var PATIENT_VOICE = {
+    1: { src: 'assets/patient-voice/item-01.webm', seconds: 1.8 },
+    2: { src: 'assets/patient-voice/item-02.webm', seconds: 2.1 },
+    3: { src: 'assets/patient-voice/item-03.webm', seconds: 1.5 },
+    4: { src: 'assets/patient-voice/item-04.webm', seconds: 1.6 },
+    5: { src: 'assets/patient-voice/item-05.webm', seconds: 1.6 },
+    6: { src: 'assets/patient-voice/item-06.webm', seconds: 1.6 },
+    7: { src: 'assets/patient-voice/item-07.webm', seconds: 1.6 },
+    8: { src: 'assets/patient-voice/item-08.webm', seconds: 1.7 },
+    9: { src: 'assets/patient-voice/item-09.webm', seconds: 1.4 },
+    10: { src: 'assets/patient-voice/item-10.webm', seconds: 2.3 },
+    11: { src: 'assets/patient-voice/item-11.webm', seconds: 3.2 },
+    14: { src: 'assets/patient-voice/item-14.webm', seconds: 5.9 },
+    19: { src: 'assets/patient-voice/item-19.webm', seconds: 3.2 },
+    22: { src: 'assets/patient-voice/item-22.webm', seconds: 1.4 },
+    23: { src: 'assets/patient-voice/item-23.webm', seconds: 1.4 },
+    24: { src: 'assets/patient-voice/item-24.webm', seconds: 3.0 },
+    25: { src: 'assets/patient-voice/item-25.webm', seconds: 2.4 },
+    29: { src: 'assets/patient-voice/item-29.webm', seconds: 2.4 }
+  };
+
   var SPEECH = {
-    // 预留：文字转语音（TTS）接口。当前使用浏览器 speechSynthesis，后续可替换为服务端 TTS。
+    // 文字转语音（TTS）：优先用语音播报服务（speech-client：edge-tts 在线优先 / Piper 本地兜底），
+    // 服务不可用时由 speech-client 回退浏览器 speechSynthesis；未加载客户端时直接走浏览器语音。
     tts: function (text, onEnd) {
+      if (typeof window !== 'undefined' && window.ADSpeech && typeof window.ADSpeech.speak === 'function') {
+        try {
+          var pending = window.ADSpeech.speak(text, {
+            onEnd: function () { if (onEnd) onEnd(); }
+          });
+          if (pending && typeof pending.catch === 'function') {
+            pending.catch(function () { if (onEnd) onEnd(); });
+          }
+          return { ok: true, mode: 'speech-broadcast', reserved: '语音播报服务（edge-tts / Piper 本地兜底），失败自动回退浏览器语音' };
+        } catch (e) { /* 降级为浏览器 speechSynthesis */ }
+      }
       if (typeof window !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
         try {
           window.speechSynthesis.cancel();
@@ -225,17 +262,62 @@
           utterance.lang = 'zh-CN';
           if (onEnd) utterance.onend = onEnd;
           window.speechSynthesis.speak(utterance);
-          return { ok: true, mode: 'browser-speechSynthesis', reserved: 'TTS 接口预留：后续可替换为服务端语音' };
+          return { ok: true, mode: 'browser-speechSynthesis', reserved: '语音播报客户端未加载，使用浏览器语音' };
         } catch (e) { /* 降级为未接入 */ }
       }
       if (onEnd) onEnd();
       return { ok: false, mode: 'reserved', reserved: 'TTS 接口预留：当前环境不支持语音播报' };
     },
-    // 预留：语音转文字（STT）接口。后续接 faster-whisper，在医生界面保存患者语音后调用。
-    // 当前实现：忽略音频内容，回调返回示例转写文本，辅助键盘填写。
+    // 患者语音转文字（STT）：向本地 faster-whisper 服务上传录音，回调 (err, text, meta)。
+    // meta.source 为 'faster-whisper'（真实识别）或 'demo'（模拟录音的示例转写）。
     stt: function (audioBlob, itemN, callback) {
-      var text = DEMO_TRANSCRIPTS[itemN] || '';
-      setTimeout(function () { callback(null, text); }, 0);
+      if (!audioBlob || !audioBlob.size || typeof fetch !== 'function') {
+        var demoText = DEMO_TRANSCRIPTS[itemN] || '';
+        setTimeout(function () { callback(null, demoText, { source: 'demo' }); }, 0);
+        return;
+      }
+      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, STT_TIMEOUT_MS) : null;
+      fetch(STT_ENDPOINT + '?item=' + encodeURIComponent(itemN), {
+        method: 'POST',
+        headers: { 'Content-Type': audioBlob.type || 'application/octet-stream', Accept: 'application/json' },
+        body: audioBlob,
+        signal: controller ? controller.signal : undefined
+      }).then(function (response) {
+        return response.text().then(function (raw) {
+          var data = null;
+          try { data = raw ? JSON.parse(raw) : null; } catch (e) { /* ignore */ }
+          if (response.ok) return data || {};
+          var error = new Error(
+            (data && data.message) ||
+              (response.status >= 500
+                ? '语音识别服务不可用（HTTP ' + response.status + '），请确认本地 faster-whisper 服务已在 services/speech-stt 启动'
+                : '语音识别请求失败（HTTP ' + response.status + '）')
+          );
+          error.status = response.status;
+          error.code = data && data.code;
+          throw error;
+        });
+      }).then(function (data) {
+        if (timer) clearTimeout(timer);
+        callback(null, data.text || '', {
+          source: 'faster-whisper',
+          model: data.model || '',
+          durationSeconds: data.durationSeconds
+        });
+      }).catch(function (error) {
+        if (timer) clearTimeout(timer);
+        var message;
+        if (error && error.name === 'AbortError') {
+          message = '语音识别超时，请重试或直接用键盘填写';
+        } else if (error && error.status) {
+          message = error.message;
+        } else {
+          message = '无法连接语音识别服务，请确认本地 faster-whisper 服务已在 services/speech-stt 启动（' +
+            ((error && error.message) || '网络错误') + '）';
+        }
+        callback(new Error(message), '', { source: 'faster-whisper' });
+      });
     },
     // 预留：Agents 文字简化接口（后续接入），当前保留原始转写内容。
     simplify: function (rawText) {
@@ -265,6 +347,7 @@
     SECTIONS: SECTIONS,
     SCORE_OPTIONS: SCORE_OPTIONS,
     SPEECH: SPEECH,
+    PATIENT_VOICE: PATIENT_VOICE,
     ttsText: ttsText,
     pad: pad,
     escapeHtml: escapeHtml,
