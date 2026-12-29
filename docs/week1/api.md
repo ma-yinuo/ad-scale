@@ -348,6 +348,15 @@
 - MMSE v2 可用 `POST /api/attachments` 上传临摹证据，multipart 包含 `recordId` 与 `file`，响应含 `attachmentId`。在草稿 `changes` 中以 `mmse.item_30.evidence` 和该 ID 关联，只接受同一记录的附件。元数据与文件下载使用接口目录中对应 GET 路径。首轮支持 PNG、JPEG，单文件不超过 1 MiB。上传和关联须有整份 MMSE 施测权限，读取须有整份 MMSE 的医务读取权限。附件是可选项，既有 v1 记录的配置和快照按原版本读取。
 
 
+
+### 3.5 GDS、HAMA、HAMD、ESS v1
+
+- 四表继续使用已有评估、配置、保存、提交和复核端点。GDS 和 ESS 原答放入 `changes`，HAMA 和 HAMD 人工评分放入 `scoreChanges` 并校验医务 `ASSESS`。缺项不汇总，总分只读。GDS、ESS 和 HAMA 的字段实例为 `default`。
+- GDS 第 1、5、7、11、13 题反向计分；ESS 八个场景按 0–3 原码求和，近期未做的场景按假设作答。HAMA 14 项均齐全时回读总分，`scoreReference.minimumInclusive=7`，`meetsMinimum` 表示是否达到参考阈值。
+- HAMD 的同一分项以 `rater-1`、`rater-2` 分别保存，每份 17 项单独汇总。首次保存绑定当前已授权账号，同一账号只能写一份。两个实例都齐全后可正式提交。复核通过同时传 `selectedOccurrenceKey` 和 `reason`，如 `"rater-2"` 和采用理由。提交快照和复核回读保留两份分项、总分、录入账号以及选定实例和理由。
+- 公共结果在复核通过后写入。GDS 写原答、派生分项和总分，HAMA 写人工分项和总分，HAMD 仅写选定评定的 17 项与总分，ESS 写 8 个原答（公共 v1.0.0 未定义 ESS 总分）。
+
+
 ## 4. 统计和交换
 
 ### 4.1 查询与统计

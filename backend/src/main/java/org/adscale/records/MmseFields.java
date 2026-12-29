@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 
@@ -22,7 +23,7 @@ final class MmseFields {
     static final List<Field> RETRIES = FIELDS.stream().filter(field -> field.conditionFieldId() != null).toList();
     private static final Map<String, Field> BY_ID = index();
 
-    enum Type { TEXT, TEXTS, BOOLEAN, SCORE, DERIVED, CHOICE, INTEGER, DATE, ATTACHMENT }
+    enum Type { TEXT, TEXTS, BOOLEAN, SCORE, RATING, DERIVED, CHOICE, INTEGER, DATE, ATTACHMENT }
 
     record Field(String fieldId, Type type, String publicCode, String permissionFieldId, String conditionFieldId,
                  ScaleCatalog.Spec spec) {
@@ -49,7 +50,7 @@ final class MmseFields {
         }
 
         boolean accepts(Entry entry) {
-            if (entry.answerState() == null || !answerStates().contains(entry.answerState()) || !DEFAULT.equals(entry.occurrenceKey())) {
+            if (entry.answerState() == null || !answerStates().contains(entry.answerState())) {
                 return false;
             }
             JsonNode value = entry.value();
@@ -65,6 +66,7 @@ final class MmseFields {
                 case TEXT -> validText(value);
                 case TEXTS -> value.isArray() && !value.isEmpty() && value.size() <= 5 && validTexts(value);
                 case BOOLEAN -> value.isBoolean();
+                case RATING -> value.isIntegralNumber() && spec.options().containsKey(choiceCode(value));
                 case CHOICE -> (value.isString() || value.isIntegralNumber()) && spec.options().containsKey(choiceCode(value));
                 case INTEGER -> value.isIntegralNumber() && value.canConvertToInt()
                         && value.asInt() >= spec.min() && value.asInt() <= spec.max();
@@ -75,7 +77,7 @@ final class MmseFields {
         }
 
         boolean score() {
-            return type == Type.SCORE || type == Type.DERIVED;
+            return type == Type.SCORE || type == Type.RATING || type == Type.DERIVED;
         }
 
         boolean applicable(Map<String, Entry> values) {
@@ -117,7 +119,20 @@ final class MmseFields {
         }
     }
 
-    record Entry(String fieldId, String occurrenceKey, String answerState, JsonNode value) {
+    record Entry(String fieldId, String occurrenceKey, String answerState, JsonNode value,
+                 @JsonInclude(JsonInclude.Include.NON_NULL) String ratedBy) {
+        Entry(String fieldId, String occurrenceKey, String answerState, JsonNode value) {
+            this(fieldId, occurrenceKey, answerState, value, null);
+        }
+
+        String key() {
+            return key(fieldId, occurrenceKey);
+        }
+
+        static String key(String fieldId, String occurrenceKey) {
+            return DEFAULT.equals(occurrenceKey) ? fieldId : fieldId + ":" + occurrenceKey;
+        }
+
         Entry {
             if (value != null && value.isNull()) {
                 value = null;

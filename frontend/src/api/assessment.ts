@@ -53,6 +53,7 @@ export interface Answer {
 
 export interface ScaleRecord extends RecordSummary {
   scores?: Answer[]
+  scoreReference?: { minimumInclusive: number; meetsMinimum: boolean }
   answers: Answer[]
   editableFieldIds: string[]
   effectiveActions: string[]
@@ -62,6 +63,7 @@ export interface DraftResult {
   revision: number
   status: string
   answers: Answer[]
+  scores?: Answer[]
 }
 
 export interface ScaleField {
@@ -71,6 +73,7 @@ export interface ScaleField {
   type?: 'single' | 'multiple' | 'text' | 'integer' | 'number' | 'date'
   options?: { label: string; value: AnswerCode; exclusive?: boolean }[]
   readOnly?: boolean
+  manualRating?: boolean
   applicable?: boolean
   section?: string
   visibleWhen?: FieldCondition[]
@@ -101,6 +104,10 @@ export interface ScaleConfigurationField extends Omit<
 }
 
 export const ordinaryScales = [
+  { code: 'GDS', label: 'GDS', version: '1' },
+  { code: 'HAMA', label: 'HAMA', version: '1' },
+  { code: 'HAMD', label: 'HAMD', version: '1' },
+  { code: 'ESS', label: 'ESS', version: '1' },
   {
     code: 'SCD-Q9',
     label: 'SCD-Q9',

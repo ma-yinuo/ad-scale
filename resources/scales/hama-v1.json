@@ -1,0 +1,385 @@
+{
+  "scaleCode": "HAMA",
+  "version": "1",
+  "ruleVersion": "ad-course-hama14-v1",
+  "publicScale": "hama14",
+  "fields": [
+    {
+      "id": "hama.item_01.rating",
+      "label": "焦虑心境",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F10.1"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "症状轻微",
+        "2": "有肯定症状但不影响生活与活动",
+        "3": "症状重需加处理",
+        "4": "症状极重严重影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_01"
+    },
+    {
+      "id": "hama.item_02.rating",
+      "label": "紧张",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F10.2"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "症状轻微",
+        "2": "有肯定症状但不影响生活与活动",
+        "3": "症状重需加处理",
+        "4": "症状极重严重影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_02"
+    },
+    {
+      "id": "hama.item_03.rating",
+      "label": "害怕",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F10.3"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "症状轻微",
+        "2": "有肯定症状但不影响生活与活动",
+        "3": "症状重需加处理",
+        "4": "症状极重严重影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_03"
+    },
+    {
+      "id": "hama.item_04.rating",
+      "label": "失眠",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F10.4"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "症状轻微",
+        "2": "有肯定症状但不影响生活与活动",
+        "3": "症状重需加处理",
+        "4": "症状极重严重影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_04"
+    },
+    {
+      "id": "hama.item_05.rating",
+      "label": "认知功能",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F10.5"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "症状轻微",
+        "2": "有肯定症状但不影响生活与活动",
+        "3": "症状重需加处理",
+        "4": "症状极重严重影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_05"
+    },
+    {
+      "id": "hama.item_06.rating",
+      "label": "抑郁心境",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11-12",
+        "item": "F10.6"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "症状轻微",
+        "2": "有肯定症状但不影响生活与活动",
+        "3": "症状重需加处理",
+        "4": "症状极重严重影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_06"
+    },
+    {
+      "id": "hama.item_07.rating",
+      "label": "躯体性焦虑（肌肉系统）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "12",
+        "item": "F10.7"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "症状轻微",
+        "2": "有肯定症状但不影响生活与活动",
+        "3": "症状重需加处理",
+        "4": "症状极重严重影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_07"
+    },
+    {
+      "id": "hama.item_08.rating",
+      "label": "躯体性焦虑（感觉系统）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "12",
+        "item": "F10.8"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "症状轻微",
+        "2": "有肯定症状但不影响生活与活动",
+        "3": "症状重需加处理",
+        "4": "症状极重严重影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_08"
+    },
+    {
+      "id": "hama.item_09.rating",
+      "label": "心血管系统症状",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "12",
+        "item": "F10.9"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "症状轻微",
+        "2": "有肯定症状但不影响生活与活动",
+        "3": "症状重需加处理",
+        "4": "症状极重严重影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_09"
+    },
+    {
+      "id": "hama.item_10.rating",
+      "label": "呼吸系统症状",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "12",
+        "item": "F10.10"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "症状轻微",
+        "2": "有肯定症状但不影响生活与活动",
+        "3": "症状重需加处理",
+        "4": "症状极重严重影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_10"
+    },
+    {
+      "id": "hama.item_11.rating",
+      "label": "胃肠道症状",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "12",
+        "item": "F10.11"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "症状轻微",
+        "2": "有肯定症状但不影响生活与活动",
+        "3": "症状重需加处理",
+        "4": "症状极重严重影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_11"
+    },
+    {
+      "id": "hama.item_12.rating",
+      "label": "生殖泌尿系统症状",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "12",
+        "item": "F10.12"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "症状轻微",
+        "2": "有肯定症状但不影响生活与活动",
+        "3": "症状重需加处理",
+        "4": "症状极重严重影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_12"
+    },
+    {
+      "id": "hama.item_13.rating",
+      "label": "植物神经系统症状",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "12",
+        "item": "F10.13"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "症状轻微",
+        "2": "有肯定症状但不影响生活与活动",
+        "3": "症状重需加处理",
+        "4": "症状极重严重影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_13"
+    },
+    {
+      "id": "hama.item_14.rating",
+      "label": "会谈时行为表现",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "12",
+        "item": "F.14"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "症状轻微",
+        "2": "有肯定症状但不影响生活与活动",
+        "3": "症状重需加处理",
+        "4": "症状极重严重影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_14"
+    },
+    {
+      "id": "hama.total_score",
+      "label": "HAMA 总分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11-12",
+        "item": "总分"
+      },
+      "type": "DERIVED",
+      "publicCode": "total",
+      "publicPurpose": "rating"
+    }
+  ],
+  "referenceMinimum": 7
+}

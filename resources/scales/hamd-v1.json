@@ -1,0 +1,433 @@
+{
+  "scaleCode": "HAMD",
+  "version": "1",
+  "ruleVersion": "ad-course-hamd17-v1",
+  "publicScale": "hamd17",
+  "fields": [
+    {
+      "id": "hamd.item_01.rating",
+      "label": "忧郁情绪",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "F9.1"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "问到才说",
+        "2": "自发表达忧郁",
+        "3": "表情音调中流露",
+        "4": "言行极著"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_01"
+    },
+    {
+      "id": "hamd.item_02.rating",
+      "label": "有罪感",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "F9.2"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "责备自己",
+        "2": "反复思考自己过失",
+        "3": "有罪恶妄想",
+        "4": "威胁幻觉"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_02"
+    },
+    {
+      "id": "hamd.item_03.rating",
+      "label": "自杀",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "F9.3"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "感生活没意义",
+        "2": "常想与死相关的事",
+        "3": "自杀念头",
+        "4": "有严重自杀行为"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_03"
+    },
+    {
+      "id": "hamd.item_04.rating",
+      "label": "入睡困难",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10",
+        "item": "F9.4"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "有时有",
+        "2": "每晚有"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2
+      },
+      "publicCode": "score_04"
+    },
+    {
+      "id": "hamd.item_05.rating",
+      "label": "睡眠不深",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F9.5"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "轻度",
+        "2": "严重"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2
+      },
+      "publicCode": "score_05"
+    },
+    {
+      "id": "hamd.item_06.rating",
+      "label": "早醒",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F9.6"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "醒后能睡",
+        "2": "醒后不能睡"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2
+      },
+      "publicCode": "score_06"
+    },
+    {
+      "id": "hamd.item_07.rating",
+      "label": "工作和兴趣",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F9.7"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "问到才说",
+        "2": "自发表达兴趣减退",
+        "3": "活动少，效率降",
+        "4": "停止工作"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_07"
+    },
+    {
+      "id": "hamd.item_08.rating",
+      "label": "阻滞（缓慢）",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F9.8"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "轻度缓慢",
+        "2": "明显缓慢",
+        "3": "交谈困难",
+        "4": "木僵"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_08"
+    },
+    {
+      "id": "hamd.item_09.rating",
+      "label": "激越",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F9.9"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "有点心神不定",
+        "2": "明显心神不定",
+        "3": "不能静坐",
+        "4": "小动作多"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_09"
+    },
+    {
+      "id": "hamd.item_10.rating",
+      "label": "精神性焦虑",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F9.10"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "问到才说",
+        "2": "自发表达",
+        "3": "表情音调中流露",
+        "4": "明显惊恐"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_10"
+    },
+    {
+      "id": "hamd.item_11.rating",
+      "label": "躯体性焦虑",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F9.11"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "轻度",
+        "2": "中度",
+        "3": "重度",
+        "4": "影响生活"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_11"
+    },
+    {
+      "id": "hamd.item_12.rating",
+      "label": "胃肠道症状",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F9.12"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "食欲减退",
+        "2": "需要用消化药"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2
+      },
+      "publicCode": "score_12"
+    },
+    {
+      "id": "hamd.item_13.rating",
+      "label": "全身症状",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F9.13"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "疼痛或疲倦",
+        "2": "症状明显"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2
+      },
+      "publicCode": "score_13"
+    },
+    {
+      "id": "hamd.item_14.rating",
+      "label": "性症状",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F9.14"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "性欲减退",
+        "2": "症状明显"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2
+      },
+      "publicCode": "score_14"
+    },
+    {
+      "id": "hamd.item_15.rating",
+      "label": "疑病",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F9.15"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "过分关注身体",
+        "2": "反复考虑健康问题",
+        "3": "有疑病妄想",
+        "4": "同时有幻觉"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "publicCode": "score_15"
+    },
+    {
+      "id": "hamd.item_16.rating",
+      "label": "体重减轻",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F9.16"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "可能有",
+        "2": "肯定有"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2
+      },
+      "publicCode": "score_16"
+    },
+    {
+      "id": "hamd.item_17.rating",
+      "label": "自知力",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "11",
+        "item": "F9.17"
+      },
+      "type": "RATING",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "承认有病",
+        "2": "否认有病"
+      },
+      "points": {
+        "0": 0,
+        "1": 1,
+        "2": 2
+      },
+      "publicCode": "score_17"
+    },
+    {
+      "id": "hamd.total_score",
+      "label": "HAMD 总分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "10-11",
+        "item": "总分"
+      },
+      "type": "DERIVED",
+      "publicCode": "total"
+    }
+  ],
+  "ratingOccurrences": [
+    "rater-1",
+    "rater-2"
+  ]
+}

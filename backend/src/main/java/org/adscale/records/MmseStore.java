@@ -41,7 +41,7 @@ class MmseStore {
 
     record Submission(String id, long sourceRevision, List<Entry> snapshot, String reviewId,
                       String decision, String reason, String submittedBy, String reviewedBy,
-                      String submittedAt, String reviewedAt) {}
+                      String submittedAt, String reviewedAt, String selectedOccurrence) {}
 
     void createAssessment(String assessmentId, String patientId, OffsetDateTime assessedAt,
                           String hospitalCode, String publicPatientId,
@@ -102,13 +102,14 @@ class MmseStore {
         System.arraycopy(args, 0, parameters, 1, args.length);
         return db.query("""
                 SELECT submission_id, submitted_from_revision, snapshot, review_id, decision, reason,
-                       submitted_by, reviewed_by, submitted_at, reviewed_at
+                       submitted_by, reviewed_by, submitted_at, reviewed_at, selected_occurrence
                 FROM scale_submission WHERE record_id = ?
                 """ + suffix, (rs, row) -> new Submission(rs.getString("submission_id"),
                 rs.getLong("submitted_from_revision"), entries(rs.getString("snapshot")), rs.getString("review_id"),
                 rs.getString("decision"), rs.getString("reason"), rs.getString("submitted_by"),
                 rs.getString("reviewed_by"), rs.getTimestamp("submitted_at").toInstant().toString(),
-                rs.getTimestamp("reviewed_at") == null ? null : rs.getTimestamp("reviewed_at").toInstant().toString()),
+                rs.getTimestamp("reviewed_at") == null ? null : rs.getTimestamp("reviewed_at").toInstant().toString(),
+                rs.getString("selected_occurrence")),
                 parameters);
     }
 
@@ -128,12 +129,12 @@ class MmseStore {
     }
 
     void review(Record record, Submission submission, String reviewId, String decision, String reason,
-                String status, String account) {
+                String selectedOccurrence, String status, String account) {
         db.update("""
                 UPDATE scale_submission SET review_id = ?, decision = ?, reason = ?,
-                                            reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP(6)
+                                            selected_occurrence = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP(6)
                 WHERE submission_id = ?
-                """, reviewId, decision, reason, account, submission.id());
+                """, reviewId, decision, reason, selectedOccurrence, account, submission.id());
         changeStatus(record, status, account);
         logChange(record, decision, status, submission.id(), List.of(), List.of(), account);
     }
@@ -213,9 +214,20 @@ class MmseStore {
             };
             Object value = "choice".equals(valueType) && entry.value() != null
                     ? MmseFields.choiceCode(entry.value()) : entry.value();
-            parameters.add(new Object[]{record.hospitalCode(), responseId, field.publicCode(),
-                    field.type() == MmseFields.Type.DERIVED ? "derived" : "response",
+            String purpose = field.spec() != null && field.spec().publicPurpose() != null
+                    ? field.spec().publicPurpose()
+                    : switch (field.type()) {
+                        case DERIVED -> "derived";
+                        case RATING -> "rating";
+                        default -> "response";
+                    };
+            parameters.add(new Object[]{record.hospitalCode(), responseId, field.publicCode(), purpose,
                     valueType, "answered".equals(state) ? json.writeValueAsString(value) : null, state, option});
+            if ("answered".equals(state) && field.spec() != null && field.spec().publicPointsCode() != null) {
+                var points = field.spec().points().get(MmseFields.choiceCode(entry.value()));
+                parameters.add(new Object[]{record.hospitalCode(), responseId, field.spec().publicPointsCode(),
+                        "derived", "number", json.writeValueAsString(points), "answered", null});
+            }
         }
         db.batchUpdate("""
                 INSERT INTO scale_result

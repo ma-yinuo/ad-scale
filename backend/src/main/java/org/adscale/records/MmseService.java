@@ -51,7 +51,7 @@ public class MmseService {
                          List<ReusedField> reusedFields) {}
     record SaveRequest(Long expectedRevision, List<Entry> changes, List<Entry> scoreChanges) {}
     record SubmitRequest(Long expectedRevision) {}
-    record ReviewRequest(Long expectedRevision, String decision, String reason) {}
+    record ReviewRequest(Long expectedRevision, String decision, String reason, String selectedOccurrenceKey) {}
     record Result(boolean created, Map<String, Object> body) {}
 
     @Transactional
@@ -167,7 +167,9 @@ public class MmseService {
         Scale scale = bound(record);
         var result = summary(scale, record.id(), record.status(), record.revision());
         var values = draftValues(scale, record);
-        result.putAll(groups(scale, scale.withTotal(values), scope));
+        var entries = scale.withTotal(values);
+        result.putAll(groups(scale, entries, scope));
+        addReference(result, scale, entries);
         result.put("assessmentId", record.assessmentId());
         if ("RETURNED".equals(record.status())) {
             store.latest(record).filter(submission -> "RETURN".equals(submission.decision()))
@@ -184,9 +186,9 @@ public class MmseService {
         result.put("reuseSources", visibleSources);
         var effective = new LinkedHashSet<String>();
         effective.add("READ");
-        List<String> editableFields = editableFields(scale, record, scope, values);
+        List<String> editableFields = editableFields(scale, record, scope, values, actor.getName());
         if (!editableFields.isEmpty()) {
-            effective.add(scale.mmse() ? "ASSESS" : "EDIT");
+            effective.add(writeAction(scale).name());
         }
         if (editable(record) && scope.allows(Action.SUBMIT)) {
             effective.add("SUBMIT");
@@ -206,10 +208,12 @@ public class MmseService {
         Scale scale = bound(record);
         var result = summary(scale, record.id(), record.status(), record.revision());
         var values = draftValues(scale, record);
-        result.put("fields", scale.fields().stream().filter(field -> canRead(field, scope))
-                .map(field -> fieldConfig(field, values))
+        result.put("fields", scale.occurrences().stream()
+                .flatMap(occurrence -> scale.fields().stream().filter(field -> canRead(field, scope))
+                        .map(field -> fieldConfig(field, values, occurrence,
+                                mayRateOccurrence(scale, values, occurrence, actor.getName()))))
                 .toList());
-        result.put("editableFieldIds", editableFields(scale, record, scope, values));
+        result.put("editableFieldIds", editableFields(scale, record, scope, values, actor.getName()));
         return result;
     }
 
@@ -218,19 +222,19 @@ public class MmseService {
         Record record = load(recordId, true);
         Scope scope = recordScope(actor, record);
         Scale scale = bound(record);
-        require(scope, scale.mmse() ? Action.ASSESS : Action.EDIT);
+        require(scope, writeAction(scale));
         if (!editable(record)) {
             throw MmseFailure.state();
         }
         checkRevision(request.expectedRevision(), record);
+        var values = draftValues(scale, record);
         var changes = new LinkedHashMap<String, Entry>();
-        validateChanges(scale, request.changes(), false, scope, changes);
-        validateChanges(scale, request.scoreChanges(), true, scope, changes);
+        validateChanges(scale, request.changes(), false, scope, values, changes, actor.getName());
+        validateChanges(scale, request.scoreChanges(), true, scope, values, changes, actor.getName());
         if (changes.isEmpty()) {
             throw MmseFailure.invalid();
         }
         var before = byId(scale.withTotal(byId(record.draft())));
-        var values = draftValues(scale, record);
         values.putAll(changes);
         applyConditions(scale, values, changes);
         validateContext(values, record.assessmentDate(), record.ageAtAssessment());
@@ -244,8 +248,14 @@ public class MmseService {
                 affected.stream().filter(after::containsKey).map(after::get).toList(), actor.getName());
         affected.addAll(changes.keySet());
         var result = summary(scale, record.id(), record.status(), record.revision() + 1);
-        result.putAll(groups(scale, affected.stream().map(id -> after.getOrDefault(id, unanswered(id))).toList(), scope));
-        result.put("editableFieldIds", editableFields(scale, record, scope, values));
+        result.putAll(groups(scale, affected.stream().map(id -> {
+            Entry current = after.get(id);
+            if (current != null) return current;
+            Entry previous = before.get(id);
+            return new Entry(previous.fieldId(), previous.occurrenceKey(), "UNANSWERED", null);
+        }).toList(), scope));
+        addReference(result, scale, List.copyOf(after.values()));
+        result.put("editableFieldIds", editableFields(scale, record, scope, values, actor.getName()));
         return result;
     }
 
@@ -276,10 +286,13 @@ public class MmseService {
     }
 
     static void requireComplete(Scale scale, Map<String, Entry> answers) {
-        List<FieldError> missing = scale.fields().stream().filter(field -> field.required() && field.applicable(answers)).filter(field -> {
-            Entry answer = answers.get(field.fieldId());
-            return answer == null || "UNANSWERED".equals(answer.answerState());
-        }).map(field -> fieldError(field.fieldId(), "请填写当前适用的必填字段")).toList();
+        List<FieldError> missing = scale.occurrences().stream().flatMap(occurrence -> scale.fields().stream()
+                .filter(field -> field.required() && field.applicable(answers))
+                .filter(field -> {
+                    Entry answer = answers.get(Entry.key(field.fieldId(), occurrence));
+                    return answer == null || "UNANSWERED".equals(answer.answerState());
+                }).map(field -> new FieldError(field.fieldId(), occurrence, null, "请填写当前适用的必填字段")))
+                .toList();
         if (!missing.isEmpty()) {
             throw MmseFailure.validation(missing);
         }
@@ -301,6 +314,9 @@ public class MmseService {
             review.put("reviewId", submission.reviewId());
             review.put("decision", submission.decision());
             review.put("reason", submission.reason());
+            if (submission.selectedOccurrence() != null) {
+                review.put("selectedOccurrenceKey", submission.selectedOccurrence());
+            }
             review.put("reviewedBy", submission.reviewedBy());
             review.put("reviewedAt", submission.reviewedAt());
             result.put("review", review);
@@ -323,13 +339,22 @@ public class MmseService {
         if (!approves && !"RETURN".equals(request.decision())) {
             throw MmseFailure.parameter("decision", "请选择通过或退回");
         }
-        if ((approves && !reason.isEmpty()) || (!approves && (reason.isEmpty() || reason.length() > 1000))) {
-            throw MmseFailure.parameter("reason", "仅退回时填写原因，长度为 1 至 1000 字符");
+        boolean selectsRating = approves && scale.multiRater();
+        String selectedOccurrence = request.selectedOccurrenceKey();
+        if (selectsRating ? selectedOccurrence == null || !scale.occurrences().contains(selectedOccurrence)
+                : selectedOccurrence != null) {
+            throw MmseFailure.parameter("selectedOccurrenceKey", "仅双评定量表复核通过时选择一份评定");
+        }
+        boolean needsReason = !approves || selectsRating;
+        if (needsReason ? reason.isEmpty() || reason.length() > 1000 : !reason.isEmpty()) {
+            throw MmseFailure.parameter("reason", selectsRating ? "采用双评定结果时须填写原因，长度为 1 至 1000 字符"
+                    : "仅退回时填写原因，长度为 1 至 1000 字符");
         }
         String status = approves ? "APPROVED" : "RETURNED";
-        String storedReason = approves ? null : reason;
+        String storedReason = needsReason ? reason : null;
         if (status.equals(record.status()) && request.decision().equals(submission.decision())
                 && Objects.equals(storedReason, submission.reason())
+                && Objects.equals(selectedOccurrence, submission.selectedOccurrence())
                 && actor.getName().equals(submission.reviewedBy())
                 && Objects.equals(request.expectedRevision(), record.revision() - 1)
                 && record.revision() == submission.sourceRevision() + 2) {
@@ -340,9 +365,11 @@ public class MmseService {
         }
         checkRevision(request.expectedRevision(), record);
         String reviewId = UUID.randomUUID().toString();
-        store.review(record, submission, reviewId, request.decision(), storedReason, status, actor.getName());
+        store.review(record, submission, reviewId, request.decision(), storedReason, selectedOccurrence, status, actor.getName());
         if (approves) {
-            store.publish(record, scale, submission.snapshot());
+            var effective = selectsRating ? submission.snapshot().stream()
+                    .filter(entry -> selectedOccurrence.equals(entry.occurrenceKey())).toList() : submission.snapshot();
+            store.publish(record, scale, effective);
         }
         return new Result(true, reviewed(record, submission.id(), reviewId, status, record.revision() + 1));
     }
@@ -408,24 +435,36 @@ public class MmseService {
                 : scope.readableFields().contains(field.permissionFieldId());
     }
 
+    private static Action writeAction(Scale scale) {
+        return scale.mmse() || scale.professionalRatings() ? Action.ASSESS : Action.EDIT;
+    }
+
     private static boolean canWrite(Scale scale, Field field, Scope scope) {
         if (field.type() == MmseFields.Type.DERIVED) return false;
         if (field.type() == MmseFields.Type.ATTACHMENT) return scope.allows(Action.ASSESS_EVIDENCE);
-        return scale.mmse() ? scope.canAssess(field.permissionFieldId()) : scope.canEdit(field.permissionFieldId());
+        return scale.mmse() || field.type() == MmseFields.Type.RATING
+                ? scope.canAssess(field.permissionFieldId()) : scope.canEdit(field.permissionFieldId());
     }
 
-    private static List<String> editableFields(Scale scale, Record record, Scope scope, Map<String, Entry> values) {
-        return editable(record) ? scale.fields().stream()
+    private static List<String> editableFields(Scale scale, Record record, Scope scope, Map<String, Entry> values,
+                                               String account) {
+        boolean hasInstance = scale.occurrences().stream().anyMatch(occurrence -> mayRateOccurrence(scale, values, occurrence, account));
+        return editable(record) && hasInstance ? scale.fields().stream()
                 .filter(field -> canWrite(scale, field, scope))
                 .filter(field -> field.applicable(values))
                 .map(MmseFields.Field::fieldId).toList() : List.of();
     }
 
-    private static Map<String, Object> fieldConfig(Field field, Map<String, Entry> values) {
+    private static Map<String, Object> fieldConfig(Field field, Map<String, Entry> values, String occurrence,
+                                                   boolean mayRate) {
         var config = new LinkedHashMap<String, Object>();
         config.put("fieldId", field.fieldId());
         config.put("type", field.type().name());
-        config.put("occurrenceKey", MmseFields.DEFAULT);
+        config.put("occurrenceKey", occurrence);
+        if (!MmseFields.DEFAULT.equals(occurrence)) {
+            config.put("section", "rater-1".equals(occurrence) ? "评定一" : "评定二");
+        }
+        if (!mayRate || field.type() == MmseFields.Type.DERIVED) config.put("readOnly", true);
         config.put("answerStates", field.answerStates());
         config.put("requiredOnSubmit", field.required());
         config.put("applicable", field.applicable(values));
@@ -486,7 +525,14 @@ public class MmseService {
         return new Entry(fieldId, MmseFields.DEFAULT, "UNANSWERED", null);
     }
 
-    private static void validateChanges(Scale scale, List<Entry> changes, boolean scores, Scope scope, Map<String, Entry> result) {
+    private static boolean mayRateOccurrence(Scale scale, Map<String, Entry> values, String occurrence, String account) {
+        if (!scale.multiRater()) return true;
+        return values.values().stream().filter(entry -> entry.ratedBy() != null).allMatch(entry ->
+                occurrence.equals(entry.occurrenceKey()) == account.equals(entry.ratedBy()));
+    }
+
+    private static void validateChanges(Scale scale, List<Entry> changes, boolean scores, Scope scope,
+                                        Map<String, Entry> existing, Map<String, Entry> result, String account) {
         if (changes == null) {
             return;
         }
@@ -501,20 +547,32 @@ public class MmseService {
             if (!canWrite(scale, field, scope)) {
                 throw MmseFailure.forbidden();
             }
-            addValidated(field, entry, result);
+            String occurrence = entry.occurrenceKey();
+            if (occurrence == null || !scale.occurrences().contains(occurrence)) throw invalidEntry(entry);
+            if (!mayRateOccurrence(scale, existing, occurrence, account)
+                    || !mayRateOccurrence(scale, result, occurrence, account)) {
+                throw MmseFailure.forbidden();
+            }
+            addValidated(field, entry, result, scale.multiRater() ? account : null);
         }
     }
 
     static void addValidated(Field field, Entry entry, Map<String, Entry> result) {
-        if (!field.accepts(entry) || "NOT_APPLICABLE".equals(entry.answerState())) {
-            throw MmseFailure.validation(List.of(fieldError(entry.fieldId(), "值、缺失状态或实例不合法")));
-        }
-        Entry normalized = field.type() == MmseFields.Type.CHOICE && entry.value() != null
-                ? new Entry(entry.fieldId(), entry.occurrenceKey(), entry.answerState(), MmseFields.canonicalChoice(entry.value()))
-                : entry;
-        if (result.putIfAbsent(entry.fieldId(), normalized) != null) {
-            throw MmseFailure.validation(List.of(fieldError(entry.fieldId(), "值、缺失状态或实例不合法")));
-        }
+        if (!MmseFields.DEFAULT.equals(entry.occurrenceKey())) throw invalidEntry(entry);
+        addValidated(field, entry, result, null);
+    }
+
+    private static void addValidated(Field field, Entry entry, Map<String, Entry> result, String rater) {
+        if (!field.accepts(entry) || "NOT_APPLICABLE".equals(entry.answerState())) throw invalidEntry(entry);
+        var value = field.type() == MmseFields.Type.CHOICE && entry.value() != null
+                ? MmseFields.canonicalChoice(entry.value()) : entry.value();
+        Entry normalized = new Entry(entry.fieldId(), entry.occurrenceKey(), entry.answerState(), value, rater);
+        if (result.putIfAbsent(entry.key(), normalized) != null) throw invalidEntry(entry);
+    }
+
+    private static MmseFailure invalidEntry(Entry entry) {
+        return MmseFailure.validation(List.of(new FieldError(entry.fieldId(), entry.occurrenceKey(),
+                null, "值、缺失状态或实例不合法")));
     }
 
     @Transactional
@@ -578,7 +636,7 @@ public class MmseService {
 
     private static LinkedHashMap<String, Entry> byId(List<Entry> entries) {
         var result = new LinkedHashMap<String, Entry>();
-        entries.forEach(entry -> result.put(entry.fieldId(), entry));
+        entries.forEach(entry -> result.put(entry.key(), entry));
         return result;
     }
 
@@ -592,6 +650,14 @@ public class MmseService {
             }
         }
         return Map.of("answers", answers, "scores", scores);
+    }
+
+    private static void addReference(Map<String, Object> result, Scale scale, List<Entry> entries) {
+        Integer minimum = scale.referenceMinimum();
+        if (minimum == null) return;
+        entries.stream().filter(entry -> scale.field(entry.fieldId()).type() == MmseFields.Type.DERIVED)
+                .findFirst().ifPresent(total -> result.put("scoreReference", Map.of(
+                        "minimumInclusive", minimum, "meetsMinimum", total.value().asInt() >= minimum)));
     }
 
     private static Map<String, Object> summary(Scale scale, String recordId, String status, long revision) {

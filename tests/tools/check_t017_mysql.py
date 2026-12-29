@@ -215,7 +215,7 @@ def exercise(base, sql, mmse, verify):
     print("DOCTOR login, creation, query and two-hospital isolation passed")
     if mmse:
         for name in ("001_assessment_mmse.sql", "002_scale_record_change.sql", "003_assessment_profile_and_evidence.sql",
-                     "014_exchange.sql"):
+                     "014_exchange.sql", "016_selected_rating.sql"):
             sql((BACKEND / "db/migrations" / name).read_text(encoding="utf-8"))
         exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family, history, verify)
     else:
@@ -394,6 +394,7 @@ def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family,
     assert visible["total"] == 1 and visible["items"][0]["statusCounts"] == {"DRAFT": 1}
     assert "MMSE" not in json.dumps(visible)
     exercise_representative(base, sql, admin, doctor, other, family)
+    exercise_scoring_batch(base, sql, admin, doctor, family)
     admin("/access-grants/" + doctor_grant + "/revoke", {})
     doctor(record, status=404)
     doctor(history, status=404)
@@ -537,6 +538,108 @@ def exercise_representative(base, sql, admin, doctor, other, family):
                " WHERE s.scale_code='faq' AND r.field_code='total' AND JSON_UNQUOTE(r.value)='0'") == "1"
     admin("/access-grants/" + family_grant + "/revoke", {})
     print("T-018 representatives: SCD-Q9, FAQ, A/B rules, profile snapshot, reuse and MMSE evidence passed")
+
+
+def exercise_scoring_batch(base, sql, admin, doctor, family):
+    history = "/patients/1/assessments"
+    requested = ("GDS", "HAMA", "HAMD", "ESS")
+    assessment = doctor(history, dict(assessedAt="2026-01-08T08:00:00+08:00", scales=[
+        dict(scaleCode=code, scaleVersion="1") for code in requested
+    ]), 201)
+    records = {record["scaleCode"]: "/scale-records/" + record["recordId"]
+               for record in assessment["records"]}
+    staff = Client(base, "staff").request
+    for code, count in zip(requested, (16, 15, 36, 9)):
+        path = records[code]
+        field_config = doctor(path + "/configuration")
+        assert field_config["scaleVersion"] == "1" and len(field_config["fields"]) == count
+        family(path, status=404)
+
+    def inputs(code, grades, occurrence="default"):
+        field_type = "rating" if code in ("HAMA", "HAMD") else "answer"
+        return [dict(fieldId=f"{code.lower()}.item_{item:02}.{field_type}", occurrenceKey=occurrence,
+                     answerState="ANSWERED", value=grade) for item, grade in enumerate(grades, 1)]
+
+    def save(client, code, rev, changes, status=200):
+        group = "scoreChanges" if code in ("HAMA", "HAMD") else "changes"
+        return client(records[code] + "/answers", {"expectedRevision": rev, group: changes}, status, "PATCH")
+
+    def totals(response):
+        return {entry["occurrenceKey"]: entry["value"] for entry in response["scores"]
+                if entry["fieldId"].endswith(".total_score")}
+
+    def submit(code, rev, status=201):
+        return doctor(records[code] + "/submissions", {"expectedRevision": rev}, status)
+
+    def review(code, submission, rev, status=201, **payload):
+        path = records[code] + "/submissions/" + submission["submissionId"]
+        return doctor(path + "/review", dict(expectedRevision=rev, decision="APPROVE", **payload), status)
+
+    reverse = {1, 5, 7, 11, 13}
+    zero_gds = [int(item in reverse) for item in range(1, 16)]
+    assert totals(save(doctor, "GDS", 0, inputs("GDS", zero_gds[:1]))) == {}
+    submit("GDS", 1, 422)
+    save(doctor, "GDS", 1, inputs("GDS", [2]), 422)
+    assert totals(save(doctor, "GDS", 1, inputs("GDS", zero_gds))) == {"default": 0}
+    assert totals(doctor(records["GDS"])) == {"default": 0}
+    assert totals(save(doctor, "GDS", 2, inputs("GDS", [1 - grade for grade in zero_gds]))) == {"default": 15}
+    review("GDS", submit("GDS", 3), 4)
+
+    partial = save(doctor, "ESS", 0, inputs("ESS", [0]))
+    assert partial["answers"][0]["value"] == 0 and totals(partial) == {}
+    assert totals(save(doctor, "ESS", 1, inputs("ESS", [0, 1, 2, 3, 0, 1, 2, 3]))) == {"default": 12}
+    assert totals(doctor(records["ESS"])) == {"default": 12}
+    review("ESS", submit("ESS", 2), 3)
+
+    save(staff, "HAMA", 0, inputs("HAMA", [0]), 403)
+    save(doctor, "HAMA", 0, inputs("HAMA", [5]), 422)
+    six = save(doctor, "HAMA", 0, inputs("HAMA", [4, 2] + [0] * 12))
+    assert totals(six) == {"default": 6} and not six["scoreReference"]["meetsMinimum"]
+    seven = save(doctor, "HAMA", 1, inputs("HAMA", [4, 3]))
+    assert totals(seven) == {"default": 7} and seven["scoreReference"] == {
+        "minimumInclusive": 7, "meetsMinimum": True}
+    assert totals(doctor(records["HAMA"])) == {"default": 7}
+    review("HAMA", submit("HAMA", 2), 3)
+
+    second_id = admin("/admin/accounts", dict(username="batch2rater", displayName="Rater 2",
+                                              password="T017-demo"), 201)["accountId"]
+    admin("/access-grants", dict(accountId=second_id, hospitalId="1", role="STAFF",
+                                actions=["READ", "ASSESS"], scaleScope=["HAMD"]), 201)
+    second = Client(base, "batch2rater").request
+    save(doctor, "HAMD", 0, inputs("HAMD", [0]), 422)
+    save(doctor, "HAMD", 0, inputs("HAMD", [0, 0, 0, 3], "rater-1"), 422)
+    assert totals(save(doctor, "HAMD", 0, inputs("HAMD", [0] * 17, "rater-1"))) == {"rater-1": 0}
+    submit("HAMD", 1, 422)
+    save(doctor, "HAMD", 1, inputs("HAMD", [1], "rater-2"), 403)
+    save(second, "HAMD", 1, inputs("HAMD", [1], "rater-1"), 403)
+    assert "EDIT" not in second(records["HAMD"])["effectiveActions"]
+    assert totals(save(second, "HAMD", 1, inputs("HAMD", [1] * 17, "rater-2"))) == {"rater-2": 17}
+    assert totals(doctor(records["HAMD"])) == {"rater-1": 0, "rater-2": 17}
+    submission = submit("HAMD", 2)
+    review("HAMD", submission, 3, 422)
+    review("HAMD", submission, 3, 422, selectedOccurrenceKey="rater-2")
+    accepted = review("HAMD", submission, 3, selectedOccurrenceKey="rater-2", reason="虚构复核依据")
+    assert review("HAMD", submission, 3, 200, selectedOccurrenceKey="rater-2", reason="虚构复核依据") == accepted
+    snapshot = doctor(records["HAMD"] + "/submissions/" + submission["submissionId"])
+    assert totals(snapshot) == {"rater-1": 0, "rater-2": 17}
+    assert snapshot["review"]["selectedOccurrenceKey"] == "rater-2"
+    assert snapshot["review"]["reason"] == "虚构复核依据"
+    assert len({entry["ratedBy"] for entry in snapshot["scores"] if "ratedBy" in entry}) == 2
+
+    def public(code, field):
+        response = records[code].rsplit("/", 1)[-1]
+        return sql(f"SELECT purpose, value_type, JSON_UNQUOTE(value) FROM scale_result "
+                   f"WHERE response_id='{response}' AND field_code='{field}'")
+
+    assert public("GDS", "q1") == "response\tchoice\t0"
+    assert public("GDS", "q1_score") == "derived\tnumber\t1"
+    assert public("GDS", "total") == "derived\tnumber\t15"
+    assert public("ESS", "situations[q1].response") == "response\tchoice\t0"
+    assert public("ESS", "total") == ""
+    assert public("HAMA", "total") == "rating\tnumber\t7"
+    assert public("HAMD", "score_01") == "rating\tnumber\t1"
+    assert public("HAMD", "total") == "derived\tnumber\t17"
+    print("T-023 batch 2: GDS, HAMA, HAMD, ESS save, scoring, readback and publication passed")
 
 
 def fake_evidence_png():

@@ -131,6 +131,7 @@ public class AccessGuard {
         var actions = EnumSet.noneOf(Action.class);
         var readable = new HashSet<String>();
         var editable = new HashSet<String>();
+        var assessable = new HashSet<String>();
         Role role = Role.OTHER;
         for (Grant grant : actor.grants()) {
             if (!grant.covers(patient.hospitalId(), patientId, "READ")
@@ -140,6 +141,7 @@ public class AccessGuard {
                 if (!GrantPolicy.includes(grant, scaleCode, field)) continue;
                 readable.add(field);
                 if (grant.permits("EDIT")) editable.add(field);
+                if (grant.medical() && grant.permits("ASSESS")) assessable.add(field);
             }
             if (!grant.medical()) continue;
             if (grant.role().equals("DOCTOR")) role = Role.DOCTOR;
@@ -150,9 +152,10 @@ public class AccessGuard {
         }
         if (!actions.contains(Action.READ)) return Optional.empty();
         if (!editable.isEmpty()) actions.add(Action.EDIT);
+        if (!assessable.isEmpty()) actions.add(Action.ASSESS);
         if (actor.medical(patient.hospitalId(), "READ")) actions.add(Action.READ_PROFILE);
         return Optional.of(new Scope(patient.hospitalCode(), patient.publicPatientId(), role,
-                Set.copyOf(actions), Set.copyOf(readable), Set.of(), Set.copyOf(editable)));
+                Set.copyOf(actions), Set.copyOf(readable), Set.copyOf(assessable), Set.copyOf(editable)));
     }
 
     public record AssessmentProfile(java.time.LocalDate birthDate, long revision) {}

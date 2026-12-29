@@ -8,6 +8,8 @@ import type {
 
 const inputTypes: Readonly<Record<string, ScaleField['type']>> = {
   CHOICE: 'single',
+  RATING: 'single',
+  DERIVED: 'integer',
   INTEGER: 'integer',
   DATE: 'date',
   TEXT: 'text',
@@ -52,6 +54,7 @@ export function normalizeScaleField({
     options: choices,
     visibleWhen,
     readOnly: field.readOnly || type === 'DERIVED',
+    manualRating: type === 'RATING',
   }
 }
 

@@ -44,9 +44,9 @@ class ScaleCatalog {
     record Spec(String id, String label, MmseFields.Type type, Boolean required, Boolean reusable,
                 Integer min, Integer max, Map<String, String> options, Condition when,
                 String publicCode, Map<String, String> publicMissingOptions, Map<String, BigDecimal> points,
-                Source source) {}
+                Source source, String publicPurpose, String publicPointsCode) {}
     private record Definition(String scaleCode, String version, String ruleVersion, String publicScale,
-                              String builtin, List<Spec> fields) {}
+                              String builtin, List<Spec> fields, List<String> ratingOccurrences, Integer referenceMinimum) {}
 
     static final class Scale {
         private final Definition definition;
@@ -90,6 +90,17 @@ class ScaleCatalog {
         String publicScale() { return definition.publicScale(); }
         boolean mmse() { return MmseFields.SCALE.equals(code()); }
         List<MmseFields.Field> fields() { return fields; }
+        boolean multiRater() { return definition.ratingOccurrences() != null; }
+        Integer referenceMinimum() { return definition.referenceMinimum(); }
+
+        List<String> occurrences() {
+            return multiRater() ? definition.ratingOccurrences() : List.of(MmseFields.DEFAULT);
+        }
+
+        boolean professionalRatings() {
+            return scored.stream().anyMatch(field -> field.type() == MmseFields.Type.RATING);
+        }
+
         MmseFields.Field field(String id) { return byId.get(id); }
 
         List<MmseFields.Entry> withTotal(Map<String, MmseFields.Entry> values) {
@@ -97,24 +108,28 @@ class ScaleCatalog {
             if (total == null) {
                 return entries;
             }
+            for (String occurrence : occurrences()) {
+                BigDecimal amount = totalFor(values, occurrence);
+                if (amount == null) continue;
+                JsonNode value = amount.stripTrailingZeros().scale() <= 0
+                        ? JsonNodeFactory.instance.numberNode(amount.intValueExact())
+                        : JsonNodeFactory.instance.numberNode(amount);
+                entries.add(new MmseFields.Entry(total.fieldId(), occurrence, "ANSWERED", value));
+            }
+            return entries;
+        }
+
+        private BigDecimal totalFor(Map<String, MmseFields.Entry> values, String occurrence) {
             BigDecimal amount = BigDecimal.ZERO;
             for (var field : scored) {
-                var entry = values.get(field.fieldId());
-                if (entry == null || !"ANSWERED".equals(entry.answerState())) {
-                    return entries;
-                }
+                var entry = values.get(MmseFields.Entry.key(field.fieldId(), occurrence));
+                if (entry == null || !"ANSWERED".equals(entry.answerState())) return null;
                 BigDecimal points = field.spec() == null ? BigDecimal.valueOf(entry.value().asInt())
                         : field.spec().points().get(MmseFields.choiceCode(entry.value()));
-                if (points == null) {
-                    return entries;
-                }
+                if (points == null) return null;
                 amount = amount.add(points);
             }
-            JsonNode value = amount.scale() <= 0 || amount.stripTrailingZeros().scale() <= 0
-                    ? JsonNodeFactory.instance.numberNode(amount.intValueExact())
-                    : JsonNodeFactory.instance.numberNode(amount);
-            entries.add(new MmseFields.Entry(total.fieldId(), MmseFields.DEFAULT, "ANSWERED", value));
-            return entries;
+            return amount;
         }
     }
 }

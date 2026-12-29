@@ -193,3 +193,9 @@ MMSE v2 增加可选的 `mmse.item_30.evidence`。原 MMSE v1 保持原字段与
 
 - 隔离 MySQL 8.4.11 上启用 `AD_SCALE_MMSE_TEST=isolated` 运行 Maven `clean verify`，15 项 JUnit 全部通过。另行核对 35 个代表字段的原件定位、规则版本和适用的公共字段，现有字典合并测试 9 项通过。
 - 在另一套隔离库运行 `python -B tests/tools/check_t017_mysql.py --mmse --results-zip <v1.0.0-zip>`，300 次正式会话 HTTP 检查全部通过。覆盖 SCD-Q9 半分、FAQ 主动 NA 和 0 分、A/B 条件及合并发布、档案更改后旧快照保持、明确复用、证据格式与跨记录关联拒绝、MMSE v1/v2 重启回读。独立运行同版 `verify-mysql.sql` 返回零行问题。
+
+### T-023 第二批量表部署
+
+部署包含 GDS、HAMA、HAMD、ESS v1 的后端前，对已有库应用 [016_selected_rating.sql](db/migrations/016_selected_rating.sql)，再发布前端。该迁移仅给 `scale_submission` 增加可空的 HAMD 评定选择列，原有答卷及快照无需重写。若库尚未建好，应先执行 001–003、010–014 及目标版本已交付的其他迁移。
+
+接口及权限见 [API §3.5](../docs/week1/api.md#35-gdshamahamdess-v1)。用 `python -B tests/tools/check_t017_mysql.py --exchange --results-zip <v1.0.0 原包>` 在临时 MySQL 库跑四表和旧流程回归。

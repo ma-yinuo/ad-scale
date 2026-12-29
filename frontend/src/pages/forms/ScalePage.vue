@@ -69,7 +69,11 @@ const saveError = ref('')
 const needsReload = ref(false)
 const savedMessage = ref('')
 const errorSummary = ref<HTMLElement>()
-const canEdit = computed(() => record.value?.effectiveActions.includes('EDIT'))
+const canEdit = computed(() =>
+  record.value?.effectiveActions.some(
+    (action) => action === 'EDIT' || action === 'ASSESS',
+  ),
+)
 const dirty = computed(() => Object.keys(changes.value).length > 0)
 const conflicts = computed(() =>
   fields.value.filter((field) => conflictKeys.value.includes(key(field))),
@@ -90,6 +94,9 @@ const writableChanges = computed(() =>
     .flatMap((field) =>
       changes.value[key(field)] ? [changes.value[key(field)]!] : [],
     ),
+)
+const ratingKeys = computed(
+  () => new Set(fields.value.filter((field) => field.manualRating).map(key)),
 )
 const visibleQuestions = computed(() =>
   visible.value.filter((field) => !field.readOnly),
@@ -218,11 +225,16 @@ async function load(keepChanges = false, afterSave = false) {
       if (detail.status === 'PENDING_REVIEW') {
         try {
           const history = await apiGet<Page<Assessment>>(
-            '/patients/' + encodeURIComponent(patientId) + '/assessments?page=1&size=100',
+            '/patients/' +
+              encodeURIComponent(patientId) +
+              '/assessments?page=1&size=100',
           )
           for (const item of history.items) {
             for (const entry of item.records) {
-              if (entry.recordId === detail.recordId && entry.latestSubmissionId) {
+              if (
+                entry.recordId === detail.recordId &&
+                entry.latestSubmissionId
+              ) {
                 query.submissionId = entry.latestSubmissionId
                 query.assessedAt = item.assessedAt
               }
@@ -325,12 +337,22 @@ async function save() {
   try {
     const result = await apiWrite<DraftResult>(path + '/answers', 'PATCH', {
       expectedRevision: record.value.revision,
-      changes: writableChanges.value,
+      changes: writableChanges.value.filter(
+        (answer) => !ratingKeys.value.has(key(answer)),
+      ),
+      scoreChanges: writableChanges.value.filter((answer) =>
+        ratingKeys.value.has(key(answer)),
+      ),
     })
     // The PATCH response contains affected answers. Reload the full record and current permissions.
     Object.assign(
       saved.value,
-      Object.fromEntries(result.answers.map((answer) => [key(answer), answer])),
+      Object.fromEntries(
+        [...result.answers, ...(result.scores ?? [])].map((answer) => [
+          key(answer),
+          answer,
+        ]),
+      ),
     )
     record.value = {
       ...record.value,
@@ -437,6 +459,10 @@ onBeforeRouteLeave(
   <div v-if="record" class="scale-workspace">
     <form class="scale-form" @submit.prevent="save">
       <p v-if="!canEdit" class="muted">此记录当前仅可查看。</p>
+      <p v-if="record?.scoreReference" class="muted">
+        参考阈值 ≥{{ record.scoreReference.minimumInclusive }} 分，
+        {{ record.scoreReference.meetsMinimum ? '已达到阈值' : '低于阈值' }}。
+      </p>
       <section
         v-if="conflicts.length"
         class="panel stack"
