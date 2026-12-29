@@ -92,6 +92,36 @@ public class AccessGuard {
                 .map(Grant::hospitalId).collect(Collectors.toUnmodifiableSet());
     }
 
+    public record ReportScope(List<Grant> grants) {
+        public Set<Long> hospitals() {
+            return grants.stream().map(g -> Long.valueOf(g.hospitalId())).collect(Collectors.toSet());
+        }
+
+        public boolean allows(String hospital, String patient, String scale, String field, boolean evidence) {
+            return grants.stream().anyMatch(g -> g.covers(hospital, patient, "READ")
+                    && (!evidence || g.medical()) && GrantPolicy.includes(g, scale, field));
+        }
+    }
+
+    /** 查询和统计分别校验。READ 与所需操作必须来自同一条授权。 */
+    public ReportScope reportScope(Actor actor, String action, String hospital, String patient, String scale) {
+        if (patient != null) {
+            String owner = requirePatient(actor, requirePatientKey(patient), "READ");
+            if (hospital != null && !hospital.equals(owner)) throw new Failure(404, "NOT_FOUND");
+            hospital = owner;
+        }
+        String target = hospital;
+        var visible = actor.grants().stream().filter(g -> g.permits("READ")
+                && (target == null || target.equals(g.hospitalId()))
+                && (patient == null || g.patientId() == null || patient.equals(g.patientId()))
+                && (scale == null || GrantPolicy.includes(g, scale, null))).toList();
+        if (visible.isEmpty() && (target != null || scale != null)) throw new Failure(404, "NOT_FOUND");
+        var grants = visible.stream().filter(g -> g.permits(action)).toList();
+        if (grants.isEmpty()) throw new Failure(403, "FORBIDDEN");
+        if (!records.available()) throw new Failure(409, "CONFIGURATION_UNAVAILABLE");
+        return new ReportScope(grants);
+    }
+
     // 与 T-018 的路径参数一致，不让 01、+1 等别名解析到同一个档案。
     static Long patientKey(String raw) {
         try {

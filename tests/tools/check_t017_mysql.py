@@ -1267,7 +1267,7 @@ def application(work, db_port, password):
             app.wait(timeout=30)
 
 
-def run(work, mmse, verify, exchange=False):
+def run(work, mmse, verify, exchange=False, reports=False):
     db_port = port()
     password = secrets.token_hex(24)
     # Independent datadir and random password. No commands target the workstation's MySQL service.
@@ -1342,6 +1342,9 @@ def run(work, mmse, verify, exchange=False):
             if mmse:
                 from check_t024_attachments import exercise_attachments
                 exercise_attachments(base, sql, Client, work / "private evidence", fake_evidence_png())
+            if reports:
+                from check_t025_reports import exercise_reports
+                exercise_reports(base, sql, Client, imported[0])
         print("T-017 HTTP/MySQL checks passed including application restart")
     finally:
         if db.poll() is None:
@@ -1358,9 +1361,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--mmse", action="store_true", help="Require T-018 migration and APIs in the built backend")
     parser.add_argument("--exchange", action="store_true", help="Include T-018 and T-021 two-hospital JSON exchange")
+    parser.add_argument("--reports", action="store_true", help="Include T-021 and T-025 history and statistics")
     parser.add_argument("--results-zip", type=Path, help="Run verify-mysql.sql from the v1.0.0 package after MMSE approval")
     parser.add_argument("--backend", type=Path, help="Use an isolated combined backend build")
     options = parser.parse_args()
+    options.exchange = options.exchange or options.reports
     options.mmse = options.mmse or options.exchange
     if options.backend:
         BACKEND = options.backend.resolve()
@@ -1374,4 +1379,4 @@ if __name__ == "__main__":
     runtime = BACKEND / "runtime"
     runtime.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=runtime) as directory:
-        run(Path(directory), options.mmse, verify, options.exchange)
+        run(Path(directory), options.mmse, verify, options.exchange, options.reports)
