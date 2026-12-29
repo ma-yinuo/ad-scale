@@ -46,7 +46,8 @@ class ScaleCatalog {
                 String publicCode, Map<String, String> publicMissingOptions, Map<String, BigDecimal> points,
                 Source source, String publicPurpose, String publicPointsCode, String publicValueType,
                 Boolean allowUnable, Boolean allowNotChecked, Boolean readOnly, Boolean doctorOnly,
-                Integer maxLength, String pattern) {}
+                Integer maxLength, String pattern, Boolean allowEmpty, List<String> occurrences,
+                String publicDurationUnit) {}
     private record Definition(String scaleCode, String version, String ruleVersion, String publicScale,
                               String builtin, List<Spec> fields, List<String> ratingOccurrences, Integer referenceMinimum) {}
 
@@ -97,6 +98,13 @@ class ScaleCatalog {
 
         List<String> occurrences() {
             return multiRater() ? definition.ratingOccurrences() : List.of(MmseFields.DEFAULT);
+        }
+
+        List<String> occurrences(MmseFields.Field field) {
+            if (field.spec() != null && field.spec().occurrences() != null && !field.spec().occurrences().isEmpty()) {
+                return field.spec().occurrences();
+            }
+            return occurrences();
         }
 
         boolean professionalRatings() {

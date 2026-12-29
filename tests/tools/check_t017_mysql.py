@@ -397,6 +397,7 @@ def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family,
     exercise_scoring_batch(base, sql, admin, doctor, family)
     exercise_batch3(base, sql, admin, doctor, family)
     exercise_batch4(base, sql, admin, doctor, family)
+    exercise_batch5(base, sql, admin, doctor, family)
     admin("/access-grants/" + doctor_grant + "/revoke", {})
     doctor(record, status=404)
     doctor(history, status=404)
@@ -901,6 +902,125 @@ def exercise_batch4(base, sql, admin, doctor, family):
     assert pub("DIAGNOSIS", "k_date") == "follow_up\tdate\t\"2026-07-10\"\tanswered\t-"
     admin(f"/access-grants/{lifestyle_grant}/revoke", {})
     print("T-023 batch 4: 9 clinical/interview/lifestyle modules, cascade, roles and publication passed")
+
+
+def exercise_batch5(base, sql, admin, doctor, family):
+    history = "/patients/1/assessments"
+    staff = Client(base, "staff").request
+
+    a1 = doctor(history, dict(assessedAt="2026-01-11T08:00:00+08:00", scales=[
+        dict(scaleCode=code, scaleVersion="1")
+        for code in ("VFT", "STT", "ADAS-Cog", "CDR", "LOGICAL-MEMORY")
+    ]), 201)
+    a2 = doctor(history, dict(assessedAt="2026-01-11T09:00:00+08:00", scales=[
+        dict(scaleCode=code, scaleVersion="1")
+        for code in ("MOCA-B", "AVLT", "BNT", "MES")
+    ]), 201)
+    records = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a1["records"] + a2["records"]}
+
+    for code, count in (("VFT", 5), ("STT", 10), ("ADAS-Cog", 13), ("CDR", 37),
+                        ("LOGICAL-MEMORY", 73), ("MOCA-B", 97), ("AVLT", 110), ("BNT", 121), ("MES", 148)):
+        cfg = doctor(records[code] + "/configuration")
+        assert cfg["scaleVersion"] == "1" and len(cfg["fields"]) == count
+
+    def patch(client, code, rev, changes, status=200):
+        return client(records[code] + "/answers", {"expectedRevision": rev, "changes": changes}, status, "PATCH")
+
+    def entry(fid, val, occ="default", state="ANSWERED"):
+        return dict(fieldId=fid, occurrenceKey=occ, answerState=state, value=val)
+
+    def submit_and_approve(code, rev):
+        sub = doctor(records[code] + "/submissions", {"expectedRevision": rev}, 201)
+        return doctor(records[code] + "/submissions/" + sub["submissionId"] + "/review",
+                      {"expectedRevision": rev + 1, "decision": "APPROVE"}, 201)
+
+    # 1. VFT: ordered texts (including empty []) + rating total + public publication
+    patch(staff, "VFT", 0, [
+        entry("vft.period_1.words", ["猫", "狗", "猫"]),
+        entry("vft.period_2.words", ["马"]),
+        entry("vft.period_3.words", []),
+        entry("vft.period_4.words", []),
+        entry("vft.total_score", 3),
+    ])
+    submit_and_approve("VFT", 1)
+
+    # 2. STT: seconds duration + UNABLE_TO_COMPLETE + public publication
+    patch(staff, "STT", 0, [
+        entry("stt.a.practice.elapsed_seconds", 12),
+        entry("stt.a.test.elapsed_seconds", 45),
+        entry("stt.b.practice.elapsed_seconds", 18),
+        entry("stt.b.test.elapsed_seconds", 95),
+        entry("stt.b.test.prompt_count", 0),
+        entry("stt.b.test.observation", None, state="UNABLE_TO_COMPLETE"),
+    ])
+    submit_and_approve("STT", 1)
+
+    # 3. ADAS-Cog: 12 items including attention + 2-decimal HALF_UP total
+    adas_vals = [
+        entry("adas.word_recall", 1.333333),
+        entry("adas.word_recognition", 1.333333),
+    ] + [entry(f"adas.{name}", 0) for name in (
+        "naming", "commands", "construction", "ideational", "orientation",
+        "recall_instructions", "spoken_language", "word_finding", "comprehension", "attention")]
+    adas_res = patch(staff, "ADAS-Cog", 0, adas_vals)
+    assert any(s["fieldId"] == "adas.total" and abs(s["value"] - 2.67) < 1e-9 for s in adas_res["scores"])
+    submit_and_approve("ADAS-Cog", 1)
+
+    # 4. CDR: 3 independent trials on name_address_repeat + [] + cdr.sb
+    cdr_vals = [
+        entry("cdr.subj.name_address_repeat", [], occ="trial-1"),
+        entry("cdr.subj.name_address_repeat", ["1", "2"], occ="trial-2"),
+        entry("cdr.subj.name_address_recall", []),
+        entry("cdr.global", "0.5"),
+        entry("cdr.domain.memory", "0.5"),
+        entry("cdr.domain.orientation", "0"),
+        entry("cdr.domain.judgment", "0.5"),
+        entry("cdr.domain.social", "0"),
+        entry("cdr.domain.home_hobby", "0.5"),
+        entry("cdr.domain.selfcare", "0"),
+    ]
+    cdr_res = patch(staff, "CDR", 0, cdr_vals)
+    assert any(s["fieldId"] == "cdr.sb" and abs(s["value"] - 1.5) < 1e-9 for s in cdr_res["scores"])
+    submit_and_approve("CDR", 1)
+
+    # 5. LOGICAL-MEMORY, MOCA-B, AVLT, BNT, MES: save & approve
+    patch(staff, "LOGICAL-MEMORY", 0, [
+        entry("logical_memory.delayed.spoken", "看电视"),
+        entry("logical_memory.reported_score", 12),
+    ])
+    submit_and_approve("LOGICAL-MEMORY", 1)
+
+    patch(staff, "MOCA-B", 0, [
+        entry("moca_b.recall.immediate_1.spoken", ["桃花", "萝卜"]),
+        entry("moca_b.calculation.correct_slots", ["①", "②"]),
+    ])
+    submit_and_approve("MOCA-B", 1)
+
+    patch(staff, "AVLT", 0, [entry("avlt.n1.spoken", ["大衣", "司机"]), entry("avlt.n1.score", 2)])
+    submit_and_approve("AVLT", 1)
+
+    patch(staff, "BNT", 0, [
+        entry("bnt.item_14.initial_answer", "树"),
+        entry("bnt.item_14.cue_attempts", [{"type": "语义", "answer": "植物"}]),
+    ])
+    submit_and_approve("BNT", 1)
+
+    patch(staff, "MES", 0, [
+        entry("mes.recall_1.score", 8),
+        entry("mes.total_score", 82),
+    ])
+    submit_and_approve("MES", 1)
+
+    def pub(code, field):
+        response = records[code].rsplit("/", 1)[-1]
+        return sql(f"SELECT purpose, value_type, COALESCE(CAST(value AS CHAR), ''), answer_state "
+                   f"FROM scale_result WHERE response_id='{response}' AND field_code='{field}'")
+
+    assert pub("VFT", "animals[seconds_01_15].words") == 'response\ttexts\t["猫", "狗", "猫"]\tanswered'
+    assert pub("VFT", "correct_count") == "rating\tnumber\t3\tanswered"
+    assert pub("STT", "a_test_elapsed") == "response\tduration\t45\tanswered"
+    assert pub("STT", "b_test_elapsed") == "response\tduration\t95\tanswered"
+    print("T-023 batch 5: VFT, STT, ADAS-Cog, CDR, LOGICAL-MEMORY, MOCA-B, AVLT, BNT, MES passed")
 
 
 def fake_evidence_png():

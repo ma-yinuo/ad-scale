@@ -210,9 +210,9 @@ public class MmseService {
         Scale scale = bound(record);
         var result = summary(scale, record.id(), record.status(), record.revision());
         var values = draftValues(scale, record);
-        result.put("fields", scale.occurrences().stream()
-                .flatMap(occurrence -> scale.fields().stream().filter(field -> canRead(field, scope))
-                        .map(field -> fieldConfig(field, values, occurrence,
+        result.put("fields", scale.fields().stream().filter(field -> canRead(field, scope))
+                .flatMap(field -> scale.occurrences(field).stream()
+                        .map(occurrence -> fieldConfig(field, values, occurrence,
                                 mayRateOccurrence(scale, values, occurrence, actor.getName()))))
                 .toList());
         result.put("editableFieldIds", editableFields(scale, record, scope, values, actor.getName()));
@@ -292,12 +292,14 @@ public class MmseService {
     }
 
     static void requireComplete(Scale scale, Map<String, Entry> answers) {
-        List<FieldError> missing = scale.occurrences().stream().flatMap(occurrence -> scale.fields().stream()
+        List<FieldError> missing = scale.fields().stream()
                 .filter(field -> field.required() && field.applicable(answers))
-                .filter(field -> {
-                    Entry answer = answers.get(Entry.key(field.fieldId(), occurrence));
-                    return answer == null || "UNANSWERED".equals(answer.answerState());
-                }).map(field -> new FieldError(field.fieldId(), occurrence, null, "请填写当前适用的必填字段")))
+                .flatMap(field -> scale.occurrences(field).stream()
+                        .filter(occurrence -> {
+                            Entry answer = answers.get(Entry.key(field.fieldId(), occurrence));
+                            return answer == null || "UNANSWERED".equals(answer.answerState());
+                        })
+                        .map(occurrence -> new FieldError(field.fieldId(), occurrence, null, "请填写当前适用的必填字段")))
                 .toList();
         if (!missing.isEmpty()) {
             throw MmseFailure.validation(missing);
@@ -474,7 +476,15 @@ public class MmseService {
         config.put("type", field.type().name());
         config.put("occurrenceKey", occurrence);
         if (!MmseFields.DEFAULT.equals(occurrence)) {
-            config.put("section", "rater-1".equals(occurrence) ? "评定一" : "评定二");
+            String section = switch (occurrence) {
+                case "rater-1" -> "评定一";
+                case "rater-2" -> "评定二";
+                case "trial-1" -> "第 1 遍";
+                case "trial-2" -> "第 2 遍";
+                case "trial-3" -> "第 3 遍";
+                default -> occurrence;
+            };
+            config.put("section", section);
         }
         if (!mayRate || field.type() == MmseFields.Type.DERIVED
                 || (field.spec() != null && Boolean.TRUE.equals(field.spec().readOnly()))) config.put("readOnly", true);
@@ -570,7 +580,7 @@ public class MmseService {
                 throw MmseFailure.forbidden();
             }
             String occurrence = entry.occurrenceKey();
-            if (occurrence == null || !scale.occurrences().contains(occurrence)) throw invalidEntry(entry);
+            if (occurrence == null || !scale.occurrences(field).contains(occurrence)) throw invalidEntry(entry);
             if (!mayRateOccurrence(scale, existing, occurrence, account)
                     || !mayRateOccurrence(scale, result, occurrence, account)) {
                 throw MmseFailure.forbidden();

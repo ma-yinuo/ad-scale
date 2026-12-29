@@ -25,7 +25,7 @@ final class MmseFields {
     static final List<Field> RETRIES = FIELDS.stream().filter(field -> field.conditionFieldId() != null).toList();
     private static final Map<String, Field> BY_ID = index();
 
-    enum Type { TEXT, TEXTS, BOOLEAN, SCORE, RATING, DERIVED, CHOICE, INTEGER, INTEGER_OR_NA, NUMBER, DATE, TIME, ATTACHMENT }
+    enum Type { TEXT, TEXTS, RECORDS, BOOLEAN, SCORE, RATING, DERIVED, CHOICE, CHOICES, INTEGER, INTEGER_OR_NA, NUMBER, DATE, TIME, ATTACHMENT }
 
     record Field(String fieldId, Type type, String publicCode, String permissionFieldId, String conditionFieldId,
                  ScaleCatalog.Spec spec) {
@@ -74,10 +74,12 @@ final class MmseFields {
                 case TEXT -> validText(value)
                         && (spec == null || spec.maxLength() == null || value.asString().length() <= spec.maxLength())
                         && (spec == null || spec.pattern() == null || value.asString().matches(spec.pattern()));
-                case TEXTS -> value.isArray() && !value.isEmpty() && value.size() <= 5 && validTexts(value);
+                case TEXTS -> value.isArray() && (allowEmpty() || !value.isEmpty()) && value.size() <= 30 && validTexts(value);
+                case RECORDS -> value.isArray() && (allowEmpty() || !value.isEmpty()) && value.size() <= 50 && validRecords(value);
                 case BOOLEAN -> value.isBoolean();
                 case RATING -> value.isIntegralNumber() && spec.options().containsKey(choiceCode(value));
                 case CHOICE -> (value.isString() || value.isIntegralNumber()) && spec.options().containsKey(choiceCode(value));
+                case CHOICES -> validChoices(value);
                 case INTEGER -> value.isIntegralNumber() && value.canConvertToInt()
                         && value.asInt() >= spec.min() && value.asInt() <= spec.max();
                 case INTEGER_OR_NA -> ("NA".equals(choiceCode(value)) && value.isString())
@@ -91,6 +93,24 @@ final class MmseFields {
                 case ATTACHMENT -> value.isString() && value.asString().matches("[0-9a-f-]{36}");
                 case DERIVED -> false;
             };
+        }
+
+        private boolean allowEmpty() {
+            return spec != null && Boolean.TRUE.equals(spec.allowEmpty());
+        }
+
+        private boolean validChoices(JsonNode value) {
+            if (!value.isArray()) return false;
+            if (value.isEmpty()) return allowEmpty();
+            var seen = new java.util.HashSet<String>();
+            for (JsonNode option : value) {
+                String code = choiceCode(option);
+                if ((!option.isString() && !option.isIntegralNumber())
+                        || !spec.options().containsKey(code) || !seen.add(code)) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         boolean score() {
@@ -153,6 +173,16 @@ final class MmseFields {
         private static boolean validTexts(JsonNode value) {
             for (int i = 0; i < value.size(); i++) {
                 if (!validText(value.get(i))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static boolean validRecords(JsonNode value) {
+            for (int i = 0; i < value.size(); i++) {
+                JsonNode item = value.get(i);
+                if (item == null || item.isNull() || (!item.isObject() && !validText(item))) {
                     return false;
                 }
             }

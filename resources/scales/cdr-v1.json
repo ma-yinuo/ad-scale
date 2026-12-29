@@ -1,0 +1,515 @@
+{
+  "scaleCode": "CDR",
+  "version": "1",
+  "ruleVersion": "ad-course-cdr-v1",
+  "fields": [
+    {
+      "id": "cdr.inf.memory_record",
+      "label": "知情者访谈·记忆",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "1",
+        "item": "（1）第9题"
+      },
+      "type": "TEXT"
+    },
+    {
+      "id": "cdr.inf.orientation_record",
+      "label": "知情者访谈·定向",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "2",
+        "item": "（2）第1–8题"
+      },
+      "type": "TEXT"
+    },
+    {
+      "id": "cdr.inf.judgment_record",
+      "label": "知情者访谈·判断与解决问题",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "2",
+        "item": "（3）第1–6题"
+      },
+      "type": "TEXT"
+    },
+    {
+      "id": "cdr.inf.social_record",
+      "label": "知情者访谈·社会活动",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "3",
+        "item": "（4）第1–12题"
+      },
+      "type": "TEXT"
+    },
+    {
+      "id": "cdr.inf.home_hobby_record",
+      "label": "知情者访谈·家务与爱好",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "3",
+        "item": "（5）第1a–5题"
+      },
+      "type": "TEXT"
+    },
+    {
+      "id": "cdr.inf.selfcare_record",
+      "label": "知情者访谈·个人生活自理",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "4",
+        "item": "（6）穿衣/清洁/吃饭/括约肌"
+      },
+      "type": "TEXT"
+    },
+    {
+      "id": "cdr.subj.orientation_date",
+      "label": "定向·今天是几号",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "5",
+        "item": "1"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "正确",
+        "2": "不正确"
+      }
+    },
+    {
+      "id": "cdr.subj.name_address_recall",
+      "label": "姓名地址延迟回忆正确成分",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "5",
+        "item": "10 延迟回忆"
+      },
+      "type": "CHOICES",
+      "allowEmpty": true,
+      "options": {
+        "1": "张丹",
+        "2": "北京市",
+        "3": "王府井街",
+        "4": "42号"
+      }
+    },
+    {
+      "id": "cdr.subj.orientation_week",
+      "label": "定向·今天是星期几",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "5",
+        "item": "2"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "正确",
+        "2": "不正确"
+      }
+    },
+    {
+      "id": "cdr.subj.memory_week",
+      "label": "受试者复述一周内事件的正确程度",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "5",
+        "item": "2a（一周内）"
+      },
+      "type": "CHOICE",
+      "options": {
+        "0": "大部分正确",
+        "0.5": "部分正确",
+        "1": "大部分不正确"
+      }
+    },
+    {
+      "id": "cdr.subj.memory_month",
+      "label": "受试者复述一月内事件的正确程度",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "5",
+        "item": "2b（一月内）"
+      },
+      "type": "CHOICE",
+      "options": {
+        "0": "大部分正确",
+        "0.5": "部分正确",
+        "1": "大部分不正确"
+      }
+    },
+    {
+      "id": "cdr.subj.orientation_month",
+      "label": "定向·现在是几月份",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "5",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "正确",
+        "2": "不正确"
+      }
+    },
+    {
+      "id": "cdr.subj.name_address_repeat",
+      "label": "姓名地址即时复述正确成分",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "5",
+        "item": "3 复述"
+      },
+      "type": "CHOICES",
+      "allowEmpty": true,
+      "options": {
+        "1": "张丹",
+        "2": "北京市",
+        "3": "王府井街",
+        "4": "42号"
+      },
+      "occurrences": [
+        "trial-1",
+        "trial-2",
+        "trial-3"
+      ]
+    },
+    {
+      "id": "cdr.subj.sim_vegetable",
+      "label": "相似性·萝卜……菜花",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "6",
+        "item": "1"
+      },
+      "type": "CHOICE",
+      "options": {
+        "0": "蔬菜",
+        "1": "吃的东西、生长的东西、能做饭的东西等",
+        "2": "回答不切题"
+      }
+    },
+    {
+      "id": "cdr.subj.sim_furniture",
+      "label": "相似性·书桌……书架",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "6",
+        "item": "2"
+      },
+      "type": "CHOICE",
+      "options": {
+        "0": "家具，办公家具，都是放书用的",
+        "1": "木头的，有腿",
+        "2": "回答不切题"
+      }
+    },
+    {
+      "id": "cdr.subj.diff_lie",
+      "label": "区别·谎言……错误",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "6",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "options": {
+        "0": "一个故意，一个无意",
+        "1": "一个不好，一个好",
+        "2": "其他答案，差不多"
+      }
+    },
+    {
+      "id": "cdr.subj.diff_river",
+      "label": "区别·河流……运河",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "6",
+        "item": "4"
+      },
+      "type": "CHOICE",
+      "options": {
+        "0": "一个天然，一个人工",
+        "2": "其它答案"
+      }
+    },
+    {
+      "id": "cdr.subj.orientation_year",
+      "label": "定向·今年是哪一年",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "6",
+        "item": "4"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "正确",
+        "2": "不正确"
+      }
+    },
+    {
+      "id": "cdr.subj.calc_1yuan",
+      "label": "计算·1 元等于多少个 5 分",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "6",
+        "item": "5"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "正确",
+        "2": "不正确"
+      }
+    },
+    {
+      "id": "cdr.subj.orientation_place",
+      "label": "定向·这个地方的名称",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "6",
+        "item": "5"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "正确",
+        "2": "不正确"
+      }
+    },
+    {
+      "id": "cdr.subj.calc_6yuan",
+      "label": "计算·6 元 7 角 5 分等于多少个 2 角 5 分",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "6",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "正确",
+        "2": "不正确"
+      }
+    },
+    {
+      "id": "cdr.subj.orientation_city",
+      "label": "定向·我们住在哪个城市或城镇",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "6",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "正确",
+        "2": "不正确"
+      }
+    },
+    {
+      "id": "cdr.subj.calc_20minus3",
+      "label": "计算·从 20 连续减 3",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "6",
+        "item": "7"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "正确",
+        "2": "不正确"
+      }
+    },
+    {
+      "id": "cdr.subj.orientation_time",
+      "label": "定向·现在几点",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "6",
+        "item": "7"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "正确",
+        "2": "不正确"
+      }
+    },
+    {
+      "id": "cdr.subj.judge_city",
+      "label": "判断·陌生城市如何找到单位",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "6",
+        "item": "8"
+      },
+      "type": "CHOICE",
+      "options": {
+        "0": "问路边的行人或警察，查地图，打114查询",
+        "1": "其他不佳的答案",
+        "2": "没有明确的反应"
+      }
+    },
+    {
+      "id": "cdr.subj.orientation_person",
+      "label": "定向·陪他／她来的人是谁",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "6",
+        "item": "8"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "正确",
+        "2": "不正确"
+      }
+    },
+    {
+      "id": "cdr.subj.judge_insight",
+      "label": "判断·对自身能力减退与就诊原因的理解",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "6",
+        "item": "9"
+      },
+      "type": "CHOICE",
+      "options": {
+        "1": "自知力好",
+        "2": "有部分自知力",
+        "3": "无自知力"
+      }
+    },
+    {
+      "id": "cdr.global",
+      "label": "CDR 整体评分",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "7",
+        "item": "CDR 整体评分"
+      },
+      "type": "CHOICE",
+      "options": {
+        "0": "健康",
+        "0.5": "可疑痴呆",
+        "1": "轻度痴呆",
+        "2": "中度痴呆",
+        "3": "重度痴呆"
+      },
+      "required": true
+    },
+    {
+      "id": "cdr.domain.memory",
+      "label": "记忆（M）",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "8",
+        "item": "1 记忆力"
+      },
+      "type": "CHOICE",
+      "options": {
+        "0": "健康",
+        "0.5": "可疑痴呆",
+        "1": "轻度痴呆",
+        "2": "中度痴呆",
+        "3": "重度痴呆"
+      },
+      "required": true
+    },
+    {
+      "id": "cdr.domain.orientation",
+      "label": "定向力",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "8",
+        "item": "2 定向力"
+      },
+      "type": "CHOICE",
+      "options": {
+        "0": "健康",
+        "0.5": "可疑痴呆",
+        "1": "轻度痴呆",
+        "2": "中度痴呆",
+        "3": "重度痴呆"
+      },
+      "required": true
+    },
+    {
+      "id": "cdr.domain.judgment",
+      "label": "判断与解决问题的能力",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "8",
+        "item": "3 判断与解决问题的能力"
+      },
+      "type": "CHOICE",
+      "options": {
+        "0": "健康",
+        "0.5": "可疑痴呆",
+        "1": "轻度痴呆",
+        "2": "中度痴呆",
+        "3": "重度痴呆"
+      },
+      "required": true
+    },
+    {
+      "id": "cdr.domain.social",
+      "label": "社会事务",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "8",
+        "item": "4 社会事务"
+      },
+      "type": "CHOICE",
+      "options": {
+        "0": "健康",
+        "0.5": "可疑痴呆",
+        "1": "轻度痴呆",
+        "2": "中度痴呆",
+        "3": "重度痴呆"
+      },
+      "required": true
+    },
+    {
+      "id": "cdr.domain.home_hobby",
+      "label": "家务与业余爱好",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "8",
+        "item": "5 家务与业余爱好"
+      },
+      "type": "CHOICE",
+      "options": {
+        "0": "健康",
+        "0.5": "可疑痴呆",
+        "1": "轻度痴呆",
+        "2": "中度痴呆",
+        "3": "重度痴呆"
+      },
+      "required": true
+    },
+    {
+      "id": "cdr.domain.selfcare",
+      "label": "个人自理能力",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "8",
+        "item": "6 个人自理能力"
+      },
+      "type": "CHOICE",
+      "options": {
+        "0": "健康",
+        "0.5": "可疑痴呆",
+        "1": "轻度痴呆",
+        "2": "中度痴呆",
+        "3": "重度痴呆"
+      },
+      "required": true
+    },
+    {
+      "id": "cdr.sb",
+      "label": "CDR-SB 各域总分",
+      "source": {
+        "materialId": "SRC-05",
+        "page": "8",
+        "item": "CDR-SB"
+      },
+      "type": "DERIVED"
+    }
+  ]
+}

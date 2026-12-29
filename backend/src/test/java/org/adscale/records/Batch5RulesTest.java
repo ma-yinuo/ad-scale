@@ -1,0 +1,110 @@
+package org.adscale.records;
+
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.JsonNodeFactory;
+
+import org.adscale.records.MmseFields.Entry;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class Batch5RulesTest {
+    private static final ScaleCatalog CATALOG = loadCatalog();
+
+    private static ScaleCatalog loadCatalog() {
+        try {
+            return new ScaleCatalog(new PathMatchingResourcePatternResolver(), JsonMapper.builder().build());
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static Entry ans(String id, String occ, JsonNode val) {
+        return new Entry(id, occ, "ANSWERED", val);
+    }
+
+    private static Entry ans(String id, BigDecimal val) {
+        return new Entry(id, MmseFields.DEFAULT, "ANSWERED", JsonNodeFactory.instance.numberNode(val));
+    }
+
+    private static Entry ans(String id, int val) {
+        return new Entry(id, MmseFields.DEFAULT, "ANSWERED", JsonNodeFactory.instance.numberNode(val));
+    }
+
+    private static Entry ans(String id, String val) {
+        return new Entry(id, MmseFields.DEFAULT, "ANSWERED", JsonNodeFactory.instance.stringNode(val));
+    }
+
+    @Test
+    void adasCogIncludesAttentionAndRoundsTotalHalfUpAtEnd() {
+        var scale = CATALOG.find("ADAS-Cog", "1");
+        assertNotNull(scale);
+        assertEquals(13, scale.fields().size());
+        var values = new LinkedHashMap<String, Entry>();
+        values.put("adas.word_recall", ans("adas.word_recall", new BigDecimal("1.333333")));
+        values.put("adas.word_recognition", ans("adas.word_recognition", new BigDecimal("1.333333")));
+        for (String id : List.of("adas.naming", "adas.commands", "adas.construction", "adas.ideational",
+                "adas.orientation", "adas.recall_instructions", "adas.spoken_language",
+                "adas.word_finding", "adas.comprehension", "adas.attention")) {
+            values.put(id, ans(id, 0));
+        }
+        var derived = scale.derive(values).entries().stream()
+                .filter(e -> "adas.total".equals(e.fieldId())).findFirst().orElseThrow();
+        // MAT-020: 4/3 + 4/3 = 2.6666... -> 2.67 (not 1.33 + 1.33 = 2.66)
+        assertEquals(new BigDecimal("2.67"), derived.value().decimalValue());
+    }
+
+    @Test
+    void cdrSupportsThreeTrialsEmptyArrayAndIndependentSb() {
+        var scale = CATALOG.find("CDR", "1");
+        assertNotNull(scale);
+        assertEquals(35, scale.fields().size());
+        var repeat = scale.field("cdr.subj.name_address_repeat");
+        assertEquals(List.of("trial-1", "trial-2", "trial-3"), scale.occurrences(repeat));
+
+        var emptyArr = JsonNodeFactory.instance.arrayNode();
+        assertTrue(repeat.accepts(ans("cdr.subj.name_address_repeat", "trial-1", emptyArr)));
+
+        var values = new LinkedHashMap<String, Entry>();
+        values.put("cdr.domain.memory", ans("cdr.domain.memory", "0.5"));
+        values.put("cdr.domain.orientation", ans("cdr.domain.orientation", "0"));
+        values.put("cdr.domain.judgment", ans("cdr.domain.judgment", "0.5"));
+        values.put("cdr.domain.social", ans("cdr.domain.social", "0"));
+        values.put("cdr.domain.home_hobby", ans("cdr.domain.home_hobby", "0.5"));
+        // Missing selfcare -> cdr.sb absent
+        assertTrue(scale.derive(values).entries().stream().noneMatch(e -> "cdr.sb".equals(e.fieldId())));
+
+        values.put("cdr.domain.selfcare", ans("cdr.domain.selfcare", "0"));
+        var sb = scale.derive(values).entries().stream()
+                .filter(e -> "cdr.sb".equals(e.fieldId())).findFirst().orElseThrow();
+        assertEquals(new BigDecimal("1.5"), sb.value().decimalValue());
+    }
+
+    @Test
+    void vftSttLogicalMemoryMocaAvltBntMesAllLoadedAndValid() {
+        assertEquals(5, CATALOG.find("VFT", "1").fields().size());
+        assertEquals(10, CATALOG.find("STT", "1").fields().size());
+        assertEquals(73, CATALOG.find("LOGICAL-MEMORY", "1").fields().size());
+        assertEquals(97, CATALOG.find("MOCA-B", "1").fields().size());
+        assertEquals(110, CATALOG.find("AVLT", "1").fields().size());
+        assertEquals(121, CATALOG.find("BNT", "1").fields().size());
+        assertEquals(148, CATALOG.find("MES", "1").fields().size());
+
+        var vft = CATALOG.find("VFT", "1");
+        assertTrue(vft.field("vft.period_3.words").accepts(
+                ans("vft.period_3.words", "default", JsonNodeFactory.instance.arrayNode())));
+
+        var bnt = CATALOG.find("BNT", "1");
+        var rec = JsonNodeFactory.instance.objectNode().put("stage", "semantic").put("response", "树");
+        var arr = JsonNodeFactory.instance.arrayNode().add(rec);
+        assertTrue(bnt.field("bnt.item_14.cue_attempts").accepts(
+                ans("bnt.item_14.cue_attempts", "default", arr)));
+    }
+}

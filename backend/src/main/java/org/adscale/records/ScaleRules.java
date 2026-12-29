@@ -40,6 +40,8 @@ final class ScaleRules {
             case "HANDEDNESS" -> deriveHandedness(values);
             case "NPI" -> deriveNpi(values);
             case "PSQI" -> derivePsqi(values);
+            case "ADAS-Cog" -> deriveAdas(values);
+            case "CDR" -> deriveCdr(values);
             default -> new Derived(scale.defaultDerived(values), Map.of());
         };
     }
@@ -257,6 +259,49 @@ final class ScaleRules {
             entries.add(derived("psqi.total_score", JsonNodeFactory.instance.numberNode(a + b + c + d + e + f + g)));
         }
         return new Derived(entries, Map.copyOf(notes));
+    }
+
+    private static Derived deriveAdas(Map<String, Entry> values) {
+        var entries = new ArrayList<>(values.values());
+        List<String> items = List.of(
+                "adas.word_recall", "adas.naming", "adas.commands", "adas.construction",
+                "adas.ideational", "adas.orientation", "adas.word_recognition", "adas.recall_instructions",
+                "adas.spoken_language", "adas.word_finding", "adas.comprehension", "adas.attention");
+        BigDecimal sum = BigDecimal.ZERO;
+        for (String id : items) {
+            Entry e = answered(values, id);
+            if (e == null) {
+                return new Derived(entries, Map.of());
+            }
+            sum = sum.add(e.value().decimalValue());
+        }
+        BigDecimal rounded = sum.setScale(2, RoundingMode.HALF_UP).stripTrailingZeros();
+        JsonNode node = rounded.scale() <= 0
+                ? JsonNodeFactory.instance.numberNode(rounded.intValueExact())
+                : JsonNodeFactory.instance.numberNode(rounded);
+        entries.add(derived("adas.total", node));
+        return new Derived(entries, Map.of());
+    }
+
+    private static Derived deriveCdr(Map<String, Entry> values) {
+        var entries = new ArrayList<>(values.values());
+        List<String> domains = List.of(
+                "cdr.domain.memory", "cdr.domain.orientation", "cdr.domain.judgment",
+                "cdr.domain.social", "cdr.domain.home_hobby", "cdr.domain.selfcare");
+        BigDecimal sb = BigDecimal.ZERO;
+        for (String id : domains) {
+            Entry e = answered(values, id);
+            if (e == null) {
+                return new Derived(entries, Map.of());
+            }
+            sb = sb.add(new BigDecimal(MmseFields.choiceCode(e.value())));
+        }
+        BigDecimal stripped = sb.stripTrailingZeros();
+        JsonNode node = stripped.scale() <= 0
+                ? JsonNodeFactory.instance.numberNode(stripped.intValueExact())
+                : JsonNodeFactory.instance.numberNode(stripped);
+        entries.add(derived("cdr.sb", node));
+        return new Derived(entries, Map.of());
     }
 
     private static int bandZeroToSix(int sum) {

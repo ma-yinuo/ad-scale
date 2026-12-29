@@ -242,7 +242,9 @@ class MmseStore {
                     ? field.spec().publicValueType()
                     : switch (field.type()) {
                         case CHOICE -> "choice";
+                        case CHOICES -> "choices";
                         case TEXT -> "text";
+                        case TEXTS -> "texts";
                         case DATE -> "date";
                         case TIME -> "time";
                         default -> "number";
@@ -252,8 +254,12 @@ class MmseStore {
                 case "number" -> !"answered".equals(state) ? null
                         : entry.value() != null && entry.value().isString()
                         ? Integer.parseInt(entry.value().asString()) : entry.value();
-                case "duration" -> entry.value() == null ? null
-                        : entry.value().decimalValue().multiply(SECONDS_PER_HOUR).setScale(0, RoundingMode.HALF_UP).longValueExact();
+                case "duration" -> {
+                    if (entry.value() == null) yield null;
+                    boolean inHours = field.spec() != null && "HOURS".equals(field.spec().publicDurationUnit());
+                    BigDecimal raw = entry.value().decimalValue();
+                    yield (inHours ? raw.multiply(SECONDS_PER_HOUR) : raw).setScale(0, RoundingMode.HALF_UP).longValueExact();
+                }
                 default -> entry.value();
             };
             String purpose = field.spec() != null && field.spec().publicPurpose() != null

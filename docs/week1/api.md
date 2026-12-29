@@ -373,6 +373,13 @@
 - **SCD-INTERVIEW-PAT & SCD-INTERVIEW-INF**：`p1..p5.first_told_months` 支持 `0–99` 整数或字面 `"NA"`（公共 `structured_interview` 中 `"NA"` 写 `answer_state='na'`）；知情者字段依 `scd_informant.status` 为空（`operator="IS_NULL"`）显示，选 `1`/`2` 后整组关闭（MAT-T008-04、MAT-T008-10）。
 - **CURRENT-HISTORY、LABS、BIOMARKERS、FOLLOWUP**：`CURRENT-HISTORY` 对应公共 `present_illness`；`labs.g1–g6` 支持 `NOT_CHECKED`（公共表写 `not_checked` + `option_code='3'`）；`BIOMARKERS` 沿 `i1` 多级级联关闭（MAT-T008-05）；`LABS`、`BIOMARKERS`、`DIAGNOSIS`、`FOLLOWUP` 复核通过后在 `DIAGNOSIS` 合并写入公共 `exam_diagnosis`。
 
+### 3.8 复杂临床量表（VFT、STT、ADAS-Cog、CDR、LOGICAL-MEMORY、MOCA-B、AVLT、BNT、MES）v1
+
+- **VFT & STT**：支持 `TEXTS`（含空列表 `[]`）及 `UNABLE_TO_COMPLETE`；`VFT` 4 时段词表与 `correct_count` 写入公共 `vft`，`STT` 练习/正式秒数（`duration`）写入公共 `stt`。
+- **ADAS-Cog**：12 项人工评分（含第 12 项 `adas.attention`）与 `adas.total`（0–75），按原始精度求和后四舍五入保留两位小数（MAT-T011-01、MAT-020）。
+- **CDR**：`cdr.subj.name_address_repeat` 按 `trial-1`、`trial-2`、`trial-3` 独立保存（允许空数组 `[]`）；`cdr.global` 保留人工判定，`cdr.sb` 在六域齐全时求和（MAT-T011-02、MAT-T011-03）。
+- **LOGICAL-MEMORY、MOCA-B、AVLT、BNT、MES**：支持 `RECORDS` 有序记录列表（`cue_attempts`、`judgement`、动作尝试记录）、`CHOICES` 多选与 `UNABLE_TO_COMPLETE`；至此总表 33 个模块、1,111 个字段已全部配置化覆盖。
+
 
 
 ## 4. 统计和交换

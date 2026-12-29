@@ -1,0 +1,75 @@
+{
+  "scaleCode": "VFT",
+  "version": "1",
+  "ruleVersion": "ad-course-vft-v1",
+  "publicScale": "vft",
+  "fields": [
+    {
+      "id": "vft.period_1.words",
+      "label": "1–15 秒·动物词语",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "1–15秒"
+      },
+      "type": "TEXTS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "publicCode": "animals[seconds_01_15].words"
+    },
+    {
+      "id": "vft.period_2.words",
+      "label": "16–30 秒·动物词语",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "16–30秒"
+      },
+      "type": "TEXTS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "publicCode": "animals[seconds_16_30].words"
+    },
+    {
+      "id": "vft.period_3.words",
+      "label": "31–45 秒·动物词语",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "31–45秒"
+      },
+      "type": "TEXTS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "publicCode": "animals[seconds_31_45].words"
+    },
+    {
+      "id": "vft.period_4.words",
+      "label": "46–60 秒·动物词语",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "46–60秒"
+      },
+      "type": "TEXTS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "publicCode": "animals[seconds_46_60].words"
+    },
+    {
+      "id": "vft.total_score",
+      "label": "VFT 人工总分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "H4"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 500,
+      "allowUnable": true,
+      "publicCode": "correct_count",
+      "publicPurpose": "rating"
+    }
+  ]
+}

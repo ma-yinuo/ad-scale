@@ -1,0 +1,173 @@
+{
+  "scaleCode": "ADAS-Cog",
+  "version": "1",
+  "ruleVersion": "ad-course-adascog12-v1",
+  "fields": [
+    {
+      "id": "adas.word_recall",
+      "label": "1. 单词回忆",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "1"
+      },
+      "type": "NUMBER",
+      "required": true,
+      "min": 0,
+      "max": 10
+    },
+    {
+      "id": "adas.naming",
+      "label": "2. 命名",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "2"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "adas.commands",
+      "label": "3. 指令",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "3"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "adas.construction",
+      "label": "4. 结构性练习",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "4"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "adas.ideational",
+      "label": "5. 意向性练习",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "5"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "adas.orientation",
+      "label": "6. 定向",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "6"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 8
+    },
+    {
+      "id": "adas.word_recognition",
+      "label": "7. 单词辨认",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "7"
+      },
+      "type": "NUMBER",
+      "required": true,
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "adas.recall_instructions",
+      "label": "8. 回忆测验指令",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "8"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "adas.spoken_language",
+      "label": "9. 口头语言表达",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "9"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "adas.word_finding",
+      "label": "10. 找词困难",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "10"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "adas.comprehension",
+      "label": "11. 语言理解能力",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "11"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "adas.attention",
+      "label": "12. 注意力",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "12"
+      },
+      "type": "INTEGER",
+      "required": true,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "adas.total",
+      "label": "ADAS-Cog 总分",
+      "source": {
+        "materialId": "SRC-06",
+        "page": "1",
+        "item": "总分"
+      },
+      "type": "DERIVED"
+    }
+  ]
+}

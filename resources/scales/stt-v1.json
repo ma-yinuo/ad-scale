@@ -1,0 +1,138 @@
+{
+  "scaleCode": "STT",
+  "version": "1",
+  "ruleVersion": "ad-course-stt-v1",
+  "publicScale": "stt",
+  "fields": [
+    {
+      "id": "stt.a.practice.elapsed_seconds",
+      "label": "STT-A 练习耗时",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "18",
+        "item": "H6.1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 86400,
+      "allowUnable": true,
+      "publicCode": "a_practice_elapsed",
+      "publicValueType": "duration"
+    },
+    {
+      "id": "stt.a.practice.observation",
+      "label": "STT-A 练习施测观察",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "H6.1"
+      },
+      "type": "TEXT",
+      "allowUnable": true
+    },
+    {
+      "id": "stt.a.test.elapsed_seconds",
+      "label": "STT-A 正式测验耗时",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "18",
+        "item": "H6.1"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 86400,
+      "allowUnable": true,
+      "publicCode": "a_test_elapsed",
+      "publicValueType": "duration"
+    },
+    {
+      "id": "stt.a.test.observation",
+      "label": "STT-A 正式测验施测观察",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "18",
+        "item": "H6.1"
+      },
+      "type": "TEXT",
+      "allowUnable": true
+    },
+    {
+      "id": "stt.b.practice.elapsed_seconds",
+      "label": "STT-B 练习耗时",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "18",
+        "item": "H6.2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 86400,
+      "allowUnable": true,
+      "publicCode": "b_practice_elapsed",
+      "publicValueType": "duration"
+    },
+    {
+      "id": "stt.b.practice.prompt_count",
+      "label": "STT-B 练习提示次数",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "19",
+        "item": "H6.2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 999,
+      "allowUnable": true
+    },
+    {
+      "id": "stt.b.practice.observation",
+      "label": "STT-B 练习施测观察",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "19",
+        "item": "H6.2"
+      },
+      "type": "TEXT",
+      "allowUnable": true
+    },
+    {
+      "id": "stt.b.test.elapsed_seconds",
+      "label": "STT-B 正式测验耗时",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "18",
+        "item": "H6.2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 86400,
+      "allowUnable": true,
+      "publicCode": "b_test_elapsed",
+      "publicValueType": "duration"
+    },
+    {
+      "id": "stt.b.test.prompt_count",
+      "label": "STT-B 正式测验提示次数",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "20",
+        "item": "H6.2"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 999,
+      "allowUnable": true
+    },
+    {
+      "id": "stt.b.test.observation",
+      "label": "STT-B 正式测验施测观察",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "20",
+        "item": "H6.2"
+      },
+      "type": "TEXT",
+      "allowUnable": true
+    }
+  ]
+}

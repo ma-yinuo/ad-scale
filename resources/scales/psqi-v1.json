@@ -54,7 +54,8 @@
       "min": 0,
       "max": 24,
       "publicCode": "q4",
-      "publicValueType": "duration"
+      "publicValueType": "duration",
+      "publicDurationUnit": "HOURS"
     },
     {
       "id": "psqi.q05a",
