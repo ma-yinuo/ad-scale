@@ -16,8 +16,8 @@
       "sourceRecordId": "HA-R0001",
       "sourceAssessmentId": "HA-E0001",
       "scaleCode": "MEDICAL-HISTORY",
-      "scaleVersion": "1",
-      "ruleVersion": "ad-course-main-records-v1",
+      "scaleVersion": "2",
+      "ruleVersion": "ad-course-main-records-v2",
       "status": "APPROVED",
       "answers": [
         { "fieldId": "history.b1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },
@@ -83,8 +83,8 @@
       "sourceRecordId": "HA-R0001",
       "sourceAssessmentId": "HA-E0001",
       "scaleCode": "MEDICAL-HISTORY",
-      "scaleVersion": "1",
-      "ruleVersion": "ad-course-main-records-v1",
+      "scaleVersion": "2",
+      "ruleVersion": "ad-course-main-records-v2",
       "status": "APPROVED",
       "answers": [
         { "fieldId": "history.b1", "occurrenceKey": "default", "answerState": "ANSWERED", "value": 2 },

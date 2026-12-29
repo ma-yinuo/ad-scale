@@ -150,6 +150,23 @@ python -B tests/tools/check_t017_mysql.py --exchange
 
 `--exchange` 包含 `--mmse`。有统一结果 v1.0.0 原包时可追加 `--results-zip <zip路径>`。接口范围见 [API §4.2](../docs/week1/api.md#42-导入导出与冲突)，字段对应、实际结果和 T-022 复验步骤见 [T-021 验证记录](../docs/testing/t021-exchange.md)。
 
+## T-026 批量交换、去重与冲突处理
+
+批量导出、CSV 统计导出、冲突查询和人工决议需要 [017_exchange_resolution.sql](db/migrations/017_exchange_resolution.sql)。在 T-021 的 014 之上执行，**执行期间须暂停导入**。017 只改 `exchange_conflict`：新增 `existing_content`、`resolution`、`reason`、`resolved_by`、`resolved_at` 五列，并把 T-021 已保留在 `exchange_identity.source_snapshot` 的既有版本回填到 `existing_content`，回填后改为 `NOT NULL`。已有冲突记录的回填按 `existing_hash = content_hash` 匹配，未匹配的冲突需人工核对后再启用。017 还把原“身份 + 来件指纹”唯一索引收窄为只约束未决冲突（`open_incoming_hash` 生成列与 `uq_exchange_conflict_open`），使已决议来件可以再次登记为新的待处理冲突并保留历史决议。017 不修改其他表，MySQL DDL 不随业务事务回滚。中途失败时核查已建对象并补齐，或恢复备份。
+
+应用账号沿用 T-021 的授权，另需 `exchange_conflict` 的 UPDATE（写入决议）和 `exchange_identity` 的 UPDATE（采纳来件）。记录库名、时间、执行人、脚本校验值和结果。
+
+在仓库根目录执行以下命令。需 Java 21、Python 3、MySQL 8.4 的 `mysql` 和 `mysqld` 在 PATH 中。
+
+```powershell
+Set-Location backend
+.\mvnw.cmd -B -ntp clean verify
+Set-Location ..
+python -B tests/tools/check_t017_mysql.py --exchange
+```
+
+`--exchange` 在 T-021 交换检查和重启复测之后调用 [T-026 检查](../tests/tools/check_t026_exchange.py)，覆盖批量去重、冲突双快照、基线刷新、已决议来件重放、修订号校验、省略答案替换、待复核与已通过保护、多院本地优先去重、CSV 患者列与文本编码、JSON 分包往返。本地已有服务占用 `backend/target` 时，用 `--backend <隔离目录>` 指向独立构建。接口范围见 [API §4.2](../docs/week1/api.md#42-导入导出与冲突)，实际结果见 [T-026 验证记录](../docs/testing/t026-exchange.md)。
+
 ## T-018 MMSE 首次生效
 
 首轮使用 `MMSE` 版本 `1`、规则 `ad-course-mmse-v1`。后端从[统一 API](../docs/week1/api.md#2-接口目录)的评估创建、草稿、提交、复核入口提供服务。提交会保存不可变快照。医生通过当前快照时，复核结论、本地状态和两张公共结果表在同一 MySQL 事务落库。待复核或已退回的答卷在首次通过前没有公共记录。同一操作者重放相同提交或复核请求时，已完成的当前操作返回 `200` 及原 ID。

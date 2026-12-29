@@ -2,13 +2,13 @@ package org.adscale.exchange;
 
 import java.security.Principal;
 import java.time.OffsetDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Set;
 
 import org.adscale.auth.AccessGuard;
 import org.adscale.auth.AccessGuard.Failure;
@@ -43,37 +43,6 @@ class ExchangeService {
         this.json = json;
     }
 
-    @Transactional(readOnly = true)
-    public Map<String, Object> export(Principal principal, String hospitalId, String recordId) {
-        var actor = guard.current(principal);
-        var row = guard.requireRecord(actor, recordId, "EXPORT");
-        if (!row.hospitalId().equals(hospitalId)) throw new Failure(404, "NOT_FOUND");
-        if (!"SCD-Q9".equals(row.scaleCode())) throw new Failure(409, "CONFIGURATION_UNAVAILABLE");
-
-        if ("IMPORT".equals(row.origin())) {
-            // 本院修改不属于来源医院，转出时只读已接收的三份源快照。
-            var patient = db.original("patient", row.patientId(), hospitalId);
-            var assessment = db.original("assessment", row.assessmentId(), hospitalId);
-            var scale = db.original("scaleRecord", recordId, hospitalId);
-            if (patient == null || assessment == null || scale == null
-                    || !scale.code().equals(patient.code()) || !scale.code().equals(assessment.code())) {
-                throw new Failure(409, "STATE_CONFLICT");
-            }
-            return ExchangeFormat.envelope(scale.code(), List.of(json.readTree(patient.snapshot()),
-                    json.readTree(assessment.snapshot()), json.readTree(scale.snapshot())));
-        }
-
-        var patient = db.patient(row.patientId(), hospitalId);
-        var profile = new ExchangeFormat.Profile(patient.localNo(), patient.name(), patient.gender(),
-                patient.birthDate(), patient.caseSource());
-        String at = OffsetDateTime.parse(row.assessedAt()).toInstant().truncatedTo(ChronoUnit.SECONDS).toString();
-        return ExchangeFormat.envelope(db.target(hospitalId).code(), List.of(
-                ExchangeFormat.patient(patient.publicId(), profile),
-                ExchangeFormat.assessment(row.assessmentId(), patient.publicId(), at),
-                ExchangeFormat.scale(recordId, row.assessmentId(), row.scaleCode(), row.scaleVersion(),
-                        row.ruleVersion(), row.status(), records.exportAnswers(recordId))));
-    }
-
     private record ParentKey(String type, String id) {}
 
     // 同包声明过的父项必须全部成功，不能在乱序、冲突或校验失败时退回库中的旧关联。
@@ -102,8 +71,7 @@ class ExchangeService {
 
     Map<String, Object> receive(Principal principal, String targetId, byte[] bytes) {
         var actor = guard.current(principal);
-        var hospitals = guard.hospitalFilter(actor, "IMPORT");
-        if (actor.grants().stream().noneMatch(g -> g.permits("IMPORT"))) throw new Failure(403, "FORBIDDEN");
+        var hospitals = importHospitals(actor);
         var header = ExchangeFormat.parse(bytes);
         var source = db.source(header.source());
         if (source == null || !hospitals.contains(source.id()) || !hospitals.contains(targetId)
@@ -158,12 +126,7 @@ class ExchangeService {
             });
             return report;
         } catch (ExchangeRecords.Invalid invalid) {
-            var issue = new LinkedHashMap<String, Object>();
-            issue.put("code", invalid.getMessage());
-            issue.put("fieldId", invalid.fieldId);
-            issue.put("message", "请核对量表版本、字段和必填规则");
-            report.put("fieldErrors", List.of(issue));
-            report.put("result", "ERROR");
+            reportInvalid(report, invalid);
             log(batch, number, report);
             return report;
         }
@@ -176,6 +139,9 @@ class ExchangeService {
             if ("CREATED".equals(report.get("result")) || "DUPLICATE".equals(report.get("result"))) {
                 batch.accepted(row);
             }
+        } catch (ExchangeRecords.Invalid invalid) {
+            reportInvalid(report, invalid);
+            log(batch, number, report);
         } catch (Invalid invalid) {
             reportInvalid(report, invalid);
             log(batch, number, report);
@@ -196,6 +162,16 @@ class ExchangeService {
 
     private void log(Batch batch, int number, Map<String, Object> report) {
         db.report(batch.id(), number, report.get("result").toString(), json.writeValueAsString(report));
+    }
+
+    private static void reportInvalid(Map<String, Object> report, ExchangeRecords.Invalid invalid) {
+        var issue = new LinkedHashMap<String, Object>();
+        issue.put("code", invalid.getMessage());
+        issue.put("fieldId", invalid.fieldId);
+        issue.put("path", invalid.fieldId == null ? "/scaleVersion" : "/answers");
+        issue.put("message", "请核对量表版本、字段和必填规则");
+        report.put("fieldErrors", List.of(issue));
+        report.put("result", "ERROR");
     }
 
     private static void reportInvalid(Map<String, Object> report, Invalid invalid) {
@@ -234,6 +210,9 @@ class ExchangeService {
             }
         } else if ("scaleRecord".equals(row.type())) {
             parent = parent(batch, "assessment", row.snapshot().get("sourceAssessmentId").asString(), "/sourceAssessmentId");
+        }
+        if (row.draft() != null && (local == null || !identity.hash().equals(hash))) {
+            validateContext(parent, row);
         }
         if (local == null) {
             local = create(batch, row, parent, report);
@@ -299,5 +278,98 @@ class ExchangeService {
             default -> throw new Invalid("/recordType");
         }
         return id;
+    }
+
+    private void validateContext(String assessment, Row row) {
+        var context = db.context(assessment);
+        records.validateContext(assessment, row.draft(), context.day(), context.age(), context.birth());
+    }
+
+    private Set<String> importHospitals(AccessGuard.Actor actor) {
+        if (actor.grants().stream().noneMatch(g -> g.permits("IMPORT"))) throw new Failure(403, "FORBIDDEN");
+        return guard.hospitalFilter(actor, "IMPORT");
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> conflicts(Principal principal, String target, String status) {
+        var hospitals = importHospitals(guard.current(principal));
+        if (target != null && !hospitals.contains(target)) throw new Failure(403, "IMPORT_SCOPE_DENIED");
+        if (status != null && !Set.of("OPEN", "RESOLVED").contains(status)) throw new Failure(400, "INVALID_REQUEST");
+        if (hospitals.isEmpty()) return List.of();
+        return db.conflicts(hospitals, target, status, null).stream().map(this::view).toList();
+    }
+
+    private Map<String, Object> view(ExchangeMapper.Conflict row) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("conflictId", row.conflictId());
+        result.put("sourceHospitalCode", row.sourceHospitalCode());
+        result.put("targetHospitalId", row.targetHospitalId());
+        result.put("recordType", row.recordType());
+        result.put("sourceId", row.sourceId());
+        result.put("localId", row.localId());
+        result.put("existingContent", json.readTree(row.existingContent()));
+        result.put("incomingContent", json.readTree(row.incomingContent()));
+        result.put("status", row.status());
+        result.put("revision", row.revision());
+        result.put("localStatus", row.localStatus());
+        result.put("decision", row.decision());
+        result.put("reason", row.reason());
+        result.put("resolvedBy", row.resolvedBy());
+        result.put("resolvedAt", row.resolvedAt());
+        return result;
+    }
+
+    static class InvalidResolution extends RuntimeException {
+        InvalidResolution(String path) { super(path); }
+    }
+
+    @Transactional
+    public Map<String, Object> resolve(Principal principal, String id, JsonNode request) {
+        var actor = guard.current(principal);
+        var hospitals = importHospitals(actor);
+        if (hospitals.isEmpty()) throw new Failure(403, "IMPORT_SCOPE_DENIED");
+        var conflict = db.conflicts(hospitals, null, null, id).stream().findFirst()
+                .orElseThrow(() -> new Failure(404, "NOT_FOUND"));
+        String decision = request.path("decision").asString("");
+        if (!Set.of("KEEP_EXISTING", "ACCEPT_INCOMING").contains(decision)) throw new InvalidResolution("/decision");
+        if (!request.path("reason").isString()) throw new InvalidResolution("/reason");
+        String reason = request.get("reason").asString().strip();
+        if (reason.isEmpty() || reason.length() > 1000) throw new InvalidResolution("/reason");
+
+        // 与导入保持相同的锁顺序。等锁后重新读取冲突状态、基线和当前源快照。
+        var identity = db.locked(conflict.sourceHospitalCode(), conflict.recordType(), conflict.sourceId());
+        var locked = db.lockConflict(id, identity.id());
+        if (locked == null || !"OPEN".equals(locked.status())) throw new Failure(409, "STATE_CONFLICT");
+        Map<String, Object> result = new LinkedHashMap<>();
+        if ("ACCEPT_INCOMING".equals(decision)) {
+            if (!"scaleRecord".equals(conflict.recordType())) throw new InvalidResolution("/decision");
+            if (!identity.hash().equals(locked.existingHash())) throw new Failure(409, "STATE_CONFLICT");
+            var revision = request.path("expectedRevision");
+            if (!revision.isIntegralNumber() || !revision.canConvertToLong() || revision.asLong() < 0) {
+                throw new InvalidResolution("/expectedRevision");
+            }
+            var incoming = format.normalize(json.readTree(conflict.incomingContent()));
+            var accepted = json.readTree(identity.snapshot());
+            String assessment = accepted.get("sourceAssessmentId").asString();
+            if (!assessment.equals(incoming.snapshot().get("sourceAssessmentId").asString())) {
+                throw new Failure(409, "STATE_CONFLICT");
+            }
+            var batch = new Batch(null, conflict.sourceHospitalCode(), db.target(identity.target()),
+                    actor.accountId(), Map.of());
+            String parent = parent(batch, "assessment", assessment, "/sourceAssessmentId");
+            validateContext(parent, incoming);
+            records.replace(parent, identity.localId(), incoming.draft(), revision.asLong(), actor.accountId());
+            String hash = ExchangeFormat.hash(incoming.snapshot());
+            String snapshot = json.writeValueAsString(incoming.snapshot());
+            db.accept(identity.id(), hash, snapshot);
+            db.refreshOpenConflicts(identity.id(), id, hash, snapshot);
+            result.put("revision", revision.asLong() + 1);
+            result.put("sourceStatus", incoming.snapshot().get("status"));
+        }
+        if (db.close(id, decision, reason, actor.accountId()) != 1) throw new Failure(409, "STATE_CONFLICT");
+        result.put("conflictId", id);
+        result.put("decision", decision);
+        result.put("status", "RESOLVED");
+        return result;
     }
 }

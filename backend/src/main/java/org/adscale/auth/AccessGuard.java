@@ -206,6 +206,10 @@ public class AccessGuard {
                 && GrantPolicy.includes(g, row.scaleCode(), field);
     }
 
+    public boolean canExport(Actor actor, RecordScopeMapper.Row row) {
+        return actor.grants().stream().anyMatch(g -> allows(g, row, "EXPORT", null));
+    }
+
     public boolean canRead(Actor actor, RecordScopeMapper.Row row) {
         return actor.grants().stream().anyMatch(g -> allows(g,row,"READ",null));
     }
