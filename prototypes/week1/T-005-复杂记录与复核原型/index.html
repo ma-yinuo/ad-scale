@@ -170,6 +170,21 @@
       <p class="small muted">仿 mmse-review 复核报告：患者基本信息（界值 75 分）；量表评分结果（学习回忆 N1–N3、短延迟 N4、长延迟 N5、厨房物品流畅性、拍指两项、手指结构、MES 总分 8 项，是否同意与问题是什么，点击项目查看提交快照的要点评分／拍指 15 拍应答与判定／左右手观察与患者原录音）；评分复核情况；认知能力分析（记忆／执行／语言流畅性／手指结构）；综合复核意见；后续建议；复核人员签字；提交历史；审计轨迹与复核结论（通过前完成清单；退回弹窗原因必填，空白 422；无 REVIEW 403；重复复核 409）。</p>
       <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
     </a>
+    <a class="nav-card" href="cdr-form-patient.html">
+      <h3>㉕ CDR 临床痴呆评定量表 · 患者端（知情者 + 受试者访谈记录） →</h3>
+      <p class="small muted">两类问题都在本页并明确区分：<b>第一部分 知情者访谈（家属／照护者）</b>——原表第 1–4 页 6 段（记忆 1–15、定向 1–8、判断与解决问题 1–6、社会活动 1–12、家务与爱好 1a–5、个人生活自理 4×0–3）逐题作答，自动汇总为 6 段知情者访谈记录（≤1000，可人工修改）；<b>第二部分 受试者访谈（受试者本人）</b>——记忆、定向 8 题、判断和解决问题 9 题，只记录受试者原始回答（原话），不显示编码与评分；提交后同步评分端（不改写记录状态）。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="cdr-form-scored.html">
+      <h3>㉖ CDR 评分端（scored，只做判定） →</h3>
+      <p class="small muted">一、知情者访谈记录（6 段只读，作为病情判断依据）；二、受试者访谈判定（逐题对照患者端「受试者回答」判断是否正确并选择编码：定向/计算 正确/不正确、相似性/区别/判断 0/1/2、自知力 1/2/3、河流仅 0/2；第 3 题按 trial-1/2/3 勾选正确成分，零项正确 ANSWERED []）；三、六域评分（0/0.5/1/2/3，附 p8 记分表与知情者访谈记录参考，requiresAssess）；四、CDR 整体评分（附 p7 五条原则，人工判定）；五、CDR-SB（六域和 0–18 步长 0.5，DERIVED 只读）；zhang／staff_mmse（无 ASSESS：受审判定可填、六域只读、绕过 403）／li 404；暂存草稿、提交复核。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="cdr-review.html">
+      <h3>㉗ CDR 复核端（review） →</h3>
+      <p class="small muted">仿 mmse-review 复核报告：患者基本信息；量表评分结果（六域评分、CDR 整体评分、CDR-SB 共 8 项，是否同意与问题是什么，点击项目查看提交快照的知情者访谈记录、受试者访谈判定与患者端原始回答、整体评分原则、六域得分）；评分复核情况；认知能力分析；综合复核意见；后续建议；复核人员签字；提交历史；审计轨迹与复核结论（通过前完成清单；退回弹窗原因必填，空白 422；无 REVIEW 403；重复复核 409）。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
 
   </div>
 
@@ -188,6 +203,7 @@
         <tr><td>多轮/矩阵按 <code>fieldId + occurrenceKey</code> 定位；CDR 第 3 题 <code>trial-1/2/3</code>、第 10 题 <code>default</code>；零项正确 <code>ANSWERED</code>／<code>[]</code></td><td><a href="complex-record.html">complex-record.html</a> AVLT 矩阵说明</td></tr>
         <tr><td>量表字段按绑定配置校验：BNT 121 字段含 <code>judgement</code>（RECORDS）与 <code>bnt.total_score</code>（INTEGER），当前配置均非 SCORE 型统一走 <code>changes</code>；60 项 <code>when</code> 条件由患者端「是否需要提示 1/2」「是否需要选择辨认」预演（<code>NOT_APPLICABLE</code> 旧值退出有效数据与载荷）</td><td><a href="bnt-form-scored.html">bnt-form-scored.html</a> 接口数据预览；<a href="bnt-form-patient.html">bnt-form-patient.html</a> 提示逐层推进</td></tr>
         <tr><td>记录详情不含 <code>submissionId</code>：提交后取 <code>POST /submissions</code> 响应；复核端缺省按 <code>GET /api/patients/{patientId}/assessments</code> 的 <code>items[].records[].latestSubmissionId</code> 定位当前快照；<code>RETURNED</code> 读取 <code>returnReview {reason, reviewedBy}</code></td><td><a href="bnt-review.html">bnt-review.html</a> 提交快照用途说明；<a href="bnt-form-scored.html">bnt-form-scored.html</a> 退回横幅</td></tr>
+        <tr><td>CDR 双分值：六域评分与 CDR 整体评分保留人工判定（MAT-T011-02），CDR-SB 由服务端按六域得分求和（DERIVED，<code>scores</code> 回读）；患者端记录知情者 6 段 TEXT 与受试者原始回答，评分端判定 <code>cdr.subj.*</code>（EDIT）与六域/整体（requiresAssess）</td><td><a href="cdr-form-patient.html">cdr-form-patient.html</a>／<a href="cdr-form-scored.html">cdr-form-scored.html</a>／<a href="cdr-review.html">cdr-review.html</a></td></tr>
       </tbody>
     </table>
     <p class="small muted">用例与虚构数据见 <a href="../../../tests/cases/week1-acceptance-cases.csv">week1-acceptance-cases.csv</a>（UC-03、UC-12、UC-21、UC-33）与 <a href="../../../tests/fixtures/two-hospital-dataset.md">two-hospital-dataset.md</a>。</p>
@@ -207,9 +223,10 @@
         <tr><td>逻辑记忆</td><td>SRC-01 p21–22</td><td>即时/延时单元记录</td><td>故事（只读）</td><td>故事与评分原则冲突；D13–D14</td></tr>
         <tr><td>MES</td><td>SRC-01 p23–24</td><td>多轮回忆/动作/专业评分</td><td>句子、手指动作要领</td><td>第5题左右手；D15–D17</td></tr>
         <tr><td>MoCA-B</td><td>SRC-01 p29–30 + MoCA 模板 p1</td><td>多题型+人工评分</td><td>视知觉/命名/注意图卡、连线图</td><td>连线图倒置；D18–D20</td></tr>
+        <tr><td>CDR</td><td>SRC-05 p1–8（5.CDR.pdf）</td><td>知情者+受试者两路访谈 / 六域评分 / 整体评分 / CDR-SB</td><td>无图（原表题目与记分表文字）</td><td>MAT-T011-02～04；D 疑点 2/6/8</td></tr>
       </tbody>
     </table>
-    <p class="small muted">CDR / ADAS-Cog 的字段整理归 T-011（QA 整理 / BE1 复核），原型可借作“两路访谈/多轮矩阵”示例，但字段以 T-011 属主为准。</p>
+    <p class="small muted">CDR 三端模板（cdr-form-patient／cdr-form-scored／cdr-review）已按 T-011 字段字典与 resources/scales/cdr-v1.json 建立；ADAS-Cog 的字段整理归 T-011（QA 整理 / BE1 复核），其原型尚未建，字段以 T-011 属主为准。</p>
   </div>
 
   <div class="card">
