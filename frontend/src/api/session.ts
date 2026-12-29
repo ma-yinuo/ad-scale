@@ -25,6 +25,13 @@ interface Identity {
 }
 
 export const identity = shallowRef<Identity | null>(null)
+export const reportGrants = computed(() =>
+  (identity.value?.hospitalRoles ?? []).filter(
+    ({ actions }) =>
+      actions?.includes('READ') &&
+      (actions.includes('QUERY') || actions.includes('STAT')),
+  ),
+)
 const medicalGrants = computed(() =>
   (identity.value?.hospitalRoles ?? []).filter(
     ({ hospitalId, role, actions }) =>

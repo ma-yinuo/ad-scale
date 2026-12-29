@@ -4,6 +4,7 @@ import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { errorMessage, sessionExpired } from './api/client'
 import {
   identity,
+  reportGrants,
   restoreSession,
   signOut,
   writableHospitals,
@@ -166,6 +167,13 @@ onMounted(checkSession)
               :class="{ 'nav-current': activeSection === 'patients' }"
             >
               {{ isFamily ? '评估协助' : '患者档案' }}
+            </RouterLink>
+            <RouterLink
+              v-if="!medicalStaff && reportGrants.length"
+              :to="{ name: 'scales', query: { by: 'scale' } }"
+              :class="{ 'nav-current': activeSection === 'scales' }"
+            >
+              查询与统计
             </RouterLink>
           </nav>
           <div class="account">
