@@ -54,6 +54,7 @@ export interface Answer {
 export interface ScaleRecord extends RecordSummary {
   scores?: Answer[]
   scoreReference?: { minimumInclusive: number; meetsMinimum: boolean }
+  scoreNotes?: Record<string, string>
   answers: Answer[]
   editableFieldIds: string[]
   effectiveActions: string[]
@@ -64,14 +65,16 @@ export interface DraftResult {
   status: string
   answers: Answer[]
   scores?: Answer[]
+  scoreNotes?: Record<string, string>
 }
 
 export interface ScaleField {
   fieldId: string
   label: string
   occurrenceKey?: string
-  type?: 'single' | 'multiple' | 'text' | 'integer' | 'number' | 'date'
+  type?: 'single' | 'multiple' | 'text' | 'integer' | 'number' | 'date' | 'time'
   options?: { label: string; value: AnswerCode; exclusive?: boolean }[]
+  answerStates?: string[]
   readOnly?: boolean
   manualRating?: boolean
   applicable?: boolean
@@ -97,10 +100,15 @@ export interface ScaleConfigurationField extends Omit<
   label?: string
   type?: string
   options?: ScaleField['options'] | Record<string, string>
-  displayCondition?: Omit<FieldCondition, 'values'> & {
-    operator: 'EQUALS'
-    value: AnswerCode
-  }
+  displayCondition?:
+    | (Omit<FieldCondition, 'values'> & {
+        operator: 'EQUALS'
+        value: AnswerCode
+      })
+    | (Omit<FieldCondition, 'values'> & {
+        operator: 'IN'
+        values: AnswerCode[]
+      })
 }
 
 export const ordinaryScales = [
@@ -108,6 +116,22 @@ export const ordinaryScales = [
   { code: 'HAMA', label: 'HAMA', version: '1' },
   { code: 'HAMD', label: 'HAMD', version: '1' },
   { code: 'ESS', label: 'ESS', version: '1' },
+  { code: 'ECOG', label: 'ECog', description: '日常认知量表', version: '1' },
+  {
+    code: 'RBDSQ',
+    label: 'RBDSQ',
+    description: '快速眼动期睡眠行为障碍筛查量表',
+    version: '1',
+  },
+  { code: 'SCENARIO', label: '情景选择题', version: '1' },
+  { code: 'HANDEDNESS', label: '爱丁堡利手量表', version: '1' },
+  { code: 'NPI', label: 'NPI', description: '神经精神问卷', version: '1' },
+  {
+    code: 'PSQI',
+    label: 'PSQI',
+    description: '匹兹堡睡眠质量指数量表',
+    version: '1',
+  },
   {
     code: 'SCD-Q9',
     label: 'SCD-Q9',

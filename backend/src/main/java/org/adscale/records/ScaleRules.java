@@ -1,0 +1,276 @@
+package org.adscale.records;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import org.adscale.records.MmseFailure.FieldError;
+import org.adscale.records.MmseFields.Entry;
+import org.adscale.records.ScaleCatalog.Scale;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+
+final class ScaleRules {
+    private static final BigDecimal FIVE = BigDecimal.valueOf(5);
+    private static final BigDecimal SIX = BigDecimal.valueOf(6);
+    private static final BigDecimal SEVEN = BigDecimal.valueOf(7);
+    private static final BigDecimal SIXTY_FIVE = BigDecimal.valueOf(65);
+    private static final BigDecimal SEVENTY_FIVE = BigDecimal.valueOf(75);
+    private static final BigDecimal EIGHTY_FIVE = BigDecimal.valueOf(85);
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+    private static final BigDecimal SECONDS_PER_HOUR = BigDecimal.valueOf(3600);
+    private static final List<String> PSQI_E_SUFFIXES = List.of("b", "c", "d", "e", "f", "g", "h", "i", "j");
+
+    record Derived(List<Entry> entries, Map<String, String> notes) {}
+
+    static void validate(Scale scale, Map<String, Entry> values) {
+        if ("HANDEDNESS".equals(scale.code())) {
+            validateHandedness(values);
+        }
+    }
+
+    static Derived derive(Scale scale, Map<String, Entry> values) {
+        return switch (scale.code()) {
+            case "ECOG" -> deriveEcog(values);
+            case "HANDEDNESS" -> deriveHandedness(values);
+            case "NPI" -> deriveNpi(values);
+            case "PSQI" -> derivePsqi(values);
+            default -> new Derived(scale.defaultDerived(values), Map.of());
+        };
+    }
+
+    private static void validateHandedness(Map<String, Entry> values) {
+        var errors = new ArrayList<FieldError>();
+        for (int i = 1; i <= 10; i++) {
+            String prefix = String.format(Locale.ROOT, "handedness.item_%02d.", i);
+            Entry left = answered(values, prefix + "left_score");
+            Entry right = answered(values, prefix + "right_score");
+            if (left != null && right != null && left.value().asInt() + right.value().asInt() != 2) {
+                errors.add(new FieldError(prefix + "right_score", MmseFields.DEFAULT, null,
+                        "同项目左右得分之和须为 2"));
+            }
+        }
+        if (!errors.isEmpty()) {
+            throw MmseFailure.validation(errors);
+        }
+    }
+
+    private static Derived deriveEcog(Map<String, Entry> values) {
+        var entries = new ArrayList<>(values.values());
+        boolean allAnswered = true;
+        int validCount = 0;
+        int sum = 0;
+        for (int i = 1; i <= 12; i++) {
+            Entry entry = answered(values, String.format(Locale.ROOT, "ecog.item_%02d.answer", i));
+            if (entry == null) {
+                allAnswered = false;
+                break;
+            }
+            String code = MmseFields.choiceCode(entry.value());
+            if (!"NA".equals(code)) {
+                validCount++;
+                sum += Integer.parseInt(code);
+            }
+        }
+        if (allAnswered) {
+            entries.add(derived("ecog.valid_count", JsonNodeFactory.instance.numberNode(validCount)));
+            if (validCount == 12) {
+                entries.add(derived("ecog.score_sum", JsonNodeFactory.instance.numberNode(sum)));
+                BigDecimal mean = BigDecimal.valueOf(sum).divide(BigDecimal.valueOf(12), 2, RoundingMode.HALF_UP);
+                entries.add(derived("ecog.mean_score", JsonNodeFactory.instance.numberNode(mean)));
+                entries.add(derived("ecog.total_score", JsonNodeFactory.instance.numberNode(sum)));
+            }
+        }
+        return new Derived(entries, Map.of());
+    }
+
+    private static Derived deriveHandedness(Map<String, Entry> values) {
+        var entries = new ArrayList<>(values.values());
+        var notes = new LinkedHashMap<String, String>();
+        int leftSum = 0;
+        int rightSum = 0;
+        int completePairs = 0;
+        for (int i = 1; i <= 10; i++) {
+            String prefix = String.format(Locale.ROOT, "handedness.item_%02d.", i);
+            Entry left = answered(values, prefix + "left_score");
+            Entry right = answered(values, prefix + "right_score");
+            if (left != null && right != null && left.value().asInt() + right.value().asInt() == 2) {
+                leftSum += left.value().asInt();
+                rightSum += right.value().asInt();
+                completePairs++;
+            }
+        }
+        if (completePairs == 10) {
+            int score = (rightSum - leftSum) * 5;
+            entries.add(derived("handedness.laterality_score", JsonNodeFactory.instance.numberNode(score)));
+            String category = score < -40 ? "左利手" : score > 40 ? "右利手" : "双利手";
+            notes.put("handedness.laterality_score", category);
+        } else {
+            notes.put("handedness.laterality_score", "分项未完成");
+        }
+        return new Derived(entries, Map.copyOf(notes));
+    }
+
+    private static Derived deriveNpi(Map<String, Entry> values) {
+        var entries = new ArrayList<>(values.values());
+        var notes = new LinkedHashMap<String, String>();
+        int patientTotal = 0;
+        boolean patientComplete = true;
+        int distressTotal = 0;
+        boolean distressComplete = true;
+        for (int i = 1; i <= 12; i++) {
+            String prefix = String.format(Locale.ROOT, "npi.domain_%02d.", i);
+            Entry present = answered(values, prefix + "present");
+            if (present == null) {
+                patientComplete = false;
+                distressComplete = false;
+                continue;
+            }
+            if (present.value().asInt() == 0) {
+                continue;
+            }
+            Entry frequency = answered(values, prefix + "frequency");
+            Entry severity = answered(values, prefix + "severity");
+            if (frequency != null && severity != null) {
+                int domainScore = frequency.value().asInt() * severity.value().asInt();
+                entries.add(derived(prefix + "patient_score", JsonNodeFactory.instance.numberNode(domainScore)));
+                patientTotal += domainScore;
+            } else {
+                patientComplete = false;
+            }
+            Entry distress = answered(values, prefix + "distress_rating");
+            if (distress != null) {
+                distressTotal += distress.value().asInt();
+            } else {
+                distressComplete = false;
+            }
+        }
+        if (patientComplete) {
+            entries.add(derived("npi.patient_total", JsonNodeFactory.instance.numberNode(patientTotal)));
+        } else {
+            notes.put("npi.patient_total", "资料不足，无法汇总");
+        }
+        if (distressComplete) {
+            entries.add(derived("npi.distress_total", JsonNodeFactory.instance.numberNode(distressTotal)));
+        } else {
+            notes.put("npi.distress_total", "资料不足，无法汇总");
+        }
+        return new Derived(entries, Map.copyOf(notes));
+    }
+
+    private static Derived derivePsqi(Map<String, Entry> values) {
+        var entries = new ArrayList<>(values.values());
+        var notes = new LinkedHashMap<String, String>();
+        Integer a = null;
+        Integer b = null;
+        Integer c = null;
+        Integer d = null;
+        Integer e = null;
+        Integer f = null;
+        Integer g = null;
+
+        Entry q06 = answered(values, "psqi.q06");
+        if (q06 != null) {
+            a = q06.value().asInt() - 1;
+            entries.add(derived("psqi.component_a", JsonNodeFactory.instance.numberNode(a)));
+        }
+
+        Entry q02 = answered(values, "psqi.q02");
+        Entry q05a = answered(values, "psqi.q05a");
+        if (q02 != null && q05a != null) {
+            int minutes = q02.value().asInt();
+            int q2Score = minutes <= 15 ? 0 : minutes <= 30 ? 1 : minutes <= 60 ? 2 : 3;
+            b = bandZeroToSix(q2Score + (q05a.value().asInt() - 1));
+            entries.add(derived("psqi.component_b", JsonNodeFactory.instance.numberNode(b)));
+        }
+
+        Entry q04 = answered(values, "psqi.q04");
+        if (q04 != null) {
+            BigDecimal hours = q04.value().decimalValue();
+            c = hours.compareTo(SEVEN) >= 0 ? 0
+                    : hours.compareTo(SIX) >= 0 ? 1
+                    : hours.compareTo(FIVE) >= 0 ? 2 : 3;
+            entries.add(derived("psqi.component_c", JsonNodeFactory.instance.numberNode(c)));
+        }
+
+        Entry q01 = answered(values, "psqi.q01");
+        Entry q03 = answered(values, "psqi.q03");
+        if (q01 != null && q03 != null && q04 != null) {
+            long bedSeconds = LocalTime.parse(q03.value().asString()).toSecondOfDay()
+                    - LocalTime.parse(q01.value().asString()).toSecondOfDay();
+            if (bedSeconds == 0) {
+                notes.put("psqi.component_d", "时间数据异常");
+                notes.put("psqi.total_score", "时间数据异常");
+            } else {
+                if (bedSeconds < 0) {
+                    bedSeconds += 86400;
+                }
+                BigDecimal sleepSeconds = q04.value().decimalValue().multiply(SECONDS_PER_HOUR);
+                BigDecimal bedSecBd = BigDecimal.valueOf(bedSeconds);
+                if (sleepSeconds.compareTo(bedSecBd) > 0) {
+                    notes.put("psqi.component_d", "时间数据异常");
+                    notes.put("psqi.total_score", "时间数据异常");
+                } else {
+                    BigDecimal pctScaled = sleepSeconds.multiply(HUNDRED);
+                    d = pctScaled.compareTo(bedSecBd.multiply(EIGHTY_FIVE)) >= 0 ? 0
+                            : pctScaled.compareTo(bedSecBd.multiply(SEVENTY_FIVE)) >= 0 ? 1
+                            : pctScaled.compareTo(bedSecBd.multiply(SIXTY_FIVE)) >= 0 ? 2 : 3;
+                    entries.add(derived("psqi.component_d", JsonNodeFactory.instance.numberNode(d)));
+                }
+            }
+        }
+
+        boolean eComplete = true;
+        int sumE = 0;
+        for (String suffix : PSQI_E_SUFFIXES) {
+            Entry item = answered(values, "psqi.q05" + suffix);
+            if (item == null) {
+                eComplete = false;
+                break;
+            }
+            sumE += item.value().asInt() - 1;
+        }
+        if (eComplete) {
+            e = sumE == 0 ? 0 : sumE <= 9 ? 1 : sumE <= 18 ? 2 : 3;
+            entries.add(derived("psqi.component_e", JsonNodeFactory.instance.numberNode(e)));
+        }
+
+        Entry q07 = answered(values, "psqi.q07");
+        if (q07 != null) {
+            f = q07.value().asInt() - 1;
+            entries.add(derived("psqi.component_f", JsonNodeFactory.instance.numberNode(f)));
+        }
+
+        Entry q08 = answered(values, "psqi.q08");
+        Entry q09 = answered(values, "psqi.q09");
+        if (q08 != null && q09 != null) {
+            g = bandZeroToSix((q08.value().asInt() - 1) + (q09.value().asInt() - 1));
+            entries.add(derived("psqi.component_g", JsonNodeFactory.instance.numberNode(g)));
+        }
+
+        if (a != null && b != null && c != null && d != null && e != null && f != null && g != null) {
+            entries.add(derived("psqi.total_score", JsonNodeFactory.instance.numberNode(a + b + c + d + e + f + g)));
+        }
+        return new Derived(entries, Map.copyOf(notes));
+    }
+
+    private static int bandZeroToSix(int sum) {
+        return sum == 0 ? 0 : sum <= 2 ? 1 : sum <= 4 ? 2 : 3;
+    }
+
+    private static Entry answered(Map<String, Entry> values, String fieldId) {
+        Entry entry = values.get(fieldId);
+        return entry != null && "ANSWERED".equals(entry.answerState()) && entry.value() != null ? entry : null;
+    }
+
+    private static Entry derived(String fieldId, JsonNode value) {
+        return new Entry(fieldId, MmseFields.DEFAULT, "ANSWERED", value);
+    }
+
+    private ScaleRules() {}
+}

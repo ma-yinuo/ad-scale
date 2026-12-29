@@ -167,9 +167,11 @@ public class MmseService {
         Scale scale = bound(record);
         var result = summary(scale, record.id(), record.status(), record.revision());
         var values = draftValues(scale, record);
-        var entries = scale.withTotal(values);
+        var derived = scale.derive(values);
+        var entries = derived.entries();
         result.putAll(groups(scale, entries, scope));
         addReference(result, scale, entries);
+        addScoreNotes(result, derived.notes());
         result.put("assessmentId", record.assessmentId());
         if ("RETURNED".equals(record.status())) {
             store.latest(record).filter(submission -> "RETURN".equals(submission.decision()))
@@ -238,9 +240,11 @@ public class MmseService {
         values.putAll(changes);
         applyConditions(scale, values, changes);
         validateContext(values, record.assessmentDate(), record.ageAtAssessment());
+        ScaleRules.validate(scale, values);
         verifyEvidence(record, changes.get(MmseFields.EVIDENCE));
         var draft = List.copyOf(values.values());
-        var after = byId(scale.withTotal(values));
+        var derived = scale.derive(values);
+        var after = byId(derived.entries());
         var affected = new LinkedHashSet<>(before.keySet());
         affected.addAll(after.keySet());
         affected.removeIf(id -> Objects.equals(before.get(id), after.get(id)));
@@ -255,6 +259,7 @@ public class MmseService {
             return new Entry(previous.fieldId(), previous.occurrenceKey(), "UNANSWERED", null);
         }).toList(), scope));
         addReference(result, scale, List.copyOf(after.values()));
+        addScoreNotes(result, derived.notes());
         result.put("editableFieldIds", editableFields(scale, record, scope, values, actor.getName()));
         return result;
     }
@@ -280,6 +285,7 @@ public class MmseService {
         requireComplete(scale, answers);
         String submissionId = UUID.randomUUID().toString();
         validateContext(answers, record.assessmentDate(), record.ageAtAssessment());
+        ScaleRules.validate(scale, answers);
         verifyEvidence(record, answers.get(MmseFields.EVIDENCE));
         store.submit(record, submissionId, scale.withTotal(answers), actor.getName());
         return new Result(true, submitted(record, submissionId, record.revision() + 1));
@@ -308,7 +314,10 @@ public class MmseService {
         result.put("submissionId", submission.id());
         result.put("submittedAt", submission.submittedAt());
         result.put("submittedBy", submission.submittedBy());
-        result.putAll(groups(bound(record), submission.snapshot(), scope));
+        Scale scale = bound(record);
+        result.putAll(groups(scale, submission.snapshot(), scope));
+        addReference(result, scale, submission.snapshot());
+        addScoreNotes(result, scale.derive(byId(submission.snapshot())).notes());
         if (submission.reviewId() != null) {
             var review = new LinkedHashMap<String, Object>();
             review.put("reviewId", submission.reviewId());
@@ -442,7 +451,7 @@ public class MmseService {
     private static boolean canWrite(Scale scale, Field field, Scope scope) {
         if (field.type() == MmseFields.Type.DERIVED) return false;
         if (field.type() == MmseFields.Type.ATTACHMENT) return scope.allows(Action.ASSESS_EVIDENCE);
-        return scale.mmse() || field.type() == MmseFields.Type.RATING
+        return scale.mmse() || scale.professionalRatings()
                 ? scope.canAssess(field.permissionFieldId()) : scope.canEdit(field.permissionFieldId());
     }
 
@@ -482,8 +491,14 @@ public class MmseService {
             }
         }
         if (field.conditionFieldId() != null) {
-            config.put("displayCondition", Map.of("fieldId", field.conditionFieldId(),
-                    "occurrenceKey", MmseFields.DEFAULT, "operator", "EQUALS", "value", field.conditionValue()));
+            var allowedValues = field.conditionValues();
+            if (allowedValues != null) {
+                config.put("displayCondition", Map.of("fieldId", field.conditionFieldId(),
+                        "occurrenceKey", MmseFields.DEFAULT, "operator", "IN", "values", allowedValues));
+            } else {
+                config.put("displayCondition", Map.of("fieldId", field.conditionFieldId(),
+                        "occurrenceKey", MmseFields.DEFAULT, "operator", "EQUALS", "value", field.conditionValue()));
+            }
         }
         return config;
     }
@@ -658,6 +673,12 @@ public class MmseService {
         entries.stream().filter(entry -> scale.field(entry.fieldId()).type() == MmseFields.Type.DERIVED)
                 .findFirst().ifPresent(total -> result.put("scoreReference", Map.of(
                         "minimumInclusive", minimum, "meetsMinimum", total.value().asInt() >= minimum)));
+    }
+
+    private static void addScoreNotes(Map<String, Object> result, Map<String, String> notes) {
+        if (!notes.isEmpty()) {
+            result.put("scoreNotes", notes);
+        }
     }
 
     private static Map<String, Object> summary(Scale scale, String recordId, String status, long revision) {

@@ -1,0 +1,115 @@
+{
+  "scaleCode": "SCENARIO",
+  "version": "1",
+  "ruleVersion": "ad-course-scenario-v1",
+  "fields": [
+    {
+      "id": "scenario.cog_01.answer",
+      "label": "张亮：集中注意力或记东西方面有没有困难？程度如何？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "31",
+        "item": "1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "None 没有",
+        "2": "Mild 轻微",
+        "3": "Moderate 中等",
+        "4": "Severe 严重",
+        "5": "Extreme 非常严重"
+      }
+    },
+    {
+      "id": "scenario.cog_03.answer",
+      "label": "刘军：集中注意力或记东西方面有没有困难？程度如何？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "31",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "None 没有",
+        "2": "Mild 轻微",
+        "3": "Moderate 中等",
+        "4": "Severe 严重",
+        "5": "Extreme 非常严重"
+      }
+    },
+    {
+      "id": "scenario.cog_04.answer",
+      "label": "李伟：集中注意力或记东西方面有没有困难？程度如何？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "31",
+        "item": "4"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "None 没有",
+        "2": "Mild 轻微",
+        "3": "Moderate 中等",
+        "4": "Severe 严重",
+        "5": "Extreme 非常严重"
+      }
+    },
+    {
+      "id": "scenario.emo_01.answer",
+      "label": "唐静：有没有感觉到悲伤、消沉或抑郁？程度如何？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "32",
+        "item": "1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "None 没有",
+        "2": "Mild 轻微",
+        "3": "Moderate 中等",
+        "4": "Severe 严重",
+        "5": "Extreme 非常严重"
+      }
+    },
+    {
+      "id": "scenario.emo_02.answer",
+      "label": "李峰：有没有感觉到悲伤、消沉或抑郁？程度如何？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "32",
+        "item": "2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "None 没有",
+        "2": "Mild 轻微",
+        "3": "Moderate 中等",
+        "4": "Severe 严重",
+        "5": "Extreme 非常严重"
+      }
+    },
+    {
+      "id": "scenario.emo_03.answer",
+      "label": "郑波：有没有感觉到悲伤、消沉或抑郁？程度如何？",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "32",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "None 没有",
+        "2": "Mild 轻微",
+        "3": "Moderate 中等",
+        "4": "Severe 严重",
+        "5": "Extreme 非常严重"
+      }
+    }
+  ]
+}

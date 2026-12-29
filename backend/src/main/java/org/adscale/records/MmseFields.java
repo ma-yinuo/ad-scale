@@ -1,6 +1,8 @@
 package org.adscale.records;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,7 +25,7 @@ final class MmseFields {
     static final List<Field> RETRIES = FIELDS.stream().filter(field -> field.conditionFieldId() != null).toList();
     private static final Map<String, Field> BY_ID = index();
 
-    enum Type { TEXT, TEXTS, BOOLEAN, SCORE, RATING, DERIVED, CHOICE, INTEGER, DATE, ATTACHMENT }
+    enum Type { TEXT, TEXTS, BOOLEAN, SCORE, RATING, DERIVED, CHOICE, INTEGER, NUMBER, DATE, TIME, ATTACHMENT }
 
     record Field(String fieldId, Type type, String publicCode, String permissionFieldId, String conditionFieldId,
                  ScaleCatalog.Spec spec) {
@@ -44,7 +46,9 @@ final class MmseFields {
                 return List.of("ANSWERED", "UNANSWERED");
             }
             if (spec != null) {
-                return List.of("ANSWERED", "UNANSWERED");
+                return Boolean.TRUE.equals(spec.allowUnable())
+                        ? List.of("ANSWERED", "UNANSWERED", "UNABLE_TO_COMPLETE")
+                        : List.of("ANSWERED", "UNANSWERED");
             }
             return List.of("ANSWERED", "UNANSWERED", "UNABLE_TO_COMPLETE");
         }
@@ -70,7 +74,11 @@ final class MmseFields {
                 case CHOICE -> (value.isString() || value.isIntegralNumber()) && spec.options().containsKey(choiceCode(value));
                 case INTEGER -> value.isIntegralNumber() && value.canConvertToInt()
                         && value.asInt() >= spec.min() && value.asInt() <= spec.max();
+                case NUMBER -> value.isNumber()
+                        && value.decimalValue().compareTo(BigDecimal.valueOf(spec.min())) >= 0
+                        && value.decimalValue().compareTo(BigDecimal.valueOf(spec.max())) <= 0;
                 case DATE -> value.isString() && validDate(value.asString());
+                case TIME -> value.isString() && validTime(value.asString());
                 case ATTACHMENT -> value.isString() && value.asString().matches("[0-9a-f-]{36}");
                 case DERIVED -> false;
             };
@@ -85,12 +93,25 @@ final class MmseFields {
                 return true;
             }
             Entry control = values.get(conditionFieldId);
-            return control != null && "ANSWERED".equals(control.answerState())
-                    && control.value() != null && conditionValue().equals(control.value());
+            if (control == null || !"ANSWERED".equals(control.answerState()) || control.value() == null) {
+                return false;
+            }
+            List<JsonNode> allowed = conditionValues();
+            if (allowed != null) {
+                return allowed.contains(control.value());
+            }
+            return conditionValue().equals(control.value());
         }
 
         JsonNode conditionValue() {
             return spec == null ? JsonNodeFactory.instance.booleanNode(true) : canonicalChoice(spec.when().value());
+        }
+
+        List<JsonNode> conditionValues() {
+            if (spec == null || spec.when() == null || spec.when().values() == null || spec.when().values().isEmpty()) {
+                return null;
+            }
+            return spec.when().values().stream().map(MmseFields::canonicalChoice).toList();
         }
 
         boolean required() {
@@ -100,6 +121,18 @@ final class MmseFields {
         private static boolean validDate(String date) {
             try {
                 return date.length() == 10 && LocalDate.parse(date).getYear() >= 1000;
+            } catch (DateTimeParseException invalid) {
+                return false;
+            }
+        }
+
+        private static boolean validTime(String time) {
+            if (!time.matches("([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?")) {
+                return false;
+            }
+            try {
+                LocalTime.parse(time);
+                return true;
             } catch (DateTimeParseException invalid) {
                 return false;
             }

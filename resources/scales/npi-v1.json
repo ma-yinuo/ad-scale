@@ -1,0 +1,1186 @@
+{
+  "scaleCode": "NPI",
+  "version": "1",
+  "ruleVersion": "ad-course-npi12-h10-v1",
+  "fields": [
+    {
+      "id": "npi.informant_relation",
+      "label": "知情者关系",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "未印题号"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "老伴",
+        "2": "子女",
+        "3": "其他关系（请填写）"
+      }
+    },
+    {
+      "id": "npi.informant_relation_text",
+      "label": "关系补充说明",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "未印题号"
+      },
+      "type": "TEXT",
+      "required": true,
+      "when": {
+        "fieldId": "npi.informant_relation",
+        "value": "3"
+      }
+    },
+    {
+      "id": "npi.domain_01.present",
+      "label": "妄想·有无",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "有"
+      }
+    },
+    {
+      "id": "npi.domain_01.frequency",
+      "label": "妄想·发生频率",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "偶尔（少于每周1次）",
+        "2": "经常（约每周1次）",
+        "3": "频繁（每周几次但少于每天1次）",
+        "4": "十分频繁（每日一次或更多或持续）"
+      },
+      "when": {
+        "fieldId": "npi.domain_01.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_01.severity",
+      "label": "妄想·严重度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "1"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "轻度",
+        "2": "中度",
+        "3": "重度"
+      },
+      "when": {
+        "fieldId": "npi.domain_01.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_01.patient_score",
+      "label": "妄想·患者域分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "1"
+      },
+      "type": "DERIVED",
+      "when": {
+        "fieldId": "npi.domain_01.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_01.distress_rating",
+      "label": "妄想·照料者困扰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "1"
+      },
+      "type": "RATING",
+      "required": true,
+      "allowUnable": true,
+      "options": {
+        "0": "不苦恼",
+        "1": "极轻度",
+        "2": "轻度",
+        "3": "中度",
+        "4": "重度",
+        "5": "极度"
+      },
+      "when": {
+        "fieldId": "npi.domain_01.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_02.present",
+      "label": "幻觉·有无",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "有"
+      }
+    },
+    {
+      "id": "npi.domain_02.frequency",
+      "label": "幻觉·发生频率",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "偶尔（少于每周1次）",
+        "2": "经常（约每周1次）",
+        "3": "频繁（每周几次但少于每天1次）",
+        "4": "十分频繁（每日一次或更多或持续）"
+      },
+      "when": {
+        "fieldId": "npi.domain_02.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_02.severity",
+      "label": "幻觉·严重度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "2"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "轻度",
+        "2": "中度",
+        "3": "重度"
+      },
+      "when": {
+        "fieldId": "npi.domain_02.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_02.patient_score",
+      "label": "幻觉·患者域分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "2"
+      },
+      "type": "DERIVED",
+      "when": {
+        "fieldId": "npi.domain_02.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_02.distress_rating",
+      "label": "幻觉·照料者困扰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "2"
+      },
+      "type": "RATING",
+      "required": true,
+      "allowUnable": true,
+      "options": {
+        "0": "不苦恼",
+        "1": "极轻度",
+        "2": "轻度",
+        "3": "中度",
+        "4": "重度",
+        "5": "极度"
+      },
+      "when": {
+        "fieldId": "npi.domain_02.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_03.present",
+      "label": "激越／攻击性·有无",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "有"
+      }
+    },
+    {
+      "id": "npi.domain_03.frequency",
+      "label": "激越／攻击性·发生频率",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "偶尔（少于每周1次）",
+        "2": "经常（约每周1次）",
+        "3": "频繁（每周几次但少于每天1次）",
+        "4": "十分频繁（每日一次或更多或持续）"
+      },
+      "when": {
+        "fieldId": "npi.domain_03.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_03.severity",
+      "label": "激越／攻击性·严重度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "3"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "轻度",
+        "2": "中度",
+        "3": "重度"
+      },
+      "when": {
+        "fieldId": "npi.domain_03.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_03.patient_score",
+      "label": "激越／攻击性·患者域分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "3"
+      },
+      "type": "DERIVED",
+      "when": {
+        "fieldId": "npi.domain_03.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_03.distress_rating",
+      "label": "激越／攻击性·照料者困扰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "3"
+      },
+      "type": "RATING",
+      "required": true,
+      "allowUnable": true,
+      "options": {
+        "0": "不苦恼",
+        "1": "极轻度",
+        "2": "轻度",
+        "3": "中度",
+        "4": "重度",
+        "5": "极度"
+      },
+      "when": {
+        "fieldId": "npi.domain_03.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_04.present",
+      "label": "抑郁／心境恶劣·有无",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "4"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "有"
+      }
+    },
+    {
+      "id": "npi.domain_04.frequency",
+      "label": "抑郁／心境恶劣·发生频率",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "4"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "偶尔（少于每周1次）",
+        "2": "经常（约每周1次）",
+        "3": "频繁（每周几次但少于每天1次）",
+        "4": "十分频繁（每日一次或更多或持续）"
+      },
+      "when": {
+        "fieldId": "npi.domain_04.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_04.severity",
+      "label": "抑郁／心境恶劣·严重度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "4"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "轻度",
+        "2": "中度",
+        "3": "重度"
+      },
+      "when": {
+        "fieldId": "npi.domain_04.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_04.patient_score",
+      "label": "抑郁／心境恶劣·患者域分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "4"
+      },
+      "type": "DERIVED",
+      "when": {
+        "fieldId": "npi.domain_04.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_04.distress_rating",
+      "label": "抑郁／心境恶劣·照料者困扰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "4"
+      },
+      "type": "RATING",
+      "required": true,
+      "allowUnable": true,
+      "options": {
+        "0": "不苦恼",
+        "1": "极轻度",
+        "2": "轻度",
+        "3": "中度",
+        "4": "重度",
+        "5": "极度"
+      },
+      "when": {
+        "fieldId": "npi.domain_04.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_05.present",
+      "label": "焦虑·有无",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "5"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "有"
+      }
+    },
+    {
+      "id": "npi.domain_05.frequency",
+      "label": "焦虑·发生频率",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "5"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "偶尔（少于每周1次）",
+        "2": "经常（约每周1次）",
+        "3": "频繁（每周几次但少于每天1次）",
+        "4": "十分频繁（每日一次或更多或持续）"
+      },
+      "when": {
+        "fieldId": "npi.domain_05.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_05.severity",
+      "label": "焦虑·严重度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "5"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "轻度",
+        "2": "中度",
+        "3": "重度"
+      },
+      "when": {
+        "fieldId": "npi.domain_05.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_05.patient_score",
+      "label": "焦虑·患者域分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "5"
+      },
+      "type": "DERIVED",
+      "when": {
+        "fieldId": "npi.domain_05.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_05.distress_rating",
+      "label": "焦虑·照料者困扰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "5"
+      },
+      "type": "RATING",
+      "required": true,
+      "allowUnable": true,
+      "options": {
+        "0": "不苦恼",
+        "1": "极轻度",
+        "2": "轻度",
+        "3": "中度",
+        "4": "重度",
+        "5": "极度"
+      },
+      "when": {
+        "fieldId": "npi.domain_05.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_06.present",
+      "label": "情感高涨／欣快·有无",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "有"
+      }
+    },
+    {
+      "id": "npi.domain_06.frequency",
+      "label": "情感高涨／欣快·发生频率",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "偶尔（少于每周1次）",
+        "2": "经常（约每周1次）",
+        "3": "频繁（每周几次但少于每天1次）",
+        "4": "十分频繁（每日一次或更多或持续）"
+      },
+      "when": {
+        "fieldId": "npi.domain_06.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_06.severity",
+      "label": "情感高涨／欣快·严重度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "6"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "轻度",
+        "2": "中度",
+        "3": "重度"
+      },
+      "when": {
+        "fieldId": "npi.domain_06.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_06.patient_score",
+      "label": "情感高涨／欣快·患者域分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "6"
+      },
+      "type": "DERIVED",
+      "when": {
+        "fieldId": "npi.domain_06.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_06.distress_rating",
+      "label": "情感高涨／欣快·照料者困扰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "6"
+      },
+      "type": "RATING",
+      "required": true,
+      "allowUnable": true,
+      "options": {
+        "0": "不苦恼",
+        "1": "极轻度",
+        "2": "轻度",
+        "3": "中度",
+        "4": "重度",
+        "5": "极度"
+      },
+      "when": {
+        "fieldId": "npi.domain_06.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_07.present",
+      "label": "情感淡漠·有无",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "7"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "有"
+      }
+    },
+    {
+      "id": "npi.domain_07.frequency",
+      "label": "情感淡漠·发生频率",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "7"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "偶尔（少于每周1次）",
+        "2": "经常（约每周1次）",
+        "3": "频繁（每周几次但少于每天1次）",
+        "4": "十分频繁（每日一次或更多或持续）"
+      },
+      "when": {
+        "fieldId": "npi.domain_07.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_07.severity",
+      "label": "情感淡漠·严重度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "7"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "轻度",
+        "2": "中度",
+        "3": "重度"
+      },
+      "when": {
+        "fieldId": "npi.domain_07.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_07.patient_score",
+      "label": "情感淡漠·患者域分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "7"
+      },
+      "type": "DERIVED",
+      "when": {
+        "fieldId": "npi.domain_07.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_07.distress_rating",
+      "label": "情感淡漠·照料者困扰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "7"
+      },
+      "type": "RATING",
+      "required": true,
+      "allowUnable": true,
+      "options": {
+        "0": "不苦恼",
+        "1": "极轻度",
+        "2": "轻度",
+        "3": "中度",
+        "4": "重度",
+        "5": "极度"
+      },
+      "when": {
+        "fieldId": "npi.domain_07.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_08.present",
+      "label": "去抑制·有无",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "8"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "有"
+      }
+    },
+    {
+      "id": "npi.domain_08.frequency",
+      "label": "去抑制·发生频率",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "8"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "偶尔（少于每周1次）",
+        "2": "经常（约每周1次）",
+        "3": "频繁（每周几次但少于每天1次）",
+        "4": "十分频繁（每日一次或更多或持续）"
+      },
+      "when": {
+        "fieldId": "npi.domain_08.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_08.severity",
+      "label": "去抑制·严重度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "8"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "轻度",
+        "2": "中度",
+        "3": "重度"
+      },
+      "when": {
+        "fieldId": "npi.domain_08.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_08.patient_score",
+      "label": "去抑制·患者域分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "8"
+      },
+      "type": "DERIVED",
+      "when": {
+        "fieldId": "npi.domain_08.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_08.distress_rating",
+      "label": "去抑制·照料者困扰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "25",
+        "item": "8"
+      },
+      "type": "RATING",
+      "required": true,
+      "allowUnable": true,
+      "options": {
+        "0": "不苦恼",
+        "1": "极轻度",
+        "2": "轻度",
+        "3": "中度",
+        "4": "重度",
+        "5": "极度"
+      },
+      "when": {
+        "fieldId": "npi.domain_08.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_09.present",
+      "label": "易激惹／不稳定·有无",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "9"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "有"
+      }
+    },
+    {
+      "id": "npi.domain_09.frequency",
+      "label": "易激惹／不稳定·发生频率",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "9"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "偶尔（少于每周1次）",
+        "2": "经常（约每周1次）",
+        "3": "频繁（每周几次但少于每天1次）",
+        "4": "十分频繁（每日一次或更多或持续）"
+      },
+      "when": {
+        "fieldId": "npi.domain_09.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_09.severity",
+      "label": "易激惹／不稳定·严重度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "9"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "轻度",
+        "2": "中度",
+        "3": "重度"
+      },
+      "when": {
+        "fieldId": "npi.domain_09.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_09.patient_score",
+      "label": "易激惹／不稳定·患者域分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "9"
+      },
+      "type": "DERIVED",
+      "when": {
+        "fieldId": "npi.domain_09.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_09.distress_rating",
+      "label": "易激惹／不稳定·照料者困扰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "9"
+      },
+      "type": "RATING",
+      "required": true,
+      "allowUnable": true,
+      "options": {
+        "0": "不苦恼",
+        "1": "极轻度",
+        "2": "轻度",
+        "3": "中度",
+        "4": "重度",
+        "5": "极度"
+      },
+      "when": {
+        "fieldId": "npi.domain_09.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_10.present",
+      "label": "异常运动行为·有无",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "10"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "有"
+      }
+    },
+    {
+      "id": "npi.domain_10.frequency",
+      "label": "异常运动行为·发生频率",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "10"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "偶尔（少于每周1次）",
+        "2": "经常（约每周1次）",
+        "3": "频繁（每周几次但少于每天1次）",
+        "4": "十分频繁（每日一次或更多或持续）"
+      },
+      "when": {
+        "fieldId": "npi.domain_10.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_10.severity",
+      "label": "异常运动行为·严重度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "10"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "轻度",
+        "2": "中度",
+        "3": "重度"
+      },
+      "when": {
+        "fieldId": "npi.domain_10.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_10.patient_score",
+      "label": "异常运动行为·患者域分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "10"
+      },
+      "type": "DERIVED",
+      "when": {
+        "fieldId": "npi.domain_10.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_10.distress_rating",
+      "label": "异常运动行为·照料者困扰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "10"
+      },
+      "type": "RATING",
+      "required": true,
+      "allowUnable": true,
+      "options": {
+        "0": "不苦恼",
+        "1": "极轻度",
+        "2": "轻度",
+        "3": "中度",
+        "4": "重度",
+        "5": "极度"
+      },
+      "when": {
+        "fieldId": "npi.domain_10.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_11.present",
+      "label": "睡眠／夜间行为·有无",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "11"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "有"
+      }
+    },
+    {
+      "id": "npi.domain_11.frequency",
+      "label": "睡眠／夜间行为·发生频率",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "11"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "偶尔（少于每周1次）",
+        "2": "经常（约每周1次）",
+        "3": "频繁（每周几次但少于每天1次）",
+        "4": "十分频繁（每日一次或更多或持续）"
+      },
+      "when": {
+        "fieldId": "npi.domain_11.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_11.severity",
+      "label": "睡眠／夜间行为·严重度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "11"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "轻度",
+        "2": "中度",
+        "3": "重度"
+      },
+      "when": {
+        "fieldId": "npi.domain_11.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_11.patient_score",
+      "label": "睡眠／夜间行为·患者域分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "11"
+      },
+      "type": "DERIVED",
+      "when": {
+        "fieldId": "npi.domain_11.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_11.distress_rating",
+      "label": "睡眠／夜间行为·照料者困扰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "11"
+      },
+      "type": "RATING",
+      "required": true,
+      "allowUnable": true,
+      "options": {
+        "0": "不苦恼",
+        "1": "极轻度",
+        "2": "轻度",
+        "3": "中度",
+        "4": "重度",
+        "5": "极度"
+      },
+      "when": {
+        "fieldId": "npi.domain_11.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_12.present",
+      "label": "食欲和进食障碍·有无",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "12"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "0": "无",
+        "1": "有"
+      }
+    },
+    {
+      "id": "npi.domain_12.frequency",
+      "label": "食欲和进食障碍·发生频率",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "12"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "偶尔（少于每周1次）",
+        "2": "经常（约每周1次）",
+        "3": "频繁（每周几次但少于每天1次）",
+        "4": "十分频繁（每日一次或更多或持续）"
+      },
+      "when": {
+        "fieldId": "npi.domain_12.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_12.severity",
+      "label": "食欲和进食障碍·严重度",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "12"
+      },
+      "type": "CHOICE",
+      "required": true,
+      "options": {
+        "1": "轻度",
+        "2": "中度",
+        "3": "重度"
+      },
+      "when": {
+        "fieldId": "npi.domain_12.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_12.patient_score",
+      "label": "食欲和进食障碍·患者域分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "12"
+      },
+      "type": "DERIVED",
+      "when": {
+        "fieldId": "npi.domain_12.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.domain_12.distress_rating",
+      "label": "食欲和进食障碍·照料者困扰",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "12"
+      },
+      "type": "RATING",
+      "required": true,
+      "allowUnable": true,
+      "options": {
+        "0": "不苦恼",
+        "1": "极轻度",
+        "2": "轻度",
+        "3": "中度",
+        "4": "重度",
+        "5": "极度"
+      },
+      "when": {
+        "fieldId": "npi.domain_12.present",
+        "value": "1"
+      }
+    },
+    {
+      "id": "npi.patient_total",
+      "label": "NPI 患者总分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "13"
+      },
+      "type": "DERIVED"
+    },
+    {
+      "id": "npi.distress_total",
+      "label": "NPI 照料者困扰总分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "26",
+        "item": "13"
+      },
+      "type": "DERIVED"
+    }
+  ]
+}

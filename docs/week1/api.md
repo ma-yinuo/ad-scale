@@ -356,6 +356,17 @@
 - HAMD 的同一分项以 `rater-1`、`rater-2` 分别保存，每份 17 项单独汇总。首次保存绑定当前已授权账号，同一账号只能写一份。两个实例都齐全后可正式提交。复核通过同时传 `selectedOccurrenceKey` 和 `reason`，如 `"rater-2"` 和采用理由。提交快照和复核回读保留两份分项、总分、录入账号以及选定实例和理由。
 - 公共结果在复核通过后写入。GDS 写原答、派生分项和总分，HAMA 写人工分项和总分，HAMD 仅写选定评定的 17 项与总分，ESS 写 8 个原答（公共 v1.0.0 未定义 ESS 总分）。
 
+### 3.6 ECOG、RBDSQ、SCENARIO、HANDEDNESS、NPI、PSQI v1
+
+- 六表沿用已有评估、配置、保存、提交和复核端点；条件数组使用 `displayCondition.operator="IN"` 与 `values`。无自动公共映射的量表复核通过后仅保留本地不可变快照，待核对公共 v1.0.0 `fields.csv` 后补充公共写入。
+- **ECOG**：12 题保留 `1–4`、`NA` 及未填；在场与知情者关系（代码 `3` 须补说明）按条件级联。12 题全答后回读 `ecog.valid_count`（全 `NA` 为 `0`）；仅 12 题均为有效数值 `1–4` 时生成 `ecog.score_sum`、`ecog.total_score`（同项目和）及保留两位小数的 `ecog.mean_score`（MAT-013、MAT-022）。
+- **RBDSQ**：保留实际信息提供者、第 1–10 题含独立勾选位 `6` 与 `6.1–6.4`（互不联动）及人工核定总分 `rbdsq.total_score`（`0–13` 整数，不从勾选位自动求和，MAT-T009-01）。
+- **SCENARIO（情景选择题）**：按原件交付认知 `1、3、4` 与情绪 `1、2、3` 共 6 题（原码 `1–5`），不生成认知第 2 题，无自动计分（MAT-002）。
+- **HANDEDNESS（爱丁堡利手量表）**：10 对左右手分项经 `scoreChanges` 写入并校验医务 `ASSESS`，同项目两侧齐全时只接受 `(2,0)/(1,1)/(0,2)`。10 对齐备按 `(右总分 − 左总分) × 5` 计算 `handedness.laterality_score`，并在 `scoreNotes` 返回分档（`−40` 至 `+40` 含端点为「双利手」）；未齐时返回「分项未完成」（MAT-004）。
+- **NPI**：全表要求医务 `ASSESS`。知情者关系代码 `3` 须补说明（MAT-T007-04）。12 域各自按 `present=1` 展开频率、严重度、派生 `patient_score` 及 `distress_rating`（放 `scoreChanges`，允许 `UNABLE_TO_COMPLETE`）。`npi.patient_total` 与 `npi.distress_total` 各自独立汇总，明确无症状域贡献 `0`，缺所需输入或困扰无法回答时对应总分留空并在 `scoreNotes` 返回「资料不足，无法汇总」（MAT-T007-05）。
+- **PSQI**：`psqi.q01`/`q03` 为本地时刻 `HH:mm`（或 `HH:mm:ss`），`psqi.q02` 为非负整数分钟，`psqi.q04` 为保留原精度的非负小时；`q05j_detail`、`q10a–q10e`、`q10e_detail` 按 `IN (2,3,4)` 级联显示。成分 A–G 与 `psqi.total_score` 按匹兹堡大学校正边界精确派生；起床早于上床按次日处理，相同时刻或实际睡眠超过卧床时长时保留原值、停止生成 `component_d` 和 `total_score`，并在 `scoreNotes` 返回「时间数据异常」（MAT-T007-06、MAT-T007-07）。
+
+
 
 ## 4. 统计和交换
 

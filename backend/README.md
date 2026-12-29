@@ -199,3 +199,7 @@ MMSE v2 增加可选的 `mmse.item_30.evidence`。原 MMSE v1 保持原字段与
 部署包含 GDS、HAMA、HAMD、ESS v1 的后端前，对已有库应用 [016_selected_rating.sql](db/migrations/016_selected_rating.sql)，再发布前端。该迁移仅给 `scale_submission` 增加可空的 HAMD 评定选择列，原有答卷及快照无需重写。若库尚未建好，应先执行 001–003、010–014 及目标版本已交付的其他迁移。
 
 接口及权限见 [API §3.5](../docs/week1/api.md#35-gdshamahamdess-v1)。用 `python -B tests/tools/check_t017_mysql.py --exchange --results-zip <v1.0.0 原包>` 在临时 MySQL 库跑四表和旧流程回归。
+
+### T-023 第三批量表（ECOG、RBDSQ、SCENARIO、HANDEDNESS、NPI、PSQI）
+
+第三批无新增数据库迁移，直接复用既有表结构和版本化配置加载。接口、权限及边界规则见 [API §3.6](../docs/week1/api.md#36-ecogrbdsqscenariohandednessnpipsqi-v1)。运行 `backend/mvnw test` 执行 `ScaleRulesTest` 边界单测，运行 `python -B tests/tools/check_t017_mysql.py --exchange` 在临时 MySQL 库执行全流程回归。

@@ -39,12 +39,12 @@ class ScaleCatalog {
     }
 
     private record Key(String code, String version) {}
-    record Condition(String fieldId, JsonNode value) {}
+    record Condition(String fieldId, JsonNode value, List<JsonNode> values) {}
     record Source(String materialId, String page, String item) {}
     record Spec(String id, String label, MmseFields.Type type, Boolean required, Boolean reusable,
                 Integer min, Integer max, Map<String, String> options, Condition when,
                 String publicCode, Map<String, String> publicMissingOptions, Map<String, BigDecimal> points,
-                Source source, String publicPurpose, String publicPointsCode) {}
+                Source source, String publicPurpose, String publicPointsCode, Boolean allowUnable) {}
     private record Definition(String scaleCode, String version, String ruleVersion, String publicScale,
                               String builtin, List<Spec> fields, List<String> ratingOccurrences, Integer referenceMinimum) {}
 
@@ -98,12 +98,20 @@ class ScaleCatalog {
         }
 
         boolean professionalRatings() {
-            return scored.stream().anyMatch(field -> field.type() == MmseFields.Type.RATING);
+            return fields.stream().anyMatch(field -> field.type() == MmseFields.Type.RATING);
         }
 
         MmseFields.Field field(String id) { return byId.get(id); }
 
         List<MmseFields.Entry> withTotal(Map<String, MmseFields.Entry> values) {
+            return ScaleRules.derive(this, values).entries();
+        }
+
+        ScaleRules.Derived derive(Map<String, MmseFields.Entry> values) {
+            return ScaleRules.derive(this, values);
+        }
+
+        List<MmseFields.Entry> defaultDerived(Map<String, MmseFields.Entry> values) {
             var entries = new ArrayList<>(values.values());
             if (total == null) {
                 return entries;

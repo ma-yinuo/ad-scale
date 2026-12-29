@@ -159,6 +159,9 @@ class MmseStore {
     private record PublishedField(MmseFields.Field field, Entry entry) {}
 
     void publish(Record record, Scale scale, List<Entry> snapshot) {
+        if (scale.publicScale() == null) {
+            return;
+        }
         var fields = new ArrayList<PublishedField>();
         String responseId = record.id();
         if ("baseline_profile".equals(scale.publicScale())) {

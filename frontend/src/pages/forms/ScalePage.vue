@@ -171,14 +171,15 @@ function editable(field: ScaleField) {
   )
 }
 
-function update(field: ScaleField, value: AnswerValue) {
+function update(field: ScaleField, value: AnswerValue, explicitState?: string) {
   const fieldKey = key(field)
-  const answerState = value === null ? 'UNANSWERED' : 'ANSWERED'
+  const answerState =
+    explicitState ?? (value === null ? 'UNANSWERED' : 'ANSWERED')
   const answer = {
     fieldId: field.fieldId,
     occurrenceKey: field.occurrenceKey ?? 'default',
     answerState,
-    value,
+    value: answerState === 'ANSWERED' ? value : null,
   }
   if (sameAnswer(saved.value[fieldKey], answer)) {
     delete changes.value[fieldKey]
@@ -192,6 +193,7 @@ function update(field: ScaleField, value: AnswerValue) {
 
 function describeAnswer(field: ScaleField, answer?: Answer) {
   if (answer?.answerState === 'NOT_APPLICABLE') return '不适用'
+  if (answer?.answerState === 'UNABLE_TO_COMPLETE') return '无法回答'
   if (answer?.value == null) return '未填写'
   const values = Array.isArray(answer.value) ? answer.value : [answer.value]
   return values
@@ -463,6 +465,13 @@ onBeforeRouteLeave(
         参考阈值 ≥{{ record.scoreReference.minimumInclusive }} 分，
         {{ record.scoreReference.meetsMinimum ? '已达到阈值' : '低于阈值' }}。
       </p>
+      <ul v-if="record?.scoreNotes" class="muted">
+        <li v-for="(note, fieldId) in record.scoreNotes" :key="fieldId">
+          {{
+            fields.find((field) => field.fieldId === fieldId)?.label ?? fieldId
+          }}：{{ note }}
+        </li>
+      </ul>
       <section
         v-if="conflicts.length"
         class="panel stack"
@@ -515,7 +524,7 @@ onBeforeRouteLeave(
             )
           "
           :disabled="saving || loading || !editable(field)"
-          @change="update(field, $event)"
+          @change="(val, state) => update(field, val, state)"
         />
       </section>
       <footer class="panel save-bar">

@@ -16,19 +16,30 @@ const props = defineProps<{
   pendingPermission?: boolean
   error?: string
 }>()
-const emit = defineEmits<{ change: [value: AnswerValue] }>()
+const emit = defineEmits<{
+  change: [value: AnswerValue, answerState?: string]
+}>()
 const id = computed(() => 'scale-field-' + props.index)
 const inputType = computed(() =>
   props.field.type === 'integer' || props.field.type === 'number'
     ? 'number'
     : props.field.type === 'date'
       ? 'date'
-      : 'text',
+      : props.field.type === 'time'
+        ? 'time'
+        : 'text',
+)
+const allowsUnable = computed(() =>
+  Boolean(props.field.answerStates?.includes('UNABLE_TO_COMPLETE')),
+)
+const isUnable = computed(
+  () => props.answer?.answerState === 'UNABLE_TO_COMPLETE',
 )
 const value = computed(() =>
   props.answer?.answerState === 'ANSWERED' ? props.answer.value : null,
 )
 const displayValue = computed(() => {
+  if (props.answer?.answerState === 'UNABLE_TO_COMPLETE') return '无法回答'
   if (value.value === null)
     return props.answer?.answerState === 'NOT_APPLICABLE' ? '不适用' : '未记录'
   const entries = Array.isArray(value.value) ? value.value : [value.value]
@@ -94,11 +105,22 @@ function editMultiple(code: AnswerCode, event: Event) {
         {{ option.label }}
       </label>
       <button
-        v-if="!disabled && value !== null"
+        v-if="!disabled && allowsUnable"
+        type="button"
+        class="text-button"
+        :aria-pressed="isUnable"
+        @click="
+          emit('change', null, isUnable ? 'UNANSWERED' : 'UNABLE_TO_COMPLETE')
+        "
+      >
+        {{ isUnable ? '取消无法回答' : '无法回答' }}
+      </button>
+      <button
+        v-if="!disabled && (value !== null || isUnable)"
         type="button"
         class="text-button"
         :aria-label="'清除第 ' + (index + 1) + ' 题答案'"
-        @click="emit('change', null)"
+        @click="emit('change', null, 'UNANSWERED')"
       >
         清除
       </button>

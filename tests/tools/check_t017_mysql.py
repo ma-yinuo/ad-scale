@@ -395,6 +395,7 @@ def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family,
     assert "MMSE" not in json.dumps(visible)
     exercise_representative(base, sql, admin, doctor, other, family)
     exercise_scoring_batch(base, sql, admin, doctor, family)
+    exercise_batch3(base, sql, admin, doctor, family)
     admin("/access-grants/" + doctor_grant + "/revoke", {})
     doctor(record, status=404)
     doctor(history, status=404)
@@ -640,6 +641,125 @@ def exercise_scoring_batch(base, sql, admin, doctor, family):
     assert public("HAMD", "score_01") == "rating\tnumber\t1"
     assert public("HAMD", "total") == "derived\tnumber\t17"
     print("T-023 batch 2: GDS, HAMA, HAMD, ESS save, scoring, readback and publication passed")
+
+
+def exercise_batch3(base, sql, admin, doctor, family):
+    history = "/patients/1/assessments"
+    staff = Client(base, "staff").request
+
+    a1 = doctor(history, dict(assessedAt="2026-01-09T08:00:00+08:00", scales=[
+        dict(scaleCode=code, scaleVersion="1") for code in ("ECOG", "RBDSQ", "SCENARIO")
+    ]), 201)
+    a2 = doctor(history, dict(assessedAt="2026-01-09T09:00:00+08:00", scales=[
+        dict(scaleCode=code, scaleVersion="1") for code in ("HANDEDNESS", "NPI", "PSQI")
+    ]), 201)
+    records = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a1["records"] + a2["records"]}
+
+    for code, count in (("ECOG", 19), ("RBDSQ", 16), ("SCENARIO", 6), ("HANDEDNESS", 21), ("NPI", 64), ("PSQI", 34)):
+        cfg = doctor(records[code] + "/configuration")
+        assert cfg["scaleVersion"] == "1" and len(cfg["fields"]) == count
+        family(records[code], status=404)
+
+    def patch(client, code, rev, changes=None, scores=None, status=200):
+        body = {"expectedRevision": rev}
+        if changes is not None:
+            body["changes"] = changes
+        if scores is not None:
+            body["scoreChanges"] = scores
+        return client(records[code] + "/answers", body, status, "PATCH")
+
+    def entry(fid, val, state="ANSWERED"):
+        return dict(fieldId=fid, occurrenceKey="default", answerState=state, value=val)
+
+    def score_map(resp):
+        return {e["fieldId"]: e["value"] for e in resp["scores"] if e["answerState"] == "ANSWERED"}
+
+    def submit_and_approve(code, rev):
+        sub = doctor(records[code] + "/submissions", {"expectedRevision": rev}, 201)
+        return doctor(records[code] + "/submissions/" + sub["submissionId"] + "/review",
+                      {"expectedRevision": rev + 1, "decision": "APPROVE"}, 201)
+
+    # 1. ECOG: NA vs complete numeric mean & informant cascade
+    ecog_na = [entry("ecog.informant_present", 1), entry("ecog.informant_relation", 3),
+               entry("ecog.item_01.answer", "NA")] + [
+        entry(f"ecog.item_{i:02}.answer", 2) for i in range(2, 13)]
+    res = patch(staff, "ECOG", 0, ecog_na)
+    assert score_map(res) == {"ecog.valid_count": 11}
+    doctor(records["ECOG"] + "/submissions", {"expectedRevision": 1}, 422)  # missing relation detail
+    res2 = patch(staff, "ECOG", 1, [entry("ecog.informant_relation_detail", "邻居"),
+                                    entry("ecog.item_01.answer", 3)])
+    sm = score_map(res2)
+    assert sm["ecog.valid_count"] == 12 and sm["ecog.score_sum"] == 25 and sm["ecog.total_score"] == 25
+    assert abs(sm["ecog.mean_score"] - 2.08) < 1e-9
+    submit_and_approve("ECOG", 2)
+
+    # 2. RBDSQ: item_06=0 with item_06_1=1 allowed + manual total 0..13
+    rbdsq_ids = [f"rbdsq.item_{i:02}.answer" for i in range(1, 7)] + [
+        f"rbdsq.item_06_{j}.answer" for j in range(1, 5)] + [f"rbdsq.item_{i:02}.answer" for i in range(7, 11)]
+    rbdsq_vals = [entry("rbdsq.respondent_source", "共同提供")] + [
+        entry(fid, 1 if fid == "rbdsq.item_06_1.answer" else 0) for fid in rbdsq_ids] + [
+        entry("rbdsq.total_score", 1)]
+    patch(staff, "RBDSQ", 0, [entry("rbdsq.total_score", 14)], status=422)
+    patch(staff, "RBDSQ", 0, rbdsq_vals)
+    submit_and_approve("RBDSQ", 1)
+
+    # 3. SCENARIO: 6 existing items (no cog_02)
+    scen_ids = ("scenario.cog_01.answer", "scenario.cog_03.answer", "scenario.cog_04.answer",
+                "scenario.emo_01.answer", "scenario.emo_02.answer", "scenario.emo_03.answer")
+    patch(staff, "SCENARIO", 0, [entry(fid, i) for i, fid in enumerate(scen_ids[:5], 1)])
+    doctor(records["SCENARIO"] + "/submissions", {"expectedRevision": 1}, 422)
+    patch(staff, "SCENARIO", 1, [entry("scenario.emo_03.answer", 5)])
+    submit_and_approve("SCENARIO", 2)
+
+    # 4. HANDEDNESS: requires ASSESS, validates pair sum=2, -40/+40 ambidextrous
+    patch(staff, "HANDEDNESS", 0, scores=[entry("handedness.item_01.left_score", 2)], status=403)
+    patch(doctor, "HANDEDNESS", 0, scores=[
+        entry("handedness.item_01.left_score", 2), entry("handedness.item_01.right_score", 1)], status=422)
+    nine_pairs = []
+    for i in range(1, 10):
+        l, r = (2, 0) if i <= 7 else (0, 2)
+        nine_pairs += [entry(f"handedness.item_{i:02}.left_score", l), entry(f"handedness.item_{i:02}.right_score", r)]
+    partial_hand = patch(doctor, "HANDEDNESS", 0, scores=nine_pairs)
+    assert "handedness.laterality_score" not in score_map(partial_hand)
+    assert partial_hand["scoreNotes"]["handedness.laterality_score"] == "分项未完成"
+    ten_hand = patch(doctor, "HANDEDNESS", 1, scores=[
+        entry("handedness.item_10.left_score", 0), entry("handedness.item_10.right_score", 2)])
+    assert score_map(ten_hand)["handedness.laterality_score"] == -40
+    assert ten_hand["scoreNotes"]["handedness.laterality_score"] == "双利手"
+    submit_and_approve("HANDEDNESS", 2)
+
+    # 5. NPI: requires ASSESS, independent totals, UNABLE_TO_COMPLETE distress
+    patch(staff, "NPI", 0, [entry("npi.informant_relation", 1)], status=403)
+    npi_changes = [entry("npi.informant_relation", 3), entry("npi.informant_relation_text", "护工")] + [
+        entry(f"npi.domain_{i:02}.present", 1 if i == 1 else 0) for i in range(1, 13)] + [
+        entry("npi.domain_01.frequency", 2), entry("npi.domain_01.severity", 3)]
+    npi_unable = patch(doctor, "NPI", 0, npi_changes, [entry("npi.domain_01.distress_rating", None, "UNABLE_TO_COMPLETE")])
+    assert score_map(npi_unable)["npi.patient_total"] == 6
+    assert "npi.distress_total" not in score_map(npi_unable)
+    assert npi_unable["scoreNotes"]["npi.distress_total"] == "资料不足，无法汇总"
+    npi_zero = patch(doctor, "NPI", 1, scores=[entry("npi.domain_01.distress_rating", 0)])
+    assert score_map(npi_zero)["npi.distress_total"] == 0
+    submit_and_approve("NPI", 2)
+
+    # 6. PSQI: IN conditions, boundaries, cross-midnight & time anomaly
+    psqi_base = [
+        entry("psqi.q01", "23:00"), entry("psqi.q02", 60), entry("psqi.q03", "07:00"), entry("psqi.q04", 6.8),
+        entry("psqi.q06", 1), entry("psqi.q07", 1), entry("psqi.q08", 1), entry("psqi.q09", 1), entry("psqi.q10", 2),
+        entry("psqi.q10e", 3), entry("psqi.q10e_detail", "翻身"),
+    ] + [entry(f"psqi.q05{s}", 1) for s in "abcdefghij"]
+    psqi_ok = patch(staff, "PSQI", 0, psqi_base)
+    psqi_scores = score_map(psqi_ok)
+    assert psqi_scores["psqi.component_b"] == 1 and psqi_scores["psqi.component_c"] == 1
+    assert psqi_scores["psqi.component_d"] == 0 and psqi_scores["psqi.total_score"] == 2
+    psqi_bad = patch(staff, "PSQI", 1, [entry("psqi.q04", 8.1)])
+    assert "psqi.component_d" not in score_map(psqi_bad) and "psqi.total_score" not in score_map(psqi_bad)
+    assert psqi_bad["scoreNotes"]["psqi.component_d"] == "时间数据异常"
+    # Switch q10 back to 1 -> q10e & q10e_detail cascade to NOT_APPLICABLE; fix q04 to 6.0 (75% -> D=1)
+    psqi_fixed = patch(staff, "PSQI", 2, [entry("psqi.q10", 1), entry("psqi.q04", 6)])
+    assert any(a["fieldId"] == "psqi.q10e_detail" and a["answerState"] == "NOT_APPLICABLE" for a in psqi_fixed["answers"])
+    assert score_map(psqi_fixed)["psqi.component_d"] == 1 and score_map(psqi_fixed)["psqi.total_score"] == 3
+    submit_and_approve("PSQI", 3)
+    print("T-023 batch 3: ECOG, RBDSQ, SCENARIO, HANDEDNESS, NPI, PSQI rules, readback and approval passed")
 
 
 def fake_evidence_png():

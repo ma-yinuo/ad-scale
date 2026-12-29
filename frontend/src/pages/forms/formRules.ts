@@ -9,15 +9,18 @@ import type {
 const inputTypes: Readonly<Record<string, ScaleField['type']>> = {
   CHOICE: 'single',
   RATING: 'single',
-  DERIVED: 'integer',
+  DERIVED: 'number',
   INTEGER: 'integer',
+  NUMBER: 'number',
   DATE: 'date',
+  TIME: 'time',
   TEXT: 'text',
   single: 'single',
   multiple: 'multiple',
   integer: 'integer',
   number: 'number',
   date: 'date',
+  time: 'time',
   text: 'text',
 }
 
@@ -45,7 +48,15 @@ export function normalizeScaleField({
             values: [displayCondition.value],
           },
         ]
-      : field.visibleWhen
+      : displayCondition?.operator === 'IN'
+        ? [
+            {
+              fieldId: displayCondition.fieldId,
+              occurrenceKey: displayCondition.occurrenceKey,
+              values: displayCondition.values,
+            },
+          ]
+        : field.visibleWhen
 
   return {
     ...field,
