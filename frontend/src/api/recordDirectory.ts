@@ -87,7 +87,7 @@ export interface ReportStats {
   }[]
 }
 
-function reportQuery(filters: CrossRecordFilters) {
+export function reportQuery(filters: Partial<CrossRecordFilters>) {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(filters)) {
     if (value) query.set(key, value)

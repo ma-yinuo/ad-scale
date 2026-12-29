@@ -32,6 +32,21 @@ export const reportGrants = computed(() =>
       (actions.includes('QUERY') || actions.includes('STAT')),
   ),
 )
+export const importHospitals = computed(() => [
+  ...new Map(
+    (identity.value?.hospitalRoles ?? [])
+      .filter(({ role, actions, patientId, scaleScope }) =>
+        role === 'DATA_MANAGER' && actions?.includes('IMPORT') &&
+        !patientId && scaleScope == null,
+      )
+      .map(({ hospitalId, hospitalName }) => [hospitalId, hospitalName || '医院 ' + hospitalId]),
+  ),
+])
+export const canExportRecords = computed(() =>
+  (identity.value?.hospitalRoles ?? []).some(
+    ({ actions }) => actions?.includes('READ') && actions.includes('EXPORT'),
+  ),
+)
 const medicalGrants = computed(() =>
   (identity.value?.hospitalRoles ?? []).filter(
     ({ hospitalId, role, actions }) =>

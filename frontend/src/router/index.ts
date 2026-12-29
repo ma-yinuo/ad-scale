@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import ExchangePage from '../pages/exchange/ExchangePage.vue'
 import RecordsPage from '../pages/assessments/RecordsPage.vue'
 import HomePage from '../pages/HomePage.vue'
 import LoginPage from '../pages/auth/LoginPage.vue'
@@ -18,6 +19,7 @@ export default createRouter({
     { path: '/', name: 'home', component: HomePage },
     { path: '/login', name: 'login', component: LoginPage },
     { path: '/patients', name: 'patients', component: PatientsPage },
+    { path: '/exchange', name: 'exchange', component: ExchangePage },
     { path: '/scales', name: 'scales', component: RecordsPage },
     {
       path: '/patients/:patientId',

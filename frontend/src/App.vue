@@ -3,7 +3,9 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { errorMessage, sessionExpired } from './api/client'
 import {
+  canExportRecords,
   identity,
+  importHospitals,
   reportGrants,
   restoreSession,
   signOut,
@@ -174,6 +176,13 @@ onMounted(checkSession)
               :class="{ 'nav-current': activeSection === 'scales' }"
             >
               查询与统计
+            </RouterLink>
+            <RouterLink
+              v-if="importHospitals.length || canExportRecords"
+              :to="{ name: 'exchange' }"
+              :class="{ 'nav-current': activeSection === 'exchange' }"
+            >
+              数据交换
             </RouterLink>
           </nav>
           <div class="account">

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { assessmentScales, recordStatus, type Page } from '../../api/assessment'
 import { clinicDemo } from '../../api/clinic'
-import { reportGrants } from '../../api/session'
+import { canExportRecords, reportGrants } from '../../api/session'
 import { ApiError, errorMessage } from '../../api/client'
 import {
   findCrossPatientRecords,
@@ -262,6 +262,12 @@ function reset() {
         <button type="button" class="button" @click="reset">重置</button>
         <button class="button primary" :disabled="dateError">查询</button>
       </div>
+      <RouterLink
+        v-if="canExportRecords && ready && !clinicDemo"
+        :to="{ name: 'exchange', query: { ...resultQuery, page: undefined } }"
+        class="text-button"
+        >导出当前筛选</RouterLink
+      >
     </form>
     <div class="section-heading report-result-heading">
       <h2 id="cross-result-heading">查询结果</h2>
