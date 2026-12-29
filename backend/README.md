@@ -1,5 +1,13 @@
 # AD 量表后端
 
+## T-025 历史筛选和基础统计
+
+`GET /api/reports/records` 返回授权范围内的量表记录，`GET /api/reports/stats` 统计记录数、已提交率和适用字段的作答状态。授权、参数、响应和错误码见 [API §4.1](../docs/week1/api.md#41-查询与统计)。使用现有 001–003、010–014 迁移。按原始时区偏移解析评估时刻，按上海日历日筛选。列表仅加载记录元数据，统计在校验授权后分批读取答案。
+
+在 `backend` 目录用 Maven Wrapper 执行 `package`，回到仓库根目录运行 `python -B tests/tools/check_t017_mysql.py --reports`。该命令包含 T-017、T-018 和 T-021 回归，使用独立临时 MySQL 实例和虚构账号，需将 Java、Python、mysqld 和 mysql 加入 PATH。
+
+在 MySQL 8.4.13 上通过 [UC-26 自测](../tests/tools/check_t025_reports.py)。同名患者分属两院，甲院一次评估有两份记录，提交一份时为 1/2，合并乙院一份草稿后为 1/3。撤销乙院授权后恢复 1/2，甲院记录退回后为 0/2。空范围计数为 0、比率为 `null`。另核对跨时区日期边界、同一时刻分页、导入来源、量表限定授权、隐藏追问、有效 0、主动 NA、MMSE 两个版本的评分与附件读取权限。
+
 ## 当前接入与验证 · 2026-12-23
 
 T-015 已合入 [#25](https://github.com/ma-yinuo/ad-scale/pull/25)，T-014 按[任务表](../docs/week1/next-steps.md)交接。T-017 提供会话、医院与账号管理、患者服务、历史入口、MMSE 授权和统一结果库 v1.0.0 迁移。匿名请求可取 CSRF 令牌并带令牌登录，业务接口需有效会话。BE1 评审 T-017，QA 在 T-022 验证真实页面与后端。

@@ -450,7 +450,11 @@ public class MmseService {
     }
 
     private static LinkedHashMap<String, Entry> draftValues(Scale scale, Record record) {
-        var values = byId(record.draft());
+        return draftValues(scale, record.draft());
+    }
+
+    static LinkedHashMap<String, Entry> draftValues(Scale scale, List<Entry> draft) {
+        var values = byId(draft);
         for (Field field : scale.mmse() ? MmseFields.RETRIES : List.<Field>of()) {
             Entry retry = values.get(field.fieldId());
             // Older drafts had no control field. An actual recorded repeat is evidence of presentation.

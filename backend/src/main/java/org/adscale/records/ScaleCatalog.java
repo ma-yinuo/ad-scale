@@ -44,7 +44,7 @@ class ScaleCatalog {
     record Spec(String id, String label, MmseFields.Type type, Boolean required, Boolean reusable,
                 Integer min, Integer max, Map<String, String> options, Condition when,
                 String publicCode, Map<String, String> publicMissingOptions, Map<String, BigDecimal> points,
-                Source source) {}
+                Source source, List<String> occurrences) {}
     private record Definition(String scaleCode, String version, String ruleVersion, String publicScale,
                               String builtin, List<Spec> fields) {}
 
@@ -90,6 +90,12 @@ class ScaleCatalog {
         String publicScale() { return definition.publicScale(); }
         boolean mmse() { return MmseFields.SCALE.equals(code()); }
         List<MmseFields.Field> fields() { return fields; }
+        List<String> occurrences(MmseFields.Field field) {
+            if (field.spec() != null && field.spec().occurrences() != null && !field.spec().occurrences().isEmpty()) {
+                return field.spec().occurrences();
+            }
+            return List.of(MmseFields.DEFAULT);
+        }
         MmseFields.Field field(String id) { return byId.get(id); }
 
         List<MmseFields.Entry> withTotal(Map<String, MmseFields.Entry> values) {
