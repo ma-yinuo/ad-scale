@@ -43,6 +43,7 @@
 | `POST /api/scale-records/{recordId}/submissions/{submissionId}/review` | 输入 `expectedRevision`、`decision`（`APPROVE` 或 `RETURN`）。仅有 REVIEW 授权的医生可操作当前待复核快照。退回时 reason 去除首尾空白后必填。返回复核 ID、状态和修订号。实现方 BE1。 |
 | `GET /api/reports/records`、`GET /api/reports/stats` | 使用相同的医院、患者、评估日期、量表和状态筛选。列表分页，统计覆盖全部匹配记录。目录与后续实现分工见 T-003 和任务表。 |
 | <code>POST /api/attachments</code>、<code>GET /api/attachments/{attachmentId}</code>、<code>GET /api/attachments/{attachmentId}/content</code> | 上传以 multipart 传目标记录与文件，写入限获授权的医务账号，按记录归属校验附件读取与关联。家属首版无附件操作权限。 |
+| <code>GET /api/scale-records/{recordId}/attachments/unreferenced</code>、<code>DELETE /api/scale-records/{recordId}/attachments/{attachmentId}</code> | 有整份量表施测权限的医务人员可在草稿或已退回答卷中查询、撤回从未引用的上传。 |
 | <code>GET /api/exchange/export</code>、<code>POST /api/exchange/imports</code> | 按授权导出 JSON/CSV 或导入 JSON，负责方 BE2。 |
 | <code>GET /api/exchange/conflicts</code>、<code>POST /api/exchange/conflicts/{conflictId}/resolution</code> | DATA_MANAGER 在授权范围内处理冲突。输入 decision（KEEP_EXISTING 或 ACCEPT_INCOMING）、非空 reason。采纳量表内容须携带 expectedRevision，接受条件见第 4 节。 |
 
@@ -346,6 +347,10 @@
 - 创建时可传 `confirmedProfileFields`，支持分别确认 `birthDate` 和 `age`。后者从当时的档案出生日期与上海评估日推算。只有明确确认的值写入评估档案快照。对已选基本资料，分别预填 `demographics.a3`、`demographics.a2`。受授权的医务账号可在记录详情读取 `profileSnapshot`。
 - `reusedFields` 接收 `{ "sourceRecordId": "...", "fieldId": "demographics.a4" }` 列表。只能选择同院、同患者且身份一致的更早已通过快照，目标须为同量表同版本，并且该字段允许复用。依赖父项的字段要在目标评估中满足条件。记录详情的 `reuseSources` 按字段读取权限返回初始复用来源，后续保存仍按当前修订号处理。
 - MMSE v2 可用 `POST /api/attachments` 上传临摹证据，multipart 包含 `recordId` 与 `file`，响应含 `attachmentId`。在草稿 `changes` 中以 `mmse.item_30.evidence` 和该 ID 关联，只接受同一记录的附件。元数据与文件下载使用接口目录中对应 GET 路径。首轮支持 PNG、JPEG，单文件不超过 1 MiB。上传和关联须有整份 MMSE 施测权限，读取须有整份 MMSE 的医务读取权限。附件是可选项，既有 v1 记录的配置和快照按原版本读取。
+- T-024 上传需要当前会话及 CSRF 令牌，仅开放草稿和已退回记录。每条记录最多 8 个文件，含尚未关联的上传和旧附件。上传返回 `201`，元信息 GET 返回 `200`，两者均只含 `attachmentId`、`recordId`、`mediaType`、`byteCount`。上传不改变修订号，关联使用当前 `expectedRevision`。下载返回原始图片字节，使用 UUID 文件名、`attachment`、`no-store` 和 `nosniff`。
+- 上传响应超时或关联发生修订冲突时，按记录查询 `GET /api/scale-records/{recordId}/attachments/unreferenced`。返回 `200` 和按上传时间升序排列的元信息数组，包括旧表中的未引用附件。可按 ID 下载核对，再使用最新修订关联，或携带 CSRF 令牌调用 `DELETE /api/scale-records/{recordId}/attachments/{attachmentId}` 撤回。两个接口的权限及答卷状态要求与上传相同。
+- 撤回时重新检查引用。当前草稿、历次草稿变更或任一提交快照引用过该 ID 时返回 `409 ATTACHMENT_IN_USE`。撤回成功返回 `204`，释放一个名额，答卷修订号不变，可在原答卷补传。重复撤回或附件属于其他记录返回 `404`。
+- 不可见或附件不存在返回 `404`，记录可见但缺少附件权限返回 `403`，不可编辑返回 `409`。默认容器超限返回 `413 UPLOAD_TOO_LARGE`，图片解码失败、声明类型不符、像素超过 1200 万、数量超限或跨记录关联返回 `422 VALIDATION_FAILED`。文件缺失、损坏或写入失败返回 `503 ATTACHMENT_UNAVAILABLE`。失败时保留表单输入，修复后重试。
 
 
 

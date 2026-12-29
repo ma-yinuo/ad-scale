@@ -7,11 +7,13 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -40,8 +42,6 @@ class MmseStore {
                   JsonNode reuseSources, Integer ageAtAssessment) {
         LocalDate assessmentDate() { return AssessmentDates.reportingDate(assessedAt); }
     }
-
-    record Evidence(String id, String recordId, String mediaType, int byteCount, byte[] content) {}
 
     record Submission(String id, long sourceRevision, List<Entry> snapshot, String reviewId,
                       String decision, String reason, String submittedBy, String reviewedBy,
@@ -109,6 +109,32 @@ class MmseStore {
                 rs.getLong("revision"), entries(rs.getString("draft")), jsonTree(rs.getString("profile_snapshot")),
                 jsonTree(rs.getString("reuse_sources")), rs.getObject("age_at_assessment", Integer.class)),
                 id).stream().findFirst();
+    }
+
+    Set<String> referencedEvidence(Record record, Scale scale) {
+        var referenced = new HashSet<String>();
+        collectEvidence(record.draft(), scale, referenced);
+        db.query("SELECT snapshot FROM scale_submission WHERE record_id = ?", rs -> {
+            collectEvidence(entries(rs.getString("snapshot")), scale, referenced);
+        }, record.id());
+        // A replaced draft value can still be part of the audit trail without ever being submitted.
+        db.query("""
+                SELECT previous_fields, current_fields FROM scale_record_change
+                WHERE record_id = ? AND operation = 'SAVE'
+                """, rs -> {
+            collectEvidence(entries(rs.getString("previous_fields")), scale, referenced);
+            collectEvidence(entries(rs.getString("current_fields")), scale, referenced);
+        }, record.id());
+        return referenced;
+    }
+
+    private static void collectEvidence(List<Entry> entries, Scale scale, Set<String> referenced) {
+        for (Entry entry : entries) {
+            var field = scale.field(entry.fieldId());
+            if (field != null && field.type() == MmseFields.Type.ATTACHMENT && entry.value() != null) {
+                referenced.add(entry.value().asString());
+            }
+        }
     }
 
     Optional<Submission> latest(Record record) {
@@ -349,32 +375,12 @@ class MmseStore {
     private void addPublicFields(List<PublishedField> fields, Scale scale, List<Entry> entries) {
         for (Entry entry : entries) {
             var field = scale.field(entry.fieldId());
-            if (field.publicCode() != null && ("ANSWERED".equals(entry.answerState())
+            if (field.type() != MmseFields.Type.ATTACHMENT && field.publicCode() != null && ("ANSWERED".equals(entry.answerState())
                     || "UNABLE_TO_COMPLETE".equals(entry.answerState())
                     || "NOT_CHECKED".equals(entry.answerState()))) {
                 fields.add(new PublishedField(field, entry));
             }
         }
-    }
-
-    void addEvidence(String id, Record record, String mediaType, byte[] bytes, String account) {
-        db.update("""
-                INSERT INTO mmse_evidence (attachment_id, record_id, media_type, byte_count, content, uploaded_by)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """, id, record.id(), mediaType, bytes.length, bytes, account);
-    }
-
-    Optional<Evidence> evidence(String id, boolean includeContent) {
-        return db.query("""
-                SELECT attachment_id, record_id, media_type, byte_count,
-                       CASE WHEN ? THEN content ELSE NULL END AS content
-                FROM mmse_evidence WHERE attachment_id = ?
-                """, (rs, row) -> new Evidence(rs.getString(1), rs.getString(2), rs.getString(3),
-                rs.getInt(4), rs.getBytes(5)), includeContent, id).stream().findFirst();
-    }
-
-    int evidenceCount(Record record) {
-        return db.queryForObject("SELECT COUNT(*) FROM mmse_evidence WHERE record_id = ?", Integer.class, record.id());
     }
 
     private JsonNode jsonTree(String value) {

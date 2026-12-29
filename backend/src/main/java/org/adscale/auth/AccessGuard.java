@@ -146,6 +146,9 @@ public class AccessGuard {
             if (!grant.medical()) continue;
             if (grant.role().equals("DOCTOR")) role = Role.DOCTOR;
             else if (role == Role.OTHER) role = Role.STAFF;
+            // 普通量表的医务授权按整表授予，读和施测须来自同一条授权。
+            actions.add(Action.READ_EVIDENCE);
+            if (grant.permits("ASSESS")) actions.add(Action.ASSESS_EVIDENCE);
             if (grant.permits("EDIT")) actions.add(Action.CREATE);
             if (grant.permits("SUBMIT")) actions.add(Action.SUBMIT);
             if (grant.permits("REVIEW")) actions.add(Action.REVIEW);
