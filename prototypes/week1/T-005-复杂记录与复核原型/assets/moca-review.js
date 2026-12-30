@@ -1,7 +1,7 @@
 /* MoCA-B 复核表单脚本（FE2）。
    与 moca-form-scored.html 共用 moca-form.css / mmse-form.css 与 moca-data.js。
    复核报告沿用 mmse-review.html / avlt-review.html 的结构：患者基本信息、量表评分结果（逐维度得分、
-   是否同意与“问题是什么”，点击维度查看提交快照）、评分复核情况、认知能力分析、综合复核意见、后续建议、
+   是否同意与“问题是什么”，点击维度查看提交记录）、评分复核情况、认知能力分析、综合复核意见、后续建议、
    复核人员签字（手写板）、提交历史、审计轨迹、复核结论（通过前完成清单；退回弹窗原因必填）。
    URL 带 recordId + submissionId 时通过 moca-api.js 接入 T-012 统一接口；否则为本地演示。 */
 (function () {
@@ -65,7 +65,7 @@
   function blankFields() {
     var fields = {};
     D.FIELDS.forEach(function (def) {
-      fields[def.id] = { value: def.type === 'CHOICES' ? [] : '', unable: false };
+      fields[def.id] = { value: def.type === 'CHOICES' ? [] : '', unable: false, notApplicable: false };
     });
     return fields;
   }
@@ -176,11 +176,12 @@
   var state = baseline();
 
   function account() { return API ? apiAccount : (ACCOUNTS[state.account] || ACCOUNTS.zhang); }
-  function fieldOf(id) { return state.fields[id] || { value: '', unable: false }; }
+  function fieldOf(id) { return state.fields[id] || { value: '', unable: false, notApplicable: false }; }
   function valueOf(id) { var f = state.fields[id]; return f ? (f.value == null ? '' : f.value) : ''; }
   function valueText(id) { var v = valueOf(id); return Array.isArray(v) ? v.join('、') : String(v); }
   function dimensionInfo(dim) {
     var f = fieldOf(dim.field);
+    if (f.notApplicable) return { text: '未施测', cls: 'empty', value: null, raw: '未施测' };
     if (f.unable) return { text: '无法完成', cls: 'unable', value: null, raw: '无法完成' };
     var raw = valueText(dim.field);
     if (raw === '') return { text: '未填 / ' + dim.max, cls: 'empty', value: null, raw: '未填' };
@@ -228,25 +229,24 @@
   function demoSummary(acc) {
     if (!acc.visible) return '未获 rec-moca-01 记录授权：读取与写入统一返回 404 NOT_FOUND（记录不存在或不可见）。';
     if (!acc.hasReview) return '有效操作 READ，无 REVIEW：复核按钮不可用；直接调用复核接口返回 403 FORBIDDEN。';
-    if (state.status === 'PENDING_REVIEW') return '有效操作 READ / REVIEW：可查看提交快照 ' + state.currentSub + '，完成复核报告后通过或带原因退回。';
+    if (state.status === 'PENDING_REVIEW') return '有效操作 READ / REVIEW：可查看提交记录 ' + state.currentSub + '，完成复核报告后通过或带原因退回。';
     if (state.status === 'RETURNED') return '记录已退回：复核结论唯一，重复复核返回 409；录入方可在评分端继续修改并重新提交。';
-    return '记录已通过：只读查看提交快照与复核结论。';
+    return '记录已通过：只读查看提交记录与复核结论。';
   }
   function demoBarHtml(acc) {
     var options = [
-      ['zhang', 'zhang（医生 · 有 REVIEW）'],
-      ['staff_mmse', 'staff_mmse（医务录入 · 无 REVIEW）'],
+      ['zhang', 'zhang（医生）'],
+      ['staff_mmse', 'staff_mmse（医务录入）'],
       ['li', 'li（家属 · 未获该记录授权）']
     ];
-    return '<section class="notice mmse-demo" aria-label="演示控制">' +
-      '<div class="row between"><label class="field" for="demo-account">演示账号' +
+    return '<section class="notice mmse-demo" aria-label="账号切换">' +
+      '<div class="row between"><label class="field" for="demo-account">账号' +
       '<select id="demo-account">' + options.map(function (entry) {
         return '<option value="' + entry[0] + '"' + (state.account === entry[0] ? ' selected' : '') + '>' + entry[1] + '</option>';
       }).join('') + '</select></label>' +
       '<div class="row">' +
-      (!acc.hasReview && acc.visible && state.status === 'PENDING_REVIEW' ? '<button type="button" class="link" data-action="bypass-review">模拟直接调用复核（应 403）</button>' : '') +
-      '<button type="button" class="link" data-action="reset-demo">重置演示</button></div></div>' +
-      '<p class="hint">' + demoSummary(acc) + '</p></section>';
+      (!acc.hasReview && acc.visible && state.status === 'PENDING_REVIEW' ? '' : '') +
+      '<button type="button" class="link" data-action="reset-demo">重置</button></div></div></section>';
   }
   function currentSnapshot() {
     if (state.history && state.history.length) {
@@ -265,17 +265,18 @@
       '<div><dt>患者</dt><dd>' + escapeHtml(API ? apiInfo.patient : (PATIENT_INFO.name + ' · ' + PATIENT_INFO.publicId)) + '</dd></div>' +
       '<div><dt>记录编号</dt><dd>' + escapeHtml(API ? apiInfo.record : PATIENT_INFO.recordId) + '</dd></div>' +
       '<div><dt>当前提交</dt><dd class="code">' + escapeHtml(state.currentSub) + '</dd></div>' +
-      '<div><dt>提交时修订号</dt><dd class="code">' + escapeHtml(String(snap.revision != null ? snap.revision : '—')) + '</dd></div>' +
-      '<div><dt>当前修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
+      '<div><dt>提交时版本号</dt><dd class="code">' + escapeHtml(String(snap.revision != null ? snap.revision : '—')) + '</dd></div>' +
+      '<div><dt>当前版本号</dt><dd class="code">' + state.revision + '</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml() + '</dd></div>' +
       '<div><dt>提交人 / 时间</dt><dd>' + escapeHtml(snap.submittedBy) + ' · ' + escapeHtml(snap.submittedAt) + '</dd></div>' +
-      '<div><dt>复核账号</dt><dd>' + escapeHtml(acc.accountName) + '（' + escapeHtml(acc.key) + (acc.hasReview ? ' · 有 REVIEW' : ' · 无 REVIEW') + '）</dd></div>' +
+            '<div><dt>复核账号</dt><dd>' + escapeHtml(acc.accountName) + '（' + escapeHtml(acc.key) + '）</dd></div>' +
       '</dl></section>';
   }
   function canReviewNow() { return account().visible && account().hasReview && state.status === 'PENDING_REVIEW'; }
 
   // ---------- 只读渲染辅助 ----------
-  function markBadge(value, unable) {
+  function markBadge(value, unable, notApplicable) {
+    if (notApplicable) return '<span class="moca-badge empty">未施测</span>';
     if (unable) return '<span class="moca-badge unable">无法完成</span>';
     if (value === '正确') return '<span class="moca-badge ok">正确</span>';
     if (value === '错误') return '<span class="moca-badge bad">错误</span>';
@@ -283,11 +284,11 @@
   }
   function readonlyMarkRow(fieldId, label) {
     var f = fieldOf(fieldId);
-    return '<div class="moca-word-row is-readonly" data-word-row="' + fieldId + '"><span class="moca-word-name">' + escapeHtml(label) + '</span>' + markBadge(f.value, f.unable) + '</div>';
+    return '<div class="moca-word-row is-readonly" data-word-row="' + fieldId + '"><span class="moca-word-name">' + escapeHtml(label) + '</span>' + markBadge(f.value, f.unable, f.notApplicable) + '</div>';
   }
   function readonlyText(label, fieldId) {
     var f = fieldOf(fieldId);
-    var text = f.unable ? '无法完成' : valueText(fieldId);
+    var text = f.notApplicable ? '未施测（不适用）' : (f.unable ? '无法完成' : valueText(fieldId));
     return '<div class="moca-spoken"><span class="moca-answer-kind">' + escapeHtml(label) + '</span>' +
       '<p class="moca-readonly-val moca-readonly-text' + (text === '' ? ' is-empty' : '') + '">' + escapeHtml(text || '未填') + '</p>' +
       (API ? '' : patientVoiceMiniHtml(fieldId)) + '</div>';
@@ -302,6 +303,10 @@
   }
   function readonlyScoreRow(fieldId, max, hint) {
     var f = fieldOf(fieldId);
+    if (f.notApplicable) {
+      return '<div class="moca-score-row"><span class="moca-answer-kind">' + escapeHtml(D.fieldLabel(fieldId)) + '</span>' +
+        '<span class="moca-badge empty">未施测</span>' + (hint ? '<span class="moca-helper">' + escapeHtml(hint) + '</span>' : '') + '</div>';
+    }
     var text = f.unable ? '无法完成' : (valueText(fieldId) === '' ? '未填' : valueText(fieldId) + ' / ' + max);
     var cls = f.unable ? 'unable' : (valueText(fieldId) === '' ? 'empty' : 'ok');
     return '<div class="moca-score-row"><span class="moca-answer-kind">' + escapeHtml(D.fieldLabel(fieldId)) + '</span>' +
@@ -323,7 +328,7 @@
         readonlyText('实际回答（填空／患者录音）', 'moca_b.recall.' + trial + '.spoken'));
     }).join('');
     return '<section class="panel stack" id="report-immediate" aria-labelledby="immediate-title">' +
-      '<div class="section-title"><h2 id="immediate-title">即刻回忆（两遍，不计分）</h2><span>提交快照原答与患者录音</span></div>' +
+      '<div class="section-title"><h2 id="immediate-title">即刻回忆（两遍，不计分）</h2><span>提交记录原答与患者录音</span></div>' +
       trials + '<p class="hint">患者端按第一遍→第二遍顺序播放医生录音（每遍只能播放一次），两遍均以填空与患者语音录音作答；本项不计分，仅供评分与复核参考。</p></section>';
   }
   function trailPanelHtml() {
@@ -333,7 +338,7 @@
       (edges.length ? '<span class="moca-badge ok">已同步 ' + edges.length + ' 条连线</span>' : '<span class="moca-badge empty">尚未收到患者连线</span>') +
       '</span></div>' +
       '<div class="moca-trail-wrap">' + D.trailBoardSvg(edges, {}) + '</div>' +
-      '<p class="hint">连线图来自患者端（SRC-01 p30 H15 执行功能，原表连线图倒置，本页按正立方向还原）；提交快照中保留患者连线与观察记录，供复核人核对执行功能 0/1 分。</p></section>';
+      '</section>';
   }
   function dimensionDetailHtml(dimId) {
     if (dimId === 'executive') {
@@ -397,7 +402,7 @@
               '<p class="moca-mcq-question">第 ' + (i + 1) + ' 题：请选择刚才读过的词' +
               (selected ? '（患者选择：「' + escapeHtml(selected) + '」）' : '（患者未作答）') + '</p>' + optsHtml +
               '<div class="moca-mcq-verdict"><span class="moca-answer-kind">判断正误</span>' +
-              markBadge(f.value, f.unable) + '<span class="hint">目标词：' + D.WORDS[i] + '</span></div></div>';
+              markBadge(f.value, f.unable, f.notApplicable) + '<span class="hint">目标词：' + D.WORDS[i] + '</span></div></div>';
           }).join('');
           return roundBlock(phase.title + '（静态显示患者选择题答案后判断正误）',
             '<div class="moca-mcq-list">' + qblocks + '</div>' +
@@ -449,7 +454,7 @@
         var info = dimensionInfo(dim);
         return '<div class="moca-total-list"><div><span>' + dim.label + '</span><strong>' + escapeHtml(info.raw) + '</strong></div></div>';
       }).join('');
-      return roundBlock('H15 计时与总分', '<p class="moca-hint">开始时间 ' + escapeHtml(valueText('moca_b.started_at') || '未填') + ' · 结束时间 ' +
+      return roundBlock('计时与总分', '<p class="moca-hint">开始时间 ' + escapeHtml(valueText('moca_b.started_at') || '未填') + ' · 结束时间 ' +
         escapeHtml(valueText('moca_b.ended_at') || '未填') + ' · 总时间 ' + escapeHtml(valueText('moca_b.elapsed_seconds') || '未填') + ' 秒</p>' +
         rows + readonlyScoreRow('moca_b.total_score', 30, '节点（异常值 ≤ 节点）：文盲／小学 19 分；中学 22 分；大学 24 分。'));
     }
@@ -461,7 +466,7 @@
     var patientLine = API ? apiInfo.patient : (PATIENT_INFO.name + '（' + PATIENT_INFO.publicId + '）');
     var dateLine = API ? apiInfo.date : PATIENT_INFO.date;
     return '<section class="panel stack" id="report-basic" aria-labelledby="basic-title">' +
-      '<h2 id="basic-title">一、患者基本信息</h2>' +
+      '<h2 id="basic-title">患者基本信息</h2>' +
       '<div class="table-wrap"><table class="mmse-basic-table"><thead><tr><th>项目</th><th>内容</th></tr></thead><tbody>' +
       '<tr><td>患者</td><td>' + escapeHtml(patientLine) + '</td></tr>' +
       '<tr><td>年龄</td><td>' + PATIENT_INFO.age + '</td></tr>' +
@@ -494,13 +499,13 @@
       ? '<span class="status pending">需要关注（总分 ≤ 节点 ' + EDUCATION_NODE + '）</span>'
       : '<span class="status done">未见明显异常</span>';
     return '<section class="panel stack" id="report-scores" aria-labelledby="scores-title">' +
-      '<h2 id="scores-title">二、量表评分结果</h2>' +
+      '<h2 id="scores-title">量表评分结果</h2>' +
       '<div class="mmse-report-total"><div><span class="mmse-report-total-label">MoCA-B 总分（分析指标为总分）</span>' +
       '<p class="mmse-report-total-value">' + (totalInfo.raw === '未填' || totalInfo.raw === '无法完成' ? '—' : totalInfo.raw) + '<span> / 30</span></p></div>' + tag + '</div>' +
       '<div class="table-wrap"><table class="mmse-domain-table"><thead><tr><th>项目</th><th>得分</th><th>是否同意</th><th>问题是什么</th></tr></thead><tbody>' +
       DIMENSIONS.map(function (dim) { return domainRowHtml(dim, canReview); }).join('') +
       '</tbody></table></div>' +
-      '<p class="hint">点击项目名称可弹出窗口，查看提交快照中的原答、判定与项目得分；对得分选择“否”时，请在“问题是什么”中填写具体问题。</p>' +
+      '<p class="hint">点击项目名称可弹出窗口，查看提交记录中的原答、判定与项目得分；对得分选择“否”时，请在“问题是什么”中填写具体问题。</p>' +
       '</section>';
   }
   function gradedOptionsHtml(name, attr, val, options, selected, canReview) {
@@ -511,14 +516,14 @@
   }
   function reviewChecksPanelHtml(canReview) {
     return '<section class="panel stack" id="report-checks" aria-labelledby="checks-title">' +
-      '<h2 id="checks-title">三、评分复核情况</h2><div>' + REVIEW_ASPECTS.map(function (aspect) {
+      '<h2 id="checks-title">评分复核情况</h2><div>' + REVIEW_ASPECTS.map(function (aspect) {
         return '<div class="mmse-check-row"><div class="mmse-check-label"><strong>' + aspect.title + '</strong><span class="hint">' + aspect.hint + '</span></div>' +
           '<div class="mmse-check-options">' + gradedOptionsHtml('review-check-' + aspect.key, 'data-review-check', aspect.key, REVIEW_LEVELS, state.reviewChecks[aspect.key] || '', canReview) + '</div></div>';
       }).join('') + '</div></section>';
   }
   function analysisPanelHtml(canReview) {
     return '<section class="panel stack" id="report-analysis" aria-labelledby="analysis-title">' +
-      '<h2 id="analysis-title">四、认知能力分析</h2><div>' + ANALYSIS_DIMENSIONS.map(function (dim) {
+      '<h2 id="analysis-title">认知能力分析</h2><div>' + ANALYSIS_DIMENSIONS.map(function (dim) {
         return '<div class="mmse-check-row"><div class="mmse-check-label"><strong>' + escapeHtml(dim.label) + '</strong></div>' +
           '<div class="mmse-check-options">' + gradedOptionsHtml('analysis-' + dim.key, 'data-analysis', dim.key, ANALYSIS_LEVELS, state.analysisChecks[dim.key] || '', canReview) + '</div></div>';
       }).join('') + '</div></section>';
@@ -526,26 +531,25 @@
   function opinionPanelHtml(acc, canReview) {
     var snap = currentSnapshot();
     return '<section class="panel stack" id="review-panel" aria-labelledby="review-title">' +
-      '<h2 id="review-title">五、综合复核意见</h2>' +
+      '<h2 id="review-title">综合复核意见</h2>' +
       '<label class="field" for="review-opinion">请复核者填写' +
       '<textarea id="review-opinion" rows="4" placeholder="请填写综合复核意见"' + (canReview ? '' : ' disabled') + '>' + escapeHtml(state.opinion) + '</textarea></label>' +
-      '<p class="hint">本栏为复核报告内容；退回时在「复核结论」点「退回」填写退回原因（去首尾空白后 1–1000 字符），通过复核时接口不携带 reason。</p>' +
       (state.opinionError ? '<p class="field-error" id="opinion-error">' + escapeHtml(state.opinionError) + '</p>' : '') +
-      (state.status === 'APPROVED' ? '<p class="notice ok">已通过：复核结论 ' + escapeHtml(snap.reviewId || '') + '，提交快照 ' + escapeHtml(snap.submissionId || '') + ' 已通过，记录只读。</p>' : '') +
+      (state.status === 'APPROVED' ? '<p class="notice ok">已通过：复核结论 ' + escapeHtml(snap.reviewId || '') + '，提交记录 ' + escapeHtml(snap.submissionId || '') + ' 已通过，记录只读。</p>' : '') +
       (state.status === 'RETURNED' ? '<p class="notice error">已退回：' + escapeHtml(state.returnReason || snap.reason || '') +
         (state.returnReviewer ? '（复核人：' + escapeHtml(state.returnReviewer) + '）' : '') + '；录入方重新打开同一份记录可继续修改并重新提交。</p>' : '') +
       '</section>';
   }
   function suggestionPanelHtml(canReview) {
     return '<section class="panel stack" id="report-suggestion" aria-labelledby="suggestion-title">' +
-      '<h2 id="suggestion-title">六、后续建议</h2>' +
+      '<h2 id="suggestion-title">后续建议</h2>' +
       '<label class="field" for="review-suggestion">请复核者填写' +
       '<textarea id="review-suggestion" rows="4" placeholder="请填写后续建议（选填）"' + (canReview ? '' : ' disabled') + '>' + escapeHtml(state.suggestion) + '</textarea></label></section>';
   }
   function signaturePanelHtml(acc, canReview) {
     var signed = !!state.signature;
     return '<section class="panel stack" id="report-signature" aria-labelledby="sig-title">' +
-      '<h2 id="sig-title">七、复核人员签字</h2>' +
+      '<h2 id="sig-title">复核人员签字</h2>' +
       '<div class="mmse-signature-box">' +
       (signed ? '<img class="mmse-signature-img" alt="复核人员签名" src="' + state.signature + '">' : '<span class="hint">尚未签字</span>') +
       '<button type="button" class="button' + (signed ? '' : ' primary') + '" data-action="open-signature"' + (canReview ? '' : ' disabled') + '>' + (signed ? '重新签字' : '点击签字') + '</button>' +
@@ -563,7 +567,7 @@
     }).join('');
     return '<section class="panel stack" id="report-history" aria-labelledby="history-title">' +
       '<div class="section-title"><h2 id="history-title">提交历史与退回原因</h2><span>当前提交 ' + escapeHtml(state.currentSub) + '</span></div>' +
-      '<div class="table-wrap"><table class="moca-history-table"><thead><tr><th>提交版本</th><th>修订号</th><th>状态</th><th>退回原因</th><th>复核人</th><th>提交时间</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="table-wrap"><table class="moca-history-table"><thead><tr><th>提交版本</th><th>版本号</th><th>状态</th><th>退回原因</th><th>复核人</th><th>提交时间</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<p class="hint">上一版答卷与退回原因保留在历史中；重新提交生成新的提交版本，已通过记录保持只读。</p></section>';
   }
   function auditHtml() {
@@ -604,7 +608,7 @@
     return '<section class="panel stack mmse-approve-panel" id="report-approve" aria-labelledby="approve-title">' +
       '<div class="row between"><div><h2 id="approve-title">复核结论</h2>' +
       '<p class="hint" id="approve-hint">' + escapeHtml(approveHintText()) + '</p>' +
-      '<p class="hint">点「退回」后填写退回原因并确认（去除首尾空白后必填，1–1000 字符）；通过复核时接口不携带 reason。</p></div>' +
+      '<p class="hint">点「退回」后填写退回原因并确认（去除首尾空白后必填，1–1000 字符）。</p></div>' +
       '<div class="row"><button type="button" class="button" data-action="return"' + (canReview ? '' : ' disabled') + '>退回</button>' +
       '<button type="button" class="button primary mmse-approve-btn" data-action="approve"' + (ready ? '' : ' disabled') + '>通过复核</button></div></div></section>';
   }
@@ -640,9 +644,9 @@
     DIMENSIONS.forEach(function (d) { if (d.id === dimId) dim = d; });
     if (!dim) return;
     var dlg = ensureDomainDialog();
-    dlg.innerHTML = '<div class="mmse-dialog-head"><h2>' + escapeHtml(dim.label) + ' · 提交快照内容</h2>' +
+    dlg.innerHTML = '<div class="mmse-dialog-head"><h2>' + escapeHtml(dim.label) + ' · 提交记录内容</h2>' +
       '<button type="button" class="button mmse-dialog-close" data-action="close-domain">关闭</button></div>' +
-      '<p class="hint">得分 ' + escapeHtml(dimensionInfo(dim).text) + ' · 提交快照 ' + escapeHtml(state.currentSub) + '</p>' +
+      '<p class="hint">得分 ' + escapeHtml(dimensionInfo(dim).text) + ' · 提交记录 ' + escapeHtml(state.currentSub) + '</p>' +
       '<div class="mmse-domain-list">' + dimensionDetailHtml(dimId) + '</div>';
     if (typeof dlg.showModal === 'function') { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } } else dlg.setAttribute('open', '');
   }
@@ -763,9 +767,9 @@
     var stats = snapshotStats();
     var percent = Math.round(stats.done * 100 / stats.total);
     var links = [
-      ['report-basic', '一、患者基本信息'], ['report-trail', '执行功能连线图'], ['report-immediate', '即刻回忆（不计分）'], ['report-scores', '二、量表评分结果'], ['report-checks', '三、评分复核情况'],
-      ['report-analysis', '四、认知能力分析'], ['review-panel', '五、综合复核意见'], ['report-suggestion', '六、后续建议'],
-      ['report-signature', '七、复核人员签字'], ['report-history', '提交历史'], ['report-audit', '审计轨迹'], ['report-approve', '复核结论']
+      ['report-basic', '患者基本信息'], ['report-trail', '执行功能连线图'], ['report-immediate', '即刻回忆（不计分）'], ['report-scores', '量表评分结果'], ['report-checks', '评分复核情况'],
+      ['report-analysis', '认知能力分析'], ['review-panel', '综合复核意见'], ['report-suggestion', '后续建议'],
+      ['report-signature', '复核人员签字'], ['report-history', '提交历史'], ['report-audit', '审计轨迹'], ['report-approve', '复核结论']
     ].map(function (item) { return '<a href="#' + item[0] + '">' + escapeHtml(item[1]) + '</a>'; }).join('');
     var totals = DIMENSIONS.map(function (dim) {
       var info = dimensionInfo(dim);
@@ -774,14 +778,14 @@
     var preview = JSON.stringify({ expectedRevision: state.revision, decision: 'APPROVE' }, null, 2) +
       '\n\n// 退回：decision="RETURN"，reason 取退回弹窗原因去首尾空白后（1–1000 字符）';
     return '<aside class="panel aside stack" aria-label="复核进度">' +
-      '<div><h2>复核进度</h2><p class="metric" aria-hidden="true">' + percent + '%</p><p class="hint">快照必填字段 ' + stats.done + ' / ' + stats.total + ' 项</p></div>' +
+      '<div><h2>复核进度</h2><p class="metric" aria-hidden="true">' + percent + '%</p><p class="hint">记录必填项 ' + stats.done + ' / ' + stats.total + ' 项</p></div>' +
       '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + stats.total + '" aria-valuenow="' + stats.done + '" aria-label="MoCA-B 复核进度" style="--portion:' + (stats.done / stats.total).toFixed(3) + '"><span class="progress-fill"></span></div>' +
       '<div class="mmse-total-card"><h3>各项目得分</h3><div class="moca-total-list">' + totals + '</div>' +
       '<p class="hint mmse-cutoff-hint">节点（≤ 节点为异常）：文盲／小学 19 · 中学 22 · 大学 24。</p></div>' +
       '<nav class="section-links" aria-label="复核内容">' + links + '</nav>' +
-      '<details class="mmse-preview"' + (state.lastResponse || state.demoResult ? ' open' : '') + '><summary>接口数据预览（示意）</summary><pre id="payload-preview">' + escapeHtml(preview) + '</pre></details>' +
-      (state.lastResponse ? '<div class="mmse-result"><h3>最近一次模拟响应</h3><pre>' + escapeHtml(state.lastResponse) + '</pre></div>' : '') +
-      (state.demoResult ? '<div class="mmse-result"><h3>模拟直接调用／重复复核</h3><pre>' + escapeHtml(state.demoResult) + '</pre></div>' : '') +
+      '' +
+      (state.lastResponse ? '' : '') +
+      (state.demoResult ? '' : '') +
       '</aside>';
   }
 
@@ -800,12 +804,12 @@
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>返回量表复核</a>' +
       (!API ? demoBarHtml(acc) : '');
     if (!acc.visible) {
-      html += pageHeadHtml('无权访问或不存在', '当前账号未获该记录授权 · 统一 404 响应', '<span class="status returned">404 NOT_FOUND</span>');
-      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-moca-01 的读取授权，复核页面不显示任何患者姓名、诊断或记录字段，也不说明记录是否存在。</p></section>';
+      html += pageHeadHtml('无权访问或不存在', '', '');
+      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-moca-01 的读取授权，复核页面不显示任何患者信息。</p></section>';
       app.innerHTML = html;
       return;
     }
-    html += pageHeadHtml('蒙特利尔认知评估基础量表（MoCA-B）', 'MoCA-B 复核 · 提交快照只读展示与复核报告', statusBadgeHtml());
+    html += pageHeadHtml('蒙特利尔认知评估基础量表（MoCA-B）', '', statusBadgeHtml());
     if (state.feedback) html += '<p class="notice' + (state.feedback.type === 'info' ? '' : ' ' + state.feedback.type) + ' mmse-feedback" role="status">' + escapeHtml(state.feedback.text) + '</p>';
     if (state.returnLink) html += '<p class="mmse-return-row"><a class="button primary mmse-return-link" href="' + escapeHtml(state.returnLink.url) + '">' + escapeHtml(state.returnLink.label) + '</a></p>';
     if (state.status === 'RETURNED') {
@@ -850,7 +854,7 @@
       var denyPath = '/api/scale-records/' + (API ? API.recordId : PATIENT_INFO.recordId) + '/submissions/' + state.currentSub + '/review';
       if (!acc.hasReview) {
         state.demoResult = 'POST ' + denyPath + '\n\nRESPONSE 403\n' + JSON.stringify({ code: 'FORBIDDEN', message: '当前账号无操作权限' }, null, 2);
-        state.feedback = { type: 'error', text: '复核被拒绝：当前账号缺少 REVIEW（403 FORBIDDEN），状态与修订号不变。' };
+        state.feedback = { type: 'error', text: '复核被拒绝：当前账号缺少 REVIEW（403 FORBIDDEN），状态与版本号不变。' };
       } else {
         state.demoResult = 'POST ' + denyPath + '\n\nRESPONSE 409\n' + JSON.stringify({ code: 'STATE_CONFLICT', message: '记录状态或提交对象不符' }, null, 2);
         state.feedback = { type: 'error', text: '重复复核或状态不符：409 STATE_CONFLICT，当前状态保持 ' + state.status + '。' };
@@ -864,7 +868,7 @@
     var reason = decision === 'RETURN' && explicitReason !== undefined ? String(explicitReason).trim() : state.opinion.trim();
     if (decision === 'RETURN' && (reason === '' || reason.length > 1000)) {
       state.opinionError = '422 VALIDATION_FAILED：退回原因去除首尾空白后必填（1–1000 字符）。';
-      state.feedback = { type: 'error', text: '退回被拦截：422 VALIDATION_FAILED，状态与修订号保持 待复核／' + state.revision + '，补填原因后可重试。' };
+      state.feedback = { type: 'error', text: '退回被拦截：422 VALIDATION_FAILED，状态与版本号保持 待复核／' + state.revision + '，补填原因后可重试。' };
       render(); return;
     }
     if (API) {
@@ -912,7 +916,7 @@
     var req = { expectedRevision: state.revision, decision: 'APPROVE' };
     state.lastResponse = '';
     state.demoResult = 'POST ' + path + '\n\nREQUEST\n' + JSON.stringify(req, null, 2) + '\n\nRESPONSE 403\n' + JSON.stringify({ code: 'FORBIDDEN', message: '当前账号无操作权限' }, null, 2);
-    state.feedback = { type: 'error', text: '复核被拒绝：当前账号缺少 REVIEW（403 FORBIDDEN），状态与修订号不变。' };
+    state.feedback = { type: 'error', text: '复核被拒绝：当前账号缺少 REVIEW（403 FORBIDDEN），状态与版本号不变。' };
     render();
   }
   function switchAccount(key) {
@@ -932,11 +936,16 @@
       (list || []).forEach(function (entry) {
         if (!entry || !fields[entry.fieldId]) return;
         var f = fields[entry.fieldId];
-        if (entry.answerState === 'UNABLE_TO_COMPLETE') { f.unable = true; f.value = D.fieldType(entry.fieldId) === 'CHOICES' ? [] : ''; }
+        if (entry.answerState === 'NOT_APPLICABLE') {
+          f.notApplicable = true;
+          f.unable = false;
+          f.value = D.fieldType(entry.fieldId) === 'CHOICES' ? [] : '';
+        } else if (entry.answerState === 'UNABLE_TO_COMPLETE') { f.unable = true; f.notApplicable = false; f.value = D.fieldType(entry.fieldId) === 'CHOICES' ? [] : ''; }
         else if (entry.answerState === 'ANSWERED' && entry.value != null) {
           if (Array.isArray(entry.value) && D.fieldType(entry.fieldId) !== 'CHOICES') f.value = entry.value.join('、');
           else f.value = Array.isArray(entry.value) ? entry.value.slice() : String(entry.value);
           f.unable = false;
+          f.notApplicable = false;
         }
       });
     });
@@ -963,7 +972,7 @@
     }];
     state.audit = [{
       time: (snapshot && snapshot.submittedAt) || '—', who: (snapshot && snapshot.submittedBy) || '—', action: '提交',
-      note: '生成快照 ' + state.currentSub + '，状态 ' + (detail.status || '—') + '，revision ' + state.revision
+      note: '生成记录 ' + state.currentSub + '，状态 ' + (detail.status || '—') + '，revision ' + state.revision
     }];
     if (review) {
       state.audit.push({
@@ -973,7 +982,7 @@
       });
     }
     if (snapshot) applyApiAnswers([snapshot.answers, snapshot.scores]);
-    else { applyApiAnswers([detail.answers, detail.scores]); state.feedback = { type: 'info', text: '未找到提交快照（缺少 submissionId）：当前展示记录草稿内容；请从评估历史打开待复核快照。' }; }
+    else { applyApiAnswers([detail.answers, detail.scores]); state.feedback = { type: 'info', text: '未找到提交记录（缺少 submissionId）：当前展示记录草稿内容；请从评估历史打开待复核记录。' }; }
   }
   function loadApiReview() {
     if (!API) return;

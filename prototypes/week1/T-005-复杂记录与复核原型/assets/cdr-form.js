@@ -130,7 +130,7 @@
   function persistRawAnswers() {
     try { localStorage.setItem(RAW_KEY, JSON.stringify(state.rawAnswers || {})); } catch (e) { /* ignore */ }
   }
-  // 评分端/复核端读取受试者原始回答：本地存储 + 共享快照（本地演示）
+  // 评分端/复核端读取受试者原始回答：本地存储 + 共享记录（本地演示）
   function rawAnswers() {
     var out = readRawStore();
     var shared = readShared();
@@ -393,16 +393,14 @@
     var patientLabel = API ? (apiPatientLabel || '—') : '示例患者甲 · P-001';
     var dateLabel = API ? (apiDateLabel || '—') : '2026-12-16';
     var recordLabel = API ? API.recordId : D.SCALE.recordId;
-    var versionLabel = API
-      ? ('CDR v' + (apiScaleVersion || '?') + ' · 规则版本 ' + (apiRuleVersion || '—'))
-      : ('CDR v' + D.SCALE.version + ' · 规则版本 ' + D.SCALE.ruleVersion);
+    var versionLabel = API ? ('CDR v' + (apiScaleVersion || '?')) : ('CDR v' + D.SCALE.version);
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
       '<div><dt>患者</dt><dd>' + escapeHtml(patientLabel) + '</dd></div>' +
       '<div><dt>评估日期</dt><dd>' + escapeHtml(dateLabel) + '</dd></div>' +
       '<div><dt>记录编号</dt><dd>' + escapeHtml(recordLabel) + '</dd></div>' +
       '<div><dt>量表版本</dt><dd>' + escapeHtml(versionLabel) + '</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml() + '</dd></div>' +
-      '<div><dt>修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
+      '<div><dt>版本号</dt><dd class="code">' + state.revision + '</dd></div>' +
       '<div><dt>填报账号</dt><dd>' + escapeHtml(filler) + '</dd></div>' +
       '</dl></section>';
   }
@@ -417,19 +415,18 @@
   }
   function demoBarHtml(acc) {
     var options = [
-      ['zhang', 'zhang（医生 · READ / EDIT / ASSESS / SUBMIT）'],
-      ['staff_mmse', 'staff_mmse（医务录入 · READ / EDIT，无 ASSESS）'],
+      ['zhang', 'zhang（医生）'],
+      ['staff_mmse', 'staff_mmse（医务录入）'],
       ['li', 'li（家属 · 未获该记录授权）']
     ];
-    return '<section class="notice mmse-demo" aria-label="演示控制">' +
-      '<div class="row between"><label class="field" for="demo-account">演示账号' +
+    return '<section class="notice mmse-demo" aria-label="账号切换">' +
+      '<div class="row between"><label class="field" for="demo-account">账号' +
       '<select id="demo-account">' + options.map(function (entry) {
         return '<option value="' + entry[0] + '"' + (state.account === entry[0] ? ' selected' : '') + '>' + entry[1] + '</option>';
       }).join('') + '</select></label>' +
       '<div class="row">' +
-      (!acc.canAssess && acc.visible && canEditStatus() ? '<button type="button" class="link" data-action="bypass-assess">模拟绕过前端写入 cdr.global（应 403）</button>' : '') +
-      '<button type="button" class="link" data-action="reset-demo">重置演示</button></div></div>' +
-      '<p class="hint">' + demoSummary(acc) + '</p></section>';
+      (!acc.canAssess && acc.visible && canEditStatus() ? '' : '') +
+      '<button type="button" class="link" data-action="reset-demo">重置</button></div></div></section>';
   }
 
   // ---------- 通用控件 ----------
@@ -535,7 +532,7 @@
     var max = D.SCALE.maxTextLength;
     var prompts = sec.selfcareTable ? selfcarePromptsHtml(sec) : (sec.prompts || []).map(function (pr) { return informantPromptHtml(id, pr); }).join('');
     return '<section class="panel stack cdr-section cdr-patient-section cdr-role-informant" id="cdr-inf-' + sec.key + '" aria-labelledby="cdr-inf-' + sec.key + '-title">' +
-      '<div class="cdr-section-head"><h2 id="cdr-inf-' + sec.key + '-title"><span class="cdr-role-tag is-informant">知情者</span>' + sec.no + ' ' + escapeHtml(sec.title) + '</h2>' +
+      '<div class="cdr-section-head"><h2 id="cdr-inf-' + sec.key + '-title"><span class="cdr-role-tag is-informant">知情者</span>' + escapeHtml(sec.title) + '</h2>' +
       '<span class="cdr-range code" id="cdr-inf-count-' + sec.key + '"></span></div>' +
       '<div class="cdr-instruction"><p>' + escapeHtml(sec.instruction) + '</p></div>' +
       (sec.selfcareTable ? selfcareTableDetailsHtml(sec) : '') +
@@ -550,10 +547,10 @@
 
   // ---------- 患者端：受试者访谈（受试者本人）只记录原始回答 ----------
   function patientSubjectItemHtml(item) {
-    var head = '<div class="cdr-item-head"><h3><span class="question-index">' + escapeHtml(item.no) + '</span>' + escapeHtml(item.prompt) + '</h3>';
+    var head = '<div class="cdr-item-head"><h3>' + escapeHtml(item.prompt) + '</h3>';
     if (item.type === 'choice') {
       return '<div class="cdr-item" id="cdr-item-' + item.id.replace(/\./g, '-') + '">' +
-        head + '<span class="hint code">' + item.id + '</span></div>' +
+        head + '</div>' +
         (item.instruction ? '<div class="cdr-item-example">' + escapeHtml(item.instruction) + '</div>' : '') +
         (item.example ? '<div class="cdr-item-example">' + escapeHtml(item.example) + '</div>' : '') +
         '<div class="cdr-raw-line"><span class="cdr-answer-kind">受试者回答（原始记录）</span>' +
@@ -563,7 +560,7 @@
     }
     if (item.type === 'repeat') {
       return '<div class="cdr-item" id="cdr-item-' + item.id.replace(/\./g, '-') + '">' +
-        head + '<span class="hint code">' + item.id + ' · trial-1/2/3</span></div>' +
+        head + '</div>' +
         (item.instruction ? '<div class="cdr-item-example">' + escapeHtml(item.instruction) + '</div>' : '') +
         (item.hint ? '<p class="cdr-item-hint">' + escapeHtml(item.hint) + '</p>' : '') +
         '<div class="cdr-trial-list">' + D.REPEAT_TRIALS.map(function (t) {
@@ -575,7 +572,7 @@
     }
     if (item.type === 'recall') {
       return '<div class="cdr-item" id="cdr-item-' + item.id.replace(/\./g, '-') + '">' +
-        head + '<span class="hint code">' + item.id + '</span></div>' +
+        head + '</div>' +
         (item.instruction ? '<div class="cdr-item-example">' + escapeHtml(item.instruction) + '</div>' : '') +
         (item.hint ? '<p class="cdr-item-hint">' + escapeHtml(item.hint) + '</p>' : '') +
         '<div class="cdr-raw-line"><span class="cdr-answer-kind">受试者回答（延迟回忆）</span>' +
@@ -591,27 +588,27 @@
     return '<section class="panel stack cdr-role-banner" aria-label="回答人区分">' +
       '<div class="cdr-role-card is-informant"><span class="cdr-role-tag is-informant">知情者</span>' +
       '<div><strong>第一部分 · 知情者访谈（家属／照护者回答）</strong>' +
-      '<p class="hint">原表第 1–4 页 6 段：记忆（第 1–15 题）、定向（第 1–8 题）、判断与解决问题（第 1–6 题）、社会活动（第 1–12 题）、家务与爱好（第 1a–5 题）、个人生活自理（4 项 × 0–3）；逐题选择后自动汇总为 6 段知情者访谈记录。</p></div></div>' +
+      '</div></div>' +
       '<div class="cdr-role-card is-subject"><span class="cdr-role-tag is-subject">受试者</span>' +
       '<div><strong>第二部分 · 受试者访谈（受试者本人回答）</strong>' +
-      '<p class="hint">原表第 4–6 页：记忆（2a/2b、第 3 题姓名地址最多三遍即时复述、第 10 题延迟回忆）、定向 8 题、判断和解决问题 9 题；本页只记录受试者原话，是否正确与编码由医生在评分端判定。</p></div></div>' +
+      '</div></div>' +
       '</section>';
   }
   function patientSectionsHtml() {
     var inf = D.INFORMANT_SECTIONS.map(informantSectionHtml).join('');
     var subj = D.SUBJECT_SECTIONS.map(function (sec) {
       return '<section class="panel stack cdr-section cdr-patient-section cdr-role-subject" id="cdr-' + sec.key + '" aria-labelledby="cdr-' + sec.key + '-title">' +
-        '<div class="cdr-section-head"><h2 id="cdr-' + sec.key + '-title"><span class="cdr-role-tag is-subject">受试者</span>' + sec.no + '、' + escapeHtml(sec.title) + '</h2>' +
+        '<div class="cdr-section-head"><h2 id="cdr-' + sec.key + '-title"><span class="cdr-role-tag is-subject">受试者</span>' + escapeHtml(sec.title) + '</h2>' +
         '<span class="cdr-range code" id="cdr-' + sec.key + '-count"></span></div>' +
         '<div class="cdr-instruction"><p>' + escapeHtml(sec.instruction) + '</p></div>' +
         subjectGroupBodyHtml(sec) + '</section>';
     }).join('');
     return '<section class="panel stack cdr-section cdr-part" id="cdr-part-informant" aria-labelledby="cdr-part-informant-title">' +
-      '<div class="cdr-section-head"><h2 id="cdr-part-informant-title">第一部分　知情者访谈（知情者：家属／照护者）</h2><span class="cdr-range code" id="cdr-inf-total"></span></div>' +
+      '<div class="cdr-section-head"><h2 id="cdr-part-informant-title">知情者访谈（知情者：家属／照护者）</h2><span class="cdr-range code" id="cdr-inf-total"></span></div>' +
       '<p class="hint">以下问题由知情者（家属／照护者）回答；主试逐题选择/记录，并在每段「知情者访谈记录」中核对自动汇总结果（可修改，≤1000 字）。</p>' +
       inf + '</section>' +
       '<section class="panel stack cdr-section cdr-part" id="cdr-part-subject" aria-labelledby="cdr-part-subject-title">' +
-      '<div class="cdr-section-head"><h2 id="cdr-part-subject-title">第二部分　受试者访谈（受试者本人）</h2><span class="cdr-range code" id="cdr-subj-total"></span></div>' +
+      '<div class="cdr-section-head"><h2 id="cdr-part-subject-title">受试者访谈（受试者本人）</h2><span class="cdr-range code" id="cdr-subj-total"></span></div>' +
       '<p class="hint">以下问题由受试者本人回答；本页只记录受试者原话（原始回答），正确与否及编码由医生在评分端逐题判定。</p>' +
       subj + '</section>';
   }
@@ -619,15 +616,15 @@
   // ---------- 评分端：只读展示知情者访谈记录 ----------
   function informantReadonlyHtml() {
     return '<section class="panel stack cdr-section" id="cdr-informant" aria-labelledby="cdr-informant-title">' +
-      '<div class="cdr-section-head"><h2 id="cdr-informant-title">一、知情者访谈记录（患者端知情者作答，只读）</h2><span class="cdr-range code" id="cdr-informant-count"></span></div>' +
+      '<div class="cdr-section-head"><h2 id="cdr-informant-title">知情者访谈记录（患者端知情者作答，只读）</h2><span class="cdr-range code" id="cdr-informant-count"></span></div>' +
       '<div class="cdr-instruction"><p>知情者访谈 6 段记录由患者端「第一部分 知情者访谈（家属／照护者）」逐题作答自动汇总并同步；评分端只读展示，作为六域评分（根据知情者回答进行病情判断）的依据（原表第 1–4 页）。</p></div>' +
       '<div class="row"><button type="button" class="link" data-action="sync-patient-subject">同步患者端作答</button>' +
-      '<span class="hint">患者端（cdr-form-patient.html）提交后，这里可读取知情者访谈记录与受试者原始回答。</span></div>' +
+      '<span class="hint">患者端提交后，这里可读取知情者访谈记录与受试者原始回答。</span></div>' +
       D.INFORMANT_SECTIONS.map(function (sec) {
         var text = String((fieldOf(sec.fieldId) || {}).value || '').trim();
         var qlist = '';
         if (sec.prompts && sec.prompts.length) {
-          qlist = '<details class="cdr-q-details"><summary>原表题目（' + escapeHtml(sec.range) + '）</summary><ol class="cdr-q-list">' +
+          qlist = '<details class="cdr-q-details"><summary>原表题目</summary><ol class="cdr-q-list">' +
             sec.prompts.map(function (pr) {
               var opt = pr.type === 'choice' ? pr.choices.map(function (c) { return c[0] + '.' + c[1]; }).join('；') : (pr.placeholder || '开放式记录');
               return '<li><span class="cdr-q-no">' + escapeHtml(pr.no) + '</span>' + escapeHtml(pr.text) + ' <span class="cdr-q-options">【' + escapeHtml(opt) + '】</span></li>';
@@ -636,8 +633,8 @@
           qlist = selfcareTableDetailsHtml(sec);
         }
         return '<div class="cdr-informant-item" id="cdr-item-' + sec.fieldId.replace(/\./g, '-') + '">' +
-          '<div class="cdr-informant-head"><h3><span class="question-index">' + escapeHtml(sec.no) + '</span><span class="cdr-role-tag is-informant">知情者</span>' + escapeHtml(sec.title) + '</h3>' +
-          '<span class="hint code">' + sec.fieldId + ' · TEXT ≤' + D.SCALE.maxTextLength + '</span></div>' +
+          '<div class="cdr-informant-head"><h3><span class="cdr-role-tag is-informant">知情者</span>' + escapeHtml(sec.title) + '</h3>' +
+          '</div>' +
           '<div class="cdr-spoken"><span class="cdr-answer-kind">知情者访谈记录</span>' +
           '<p class="cdr-readonly-val' + (text ? '' : ' is-empty') + '">' + escapeHtml(text || '未收到患者端知情者访谈记录（请先在患者端第一部分填写并提交）') + '</p></div>' +
           qlist + '</div>';
@@ -650,11 +647,11 @@
       '<span class="cdr-raw-answer' + (raw ? '' : ' is-empty') + '">' + escapeHtml(raw || (emptyText || '未记录（患者端未同步）')) + '</span></div>';
   }
   function scoredSubjectItemHtml(item) {
-    var head = '<div class="cdr-item-head"><h3><span class="question-index">' + escapeHtml(item.no) + '</span>' + escapeHtml(item.prompt) + '</h3>';
+    var head = '<div class="cdr-item-head"><h3>' + escapeHtml(item.prompt) + '</h3>';
     if (item.type === 'choice') {
       var options = D.fieldOptions(item.id).map(function (o) { return [o.code, o.label]; });
       return '<div class="cdr-item" id="cdr-item-' + item.id.replace(/\./g, '-') + '">' +
-        head + '<span class="hint code">' + item.id + '</span></div>' +
+        head + '</div>' +
         (item.example ? '<div class="cdr-item-example">' + escapeHtml(item.example) + '</div>' : '') +
         rawLineHtml(rawOf(item.id)) +
         '<div class="cdr-opt-row"><span class="cdr-answer-kind">医生判定</span>' + segHtml(item.id, options) + '</div>' +
@@ -663,7 +660,7 @@
     }
     if (item.type === 'repeat') {
       return '<div class="cdr-item" id="cdr-item-' + item.id.replace(/\./g, '-') + '">' +
-        head + '<span class="hint code">' + item.id + ' · trial-1/2/3</span></div>' +
+        head + '</div>' +
         (item.hint ? '<p class="cdr-item-hint">' + escapeHtml(item.hint) + '</p>' : '') +
         '<div class="cdr-trial-list">' + D.REPEAT_TRIALS.map(function (t) {
           var inst = D.instanceId(item.id, t);
@@ -674,7 +671,7 @@
     }
     if (item.type === 'recall') {
       return '<div class="cdr-item" id="cdr-item-' + item.id.replace(/\./g, '-') + '">' +
-        head + '<span class="hint code">' + item.id + '</span></div>' +
+        head + '</div>' +
         (item.hint ? '<p class="cdr-item-hint">' + escapeHtml(item.hint) + '</p>' : '') +
         '<div class="cdr-trial-row" data-trial-instance="' + item.id + '"><span class="cdr-trial-label">延迟回忆</span>' +
         choicesHtml(item.id, rawOf(item.id)) + '</div>' +
@@ -683,12 +680,11 @@
     return '';
   }
   function scoredSubjectBlockHtml() {
-    var ordinal = { memory: '（一）', orientation: '（二）', judgment: '（三）' };
     return '<section class="panel stack cdr-section" id="cdr-subject" aria-labelledby="cdr-subject-title">' +
-      '<div class="cdr-section-head"><h2 id="cdr-subject-title">二、受试者访谈判定（医生判断问题是否正确）</h2><span class="cdr-range code" id="cdr-subject-count"></span></div>' +
-      '<div class="cdr-instruction"><p>受试者访谈问题与原始回答在患者端「第二部分 受试者访谈（受试者本人）」记录；评分端逐题对照「受试者回答」判断是否正确并选择编码（判定字段 <span class="code">cdr.subj.*</span>，EDIT 级）：2a/2b 按正确程度 0/0.5/1；定向 8 题与计算 3 题 1 正确／2 不正确；相似性/区别/判断按原表编码；第 3 题按 <span class="code">trial-1/2/3</span> 勾选正确成分（零项正确记 ANSWERED []，未施测留空）；第 10 题延迟回忆同理（零项正确 ANSWERED []）。</p></div>' +
+      '<div class="cdr-section-head"><h2 id="cdr-subject-title">受试者访谈判定（医生判断问题是否正确）</h2><span class="cdr-range code" id="cdr-subject-count"></span></div>' +
+      '<div class="cdr-instruction"><p>受试者访谈问题与原始回答在患者端「受试者访谈（受试者本人）」记录；评分端逐题对照「受试者回答」判断是否正确并选择编码：2a/2b 按正确程度 0/0.5/1；定向 8 题与计算 3 题 1 正确／2 不正确；相似性/区别/判断按原表编码；第 3 题勾选正确成分（零项正确记为空，未施测留空）；第 10 题延迟回忆同理。</p></div>' +
       D.SUBJECT_SECTIONS.map(function (sec) {
-        return '<div class="cdr-subj-group" id="cdr-' + sec.key + '"><h3>' + (ordinal[sec.key] || '') + escapeHtml(sec.title) + '</h3>' +
+        return '<div class="cdr-subj-group" id="cdr-' + sec.key + '"><h3>' + escapeHtml(sec.title) + '</h3>' +
           (sec.key === 'judgment' ? '<div class="cdr-instruction"><p>' + escapeHtml(sec.instruction) + '</p></div>' : '') +
           subjectGroupBodyHtml(sec) + '</div>';
       }).join('') + '</section>';
@@ -721,8 +717,8 @@
         '<span>' + escapeHtml(dom.desc[i]) + '</span></div>';
     }).join('');
     return '<div class="cdr-domain-block' + (val !== '' ? ' is-filled' : '') + '" id="cdr-item-' + id.replace(/\./g, '-') + '" data-domain-block="' + id + '">' +
-      '<div class="cdr-domain-head"><h3><span class="cdr-no">' + dom.no + '.</span>' + escapeHtml(dom.label) + '</h3>' +
-      '<span><span class="cdr-domain-score" id="cdr-domain-score-' + dom.key + '">' + escapeHtml(domainScoreText(val)) + '</span> <span class="hint code">' + id + ' · requiresAssess</span></span></div>' +
+      '<div class="cdr-domain-head"><h3>' + escapeHtml(dom.label) + '</h3>' +
+      '<span><span class="cdr-domain-score" id="cdr-domain-score-' + dom.key + '">' + escapeHtml(domainScoreText(val)) + '</span> </span></div>' +
       domainRefHtml(dom) +
       '<div class="cdr-domain-seg" role="group" aria-label="' + escapeHtml(dom.label) + ' 评分">' + segs + '</div>' +
       (dom.hint ? '<p class="cdr-domain-hint">' + escapeHtml(dom.hint) + '</p>' : '') +
@@ -732,9 +728,9 @@
   }
   function domainSectionHtml() {
     return '<section class="panel stack cdr-section" id="cdr-domains" aria-labelledby="cdr-domains-title">' +
-      '<div class="cdr-section-head"><h2 id="cdr-domains-title">三、六个功能域评分（根据知情者与受试者回答进行病情判断）</h2><span class="cdr-range code" id="cdr-domains-count"></span></div>' +
+      '<div class="cdr-section-head"><h2 id="cdr-domains-title">六个功能域评分（根据知情者与受试者回答进行病情判断）</h2><span class="cdr-range code" id="cdr-domains-count"></span></div>' +
       '<div class="cdr-instruction"><p>' + escapeHtml(D.GLOBAL_RULES_INTRO) + '</p></div>' +
-      '<p class="hint">六域字段均为 <span class="code">requiresAssess</span>：需医生 ASSESS 权限；无 ASSESS 的账号只读（绕过前端写入返回 403 FORBIDDEN）。域分为评定者综合判断，不是访谈原始分求和；每个域下方可展开对应「知情者访谈记录」作为判断参考；个人自理 4 项原始分为 0–3 整数，域分取 0/0.5/1/2/3（MAT-T011-02）。</p>' +
+      '' +
       D.DOMAINS.map(domainBlockHtml).join('') + '</section>';
   }
   function globalSectionHtml() {
@@ -752,7 +748,7 @@
       return '<li' + (r.indexOf('　') === 0 ? ' class="is-sub"' : '') + '>' + escapeHtml(r) + '</li>';
     }).join('');
     return '<section class="panel stack cdr-section" id="cdr-global" aria-labelledby="cdr-global-title">' +
-      '<div class="cdr-section-head"><h2 id="cdr-global-title">四、CDR 整体评分（global CDR）</h2><span class="cdr-range code">' + id + ' · CHOICE 0/0.5/1/2/3 · requiresAssess</span></div>' +
+      '<div class="cdr-section-head"><h2 id="cdr-global-title">CDR 整体评分（global CDR）</h2><span class="cdr-range code">0/0.5/1/2/3</span></div>' +
       '<p class="hint">' + escapeHtml(D.GLOBAL_NOTE) + '</p>' +
       '<div class="cdr-rules-box"><p>' + escapeHtml(D.GLOBAL_RULES_INTRO) + '</p><ul class="cdr-rules-list">' + rules + '</ul></div>' +
       '<div class="cdr-global-block" id="cdr-global-block">' +
@@ -766,9 +762,9 @@
   function sbPanelHtml() {
     var text = sbDisplayText();
     return '<section class="panel stack cdr-section" id="cdr-sb" aria-labelledby="cdr-sb-title">' +
-      '<div class="cdr-section-head"><h2 id="cdr-sb-title">五、CDR-SB（各域总分）</h2><span class="cdr-range code">' + D.SB_FIELD + ' · DERIVED（服务端生成，只读）</span></div>' +
+      '<div class="cdr-section-head"><h2 id="cdr-sb-title">CDR-SB（各域总分）</h2><span class="cdr-range code">服务端生成 · 只读</span></div>' +
       '<div class="cdr-sb-row"><div><strong>CDR-SB（将每项的评分相加）</strong>' +
-      '<p class="hint">六域得分算术和（0–18，步长 0.5）。' + escapeHtml(D.NORM_NOTE) + ' 与整体评分互不换算（MAT-T011-02）；' + (API ? '接口模式下回读服务端 scores 中的 cdr.sb。' : '本地演示按六域得分实时计算，六域齐全才生成。') + '</p></div>' +
+      '<p class="hint">六域得分算术和（0–18，步长 0.5），六域齐全才生成。</p></div>' +
       '<span class="cdr-sb-value' + (text.indexOf('未生成') >= 0 ? ' is-empty' : '') + '" id="cdr-sb-value">' + escapeHtml(text) + '</span></div>' +
       '<div class="cdr-subtotal-list">' + D.DOMAINS.map(function (dom) {
         var code = String((fieldOf(dom.fieldId) || {}).value || '').trim();
@@ -806,7 +802,6 @@
       : '';
     return '<form id="cdr-form" class="stack" novalidate>' +
       '<div id="form-errors" class="notice error" role="alert" tabindex="-1" hidden></div>' +
-      '<section class="panel stack cdr-section"><div class="cdr-intro-box"><p>' + escapeHtml(D.INTRO) + '</p></div></section>' +
       sections + finalSubmit +
       '<section class="panel stack form-actions" aria-label="表单操作">' +
       '<div class="row between"><p id="save-caption" class="save-caption" role="status"></p>' +
@@ -816,23 +811,23 @@
   }
   function sectionLinks() {
     if (PATIENT) {
-      return '<a href="#cdr-part-informant"><strong>一、知情者访谈（家属／照护者）</strong></a>' +
+      return '<a href="#cdr-part-informant"><strong>知情者访谈（家属／照护者）</strong></a>' +
         D.INFORMANT_SECTIONS.map(function (sec) {
           return '<a href="#cdr-inf-' + sec.key + '" class="cdr-sub-link">　' + escapeHtml(sec.navLabel) + ' <span class="code" id="cdr-inf-link-' + sec.key + '"></span></a>';
         }).join('') +
-        '<a href="#cdr-part-subject"><strong>二、受试者访谈（受试者本人）</strong></a>' +
+        '<a href="#cdr-part-subject"><strong>受试者访谈（受试者本人）</strong></a>' +
         D.SUBJECT_SECTIONS.map(function (sec) {
           return '<a href="#cdr-' + sec.key + '" class="cdr-sub-link">　' + escapeHtml(sec.navLabel) + ' <span class="code" id="cdr-link-' + sec.key + '"></span></a>';
         }).join('');
     }
-    return '<a href="#cdr-informant">一、知情者访谈记录（只读）</a>' +
-      '<a href="#cdr-subject">二、受试者访谈判定 <span class="code" id="cdr-link-subject"></span></a>' +
+    return '<a href="#cdr-informant">知情者访谈记录（只读）</a>' +
+      '<a href="#cdr-subject">受试者访谈判定 <span class="code" id="cdr-link-subject"></span></a>' +
       D.SUBJECT_SECTIONS.map(function (sec) {
         return '<a href="#cdr-' + sec.key + '" class="cdr-sub-link">　' + escapeHtml(sec.title) + ' <span class="code" id="cdr-link-' + sec.key + '"></span></a>';
       }).join('') +
-      '<a href="#cdr-domains">三、六个功能域评分</a>' +
-      '<a href="#cdr-global">四、CDR 整体评分</a>' +
-      '<a href="#cdr-sb">五、CDR-SB（各域总分）</a>';
+      '<a href="#cdr-domains">六个功能域评分</a>' +
+      '<a href="#cdr-global">CDR 整体评分</a>' +
+      '<a href="#cdr-sb">CDR-SB（各域总分）</a>';
   }
   function totalListHtml() {
     if (PATIENT) {
@@ -857,12 +852,10 @@
         '<td class="code">' + escapeHtml(h.revision != null ? String(h.revision) : '—') + '</td></tr>';
     }).join('');
     return '<div class="mmse-history-inline"><h3>提交历史与退回原因</h3>' +
-      '<div class="table-wrap"><table class="cdr-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>修订号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+      '<div class="table-wrap"><table class="cdr-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>版本号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
   function asideHtml() {
-    var preview = PATIENT ? '' :
-      '<details class="mmse-preview"' + (state.lastResponse ? ' open' : '') + '><summary>接口数据预览（示意）</summary><pre id="payload-preview"></pre></details>' +
-      (state.lastResponse ? '<div class="mmse-result"><h3>最近一次模拟响应</h3><pre>' + escapeHtml(state.lastResponse) + '</pre></div>' : '');
+    var preview = '';
     return '<aside class="panel aside stack" aria-label="填写进度">' +
       '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
       '<p id="score-count" class="hint"></p></div>' +
@@ -892,15 +885,13 @@
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
       (!PATIENT && !API ? demoBarHtml(acc) : '');
     if (!acc.visible) {
-      html += pageHeadHtml('无权访问或不存在', '当前账号未获该记录授权 · 统一 404 响应', '<span class="status returned">404 NOT_FOUND</span>');
-      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-cdr-01 的读取授权，页面不显示任何患者姓名、诊断或记录字段，也不说明记录是否存在。</p>' +
-        '<p class="hint">GET /api/scale-records/rec-cdr-01 与 PATCH /api/scale-records/rec-cdr-01/answers 均返回 404 NOT_FOUND（记录不存在或不可见）。切换上方演示账号可查看 zhang 与 staff_mmse 的界面。</p></section>';
+      html += pageHeadHtml('无权访问或不存在', '', '');
+      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-cdr-01 的读取授权，页面不显示任何患者信息。</p>' +
+        '</section>';
       app.innerHTML = html;
       return;
     }
-    html += pageHeadHtml('临床痴呆评定量表（CDR）', PATIENT
-      ? 'CDR v1 · 第一部分 知情者访谈（家属／照护者）· 第二部分 受试者访谈（受试者本人）· 患者端只记录作答'
-      : 'CDR v1 · 知情者访谈记录（只读）/ 受试者访谈判定 / 六域评分 / 整体评分 / CDR-SB（35 字段，双分值）', statusBadgeHtml());
+    html += pageHeadHtml('临床痴呆评定量表（CDR）', '', statusBadgeHtml());
     if (state.feedback) {
       html += '<p class="notice' + (state.feedback.type === 'info' ? '' : ' ' + state.feedback.type) + ' mmse-feedback" role="status">' + escapeHtml(state.feedback.text) + '</p>';
     }
@@ -923,7 +914,6 @@
       html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
     }
     if (PATIENT && state.status === 'DRAFT') {
-      html += '<section class="panel stack"><p class="cdr-patient-tip">本页为 CDR 访谈记录页（患者端）：<strong>第一部分 知情者访谈</strong>由知情者（家属／照护者）回答，<strong>第二部分 受试者访谈</strong>由受试者本人回答——页面中带「知情者」「受试者」标签的区块分别对应两类回答人。本页只记录作答，不显示六域评分、整体评分与 CDR-SB；提交后同步给医生评分端（由医生判断受试者回答是否正确，并根据知情者回答进行病情判断）。</p></section>';
     }
     html += '<div class="workspace">' + formHtml() + asideHtml() + '</div>';
     app.innerHTML = html;
@@ -1156,7 +1146,7 @@
       apiAcceptDraft(result, savedFields);
       state.lastResponse = 'PATCH /api/scale-records/' + API.recordId + '/answers\n\nREQUEST\n' + JSON.stringify(request, null, 2) +
         '\n\nRESPONSE 200\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '草稿已保存：revision → ' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '草稿已保存。' };
       state.invalid = [];
     }).catch(apiFail).finally(function () {
       apiWriting = false;
@@ -1187,7 +1177,7 @@
       state.dirty = false;
       state.invalid = [];
       state.lastResponse = 'POST /api/scale-records/' + API.recordId + '/submissions\n\nRESPONSE 201\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '已提交待复核：submissionId=' + result.submissionId + '，状态 PENDING_REVIEW，revision=' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '已提交待复核。' };
       state.returnLink = { url: PATIENT ? '/patients' : '/scales', label: PATIENT ? '返回患者端' : '返回量表记录' };
     }).catch(apiFail).finally(function () {
       apiWriting = false;
@@ -1249,8 +1239,7 @@
       missing.map(function (id) {
         var p = D.parseInstance(id);
         var label = PATIENT && isSubjectInstance(id) ? ('受试者回答：' + D.fieldLabel(id)) : D.fieldLabel(id);
-        return '<li><a href="#' + anchorFor(id) + '">' + escapeHtml(label) + '</a> <span class="code">' +
-          escapeHtml(p.fieldId) + (p.occurrenceKey !== 'default' ? ' · ' + escapeHtml(p.occurrenceKey) : ' · occurrenceKey default') + '</span></li>';
+        return '<li><a href="#' + anchorFor(id) + '">' + escapeHtml(label) + '</a></li>';
       }).join('') +
       '</ul><p class="hint" style="color:inherit">' + (PATIENT
         ? '请补全知情者访谈记录（6 段，可由逐题作答自动汇总）与受试者访谈必填原始回答（20 项）；第 3 题按实际施测遍次记录原话（未施测可留空）。'
@@ -1269,7 +1258,7 @@
     state.revision += 1;
     state.dirty = false;
     state.invalid = [];
-    state.feedback = { type: 'info', text: '草稿已暂存（模拟）：revision → ' + state.revision + '。浏览器演示，未接真实后端。' };
+    state.feedback = { type: 'info', text: '草稿已暂存。' };
     state.lastResponse = '';
     persistDraft();
     if (PATIENT) persistRawAnswers();
@@ -1292,7 +1281,7 @@
       persistRawAnswers();
       state.feedback = {
         type: 'ok',
-        text: '已提交（模拟）：知情者访谈记录 ' + sectionFilled(D.INFORMANT_FIELDS) + ' / 6 段 + 受试者访谈原始回答 ' + sectionFilled(D.SUBJECT_REQUIRED_FIELDS) + ' / ' + D.SUBJECT_REQUIRED_FIELDS.length + ' 项必填已同步给医生评分端。记录状态保持草稿，由医生在评分端判断受试者回答是否正确、根据知情者回答进行六域评分与整体评分后提交复核。'
+        text: '已提交：知情者访谈记录 ' + sectionFilled(D.INFORMANT_FIELDS) + ' / 6 段 + 受试者访谈原始回答 ' + sectionFilled(D.SUBJECT_REQUIRED_FIELDS) + ' / ' + D.SUBJECT_REQUIRED_FIELDS.length + ' 项必填已同步给医生评分端。由医生在评分端判断受试者回答是否正确、根据知情者回答进行六域评分与整体评分后提交复核。'
       };
       state.lastResponse = 'POST /api/scale-records/rec-cdr-01/patient-interview\n\nREQUEST\n' +
         JSON.stringify({ informantRecords: sectionFilled(D.INFORMANT_FIELDS), subjectRawAnswers: sectionFilled(D.SUBJECT_REQUIRED_FIELDS) }, null, 2) +
@@ -1321,7 +1310,7 @@
     state.feedback = {
       type: 'ok',
       text: (resubmit ? '已重新提交（模拟）：' : '已提交（模拟）：') + state.submissionId + '，状态 待复核，revision=' + state.revision +
-        '。CDR-SB（六域得分之和）' + sbText + '，整体评分 ' + domainScoreText((fieldOf(D.GLOBAL_FIELD) || {}).value) + '；复核页可读取本次提交快照并进行通过或退回。'
+        '。CDR-SB（六域得分之和）' + sbText + '，整体评分 ' + domainScoreText((fieldOf(D.GLOBAL_FIELD) || {}).value) + '；复核页可读取本次提交记录并进行通过或退回。'
     };
     state.lastResponse = 'POST /api/scale-records/rec-cdr-01/submissions\n\nREQUEST\n' +
       JSON.stringify({ expectedRevision: state.revision - 1 }, null, 2) +
@@ -1347,7 +1336,7 @@
       '\n\nRESPONSE 403\n' + JSON.stringify({ code: 'FORBIDDEN', message: '当前账号无操作权限' }, null, 2);
     state.feedback = {
       type: 'error',
-      text: '写入被拒绝：当前账号（' + acc.label + '）缺少 ASSESS 权限，cdr.global 为 requiresAssess 字段，返回 403 FORBIDDEN；分值与修订号不变。'
+      text: '当前账号无评分权限，无法写入。'
     };
     render();
   }
@@ -1368,7 +1357,7 @@
     var rawMap = rawAnswers();
     var rawCount = Object.keys(rawMap).length;
     if (!merged && !rawCount) {
-      state.feedback = { type: 'info', text: '尚未收到患者端作答：请先在患者端（cdr-form-patient.html）填写并提交知情者访谈与受试者访谈。' };
+      state.feedback = { type: 'info', text: '尚未收到患者端作答：请先在患者端填写并提交知情者访谈与受试者访谈。' };
       render();
       return;
     }

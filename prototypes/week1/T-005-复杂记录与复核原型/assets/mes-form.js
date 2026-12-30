@@ -17,6 +17,7 @@
   var STORAGE_KEY = PATIENT ? D.KEYS.patientDraft : D.KEYS.scoredDraft;
   var SHARED_KEY = D.KEYS.shared;
   var VOICE_KEY = D.KEYS.voice;
+  var VIDEO_KEY = D.KEYS.video;
   var TOTAL_FIELD = D.TOTAL_FIELD;
   var escapeHtml = D.escapeHtml, clone = D.clone, pad = D.pad;
 
@@ -342,16 +343,14 @@
     var patientLabel = API ? (apiPatientLabel || '—') : '示例患者甲 · P-001';
     var dateLabel = API ? (apiDateLabel || '—') : '2026-12-16';
     var recordLabel = API ? API.recordId : D.SCALE.recordId;
-    var versionLabel = API
-      ? ('MES v' + (apiScaleVersion || '?') + ' · 规则版本 ' + (apiRuleVersion || '—'))
-      : ('MES v' + D.SCALE.version + ' · 规则版本 ' + D.SCALE.ruleVersion);
+    var versionLabel = API ? ('MES v' + (apiScaleVersion || '?')) : ('MES v' + D.SCALE.version);
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
       '<div><dt>患者</dt><dd>' + escapeHtml(patientLabel) + '</dd></div>' +
       '<div><dt>评估日期</dt><dd>' + escapeHtml(dateLabel) + '</dd></div>' +
       '<div><dt>记录编号</dt><dd>' + escapeHtml(recordLabel) + '</dd></div>' +
       '<div><dt>量表版本</dt><dd>' + escapeHtml(versionLabel) + '</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml() + '</dd></div>' +
-      '<div><dt>修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
+      '<div><dt>版本号</dt><dd class="code">' + state.revision + '</dd></div>' +
       '<div><dt>填报账号</dt><dd>' + escapeHtml(filler) + '</dd></div>' +
       '</dl></section>';
   }
@@ -368,17 +367,16 @@
   }
   function demoBarHtml(acc) {
     var options = [
-      ['zhang', 'zhang（医生 · READ / ASSESS / SUBMIT）'],
-      ['staff_mmse', 'staff_mmse（医务录入 · READ，无 ASSESS · 只读）'],
+      ['zhang', 'zhang（医生）'],
+      ['staff_mmse', 'staff_mmse（医务录入）'],
       ['li', 'li（家属 · 未获该记录授权）']
     ];
-    return '<section class="notice mmse-demo" aria-label="演示控制">' +
-      '<div class="row between"><label class="field" for="demo-account">演示账号' +
+    return '<section class="notice mmse-demo" aria-label="账号切换">' +
+      '<div class="row between"><label class="field" for="demo-account">账号' +
       '<select id="demo-account">' + options.map(function (entry) {
         return '<option value="' + entry[0] + '"' + (state.account === entry[0] ? ' selected' : '') + '>' + entry[1] + '</option>';
       }).join('') + '</select></label>' +
-      '<div class="row"><button type="button" class="link" data-action="reset-demo">重置演示</button></div></div>' +
-      '<p class="hint">' + demoSummary(acc) + '</p></section>';
+      '<div class="row"><button type="button" class="link" data-action="reset-demo">重置</button></div></div></section>';
   }
 
   // ---------- 通用控件 ----------
@@ -457,7 +455,7 @@
     return '<div class="mes-voice-info">' +
       '<div class="row between"><span class="mes-badge ok">' + statusText + '</span><span class="hint">' + escapeHtml(voice.name) + '</span></div>' +
       (voice.url ? '<audio class="mes-voice-audio" controls preload="none" src="' + escapeHtml(voice.url) + '"></audio>' : '') +
-      '<div class="mes-stt"><span class="mes-answer-kind">语音转文字（STT 接口预留，当前为示例转写）</span>' +
+      '<div class="mes-stt"><span class="mes-answer-kind">语音转文字（示例转写）</span>' +
       '<p class="mes-stt-text">' + escapeHtml(voice.transcript || '正在识别…') + '</p></div>' +
       '<div class="row between"><span class="hint">转写已填入上方回答，可继续修改；再次点击「重新录音」可替换。</span>' +
       (canEditField(id) ? '<button type="button" class="link" data-action="voice-clear" data-field="' + id + '">清除录音</button>' : '') + '</div>' +
@@ -475,24 +473,315 @@
       '<button type="button" class="link" data-action="sync-patient-voice" data-field="' + id + '">刷新</button></span></div>';
     if (!rec) {
       return '<div class="mes-voice-info mes-patient-voice is-empty" id="mes-patient-voice-' + id.replace(/[^a-z0-9-]/gi, '-') + '">' + head +
-        '<p class="hint">患者端（mes-form-patient.html）完成语音输入并提交后，这里会显示患者原录音与录音转文字。</p></div>';
+        '</div>';
     }
     return '<div class="mes-voice-info mes-patient-voice" id="mes-patient-voice-' + id.replace(/[^a-z0-9-]/gi, '-') + '">' + head +
-      (rec.dataUrl ? '<audio class="mes-voice-audio" controls preload="none" src="' + escapeHtml(rec.dataUrl) + '"></audio>' : '<p class="hint">未保存音频文件，仅保留转写。</p>') +
+      (rec.dataUrl ? '<audio class="mes-voice-audio" controls preload="none" src="' + escapeHtml(rec.dataUrl) + '"></audio>' : '') +
       '<div class="mes-stt"><span class="mes-answer-kind">录音转文字（患者端转写）</span>' +
       '<p class="mes-stt-text">' + escapeHtml(rec.transcript || '—') + '</p></div></div>';
+  }
+
+  // ---------- 患者端拍指 / 手指结构视频（相册上传或拍摄录制，同步评分端与复核端） ----------
+  var VIDEO_ITEMS = [
+    { id: 'mes.conflict.video', title: '拍指 · 矛盾刺激' },
+    { id: 'mes.go_no_go.video', title: '拍指 · 敲-不敲' },
+    { id: 'mes.motor.video', title: '手指结构（5 个连续动作）' }
+  ];
+  var videoInfo = {};
+  var videoCounter = { n: 0 };
+  var videoDialog = null;
+  var videoCapture = null;
+  var ALBUM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"></rect><circle cx="8.5" cy="9.5" r="1.6"></circle><path d="M4 16.5l4.8-4.2 3.6 3.2 3-2.6L20 17"></path></svg>';
+  var CAMERA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"></rect><path d="M15.5 10.5l5.5-3v9l-5.5-3z"></path></svg>';
+  function safeVideoId(id) { return String(id).replace(/[^a-z0-9-]/gi, '-'); }
+  function readPatientVideoMap() {
+    try {
+      var raw = localStorage.getItem(VIDEO_KEY);
+      var data = raw ? JSON.parse(raw) : null;
+      return data && typeof data === 'object' ? data : {};
+    } catch (e) { return {}; }
+  }
+  function writePatientVideoMap(map) {
+    try { localStorage.setItem(VIDEO_KEY, JSON.stringify(map)); return true; } catch (e) { return false; }
+  }
+  function readPatientVideo(id) {
+    var map = readPatientVideoMap();
+    var rec = map[id];
+    var live = videoInfo[id] || {};
+    if (rec) {
+      if (!rec.dataUrl && live.url) rec = Object.assign({}, rec, { dataUrl: live.url });
+      return rec;
+    }
+    if (live.url) return { name: live.name || '', source: live.source || '', dataUrl: live.url, savedAt: '' };
+    return null;
+  }
+  function persistPatientVideo(id, record) {
+    var map = readPatientVideoMap();
+    map[id] = record;
+    if (!writePatientVideoMap(map)) {
+      record = Object.assign({}, record, { dataUrl: '', savedAt: record.savedAt || '' });
+      map[id] = record;
+      writePatientVideoMap(map);
+    }
+    return record;
+  }
+  function patientVideoBlockHtml(id, title, hintText) {
+    var rec = readPatientVideo(id);
+    var info = videoInfo[id] || {};
+    var uploaded = '';
+    if (rec) {
+      var src = rec.dataUrl || (videoInfo[id] && videoInfo[id].url) || '';
+      uploaded = '<div class="mmse-wx-media-sent">' +
+        (src ? '<video class="mmse-wx-media-video" controls preload="metadata" playsinline src="' + escapeHtml(src) + '"></video>' : '') +
+        '<div class="mmse-wx-media-meta"><span class="mmse-wx-media-name">' + escapeHtml(rec.name || title) + '</span>' +
+        '<span class="status done">已提交</span>' +
+        '<button type="button" class="link" data-action="video-clear" data-video-id="' + escapeHtml(id) + '">清除视频</button></div></div>';
+    }
+    return '<div class="mmse-media mmse-wx-media mes-video-block" id="video-' + safeVideoId(id) + '">' +
+      '<span class="hint">' + escapeHtml(rec ? ('已提交视频，可重新上传或录制：' + title) : hintText) + '</span>' +
+      uploaded +
+      '<div class="mmse-wx-picker">' +
+      '<button type="button" class="mmse-wx-tile" data-action="upload-video" data-video-id="' + escapeHtml(id) + '">' +
+      '<span class="mmse-wx-tile-icon">' + ALBUM_ICON + '</span><span class="mmse-wx-tile-label">相册</span><span class="mmse-wx-tile-sub">上传视频</span></button>' +
+      '<button type="button" class="mmse-wx-tile" data-action="request-video-camera" data-video-id="' + escapeHtml(id) + '">' +
+      '<span class="mmse-wx-tile-icon">' + CAMERA_ICON + '</span><span class="mmse-wx-tile-label">拍摄</span><span class="mmse-wx-tile-sub">录制视频</span></button>' +
+      '</div>' +
+      '<span class="hint" id="video-status-' + safeVideoId(id) + '">' + escapeHtml(info.status || '') + '</span>' +
+      '<input type="file" class="hidden-file" id="video-file-' + safeVideoId(id) + '" accept="video/*" data-video-file="' + escapeHtml(id) + '">' +
+      '</div>';
+  }
+  function acceptVideoFile(id, file) {
+    if (!PATIENT || !file) return;
+    if (!/^video\//.test(file.type || '')) {
+      videoInfo[id] = Object.assign({}, videoInfo[id] || {}, { status: '格式不符：请选择视频文件' });
+      render();
+      return;
+    }
+    var url = '';
+    try { url = URL.createObjectURL(file); } catch (e) { url = ''; }
+    var name = file.name || ('mes-video-' + (++videoCounter.n) + '.mp4');
+    videoInfo[id] = { url: url, name: name, source: '相册上传', status: '已从相册选择视频' };
+    persistPatientVideo(id, { name: name, source: '相册上传', dataUrl: '', savedAt: '2026-12-16' });
+    if (typeof FileReader !== 'undefined') {
+      try {
+        var reader = new FileReader();
+        reader.onload = function () {
+          if (typeof reader.result === 'string' && reader.result) {
+            persistPatientVideo(id, { name: name, source: '相册上传', dataUrl: reader.result, savedAt: '2026-12-16' });
+          }
+        };
+        reader.readAsDataURL(file);
+      } catch (e) { /* ignore */ }
+    }
+    state.dirty = true;
+    render();
+  }
+  function clearPatientVideo(id) {
+    var map = readPatientVideoMap();
+    if (map[id]) { delete map[id]; writePatientVideoMap(map); }
+    var live = videoInfo[id];
+    if (live) {
+      try { if (live.url) URL.revokeObjectURL(live.url); } catch (e) { /* ignore */ }
+      delete videoInfo[id];
+    }
+    state.dirty = true;
+    render();
+  }
+  function ensureVideoDialog() {
+    if (!videoDialog) {
+      videoDialog = document.createElement('dialog');
+      videoDialog.id = 'video-capture-dialog';
+      document.body.appendChild(videoDialog);
+    }
+    return videoDialog;
+  }
+  function videoCaptureHtml(id) {
+    return '<div class="mmse-capture-head"><h2 id="video-capture-title">拍摄视频 · ' + escapeHtml(patientVideoTitle(id)) + '</h2></div>' +
+      '<video class="mmse-capture-live" autoplay muted playsinline></video>' +
+      '<div class="mmse-capture-actions">' +
+      '<button type="button" class="button primary" data-video-capture="start-record">开始录制</button>' +
+      '<button type="button" class="button" data-video-capture="stop-record" disabled>停止录制</button>' +
+      '<button type="button" class="button" data-video-capture="cancel">取消</button>' +
+      '<span class="hint" id="video-capture-status">点击“开始录制”，完成动作后点击“停止录制”。</span></div>';
+  }
+  function patientVideoTitle(id) {
+    for (var i = 0; i < VIDEO_ITEMS.length; i++) if (VIDEO_ITEMS[i].id === id) return VIDEO_ITEMS[i].title;
+    return '视频';
+  }
+  function closeVideoCapture() {
+    var dialog = ensureVideoDialog();
+    if (videoCapture) {
+      if (videoCapture.mediaRecorder && videoCapture.mediaRecorder.state !== 'inactive') {
+        try { videoCapture.mediaRecorder.onstop = null; videoCapture.mediaRecorder.stop(); } catch (e) { /* ignore */ }
+      }
+      stopStream(videoCapture.stream);
+      videoCapture = null;
+    }
+    try { if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open'); } catch (e) { /* ignore */ }
+    dialog.innerHTML = '';
+  }
+  function openVideoCapture(id) {
+    if (!PATIENT) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      videoInfo[id] = Object.assign({}, videoInfo[id] || {}, { status: '当前环境不支持摄像头，请从相册选择视频' });
+      render();
+      return;
+    }
+    videoInfo[id] = Object.assign({}, videoInfo[id] || {}, { status: '正在申请摄像权限…' });
+    render();
+    navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function (stream) {
+      videoCapture = { id: id, stream: stream, mediaRecorder: null };
+      var dialog = ensureVideoDialog();
+      dialog.innerHTML = videoCaptureHtml(id);
+      var live = dialog.querySelector('.mmse-capture-live');
+      try { live.srcObject = stream; } catch (e) { /* ignore */ }
+      var startBtn = dialog.querySelector('[data-video-capture="start-record"]');
+      var stopBtn = dialog.querySelector('[data-video-capture="stop-record"]');
+      if (startBtn) startBtn.addEventListener('click', startVideoRecording);
+      if (stopBtn) stopBtn.addEventListener('click', stopVideoRecording);
+      dialog.querySelectorAll('[data-video-capture="cancel"]').forEach(function (btn) {
+        btn.addEventListener('click', closeVideoCapture);
+      });
+      dialog.addEventListener('cancel', function (ev) { ev.preventDefault(); closeVideoCapture(); }, { once: true });
+      if (typeof dialog.showModal === 'function') {
+        try { dialog.showModal(); } catch (e) { dialog.setAttribute('open', ''); }
+      } else { dialog.setAttribute('open', ''); }
+    }).catch(function () {
+      videoCapture = null;
+      videoInfo[id] = Object.assign({}, videoInfo[id] || {}, { status: '未获得摄像权限（可从相册选择视频）' });
+      render();
+    });
+  }
+  function startVideoRecording() {
+    if (!videoCapture) return;
+    var dialog = ensureVideoDialog();
+    var startBtn = dialog.querySelector('[data-video-capture="start-record"]');
+    var stopBtn = dialog.querySelector('[data-video-capture="stop-record"]');
+    var status = dialog.querySelector('#video-capture-status');
+    if (typeof MediaRecorder === 'undefined') { finishVideoRecording('', ''); return; }
+    var chunks = [];
+    var recorder;
+    try { recorder = new MediaRecorder(videoCapture.stream); } catch (e) { finishVideoRecording('', ''); return; }
+    recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+    recorder.onstop = function () {
+      var url = '';
+      var blob = null;
+      if (chunks.length) {
+        try {
+          blob = new Blob(chunks, { type: chunks[0].type || 'video/webm' });
+          url = URL.createObjectURL(blob);
+        } catch (e) { url = ''; }
+      }
+      if (blob && typeof FileReader !== 'undefined') {
+        try {
+          var reader = new FileReader();
+          reader.onloadend = function () {
+            finishVideoRecording(url, typeof reader.result === 'string' ? reader.result : '');
+          };
+          reader.readAsDataURL(blob);
+          return;
+        } catch (e) { /* ignore */ }
+      }
+      finishVideoRecording(url, '');
+    };
+    videoCapture.mediaRecorder = recorder;
+    try {
+      recorder.start();
+      if (startBtn) startBtn.disabled = true;
+      if (stopBtn) stopBtn.disabled = false;
+      if (status) status.textContent = '正在录制视频…完成动作后点击“停止录制”。';
+    } catch (e) { finishVideoRecording('', ''); }
+  }
+  function stopVideoRecording() {
+    if (!videoCapture || !videoCapture.mediaRecorder) { finishVideoRecording('', ''); return; }
+    try {
+      if (videoCapture.mediaRecorder.state !== 'inactive') videoCapture.mediaRecorder.stop();
+      else finishVideoRecording('', '');
+    } catch (e) { finishVideoRecording('', ''); }
+  }
+  function finishVideoRecording(url, dataUrl) {
+    if (!videoCapture) return;
+    var id = videoCapture.id;
+    var stream = videoCapture.stream;
+    var recorder = videoCapture.mediaRecorder;
+    videoCounter.n += 1;
+    var name = 'mes-' + safeVideoId(id) + '-video-' + pad(videoCounter.n) + '.webm';
+    videoInfo[id] = { url: url, name: name, source: '拍摄录制', status: url ? '已录制并保存视频' : '已保存视频（示意：当前环境不支持录制）' };
+    persistPatientVideo(id, { name: name, source: '拍摄录制', dataUrl: dataUrl || '', savedAt: '2026-12-16' });
+    state.dirty = true;
+    if (recorder && recorder.state !== 'inactive') {
+      try { recorder.onstop = null; recorder.stop(); } catch (e) { /* ignore */ }
+    }
+    stopStream(stream);
+    videoCapture = null;
+    var dialog = ensureVideoDialog();
+    try { if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open'); } catch (e) { /* ignore */ }
+    dialog.innerHTML = '';
+    render();
+  }
+  function patientVideoPlayerHtml(id, title) {
+    var rec = readPatientVideo(id);
+    if (!rec) {
+      if (API) return '';
+      return '<div class="mes-patient-video is-empty"><span class="mes-answer-kind">' + escapeHtml(title) + '</span>' +
+        '<span class="hint">患者端尚未提交视频</span></div>';
+    }
+    var src = rec.dataUrl || (videoInfo[id] && videoInfo[id].url) || '';
+    return '<div class="mes-patient-video"><span class="mes-answer-kind">' + escapeHtml(title) + '</span>' +
+      (src ? '<video class="mmse-patient-video" controls preload="metadata" playsinline src="' + escapeHtml(src) + '"></video>'
+        : '<span class="hint">患者已提交视频：' + escapeHtml(rec.name || '') + '</span>') +
+      '<span class="hint mes-patient-video-meta">' + escapeHtml([rec.source, rec.savedAt].filter(Boolean).join(' · ')) + '</span></div>';
+  }
+  function tapDots(n) { return n === 2 ? '●●' : '●'; }
+  function patientTapVisualHtml(t) {
+    var doctor = t.sequence.map(function (stim, i) {
+      return '<span class="mes-beat mes-beat-doctor" title="第 ' + (i + 1) + ' 拍"><b>' + tapDots(stim) + '</b><small>敲 ' + stim + ' 次</small></span>';
+    }).join('');
+    var answer = t.sequence.map(function (stim) {
+      var exp = t.expected(stim);
+      return '<span class="mes-beat mes-beat-answer' + (exp === 0 ? ' is-silent' : '') + '"><b>' + (exp === 0 ? '—' : tapDots(exp)) + '</b><small>' + (exp === 0 ? '不敲' : '敲 ' + exp + ' 次') + '</small></span>';
+    }).join('');
+    return '<div class="mes-tap-visual" role="group" aria-label="拍指节奏示意（共 15 拍）">' +
+      '<div class="mes-tap-visual-title">跟着节奏练习（共 15 拍）</div>' +
+      '<div class="mes-tap-visual-row"><span class="mes-tap-visual-label">医生敲</span><div class="mes-tap-beats">' + doctor + '</div></div>' +
+      '<div class="mes-tap-visual-row"><span class="mes-tap-visual-label">您来敲</span><div class="mes-tap-beats">' + answer + '</div></div>' +
+      '</div>';
+  }
+  function patientTappingItemHtml(t) {
+    var vid = 'mes.' + t.key + '.video';
+    return '<div class="question mes-item mes-patient-item mes-tapping-item" id="mes-patient-' + t.key + '">' +
+      '<div class="mes-item-head"><h3>' + escapeHtml(t.title) + '</h3></div>' +
+      '<div class="mes-instruction"><p>' + escapeHtml(t.patientInstruction) + '</p></div>' +
+      patientTapVisualHtml(t) +
+      patientVideoBlockHtml(vid, t.title + ' 视频', '请对照上面的节奏完成拍指，用「相册」上传或「拍摄」录制视频：') +
+      '</div>';
+  }
+  function patientPracticeHtml() {
+    var motorList = D.MOTOR_ACTIONS.map(function (a) {
+      return '<div class="mes-motor-readonly"><strong>' + escapeHtml(a.title) + '</strong><span>' + escapeHtml(a.desc) + '</span></div>';
+    }).join('');
+    return '<section class="panel stack mes-section mes-patient-section" id="mes-tapping" aria-labelledby="mes-tapping-title">' +
+      '<div class="mes-section-head"><h2 id="mes-tapping-title">拍指</h2><span class="mes-range code">矛盾刺激 与 敲-不敲</span></div>' +
+      '<div class="mes-instruction"><p>请按节奏示意图完成拍指动作，并录制成视频上传；两个项目各提交一段视频。</p></div>' +
+      D.TAPPING.map(patientTappingItemHtml).join('') + '</section>' +
+      '<section class="panel stack mes-section mes-patient-section" id="mes-motor" aria-labelledby="mes-motor-title">' +
+      '<div class="mes-section-head"><h2 id="mes-motor-title">手指结构</h2><span class="mes-range code">5 个连续动作</span></div>' +
+      '<div class="mes-instruction"><p>请对着镜头依次完成下面 5 个连续动作（每个动作左右手各做 2 次），并录制成一段视频上传；医生会按视频为您评分。</p></div>' +
+      '<div class="mes-motor-office-list">' + motorList + '</div>' +
+      patientVideoBlockHtml('mes.motor.video', '手指结构视频', '请完成 5 个连续动作，用「相册」上传或「拍摄」录制视频：') +
+      '</section>';
   }
 
   // ---------- 患者端 ----------
   function patientRecallHtml(r) {
     var id = D.recallField(r.key, 'spoken');
     return '<section class="question mes-item mes-patient-item" id="mes-' + r.key + '" aria-labelledby="mes-' + r.key + '-title">' +
-      '<div class="mes-item-head"><h3><span class="question-index">' + r.code + '</span>' + escapeHtml(r.title) + '</h3>' +
-      '<span class="hint code">' + id + '</span></div>' +
+      '<div class="mes-item-head"><h3>' + escapeHtml(r.title) + '</h3>' +
+      '</div>' +
       '<div class="mes-instruction"><p>' + escapeHtml(r.patientInstruction) + '</p></div>' +
       (r.read
         ? '<div class="row"><button type="button" class="button" data-action="speak-sentence">朗读句子</button>' +
-          '<span class="hint">点击后由医生朗读句子（TTS 接口预留，不显示句面）；每遍读完后再复述。</span></div>'
+          '<span class="hint">点击后由医生朗读句子（，不显示句面）；每遍读完后再复述。</span></div>'
         : '<p class="hint">本轮不再复述句子，请直接回忆并说出刚才记住的句子。</p>') +
       '<div class="mes-spoken">' +
       '<div class="mes-spoken-label"><span class="mes-answer-kind">实际复述（按受试者原话记录）</span></div>' +
@@ -505,8 +794,8 @@
     var wid = D.FLUENCY.wordsField;
     var running = fluencyTimer.running;
     return '<section class="question mes-item mes-patient-item" id="mes-fluency" aria-labelledby="mes-fluency-title">' +
-      '<div class="mes-item-head"><h3><span class="question-index">2</span>' + escapeHtml(D.FLUENCY.title) + '（30 秒）</h3>' +
-      '<span class="hint code">' + wid + '</span></div>' +
+      '<div class="mes-item-head"><h3>' + escapeHtml(D.FLUENCY.title) + '（30 秒）</h3>' +
+      '</div>' +
       '<div class="mes-instruction"><p>' + escapeHtml(D.FLUENCY.patientInstruction) + '</p></div>' +
       '<div class="mes-timer-card' + (running ? ' is-running' : '') + '" id="mes-fluency-timer-card">' +
       '<div class="mes-timer-display" id="mes-fluency-timer" role="timer">' + formatClock(fluencyTimer.remaining) + '</div>' +
@@ -519,33 +808,16 @@
       patientUnableCheckHtml(wid) + voicePanelHtml(wid) + '</div>' +
       '</section>';
   }
-  function patientReadonlyHtml() {
-    var tap = D.TAPPING.map(function (t) {
-      return '<div class="question mes-item"><div class="mes-item-head"><h3>' + escapeHtml(t.title) + '</h3></div>' +
-        '<div class="mes-instruction"><p>' + escapeHtml(t.patientInstruction) + '</p></div>' +
-        '<p class="hint">主试敲击序列：' + t.sequence.join('-') + '（由医生施测并记录，不需要在本页填写）</p></div>';
-    }).join('');
-    var motor = D.MOTOR_ACTIONS.map(function (a, i) {
-      return '<div class="mes-readonly-list"><div><span class="mes-no">' + (i + 1) + '</span><span><strong>' + escapeHtml(a.title) + '</strong>：' + escapeHtml(a.desc) + '</span></div></div>';
-    }).join('');
-    return '<section class="panel stack mes-section" id="mes-tapping" aria-labelledby="mes-tapping-title">' +
-      '<div class="mes-section-head"><h2 id="mes-tapping-title">三、拍指（由医生施测）</h2><span class="mes-range code">矛盾刺激 与 敲-不敲</span></div>' +
-      tap + '</section>' +
-      '<section class="panel stack mes-section" id="mes-motor" aria-labelledby="mes-motor-title">' +
-      '<div class="mes-section-head"><h2 id="mes-motor-title">四、手指结构（由医生施测）</h2><span class="mes-range code">5 个连续动作</span></div>' +
-      '<div class="mes-instruction"><p>' + escapeHtml(D.MOTOR_NOTE) + '</p></div>' + motor +
-      '<p class="hint">请按医生示范完成动作；左右手各 2 次尝试，评分由医生在评分端记录，不需要在本页填写。</p></section>';
-  }
   function patientSectionsHtml() {
     return '<section class="panel stack mes-section mes-patient-section" id="mes-recall" aria-labelledby="mes-recall-title">' +
-      '<div class="mes-section-head"><h2 id="mes-recall-title">一、学习与回忆（实际复述）</h2><span class="mes-range code" id="mes-recall-count"></span></div>' +
+      '<div class="mes-section-head"><h2 id="mes-recall-title">学习与回忆（实际复述）</h2><span class="mes-range code" id="mes-recall-count"></span></div>' +
       '<div class="mes-instruction"><p>医生会读出一句话，请您仔细听并记住；每次读完后请尽可能完整地复述这句话。前三轮学习后，还有短延迟回忆与长延迟回忆。</p></div>' +
       D.RECALL_ROUNDS.map(patientRecallHtml).join('') +
       '</section>' +
       '<section class="panel stack mes-section mes-patient-section" id="mes-fluency-section" aria-labelledby="mes-fluency-section-title">' +
-      '<div class="mes-section-head"><h2 id="mes-fluency-section-title">二、厨房物品流畅性</h2><span class="mes-range code" id="mes-fluency-count"></span></div>' +
+      '<div class="mes-section-head"><h2 id="mes-fluency-section-title">厨房物品流畅性</h2><span class="mes-range code" id="mes-fluency-count"></span></div>' +
       patientFluencyHtml() + '</section>' +
-      patientReadonlyHtml();
+      patientPracticeHtml();
   }
 
   // ---------- 评分端 ----------
@@ -557,17 +829,17 @@
     var unitRows = D.UNITS.map(function (u) {
       var uid = D.unitField(key, u.no);
       return '<div class="mes-unit-row" data-unit-row="' + uid + '">' +
-        '<span class="mes-unit-name"><span class="mes-no">' + u.no + '</span>' + escapeHtml(u.text) + '</span>' +
+        '<span class="mes-unit-name">' + escapeHtml(u.text) + '</span>' +
         segHtml(uid, unitOptions(), unable) + '</div>';
     }).join('');
     return '<section class="panel stack mes-section" id="mes-' + key + '" aria-labelledby="mes-' + key + '-title">' +
-      '<div class="mes-section-head"><h2 id="mes-' + key + '-title">' + escapeHtml(r.code + ' ' + r.title) + '</h2>' +
+      '<div class="mes-section-head"><h2 id="mes-' + key + '-title">' + escapeHtml(r.title) + '</h2>' +
       '<span class="mes-range code" id="mes-' + key + '-count"></span></div>' +
       '<div class="mes-instruction"><p>' + escapeHtml(r.instruction) + '</p></div>' +
       (r.read
         ? '<div class="mes-sentence" aria-label="朗读句子（方括号内为要点）">' + escapeHtml(D.SENTENCE_BRACKETS) + '</div>' +
           '<div class="row"><button type="button" class="button" data-action="speak-sentence">朗读句子</button>' +
-          '<span class="hint">主试朗读（TTS 接口预留）；方括号内为要点，共 10 个要点。</span></div>'
+          '<span class="hint">主试朗读；方括号内为要点，共 10 个要点。</span></div>'
         : '<p class="hint">本轮不再复述句子；评分方法同第一题。</p>') +
       '<p class="hint">' + escapeHtml(r.hint) + '</p>' +
       groupUnableCheckHtml(key, '本回合无法完成') +
@@ -588,7 +860,7 @@
     var wid = D.FLUENCY.wordsField, sid = D.FLUENCY.scoreField;
     var unable = groupUnable('fluency');
     return '<section class="panel stack mes-section" id="mes-fluency" aria-labelledby="mes-fluency-title">' +
-      '<div class="mes-section-head"><h2 id="mes-fluency-title">2 ' + escapeHtml(D.FLUENCY.title) + '（30 秒）</h2>' +
+      '<div class="mes-section-head"><h2 id="mes-fluency-title">' + escapeHtml(D.FLUENCY.title) + '（30 秒）</h2>' +
       '<span class="mes-range code" id="mes-fluency-count"></span></div>' +
       '<div class="mes-instruction"><p>' + escapeHtml(D.FLUENCY.instruction) + '</p></div>' +
       '<p class="hint">' + escapeHtml(D.FLUENCY.hint) + '</p>' +
@@ -624,11 +896,12 @@
         '<td>' + segHtml(D.tapErrorField(key, no), tapErrorOptions(), unable) + '</td></tr>';
     }).join('');
     return '<section class="panel stack mes-section" id="mes-' + key + '" aria-labelledby="mes-' + key + '-title">' +
-      '<div class="mes-section-head"><h2 id="mes-' + key + '-title">' + escapeHtml(t.code + ' ' + t.title + '') + '</h2>' +
+      '<div class="mes-section-head"><h2 id="mes-' + key + '-title">' + escapeHtml(t.title) + '</h2>' +
       '<span class="mes-range code" id="mes-' + key + '-count"></span></div>' +
       '<div class="mes-instruction"><p>' + escapeHtml(t.instruction) + '</p><p class="hint" style="margin-top:4px">' + escapeHtml(t.rule) + '</p></div>' +
       '<p class="hint">' + escapeHtml(t.hint) + '</p>' +
       '<p class="hint">原文 15 拍序列：<strong class="code">' + t.sequence.join('-') + '</strong>（第 1 位起依次对应，受试者敲到桌面才算，中途停止不计；明确未敲记 0，未施测留空）。</p>' +
+      patientVideoPlayerHtml('mes.' + key + '.video', t.title + ' · 患者端视频') +
       groupUnableCheckHtml(key, '本拍指项无法完成') +
       '<div class="mes-score-row">' +
       '<label for="field-' + elId.replace(/[^a-z0-9-]/gi, '-') + '">耗时' + intInputHtml(elId, '', ' 秒') + '</label>' +
@@ -663,16 +936,16 @@
           '<input type="text" data-rec2="' + attId + '" value="' + escapeHtml((fieldOf(attId) || {}).value2 || '') + '" placeholder="仅实际实施第 2 次时记录（可选）"' + ((canEditField(attId) && !gUnable) ? '' : ' disabled') + '></label></div>' +
           '</div>';
       }).join('');
-      return '<div class="mes-motor-block"><h3>' + (i + 1) + '. ' + escapeHtml(a.title) + '</h3>' +
+      return '<div class="mes-motor-block"><h3>' + escapeHtml(a.title) + '</h3>' +
         '<p class="mes-motor-desc">' + escapeHtml(a.desc) + '</p>' + sides + '</div>';
     }).join('');
     var scId = 'mes.motor.score';
     var f = fieldOf(scId) || { unable: false };
     return '<section class="panel stack mes-section" id="mes-motor" aria-labelledby="mes-motor-title">' +
-      '<div class="mes-section-head"><h2 id="mes-motor-title">5 ' + escapeHtml(D.MOTOR_TITLE) + '</h2>' +
+      '<div class="mes-section-head"><h2 id="mes-motor-title">' + escapeHtml(D.MOTOR_TITLE) + '</h2>' +
       '<span class="mes-range code" id="mes-motor-count"></span></div>' +
       '<div class="mes-instruction"><p>' + escapeHtml(D.MOTOR_NOTE) + '</p></div>' +
-      '<p class="hint">MAT-018：左右手、两次尝试与无法完成状态独立保存；单侧无法施测时保留另一侧评分，跨侧结果由评定者核定；单手无法施测时暂缓自动汇总。</p>' +
+      patientVideoPlayerHtml('mes.motor.video', D.MOTOR_TITLE + ' · 患者端视频') +
       blocks +
       '<div class="mes-score-row">' +
       '<label for="field-mes-motor-score">' + escapeHtml(D.MOTOR_TITLE) + '得分' + intInputHtml(scId, '', ' / 20') + '</label>' +
@@ -693,8 +966,8 @@
   }
   var SECTION_SCORED = [
     ['mes.recall_1.score', 'N1 首次学习'], ['mes.recall_2.score', 'N2 第二次学习'], ['mes.recall_3.score', 'N3 第三次学习'],
-    ['mes.recall_4.score', 'N4 短延迟回忆'], ['mes.recall_5.score', 'N5 长延迟回忆'],
-    [D.FLUENCY.scoreField, '厨房物品流畅性'], ['mes.conflict.score', '拍指（1）矛盾刺激'], ['mes.go_no_go.score', '拍指（2）敲-不敲'], ['mes.motor.score', '手指结构']
+    ['mes.recall_4.score', '短延迟回忆'], ['mes.recall_5.score', '长延迟回忆'],
+    [D.FLUENCY.scoreField, '厨房物品流畅性'], ['mes.conflict.score', '拍指 · 矛盾刺激'], ['mes.go_no_go.score', '拍指 · 敲-不敲'], ['mes.motor.score', '手指结构']
   ];
   function totalBlockHtml() {
     var f = fieldOf(TOTAL_FIELD) || { value: '', unable: false };
@@ -703,7 +976,7 @@
     }).join('');
     return '<section class="panel stack mes-section" id="mes-total" aria-labelledby="mes-total-title">' +
       '<div class="mes-section-head"><h2 id="mes-total-title">总分（MES 总分）</h2>' +
-      '<span class="mes-range code">' + TOTAL_FIELD + ' · INTEGER 0–100</span></div>' +
+      '<span class="mes-range code">0–100</span></div>' +
       '<div class="mes-side-summary">' + rows + '</div>' +
       '<div class="mes-score-row">' +
       '<label for="field-mes-total-score">MES 总分' + intInputHtml(TOTAL_FIELD, '', ' / 100') + '</label>' +
@@ -711,7 +984,7 @@
       unableCheckHtml(TOTAL_FIELD) +
       '<span class="mes-helper" id="mes-total-helper"></span>' +
       '</div>' +
-      '<p class="mes-ref-note">留存人工总分；含手部缺项时暂缓自动汇总（MAT-018）。节点：界值：所有教育程度 75 分（按原表记录，仅参考提示，异常判定由复核者核定）。</p>' +
+      '<p class="mes-ref-note">留存人工总分；含手部缺项时暂缓自动汇总。节点：界值：所有教育程度 75 分（按原表记录，仅参考提示，异常判定由复核者核定）。</p>' +
       '<p class="field-error" id="mes-total-error" hidden></p>' +
       '</section>';
   }
@@ -747,7 +1020,7 @@
             ? '已提交待复核，如需修改请由复核页退回。'
             : (state.status === 'RETURNED'
               ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。'
-              : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号缺少 ASSESS/SUBMIT，量表字段只读。'))) + '</p></div>' +
+              : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号无编辑或提交权限，页面只读。'))) + '</p></div>' +
           statusBadgeHtml() + '</div></section>')
       : '';
     return '<form id="mes-form" class="stack" novalidate>' +
@@ -770,23 +1043,23 @@
     }).join('') +
       '<a href="#mes-fluency">厨房物品流畅性</a>' +
       '<a href="#mes-conflict">拍指（1）矛盾刺激</a>' +
-      '<a href="#mes-recall_4">N4 短延迟回忆</a>' +
+      '<a href="#mes-recall_4">短延迟回忆</a>' +
       '<a href="#mes-motor">手指结构</a>' +
       '<a href="#mes-go_no_go">拍指（2）敲-不敲</a>' +
-      '<a href="#mes-recall_5">N5 长延迟回忆</a>' +
+      '<a href="#mes-recall_5">长延迟回忆</a>' +
       '<a href="#mes-total">MES 总分</a>';
   }
   function totalListHtml() {
     if (PATIENT) {
       return '<div class="mmse-total-card"><h3>评分说明</h3>' +
-        '<p class="hint">本页仅记录您的口头作答（五轮实际复述与厨房物品词语）及患者语音；评分与专业观察由医生在评分端按 H8 原表完成，本页不显示评分。</p>' +
+        '<p class="hint">本页仅记录您的口头作答（五轮实际复述与厨房物品词语）及患者语音；评分与专业观察由医生在评分端完成，本页不显示评分。</p>' +
         '<p class="hint">界值：所有教育程度 75 分（按原表记录，供医生参考）。</p></div>';
     }
     var rows = SECTION_SCORED.concat([[TOTAL_FIELD, 'MES 总分']]).map(function (s) {
       return '<div><span>' + escapeHtml(s[1]) + '</span><strong id="mes-aside-' + s[0].replace(/[^a-z0-9-]/gi, '-') + '">' + escapeHtml(sectionScoreText(s[0])) + '</strong></div>';
     }).join('');
     return '<div class="mmse-total-card"><h3>各部分得分与总分</h3><div class="mes-total-list">' + rows + '</div>' +
-      '<p class="hint mmse-cutoff-hint">节点（界值）：所有教育程度 75 分；含手部缺项时暂缓自动汇总（MAT-018）。</p></div>';
+      '<p class="hint mmse-cutoff-hint">节点（界值）：所有教育程度 75 分；含手部缺项时暂缓自动汇总。</p></div>';
   }
   function historyInlineHtml() {
     if (!state.history || !state.history.length) return '';
@@ -797,12 +1070,10 @@
         '<td class="code">' + escapeHtml(h.revision != null ? String(h.revision) : '—') + '</td></tr>';
     }).join('');
     return '<div class="mmse-history-inline"><h3>提交历史与退回原因</h3>' +
-      '<div class="table-wrap"><table class="mes-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>修订号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+      '<div class="table-wrap"><table class="mes-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>版本号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
   function asideHtml() {
-    var preview = PATIENT ? '' :
-      '<details class="mmse-preview"' + (state.lastResponse ? ' open' : '') + '><summary>接口数据预览（示意）</summary><pre id="payload-preview"></pre></details>' +
-      (state.lastResponse ? '<div class="mmse-result"><h3>最近一次模拟响应</h3><pre>' + escapeHtml(state.lastResponse) + '</pre></div>' : '');
+    var preview = '';
     return '<aside class="panel aside stack" aria-label="填写进度">' +
       '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
       '<p id="score-count" class="hint"></p></div>' +
@@ -832,15 +1103,13 @@
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
       (!PATIENT && !API ? demoBarHtml(acc) : '');
     if (!acc.visible) {
-      html += pageHeadHtml('无权访问或不存在', '当前账号未获该记录授权 · 统一 404 响应', '<span class="status returned">404 NOT_FOUND</span>');
-      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-mes-01 的读取授权，页面不显示任何患者姓名、诊断或记录字段，也不说明记录是否存在。</p>' +
-        '<p class="hint">GET /api/scale-records/rec-mes-01 与 PATCH /api/scale-records/rec-mes-01/answers 均返回 404 NOT_FOUND（记录不存在或不可见）。切换上方演示账号可查看 zhang 与 staff_mmse 的界面。</p></section>';
+      html += pageHeadHtml('无权访问或不存在', '', '');
+      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-mes-01 的读取授权，页面不显示任何患者信息。</p>' +
+        '</section>';
       app.innerHTML = html;
       return;
     }
-    html += pageHeadHtml('记忆与执行功能量表（MES）', PATIENT
-      ? 'H8 记忆与执行功能量表 · 请按医生提示完成（约 10 分钟）'
-      : 'H8 · 学习回忆 / 厨房物品流畅性 / 拍指 / 手指结构（148 字段）', statusBadgeHtml());
+    html += pageHeadHtml('记忆与执行功能量表（MES）', '', statusBadgeHtml());
     if (state.feedback) {
       html += '<p class="notice' + (state.feedback.type === 'info' ? '' : ' ' + state.feedback.type) + ' mmse-feedback" role="status">' + escapeHtml(state.feedback.text) + '</p>';
     }
@@ -863,7 +1132,6 @@
       html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
     }
     if (PATIENT && state.status === 'DRAFT') {
-      html += '<section class="panel stack"><p class="mes-patient-tip">本测验为记忆与执行功能量表（MES）：第一部分由医生朗读一句话（点击「朗读句子」收听，不显示句面）并请您复述，共 5 轮；第二部分请在 30 秒内尽可能多地说出“厨房里的东西”。所有作答都可以键盘输入或点击「语音输入」录音；拍指与手指结构由医生施测并记录，不需要在本页填写。</p></section>';
     }
     html += '<div class="workspace">' + formHtml() + asideHtml() + '</div>';
     app.innerHTML = html;
@@ -885,13 +1153,18 @@
   function finalHintText() {
     var resubmit = state.status === 'RETURNED';
     var missing = requiredFields().filter(function (id) { return !isFilled(id); });
-    if (missing.length) {
-      return PATIENT
-        ? '还有 ' + missing.length + ' 项未完成（五轮实际复述与厨房物品词语），完成后才能' + (resubmit ? '重新提交' : '提交给医生') + '。'
-        : '还有 ' + missing.length + ' 项核心得分未完成（N1–N5 回合得分、流畅性、拍指两项、手指结构与 MES 总分），完成后才能' + (resubmit ? '重新提交' : '提交复核') + '。';
+    var missingVideos = PATIENT ? VIDEO_ITEMS.filter(function (v) { return !readPatientVideo(v.id); }).map(function (v) { return v.title; }) : [];
+    if (missing.length || missingVideos.length) {
+      if (PATIENT) {
+        var parts = [];
+        if (missing.length) parts.push(missing.length + ' 项作答未完成（五轮实际复述与厨房物品词语）');
+        if (missingVideos.length) parts.push('视频未提交：' + missingVideos.join('、'));
+        return '还有 ' + parts.join('；') + '，完成后才能' + (resubmit ? '重新提交' : '提交给医生') + '。';
+      }
+      return '还有 ' + missing.length + ' 项核心得分未完成（N1–N5 回合得分、流畅性、拍指两项、手指结构与 MES 总分），完成后才能' + (resubmit ? '重新提交' : '提交复核') + '。';
     }
     return PATIENT
-      ? '所有实际复述与厨房物品词语已填写，确认无误后点击「' + (resubmit ? '重新提交' : '提交给医生') + '」。'
+      ? '所有实际复述、厨房物品词语与拍指／手指结构视频已提交，确认无误后点击「' + (resubmit ? '重新提交' : '提交给医生') + '」。'
       : '各项评分与 MES 总分已填写，审核无误后点击「' + (resubmit ? '重新提交' : '提交复核') + '」。';
   }
   function updateDerived() {
@@ -992,7 +1265,7 @@
       if (th) {
         var core = SECTION_SCORED.map(function (s) { return s[0]; });
         var allFilled = core.every(function (id) { var f = fieldOf(id); return f && (f.unable || /^\d+$/.test(String(f.value || '').trim())); });
-        th.textContent = allFilled ? '9 部分得分齐全，可点击「按各部分得分填入参考总分」' : '部分得分未填或无法完成；含手部缺项时暂缓自动汇总（MAT-018）';
+        th.textContent = allFilled ? '9 部分得分齐全，可点击「按各部分得分填入参考总分」' : '部分得分未填或无法完成；含手部缺项时暂缓自动汇总';
       }
       var hint = app.querySelector('#final-submit-hint');
       if (hint) hint.textContent = finalHintText();
@@ -1155,7 +1428,7 @@
       apiAcceptDraft(result, savedFields);
       state.lastResponse = 'PATCH /api/scale-records/' + API.recordId + '/answers\n\nREQUEST\n' + JSON.stringify(request, null, 2) +
         '\n\nRESPONSE 200\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '草稿已保存：revision → ' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '草稿已保存。' };
       state.invalid = [];
     }).catch(apiFail).finally(function () {
       apiWriting = false;
@@ -1186,7 +1459,7 @@
       state.dirty = false;
       state.invalid = [];
       state.lastResponse = 'POST /api/scale-records/' + API.recordId + '/submissions\n\nRESPONSE 201\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '已提交待复核：submissionId=' + result.submissionId + '，状态 PENDING_REVIEW，revision=' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '已提交待复核。' };
       state.returnLink = { url: PATIENT ? '/patients' : '/scales', label: PATIENT ? '返回患者端' : '返回量表记录' };
     }).catch(apiFail).finally(function () {
       apiWriting = false;
@@ -1236,7 +1509,7 @@
     if (!missing.length) { box.innerHTML = ''; return; }
     box.innerHTML = '<strong>提交被拦截：还有 ' + missing.length + ' 项未完成</strong><ul class="mes-error-list">' +
       missing.map(function (id) {
-        return '<li><a href="#' + anchorFor(id) + '">' + escapeHtml(D.fieldLabel(id)) + '</a> <span class="code">' + escapeHtml(id) + ' · occurrenceKey default</span></li>';
+        return '<li><a href="#' + anchorFor(id) + '">' + escapeHtml(D.fieldLabel(id)) + '</a></li>';
       }).join('') +
       '</ul><p class="hint" style="color:inherit">' + (PATIENT
         ? '未填与「无法完成」分开记录：请补全五轮实际复述与厨房物品词语，或显式勾选「无法完成」。'
@@ -1278,7 +1551,7 @@
     state.revision += 1;
     state.dirty = false;
     state.invalid = [];
-    state.feedback = { type: 'info', text: '草稿已暂存（模拟）：revision → ' + state.revision + '。浏览器演示，未接真实后端。' };
+    state.feedback = { type: 'info', text: '草稿已暂存。' };
     state.lastResponse = '';
     persistDraft();
     render();
@@ -1287,9 +1560,13 @@
     if (!canSubmit()) return;
     if (API) { apiSubmit(); return; }
     var missing = missingFields();
-    if (missing.length) {
-      state.feedback = { type: 'error', text: '提交被拦截：还有 ' + missing.length + ' 项未完成，请先补全（未填不能自动记为 0 分或错误）。' };
-      showValidationIssues(missing);
+    var missingVideoTitles = PATIENT ? VIDEO_ITEMS.filter(function (v) { return !readPatientVideo(v.id); }).map(function (v) { return v.title; }) : [];
+    if (missing.length || missingVideoTitles.length) {
+      var blocked = [];
+      if (missing.length) blocked.push(missing.length + ' 项作答未完成（未填不能自动记为 0 分或错误）');
+      if (missingVideoTitles.length) blocked.push('视频未提交（' + missingVideoTitles.join('、') + '）');
+      state.feedback = { type: 'error', text: '提交被拦截：' + blocked.join('；') + '，请先补全。' };
+      if (missing.length) showValidationIssues(missing); else render();
       return;
     }
     state.invalid = [];
@@ -1310,8 +1587,8 @@
     state.returnReviewer = '';
     state.feedback = {
       type: 'ok',
-      text: (resubmit ? '已重新提交（模拟）：' : '已提交（模拟）：') + state.submissionId + '，状态 待复核，revision=' + state.revision + '。' +
-        (PATIENT ? '等待医生评分与复核。' : '复核页可读取本次提交的快照并进行通过或退回。')
+      text: (resubmit ? '已重新提交。' : '已提交。') +
+        (PATIENT ? '等待医生评分与复核。' : '复核页可读取本次提交的记录并进行通过或退回。')
     };
     state.lastResponse = 'POST /api/scale-records/rec-mes-01/submissions\n\nREQUEST\n' +
       JSON.stringify({ expectedRevision: state.revision - 1 }, null, 2) +
@@ -1328,7 +1605,7 @@
     render();
   }
 
-  // ---------- 患者端语音录音 + 语音转文字（STT 接口预留） ----------
+  // ---------- 患者端语音录音 + 语音转文字（STT ） ----------
   function stopStream(stream) {
     if (!stream) return;
     try { stream.getTracks().forEach(function (track) { track.stop(); }); } catch (e) { /* ignore */ }
@@ -1442,7 +1719,7 @@
       state.feedback = {
         type: 'info',
         text: (fallbackText ? fallbackText + ' ' : '') +
-          '语音转文字（STT 接口预留，当前为示例转写）：已填入「' + D.fieldLabel(key) + '」，可继续修改；' +
+          '语音转文字（示例转写）：已填入「' + D.fieldLabel(key) + '」，可继续修改；' +
           (blob ? '录音 ' + voice.name + ' 已保存。' : '未获得有效录音，已按模拟录音处理。')
       };
       if (blob && window.COMPLEX_ATTACHMENT) {
@@ -1516,7 +1793,7 @@
       }
       state.dirty = true;
       removeInvalid(id);
-      state.feedback = { type: 'info', text: '语音转写（示例，STT 接口预留）：已填入「' + D.fieldLabel(id) + '」，可继续修改。' };
+      state.feedback = { type: 'info', text: '语音转写（示例）：已填入「' + D.fieldLabel(id) + '」，可继续修改。' };
       render();
     });
   }
@@ -1628,7 +1905,7 @@
       if (v === null) missing++; else values.push(v);
     });
     if (missing) {
-      state.feedback = { type: 'info', text: '还有 ' + missing + ' 项部分得分未填或无法完成，暂缓自动汇总（含手部缺项时按 MAT-018 留存人工总分）。' };
+      state.feedback = { type: 'info', text: '还有 ' + missing + ' 项部分得分未填或无法完成，暂缓自动汇总（含手部缺项时留存人工总分）。' };
       render();
       return;
     }
@@ -1656,6 +1933,11 @@
     if (PATIENT) {
       stopFluencyTimer();
       Object.keys(recordings).forEach(function (k) { clearVoice(k); });
+      closeVideoCapture();
+      Object.keys(videoInfo).forEach(function (k) {
+        try { if (videoInfo[k] && videoInfo[k].url) URL.revokeObjectURL(videoInfo[k].url); } catch (e) { /* ignore */ }
+      });
+      videoInfo = {};
       fluencyTimer.remaining = D.FLUENCY.seconds;
       fluencyTimer.running = false;
     }
@@ -1663,6 +1945,7 @@
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(SHARED_KEY);
       localStorage.removeItem(VOICE_KEY);
+      localStorage.removeItem(VIDEO_KEY);
     } catch (e) { /* ignore */ }
     state = freshState(PATIENT ? 'patient' : 'zhang');
     render();
@@ -1672,6 +1955,13 @@
     var el = ev.target;
     if (!el || !el.dataset) return;
     if (el.id === 'demo-account') { switchAccount(el.value); return; }
+    if (el.dataset.videoFile) {
+      var vid = el.dataset.videoFile;
+      var vfile = el.files && el.files[0];
+      el.value = '';
+      if (vfile) acceptVideoFile(vid, vfile);
+      return;
+    }
     if (!canEdit()) return;
     if (el.dataset.setRadio) {
       var id = el.dataset.setRadio;
@@ -1789,11 +2079,18 @@
     if (!btn) return;
     var action = btn.dataset.action;
     if (action === 'reset-demo') { resetDemo(); return; }
+    if (action === 'upload-video') {
+      var vin = app.querySelector('#video-file-' + safeVideoId(btn.dataset.videoId));
+      if (vin) vin.click();
+      return;
+    }
+    if (action === 'request-video-camera') { openVideoCapture(btn.dataset.videoId); return; }
+    if (action === 'video-clear') { clearPatientVideo(btn.dataset.videoId); return; }
     if (action === 'speak-sentence') {
       var res = D.SPEECH.tts(D.SENTENCE_READ);
       state.feedback = {
         type: 'info',
-        text: res.ok ? '正在朗读句子（TTS 接口预留：当前使用浏览器语音；受试者端不显示句面）。' : '当前环境不支持语音播报（TTS 接口预留）；请由主试朗读句子（不要给受试者看）。'
+        text: res.ok ? '正在朗读句子（当前使用浏览器语音；受试者端不显示句面）。' : '当前环境不支持语音播报；请由主试朗读句子（不要给受试者看）。'
       };
       render();
       return;

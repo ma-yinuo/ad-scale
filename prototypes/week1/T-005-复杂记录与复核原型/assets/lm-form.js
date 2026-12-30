@@ -196,7 +196,9 @@
       '<span role="radiogroup" aria-label="' + escapeHtml(def.label || controlId) + '">' +
       '<label><input type="radio" name="' + name + '" value="true" data-control-field="' + escapeHtml(controlId) + '"' + (on ? ' checked' : '') + dis + '> 已施测</label>' +
       '<label><input type="radio" name="' + name + '" value="false" data-control-field="' + escapeHtml(controlId) + '"' + (off ? ' checked' : '') + dis + '> 未施测</label>' +
-      '</span></div>';
+      '</span>' +
+      '<span class="lm-hint">改为「未施测」后原来填写的内容不再计入；改回「已施测」需重新填写。</span>' +
+      '</div>';
   }
   function requiredFields() {
     var list = PATIENT ? D.PATIENT_REQUIRED_FIELDS : D.SCORED_REQUIRED_FIELDS;
@@ -258,14 +260,14 @@
     var patientLabel = API ? (apiPatientLabel || '—') : '示例患者甲 · P-001';
     var dateLabel = API ? (apiDateLabel || '—') : '2026-12-16';
     var recordLabel = API ? API.recordId : 'rec-lm-01';
-    var versionLabel = API ? ('LOGICAL-MEMORY v' + (apiScaleVersion || '?') + ' · 规则版本 ' + (apiRuleVersion || '—')) : 'LOGICAL-MEMORY v1 · 规则版本 ad-course-logical-memory-v1';
+    var versionLabel = API ? ('LOGICAL-MEMORY v' + (apiScaleVersion || '?')) : 'LOGICAL-MEMORY v1';
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
       '<div><dt>患者</dt><dd>' + escapeHtml(patientLabel) + '</dd></div>' +
       '<div><dt>评估日期</dt><dd>' + escapeHtml(dateLabel) + '</dd></div>' +
       '<div><dt>记录编号</dt><dd>' + escapeHtml(recordLabel) + '</dd></div>' +
       '<div><dt>量表版本</dt><dd>' + escapeHtml(versionLabel) + '</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml() + '</dd></div>' +
-      '<div><dt>修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
+      '<div><dt>版本号</dt><dd class="code">' + state.revision + '</dd></div>' +
       '<div><dt>填报账号</dt><dd>' + escapeHtml(filler) + '</dd></div>' +
       '</dl></section>';
   }
@@ -280,17 +282,16 @@
   }
   function demoBarHtml(acc) {
     var options = [
-      ['zhang', 'zhang（医生 · READ / ASSESS / SUBMIT）'],
-      ['staff_mmse', 'staff_mmse（医务录入 · READ，无 ASSESS · 只读）'],
+      ['zhang', 'zhang（医生）'],
+      ['staff_mmse', 'staff_mmse（医务录入）'],
       ['li', 'li（家属 · 未获该记录授权）']
     ];
-    return '<section class="notice mmse-demo" aria-label="演示控制">' +
-      '<div class="row between"><label class="field" for="demo-account">演示账号' +
+    return '<section class="notice mmse-demo" aria-label="账号切换">' +
+      '<div class="row between"><label class="field" for="demo-account">账号' +
       '<select id="demo-account">' + options.map(function (entry) {
         return '<option value="' + entry[0] + '"' + (state.account === entry[0] ? ' selected' : '') + '>' + entry[1] + '</option>';
       }).join('') + '</select></label>' +
-      '<div class="row"><button type="button" class="link" data-action="reset-demo">重置演示</button></div></div>' +
-      '<p class="hint">' + demoSummary(acc) + '</p></section>';
+      '<div class="row"><button type="button" class="link" data-action="reset-demo">重置</button></div></div></section>';
   }
 
   // ---------- 语音录制 + 语音转文字（患者端即时/延时复述，同步给评分端与复核端） ----------
@@ -359,7 +360,7 @@
     return '<div class="lm-voice-info">' +
       '<div class="row between"><span class="lm-badge ok">' + statusText + '</span><span class="hint">' + escapeHtml(voice.name) + '</span></div>' +
       (voice.url ? '<audio class="lm-voice-audio" controls preload="none" src="' + escapeHtml(voice.url) + '"></audio>' : '') +
-      '<div class="lm-stt"><span class="lm-answer-kind">语音转文字（STT 接口预留，当前为示例转写）</span>' +
+      '<div class="lm-stt"><span class="lm-answer-kind">语音转文字（示例转写）</span>' +
       '<p class="lm-stt-text">' + escapeHtml(voice.transcript || '正在识别…') + '</p></div>' +
       '<div class="row between"><span class="hint">转写已填入上方回答，可继续修改；再次点击「重新录音」可替换。</span>' +
       (canEdit() ? '<button type="button" class="link" data-action="voice-clear" data-field="' + fieldId + '">清除录音</button>' : '') + '</div>' +
@@ -406,7 +407,7 @@
       state.feedback = {
         type: 'info',
         text: (fallbackText ? fallbackText + ' ' : '') +
-          '语音转文字（STT 接口预留，当前为示例转写）：已填入「' + D.fieldLabel(fieldId) + '」，可继续修改；' +
+          '语音转文字（示例转写）：已填入「' + D.fieldLabel(fieldId) + '」，可继续修改；' +
           (blob ? '录音 ' + voice.name + ' 已保存。' : '未获得有效录音，已按模拟录音处理。')
       };
       if (blob && window.COMPLEX_ATTACHMENT) {
@@ -464,11 +465,11 @@
       '<button type="button" class="link" data-action="sync-patient-voice" data-field="' + fieldId + '">刷新</button></span></div>';
     if (!rec) {
       return '<div class="lm-voice-info lm-patient-voice is-empty" id="lm-patient-voice-' + fieldId + '">' + head +
-        '<p class="hint">患者端（lm-form-patient.html）完成语音输入并提交后，这里会显示患者的原录音与录音转文字。</p></div>';
+        '</div>';
     }
     return '<div class="lm-voice-info lm-patient-voice" id="lm-patient-voice-' + fieldId + '">' + head +
       (rec.dataUrl ? '<audio class="lm-voice-audio" controls preload="none" src="' + escapeHtml(rec.dataUrl) + '"></audio>'
-        : '<p class="hint">未保存音频文件，仅保留转写。</p>') +
+        : '') +
       '<div class="lm-stt"><span class="lm-answer-kind">录音转文字（患者端转写）</span>' +
       '<p class="lm-stt-text">' + escapeHtml(rec.transcript || (valueOf(fieldId) || '—')) + '</p></div></div>';
   }
@@ -482,7 +483,7 @@
       state.dirty = true;
       var idx = state.invalid.indexOf(fieldId);
       if (idx >= 0) state.invalid.splice(idx, 1);
-      state.feedback = { type: 'info', text: '语音转写（示例，STT 接口预留）：已填入「' + D.fieldLabel(fieldId) + '」，可继续修改。' };
+      state.feedback = { type: 'info', text: '语音转写（示例）：已填入「' + D.fieldLabel(fieldId) + '」，可继续修改。' };
       render();
     });
   }
@@ -533,24 +534,24 @@
 
   // ---------- 患者端 ----------
   function patientSectionsHtml() {
-    var html = '<section class="panel stack"><p class="lm-patient-tip">本测验包含「即时回忆」与「延时回忆（30 分钟后）」两部分。请听医生朗读故事后，尽可能完整地说出或写下您记得的内容（可用键盘填写，也可点击「语音输入」录音）。</p></section>';
+    var html = '';
     var played = readStoryPlayed();
     var immediate = '<div class="lm-instruction"><p>' + escapeHtml(D.PHASES[0].patientInstruction) + '</p></div>' +
       '<div class="lm-story-card"><div class="row between"><span class="lm-answer-kind">医生朗读故事（不显示文字，只朗读一遍）</span>' +
       '<button type="button" class="button primary lm-story-btn' + (played ? ' is-played' : '') + '" data-action="play-story" data-phase="immediate"' +
       (played || !canEdit() ? ' disabled' : '') + '>' + (played ? '▶ 已播放（仅朗读一遍）' : '🔊 播放医生朗读故事') + '</button></div>' +
-      '<p class="hint">' + (played ? '故事已朗读，不能重复播放。' : '点击后医生朗读故事（TTS 接口预留）；标准施测只朗读一遍，请仔细聆听。') + '</p></div>' +
+      '<p class="hint">' + (played ? '故事已朗读，不能重复播放。' : '点击后医生朗读故事；标准施测只朗读一遍，请仔细聆听。') + '</p></div>' +
       controlToggleHtml('logical_memory.immediate.administered') +
       spokenBlockHtml('immediate', '实际复述（即时回忆，填空或语音输入）', '请写下您记得的故事内容');
     html += '<section class="panel stack lm-section lm-patient-section" id="lm-immediate" aria-labelledby="lm-immediate-title">' +
-      '<div class="lm-section-head"><h2 id="lm-immediate-title">一、即时回忆</h2><span class="lm-range code" id="lm-immediate-count"></span></div>' +
+      '<div class="lm-section-head"><h2 id="lm-immediate-title">即时回忆</h2><span class="lm-range code" id="lm-immediate-count"></span></div>' +
       immediate + '</section>';
     var delayed = '<div class="lm-instruction"><p>' + escapeHtml(D.PHASES[1].patientInstruction) + '</p></div>' +
       '<p class="hint">请在首次朗读故事约 30 分钟后进行；此时不再重复朗读故事。</p>' +
       controlToggleHtml('logical_memory.delayed.administered') +
       spokenBlockHtml('delayed', '实际复述（延时回忆，填空或语音输入）', '请写下您 30 分钟后记得的故事内容');
     html += '<section class="panel stack lm-section lm-patient-section" id="lm-delayed" aria-labelledby="lm-delayed-title">' +
-      '<div class="lm-section-head"><h2 id="lm-delayed-title">二、延时回忆（30 分钟后）</h2><span class="lm-range code" id="lm-delayed-count"></span></div>' +
+      '<div class="lm-section-head"><h2 id="lm-delayed-title">延时回忆（30 分钟后）</h2><span class="lm-range code" id="lm-delayed-count"></span></div>' +
       delayed + '</section>';
     return html;
   }
@@ -559,14 +560,14 @@
   function storyCardHtml() {
     var played = readStoryPlayed();
     return '<section class="panel stack lm-section" id="lm-story" aria-labelledby="lm-story-title">' +
-      '<div class="lm-section-head"><h2 id="lm-story-title">故事与施测说明</h2><span class="lm-range code">SRC-01 p21–22 · 故事只朗读一遍</span></div>' +
+      '<div class="lm-section-head"><h2 id="lm-story-title">故事与施测说明</h2><span class="lm-range code">故事只朗读一遍</span></div>' +
       '<div class="lm-story-card">' +
       '<div class="row between"><span class="lm-answer-kind">故事正文（主试朗读）</span>' +
       '<span class="row"><span class="lm-badge ' + (played ? 'ok' : 'empty') + '">患者端故事朗读：' + (played ? '已播放（仅一遍）' : '未播放') + '</span>' +
-      '<button type="button" class="link" data-action="speak-story">朗读故事（TTS 接口预留）</button></span></div>' +
+      '<button type="button" class="link" data-action="speak-story">朗读故事</button></span></div>' +
       '<p class="lm-story-text">' + escapeHtml(D.STORY_TEXT) + '</p>' +
-      '<p class="hint">来源 SRC-01 p21–22「逻辑记忆测试」。即时回忆与延时回忆（30 分钟后）使用同一故事；故事单元 25 项每答对 1 项 1 分（满分 25 分）；主题单元 8 项为专业观察记录，不计入正式得分。</p>' +
-      '<p class="hint">争议项：故事正文结尾写“看电视”，计分表/主题单元写“看老电影”；保留原话与人工分，暂缓自动判定（D13–D14）。</p>' +
+      '<p class="hint">即时回忆与延时回忆（30 分钟后）使用同一故事；故事单元 25 项每答对 1 项 1 分（满分 25 分）；主题单元 8 项为专业观察记录，不计入正式得分。</p>' +
+      '' +
       '</div></section>';
   }
   function storyUnitRowHtml(phaseKey, unit) {
@@ -592,7 +593,7 @@
     var themes = D.THEME_UNITS.map(function (u) { return themeRowHtml(key, u); }).join('');
     var totalId = D.storyTotal(key), themeTotalId = D.themeTotal(key);
     return '<section class="panel stack lm-section" id="lm-' + key + '" aria-labelledby="lm-' + key + '-title">' +
-      '<div class="lm-section-head"><h2 id="lm-' + key + '-title">' + (key === 'immediate' ? '一、即时回忆' : '二、延时回忆（30 分钟后）') + '</h2>' +
+      '<div class="lm-section-head"><h2 id="lm-' + key + '-title">' + (key === 'immediate' ? '即时回忆' : '延时回忆（30 分钟后）') + '</h2>' +
       '<span class="lm-range code" id="lm-' + key + '-count"></span></div>' +
       '<div class="lm-instruction"><p>' + escapeHtml(phase.instruction) + '</p></div>' +
       controlToggleHtml('logical_memory.' + key + '.administered') +
@@ -671,15 +672,13 @@
         '<td>' + (h.status === 'RETURNED' ? '已退回' : (h.status === 'APPROVED' ? '已通过' : '待复核')) + '</td>' +
         '<td>' + escapeHtml(h.reason || '—') + '</td><td class="code">' + escapeHtml(h.revision != null ? String(h.revision) : '—') + '</td></tr>';
     }).join('');
-    return '<div class="mmse-history-inline"><h3>提交历史与退回原因</h3><div class="table-wrap"><table class="lm-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>修订号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+    return '<div class="mmse-history-inline"><h3>提交历史与退回原因</h3><div class="table-wrap"><table class="lm-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>版本号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
   function asideHtml() {
     var links = sectionIds().map(function (item) {
       return '<a href="#' + item[0] + '">' + escapeHtml(item[1]) + ' <span id="' + item[0] + '-link-count" class="code"></span></a>';
     }).join('');
-    var preview = PATIENT ? '' :
-      '<details class="mmse-preview"' + (state.lastResponse ? ' open' : '') + '><summary>接口数据预览（示意）</summary><pre id="payload-preview"></pre></details>' +
-      (state.lastResponse ? '<div class="mmse-result"><h3>最近一次模拟响应</h3><pre>' + escapeHtml(state.lastResponse) + '</pre></div>' : '');
+    var preview = '';
     return '<aside class="panel aside stack" aria-label="填写进度">' +
       '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p><p id="score-count" class="hint"></p></div>' +
       '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + requiredFields().length + '" aria-valuenow="0" aria-label="LOGICAL-MEMORY 填写进度"><span class="progress-fill"></span></div>' +
@@ -700,7 +699,7 @@
         ? '<section class="panel lm-final-submit" id="lm-final-submit"><div class="row between"><div><h2>量表总提交</h2><p class="hint" id="final-submit-hint"></p></div>' +
           '<button type="submit" class="button primary lm-final-submit-btn" name="intent" value="submit">' + submitLabel + '</button></div></section>'
         : '<section class="panel lm-final-submit is-done" id="lm-final-submit"><div class="row between"><div><h2>量表总提交</h2><p class="hint">' +
-          (state.status === 'PENDING_REVIEW' ? '已提交待复核，如需修改请由复核页退回。' : (state.status === 'RETURNED' ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。' : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号缺少 ASSESS/SUBMIT，量表字段只读。'))) +
+          (state.status === 'PENDING_REVIEW' ? '已提交待复核，如需修改请由复核页退回。' : (state.status === 'RETURNED' ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。' : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号无编辑或提交权限，页面只读。'))) +
           '</p></div>' + statusBadgeHtml() + '</div></section>')
       : '';
     return '<form id="lm-form" class="stack" novalidate>' +
@@ -727,12 +726,12 @@
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
       (!PATIENT && !API ? demoBarHtml(acc) : '');
     if (!acc.visible) {
-      html += pageHeadHtml('无权访问或不存在', '当前账号未获该记录授权 · 统一 404 响应', '<span class="status returned">404 NOT_FOUND</span>');
-      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-lm-01 的读取授权，页面不显示任何患者姓名、诊断或记录字段，也不说明记录是否存在。</p></section>';
+      html += pageHeadHtml('无权访问或不存在', '', '');
+      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-lm-01 的读取授权，页面不显示任何患者信息。</p></section>';
       app.innerHTML = html;
       return;
     }
-    html += pageHeadHtml('逻辑记忆测试（LOGICAL-MEMORY）', PATIENT ? '请按医生提示完成即时回忆与 30 分钟后的延时回忆' : '逻辑记忆测试 · 即时回忆 / 延时回忆（30 分钟后）', statusBadgeHtml());
+    html += pageHeadHtml('逻辑记忆测试（LOGICAL-MEMORY）', '', statusBadgeHtml());
     if (state.feedback) html += '<p class="notice' + (state.feedback.type === 'info' ? '' : ' ' + state.feedback.type) + ' mmse-feedback" role="status">' + escapeHtml(state.feedback.text) + '</p>';
     if (state.returnLink) html += '<p class="mmse-return-row"><a class="button primary mmse-return-link" href="' + escapeHtml(state.returnLink.url) + '">' + escapeHtml(state.returnLink.label) + '</a></p>';
     html += profileHtml();
@@ -823,7 +822,7 @@
     if (API) { apiSave(); return; }
     if (!state.dirty) { state.feedback = { type: 'info', text: '没有需要保存的修改。' }; render(); return; }
     state.revision += 1; state.dirty = false; state.invalid = [];
-    state.feedback = { type: 'info', text: '草稿已暂存（模拟）：revision → ' + state.revision + '。浏览器演示，未接真实后端。' };
+    state.feedback = { type: 'info', text: '草稿已暂存。' };
     persistDraft(); render();
   }
   function submitForm() {
@@ -843,7 +842,7 @@
     if (resubmit) (state.history || []).push({ submissionId: state.submissionId, revision: state.revision, status: 'PENDING_REVIEW', reason: '', reviewedBy: '' });
     else state.history = [{ submissionId: state.submissionId, revision: state.revision, status: 'PENDING_REVIEW', reason: '', reviewedBy: '' }];
     state.returnReason = ''; state.returnReviewer = '';
-    state.feedback = { type: 'ok', text: (resubmit ? '已重新提交（模拟）：' : '已提交（模拟）：') + state.submissionId + '，状态 待复核，revision=' + state.revision + '。' + (PATIENT ? '等待医生评分与复核。' : '复核页可读取本次提交的快照并进行通过或退回。') };
+    state.feedback = { type: 'ok', text: (resubmit ? '已重新提交（模拟）：' : '已提交（模拟）：') + state.submissionId + '，状态 待复核，revision=' + state.revision + '。' + (PATIENT ? '等待医生评分与复核。' : '复核页可读取本次提交的记录并进行通过或退回。') };
     state.lastResponse = 'POST /api/scale-records/rec-lm-01/submissions\n\nREQUEST\n' + JSON.stringify({ expectedRevision: state.revision - 1 }, null, 2) +
       '\n\nRESPONSE 201\n' + JSON.stringify({ recordId: 'rec-lm-01', submissionId: state.submissionId, status: state.status, revision: state.revision }, null, 2);
     state.returnLink = PATIENT ? { url: PATIENT_PORTAL_URL, label: '返回患者端 · 我的评估' } : { url: WORKBENCH_URL, label: '返回医生工作台 · 量表记录' };
@@ -968,7 +967,7 @@
       state.revision = result.revision;
       state.editing = false; state.dirty = false; state.invalid = [];
       state.lastResponse = 'POST /api/scale-records/' + API.recordId + '/submissions\n\nRESPONSE 201\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '已提交待复核：submissionId=' + result.submissionId + '，状态 PENDING_REVIEW，revision=' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '已提交待复核。' };
       state.returnLink = { url: PATIENT ? '/patients' : '/scales', label: PATIENT ? '返回患者端' : '返回量表记录' };
     }).catch(apiFail).finally(function () { apiWriting = false; render(); });
   }
@@ -1107,7 +1106,7 @@
     if (action === 'play-story') { playPatientStory(); return; }
     if (action === 'speak-story') {
       var res = D.SPEECH.tts(D.STORY_TEXT);
-      setFeedbackAndRender(res.ok ? '正在朗读故事（浏览器 TTS，接口预留）。故事标准施测只朗读一遍。' : '当前环境不支持语音播报（TTS 接口预留）。', 'info');
+      setFeedbackAndRender(res.ok ? '正在朗读故事（浏览器 TTS）。故事标准施测只朗读一遍。' : '当前环境不支持语音播报。', 'info');
       return;
     }
     if (action === 'voice') { if (PATIENT) toggleVoice(btn.dataset.field); else voiceFillDemo(btn.dataset.field); return; }

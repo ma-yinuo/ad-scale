@@ -282,9 +282,20 @@
     svg += '</svg>';
     return svg;
   }
+  // 手指题使用实拍照片（Wikimedia Commons “Right Hand Palm.png”，作者 Eyefive45，CC BY-SA 4.0，
+  // 已水平翻转并高亮对应手指；见 assets/adas-fingers/README.md）
+  var FINGER_PHOTOS = {
+    finger_thumb: 'assets/adas-fingers/finger_thumb.jpg',
+    finger_index: 'assets/adas-fingers/finger_index.jpg',
+    finger_middle: 'assets/adas-fingers/finger_middle.jpg',
+    finger_ring: 'assets/adas-fingers/finger_ring.jpg',
+    finger_little: 'assets/adas-fingers/finger_little.jpg'
+  };
   function namingSvg(key) {
     if (NAMING_SVGS[key]) return NAMING_SVGS[key];
-    if (Object.prototype.hasOwnProperty.call(FINGER_INDEX, key)) return fingerSvg(FINGER_INDEX[key]);
+    if (Object.prototype.hasOwnProperty.call(FINGER_PHOTOS, key)) {
+      return '<img class="adas-naming-img" src="' + FINGER_PHOTOS[key] + '" alt="手指图片">';
+    }
     return '';
   }
 

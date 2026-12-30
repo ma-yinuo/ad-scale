@@ -222,3 +222,26 @@ body.patient-final .mes-page-title { font-size: clamp(24px, 3.4vw, 32px); }
 @media (max-width: 760px) {
   .mes-unit-grid, .mes-side-summary { grid-template-columns: 1fr; }
 }
+
+/* ===== 患者端拍指节奏示意与视频收集 ===== */
+.mes-tap-visual { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.mes-tap-visual-title { font-size: 12px; font-weight: 700; color: var(--muted); }
+.mes-tap-visual-row { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.mes-tap-visual-label { flex: none; width: 44px; font-size: 12px; font-weight: 700; color: #3d506f; }
+.mes-tap-beats { display: flex; gap: 6px; }
+.mes-beat { flex: none; display: grid; gap: 2px; place-items: center; min-width: 52px; padding: 6px 6px 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+.mes-beat b { font-size: 14px; letter-spacing: 1px; color: #254985; }
+.mes-beat small { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.mes-beat-answer { border-color: #9ab6ea; background: #eef4ff; }
+.mes-beat-answer b { color: var(--accent); }
+.mes-beat-answer.is-silent { border-color: #c9d2df; background: #f4f6f9; }
+.mes-beat-answer.is-silent b { color: #8a93a3; }
+.mes-motor-office-list { display: grid; gap: 8px; }
+.mes-motor-readonly { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font-size: 13px; }
+.mes-motor-readonly strong { color: #254985; }
+.mes-motor-readonly span { color: #3d506f; line-height: 1.6; }
+.mes-video-block { margin-top: 4px; }
+.mes-patient-video { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid #dbe6f8; border-radius: 12px; background: #f8fbff; margin: 8px 0; }
+.mes-patient-video.is-empty { border-style: dashed; background: var(--subtle); }
+.mes-patient-video video { width: 100%; max-height: 260px; border-radius: 8px; background: #000; }
+.mes-patient-video-meta { color: var(--muted); font-size: 12px; }

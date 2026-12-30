@@ -357,16 +357,14 @@
     var patientLabel = API ? (apiPatientLabel || '—') : '示例患者甲 · P-001';
     var dateLabel = API ? (apiDateLabel || '—') : '2026-12-16';
     var recordLabel = API ? API.recordId : D.SCALE.recordId;
-    var versionLabel = API
-      ? ('STT v' + (apiScaleVersion || '?') + ' · 规则版本 ' + (apiRuleVersion || '—'))
-      : ('STT v' + D.SCALE.version + ' · 规则版本 ' + D.SCALE.ruleVersion);
+    var versionLabel = API ? ('STT v' + (apiScaleVersion || '?')) : ('STT v' + D.SCALE.version);
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
       '<div><dt>患者</dt><dd>' + escapeHtml(patientLabel) + '</dd></div>' +
       '<div><dt>评估日期</dt><dd>' + escapeHtml(dateLabel) + '</dd></div>' +
       '<div><dt>记录编号</dt><dd>' + escapeHtml(recordLabel) + '</dd></div>' +
       '<div><dt>量表版本</dt><dd>' + escapeHtml(versionLabel) + '</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml() + '</dd></div>' +
-      '<div><dt>修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
+      '<div><dt>版本号</dt><dd class="code">' + state.revision + '</dd></div>' +
       '<div><dt>填报账号</dt><dd>' + escapeHtml(filler) + '</dd></div>' +
       '</dl></section>';
   }
@@ -381,17 +379,16 @@
   }
   function demoBarHtml(acc) {
     var options = [
-      ['zhang', 'zhang（医生 · READ / ASSESS / SUBMIT）'],
-      ['staff_mmse', 'staff_mmse（医务录入 · READ，无 ASSESS · 只读）'],
+      ['zhang', 'zhang（医生）'],
+      ['staff_mmse', 'staff_mmse（医务录入）'],
       ['li', 'li（家属 · 未获该记录授权）']
     ];
-    return '<section class="notice mmse-demo" aria-label="演示控制">' +
-      '<div class="row between"><label class="field" for="demo-account">演示账号' +
+    return '<section class="notice mmse-demo" aria-label="账号切换">' +
+      '<div class="row between"><label class="field" for="demo-account">账号' +
       '<select id="demo-account">' + options.map(function (entry) {
         return '<option value="' + entry[0] + '"' + (state.account === entry[0] ? ' selected' : '') + '>' + entry[1] + '</option>';
       }).join('') + '</select></label>' +
-      '<div class="row"><button type="button" class="link" data-action="reset-demo">重置演示</button></div></div>' +
-      '<p class="hint">' + demoSummary(acc) + '</p></section>';
+      '<div class="row"><button type="button" class="link" data-action="reset-demo">重置</button></div></div></section>';
   }
 
   // ---------- 患者端：四阶段（A/B 练习与正式测验）+ 秒表 + 交互连线 ----------
@@ -479,7 +476,7 @@
       '<span class="stt-hint">已连接 ' + (st.path || []).length + ' / ' + total + ' · 错误提示 ' + (st.errors || 0) + ' 次</span></span></div>' +
       '<div class="stt-board-wrap">' + D.boardSvg(phase.board, { interactive: interactive, path: st.path || [] }) + '</div>' +
       '<p class="' + msgCls + '" id="stt-click-msg" role="status">' + escapeHtml(msg.text || '') + '</p>' +
-      '<p class="stt-hint">' + escapeHtml(board.summary) + ' · ' + escapeHtml(board.sourceRef) + '</p></div>';
+      '<p class="stt-hint">' + escapeHtml(board.summary) + '</p></div>';
   }
   function patientNextRowHtml(phase, st) {
     if (st.status !== 'done' && st.status !== 'unable') return '';
@@ -500,8 +497,7 @@
     var editable = patientInputEditable();
     return '<section class="panel stack stt-section stt-patient-section' + (editable ? '' : ' is-submitted') + '" id="stt-phase-' + phase.id + '" aria-labelledby="stt-phase-title">' +
       '<div class="stt-section-head"><h2 id="stt-phase-title">' + escapeHtml(phase.title) + '</h2>' +
-      '<span class="stt-range code">' + escapeHtml(phase.sourceRef) + ' · 由医生记录 ' + escapeHtml(phase.secondsField) +
-      (phase.promptField ? '、' + escapeHtml(phase.promptField) : '') + '、' + escapeHtml(phase.observationField) + '</span></div>' +
+      '<span class="stt-range code">由医生记录用时与观察</span></div>' +
       patientPhaseStripHtml() +
       '<div class="stt-instruction"><div class="row between"><p><b>指导语：</b>' + escapeHtml(D.INSTRUCTIONS[phase.id]) + '</p>' +
       '<button type="button" class="link" data-action="speak-instruction" data-phase="' + phase.id + '">朗读指导语</button></div>' +
@@ -571,7 +567,7 @@
   function secondsHelperText(phase) {
     var group = D.nodeForAge(D.SCALE.patientAgeGroup);
     if (!phase.isTest) {
-      return '练习与正式耗时独立保存（MAT-017）；节点仅比较 ' + phase.part + ' 正式耗时。';
+      return '练习与正式耗时独立保存；节点仅比较 ' + phase.part + ' 正式耗时。';
     }
     var node = phase.nodeKind === 'b' ? group.b : group.a;
     var v = secondsValue(phase.secondsField);
@@ -581,7 +577,7 @@
   function promptHelperText(phase) {
     var t = readPatientTracePhase(phase.id);
     var extra = t && t.status === 'done' ? ' 患者端本次连线被系统提示错误 ' + (t.errors || 0) + ' 次（参考，不等同于提示次数）。' : '';
-    return '无提示的 0 次与未施测分开（0–999）；约 10 秒仍未找到可指点，指点记为提示、不记错误（SRC-04 p5）。' + extra;
+    return '无提示的 0 次与未施测分开（0–999）；约 10 秒仍未找到可指点，指点记为提示、不记错误。' + extra;
   }
   function nodeSummaryText(cmpA, cmpB) {
     return 'STT-A 正式：' + cmpA.text + '；STT-B 正式：' + cmpB.text + '。';
@@ -596,7 +592,7 @@
         : '<span class="stt-badge empty">尚未收到患者端连线</span>') + '</div>';
     if (!t) {
       return '<div class="stt-patient-result is-empty">' + head +
-        '<p class="hint">患者端（stt-form-patient.html）在本阶段图板上点击数字即自动计时并连线；完成后这里会直接显示患者端耗时与连线后的题图，留给医生评定记录（未收到患者端数据时由评定者按纸面记录填写下方字段）。</p></div>';
+        '</div>';
     }
     if (t.status === 'unable') {
       return '<div class="stt-patient-result">' + head +
@@ -623,11 +619,11 @@
     var traceNote = t
       ? (t.status === 'unable'
         ? '患者端记录：无法完成本阶段（未连线）。'
-        : '患者端连线已叠加显示：已连接 ' + path.length + ' / ' + total + ' 处（用时与错误提示见上方「患者端施测结果」）；请医生对照题图评定并填写下方字段。')
+        : '患者端连线已叠加显示：已连接 ' + path.length + ' / ' + total + ' 处（用时与错误提示见上方「患者端施测结果」）；请医生对照题图评定并填写下方各项。')
       : '尚未收到患者端连线；可请患者先在患者端完成本阶段施测，或由评定者按纸面记录手工填写。';
     return '<div class="stt-board-card">' +
       '<div class="stt-board-head"><span class="stt-board-title">' + escapeHtml(board.title) + '</span>' +
-      '<span class="stt-hint">' + escapeHtml(board.sourceRef) + ' · ' + escapeHtml(board.summary) + '</span></div>' +
+      '<span class="stt-hint">' + escapeHtml(board.summary) + '</span></div>' +
       '<div class="stt-board-wrap">' + D.boardSvg(phase.board, { path: path }) + '</div>' +
       '<p class="stt-trace-note">' + escapeHtml(traceNote) + '</p></div>';
   }
@@ -647,7 +643,9 @@
       '<span class="stt-seg" role="radiogroup" aria-label="' + escapeHtml(def.label || controlId) + '">' +
       '<label><input type="radio" name="' + name + '" value="true" data-control-field="' + escapeHtml(controlId) + '"' + (on ? ' checked' : '') + dis + '> 已施测</label>' +
       '<label><input type="radio" name="' + name + '" value="false" data-control-field="' + escapeHtml(controlId) + '"' + (off ? ' checked' : '') + dis + '> 未施测</label>' +
-      '</span></div>';
+      '</span>' +
+      '<span class="stt-hint">改为「未施测」后原来填写的内容不再计入；改回「已施测」需重新填写。</span>' +
+      '</div>';
   }
   function secondsRowHtml(phase) {
     if (!fieldApplicable(phase.secondsField)) return '';
@@ -698,8 +696,8 @@
   }
   function scoredPhaseHtml(phase) {
     return '<section class="question stt-phase" id="stt-phase-' + phase.id + '" aria-labelledby="stt-phase-' + phase.id + '-title">' +
-      '<div class="stt-phase-head"><h3 id="stt-phase-' + phase.id + '-title"><span class="question-index">' + phase.step + '</span>' + escapeHtml(phase.title) + '</h3>' +
-      '<span class="hint code">' + escapeHtml(phase.secondsField) + (phase.promptField ? ' · ' + escapeHtml(phase.promptField) : '') + ' · ' + escapeHtml(phase.observationField) + '</span></div>' +
+      '<div class="stt-phase-head"><h3 id="stt-phase-' + phase.id + '-title">' + escapeHtml(phase.title) + '</h3>' +
+      '</div>' +
       '<div class="stt-phase-body">' +
       controlToggleHtml(phase.administeredField) +
       '<div class="stt-instruction"><div class="row between"><p><b>指导语：</b>' + escapeHtml(D.INSTRUCTIONS[phase.id]) + '</p>' +
@@ -719,13 +717,13 @@
       var p = t.phases[ph.id];
       return p && (p.status === 'done' || p.status === 'unable');
     });
-    var head = '<div class="row between"><span class="stt-answer-kind">患者端施测记录（stt-form-patient.html 四阶段连线）</span>' +
+    var head = '<div class="row between"><span class="stt-answer-kind">患者端施测记录（四阶段连线）</span>' +
       (has ? '<span class="stt-badge ok">患者端施测记录已同步</span>' : '<span class="stt-badge empty">尚未收到患者端施测记录</span>') +
       '<span class="row" style="gap:8px">' + (t && t.submittedAt ? '<span class="hint">提交 ' + escapeHtml(t.submittedAt) + '</span>' : '') +
       '<button type="button" class="link" data-action="sync-patient-trace">刷新</button></span></div>';
     if (!has) {
       return '<div class="stt-board-card" id="stt-patient-trace">' + head +
-        '<p class="hint">患者端（stt-form-patient.html）完成阶段连线后，这里会列出各阶段患者端耗时、错误提示次数与已连接数；各阶段的耗时与连线后的题图直接显示在下方对应阶段，留给医生评定记录（最终字段以评定者记录为准）。</p></div>';
+        '</div>';
     }
     var rows = D.PHASES.map(function (ph) {
       var p = (t.phases && t.phases[ph.id]) || { status: 'idle' };
@@ -737,14 +735,14 @@
         '<span class="stt-hint">已连 ' + ((p.path && p.path.length) || 0) + ' 处</span></div>';
     }).join('');
     return '<div class="stt-board-card" id="stt-patient-trace">' + head + '<div class="stt-trace-mini">' + rows + '</div>' +
-      '<p class="hint">患者端只记录施测过程，不显示评分；各阶段「患者端计时」与连线后的题图直接显示在下方对应阶段，留给医生评定并填写耗时、提示次数与施测观察（stt.*.elapsed_seconds 需 ASSESS）。</p></div>';
+      '</div>';
   }
   function scoredSectionHtml() {
     return '<section class="panel stack stt-section" id="stt-section" aria-labelledby="stt-section-title">' +
-      '<div class="stt-section-head"><h2 id="stt-section-title">H6 形状连线测试（STT）</h2>' +
-      '<span class="stt-range code">STT v1 · 规则版本 ' + D.SCALE.ruleVersion + ' · 四阶段耗时 + STT-B 提示次数 + 施测观察（10 字段，不计分）</span></div>' +
-      '<div class="stt-instruction"><p><b>施测说明（SRC-04 p4–5 H6）：</b>STT 是传统连线测验的变异版本：数字包含在正方形和圆形两种图形中；STT-A 按数字顺序连线（不必区分图形）；STT-B 按数字顺序连线时两种图形要梅花间竹地交替（正方形 1 → 圆形 2 → 正方形 3 …）。记录四个阶段的耗时（秒）；受试者连接错误应立即指出并让其从前面正确的图形重新开始；下一个数字约 10 秒仍找不到时指点位置记为提示（不计错误），STT-B 需记录提示次数。</p>' +
-      '<p class="hint">字段 ' + D.ALL_FIELDS.map(escapeHtml).join('、') + ' 全部 requiresAssess、allowUnable，不计分；练习与正式耗时独立保存（MAT-017）。</p></div>' +
+      '<div class="stt-section-head"><h2 id="stt-section-title">形状连线测试（STT）</h2>' +
+      '<span class="stt-range code">四阶段耗时 + STT-B 提示次数 + 施测观察（共 10 项，不计分）</span></div>' +
+      '<div class="stt-instruction"><p><b>施测说明：</b>STT 是传统连线测验的变异版本：数字包含在正方形和圆形两种图形中；STT-A 按数字顺序连线（不必区分图形）；STT-B 按数字顺序连线时两种图形要梅花间竹地交替（正方形 1 → 圆形 2 → 正方形 3 …）。记录四个阶段的耗时（秒）；受试者连接错误应立即指出并让其从前面正确的图形重新开始；下一个数字约 10 秒仍找不到时指点位置记为提示（不计错误），STT-B 需记录提示次数。</p>' +
+      '</div>' +
       patientTracePanelHtml() +
       D.PHASES.map(scoredPhaseHtml).join('') +
       '</section>';
@@ -785,7 +783,7 @@
           ? '已提交待复核，如需修改请由复核页退回。'
           : (state.status === 'RETURNED'
             ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。'
-            : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号缺少 ASSESS/SUBMIT，量表字段只读。'))) + '</p></div>' +
+            : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号无编辑或提交权限，页面只读。'))) + '</p></div>' +
         statusBadgeHtml() + '</div></section>';
     return '<form id="stt-form" class="stack" novalidate>' +
       '<div id="form-errors" class="notice error" role="alert" tabindex="-1" hidden></div>' +
@@ -800,14 +798,14 @@
     if (PATIENT) {
       return '<div class="mmse-total-card"><h3>四阶段施测进度</h3><div class="stt-total-list">' +
         D.PHASES.map(function (ph) {
-          return '<div><span>' + ph.step + '. ' + ph.part + ' ' + ph.kind + '</span><strong id="stt-side-' + ph.id + '">' +
+          return '<div><span>' + ph.part + ' ' + ph.kind + '</span><strong id="stt-side-' + ph.id + '">' +
             escapeHtml(patientTraceText(ph.id)) + '</strong></div>';
         }).join('') + '</div>' +
-        '<p class="hint">本页只记录施测过程，不显示评分；耗时、提示次数与施测观察由医生在评分端记录（stt.*.elapsed_seconds／prompt_count／observation）。</p></div>';
+        '<p class="hint">本页只记录施测过程，不显示评分；耗时、提示次数与施测观察由医生在评分端记录。</p></div>';
     }
     var rows = '';
     D.PHASES.forEach(function (ph) {
-      rows += '<div><span>' + ph.step + '. ' + ph.part + ' ' + ph.kind + ' 耗时</span><strong id="stt-side-' + ph.id + '">' +
+      rows += '<div><span>' + ph.part + ' ' + ph.kind + ' 耗时</span><strong id="stt-side-' + ph.id + '">' +
         escapeHtml(sideSecondsText(ph)) + '</strong></div>';
       if (ph.promptField) {
         rows += '<div><span>' + ph.part + ' ' + ph.kind + ' 提示次数</span><strong id="stt-side-' + ph.id + '-prompt">' +
@@ -829,7 +827,7 @@
         '<td class="code">' + escapeHtml(h.revision != null ? String(h.revision) : '—') + '</td></tr>';
     }).join('');
     return '<div class="mmse-history-inline"><h3>提交历史与退回原因</h3>' +
-      '<div class="table-wrap"><table class="stt-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>修订号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+      '<div class="table-wrap"><table class="stt-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>版本号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
   function asideHtml() {
     var links = '';
@@ -837,12 +835,10 @@
       links = '<nav class="section-links" aria-label="表单章节">' +
         '<a href="#stt-patient-trace">患者端施测记录</a>' +
         D.PHASES.map(function (ph) {
-          return '<a href="#stt-phase-' + ph.id + '">' + ph.step + '. ' + ph.part + ' ' + ph.kind + ' <span id="stt-' + ph.id + '-link-count" class="code"></span></a>';
+          return '<a href="#stt-phase-' + ph.id + '">' + ph.part + ' ' + ph.kind + ' <span id="stt-' + ph.id + '-link-count" class="code"></span></a>';
         }).join('') + '</nav>';
     }
-    var preview = PATIENT ? '' :
-      '<details class="mmse-preview"' + (state.lastResponse ? ' open' : '') + '><summary>接口数据预览（示意）</summary><pre id="payload-preview"></pre></details>' +
-      (state.lastResponse ? '<div class="mmse-result"><h3>最近一次模拟响应</h3><pre>' + escapeHtml(state.lastResponse) + '</pre></div>' : '');
+    var preview = '';
     return '<aside class="panel aside stack" aria-label="填写进度">' +
       '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
       '<p id="score-count" class="hint"></p></div>' +
@@ -871,15 +867,13 @@
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
       (!PATIENT && !API ? demoBarHtml(acc) : '');
     if (!acc.visible) {
-      html += pageHeadHtml('无权访问或不存在', '当前账号未获该记录授权 · 统一 404 响应', '<span class="status returned">404 NOT_FOUND</span>');
-      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-stt-01 的读取授权，页面不显示任何患者姓名、诊断或记录字段，也不说明记录是否存在。</p>' +
-        '<p class="hint">GET /api/scale-records/rec-stt-01 与 PATCH /api/scale-records/rec-stt-01/answers 均返回 404 NOT_FOUND（记录不存在或不可见）。切换上方演示账号可查看 zhang 与 staff_mmse 的界面。</p></section>';
+      html += pageHeadHtml('无权访问或不存在', '', '');
+      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-stt-01 的读取授权，页面不显示任何患者信息。</p>' +
+        '</section>';
       app.innerHTML = html;
       return;
     }
-    html += pageHeadHtml('形状连线测试（STT）', PATIENT
-      ? 'STT · 形状连线测验（H6）· 依次完成 STT-A／STT-B 的练习与正式测验共 4 个阶段'
-      : 'STT · 四阶段耗时（秒）+ STT-B 提示次数 + 施测观察（10 字段，不计分）', statusBadgeHtml());
+    html += pageHeadHtml('形状连线测试（STT）', '', statusBadgeHtml());
     if (state.feedback) {
       html += '<p class="notice' + (state.feedback.type === 'info' ? '' : ' ' + state.feedback.type) + ' mmse-feedback" role="status">' + escapeHtml(state.feedback.text) + '</p>';
     }
@@ -907,7 +901,6 @@
       html += '<p class="notice ok" id="trace-submitted-notice">已提交给医生：四阶段施测记录已同步到评分端，等待医生记录用时、提示次数与施测观察并提交复核。如需重新施测，请在记录被退回后点击「继续修改」。</p>';
     }
     if (PATIENT && state.status === 'DRAFT') {
-      html += '<section class="panel stack"><p class="stt-patient-tip">本测验共 4 个阶段：STT-A 练习题 → STT-A 测验题 → STT-B 练习题 → STT-B 测验题。请直接在图板上按正确顺序点击数字：<b>首次点击数字即自动开始计时</b>（STT-A 只需按数字 1 → 2 → 3 … 顺序连接；STT-B 按数字顺序连接且两种图形要交替：正方形 → 圆形 → 正方形……）。点错会即时提示，请回到前一个正确的数字继续。连完本阶段后点「进入下一阶段」；若无法完成，请勾选「我无法完成本阶段」。本页只记录您的作答过程，不显示评分——用时、提示次数与施测观察由医生在评分端记录。</p></section>';
     }
     html += '<div class="workspace">' + formHtml() + asideHtml() + '</div>';
     app.innerHTML = html;
@@ -931,7 +924,7 @@
     if (missing > 0) {
       return '还有 ' + missing + ' 项未完成（四阶段耗时、STT-B 提示次数与施测观察），整份填完后才能' + (resubmit ? '重新提交' : '提交复核') + '。';
     }
-    return '10 个字段已填写，审核无误后点击「' + (resubmit ? '重新提交' : '提交复核') + '」。';
+    return '已填写完成，审核无误后点击「' + (resubmit ? '重新提交' : '提交复核') + '」。';
   }
   function updatePatientTimerDom() {
     if (!PATIENT || !runTimer.phaseId) return;
@@ -1117,7 +1110,7 @@
       apiAcceptDraft(result, savedFields);
       state.lastResponse = 'PATCH /api/scale-records/' + API.recordId + '/answers\n\nREQUEST\n' + JSON.stringify(request, null, 2) +
         '\n\nRESPONSE 200\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '草稿已保存：revision → ' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '草稿已保存。' };
       state.invalid = [];
       // 保存后重新读取详情：同步服务端 applyConditions 产生的 NOT_APPLICABLE 旧值与最新 editableFieldIds
       return loadApiRecord();
@@ -1150,7 +1143,7 @@
       state.dirty = false;
       state.invalid = [];
       state.lastResponse = 'POST /api/scale-records/' + API.recordId + '/submissions\n\nRESPONSE 201\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '已提交待复核：submissionId=' + result.submissionId + '，状态 PENDING_REVIEW，revision=' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '已提交待复核。' };
       state.returnLink = { url: '/scales', label: '返回量表记录' };
     }).catch(apiFail).finally(function () {
       apiWriting = false;
@@ -1208,7 +1201,7 @@
       : '有 ' + invalid.length + ' 项数值不合法') + '</strong><ul class="stt-error-list">' +
       missing.concat(invalid).map(function (id) {
         var reason = missing.indexOf(id) >= 0 ? '' : fieldError(id);
-        return '<li><a href="#' + fieldElementId(id) + '">' + escapeHtml(D.fieldLabel(id)) + '</a> <span class="code">' + escapeHtml(id) + ' · occurrenceKey default</span>' +
+        return '<li><a href="#' + fieldElementId(id) + '">' + escapeHtml(D.fieldLabel(id)) + '</a>' +
           (reason ? ' <span class="field-error">' + escapeHtml(reason) + '</span>' : '') + '</li>';
       }).join('') +
       '</ul><p class="hint" style="color:inherit">未填与「无法完成」分开记录；未填不能自动记为错误或 0 分。STT 不计分，耗时达到或超过节点仅作异常提示。</p>';
@@ -1252,7 +1245,7 @@
     state.revision += 1;
     state.dirty = false;
     state.invalid = [];
-    state.feedback = { type: 'info', text: '草稿已暂存（模拟）：revision → ' + state.revision + '。浏览器演示，未接真实后端。' };
+    state.feedback = { type: 'info', text: '草稿已暂存。' };
     state.lastResponse = '';
     persistDraft();
     render();
@@ -1317,7 +1310,7 @@
     state.returnReviewer = '';
     state.feedback = {
       type: 'ok',
-      text: (resubmit ? '已重新提交（模拟）：' : '已提交（模拟）：') + state.submissionId + '，状态 待复核，revision=' + state.revision + '。复核页可读取本次提交的快照并进行通过或退回。'
+      text: (resubmit ? '已重新提交（模拟）：' : '已提交（模拟）：') + state.submissionId + '，状态 待复核，revision=' + state.revision + '。复核页可读取本次提交的记录并进行通过或退回。'
     };
     state.lastResponse = 'POST /api/scale-records/rec-stt-01/submissions\n\nREQUEST\n' +
       JSON.stringify({ expectedRevision: state.revision - 1 }, null, 2) +
@@ -1472,7 +1465,7 @@
     var res = D.SPEECH.tts('形状连线测试。' + ph.part + ph.kind + '。指导语：' + D.INSTRUCTIONS[ph.id]);
     state.feedback = {
       type: 'info',
-      text: res.ok ? '正在朗读 ' + ph.part + ph.kind + ' 指导语（浏览器 TTS，接口预留；原文字保留在题面）。' : '当前环境不支持语音播报（TTS 接口预留）；指导语原文字保留。'
+      text: res.ok ? '正在朗读 ' + ph.part + ph.kind + ' 指导语（浏览器 TTS；原文字保留在题面）。' : '当前环境不支持语音播报；指导语原文字保留。'
     };
     render();
   }

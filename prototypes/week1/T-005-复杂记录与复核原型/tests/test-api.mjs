@@ -195,7 +195,7 @@ await wait(160)
 const patchReq = requests.find((r) => r.method === 'PATCH' && r.url === '/api/scale-records/rec-bnt-01/answers')
 check('API: PATCH /answers 请求体符合约定（expectedRevision + changes + occurrenceKey/answerState）', !!patchReq && patchReq.body.expectedRevision === 2 && Array.isArray(patchReq.body.changes) && patchReq.body.changes.length === 2 && patchReq.body.changes.every((c) => /\.judgement$/.test(c.fieldId) || c.fieldId === 'bnt.total_score') && patchReq.body.changes.every((c) => c.occurrenceKey === 'default' && ['ANSWERED', 'UNABLE_TO_COMPLETE'].includes(c.answerState)) && patchReq.body.changes.some((c) => c.fieldId === 'bnt.item_02.judgement' && Array.isArray(c.value) && c.value[0].stage === '首次命名' && c.value[0].result === '正确') && patchReq.body.changes.some((c) => c.fieldId === 'bnt.total_score' && c.value === 27), JSON.stringify(patchReq && patchReq.body))
 check('API: 写请求按 POST /submissions 约定携带 CSRF 头（X-XSRF-TOKEN）', !!patchReq && patchReq.headers['X-XSRF-TOKEN'] === 'csrf-token-1')
-check('API: PATCH 后重新读取详情并刷新修订号（rev 3）', server.revision === 3 && bodyText(dom).includes('修订号 3') && requests.filter((r) => r.method === 'GET' && r.url === '/api/scale-records/rec-bnt-01').length >= 2)
+check('API: PATCH 后重新读取详情并刷新修订号（rev 3）', server.revision === 3 && bodyText(dom).includes('版本号 3') && requests.filter((r) => r.method === 'GET' && r.url === '/api/scale-records/rec-bnt-01').length >= 2)
 click(dom, q(dom, '[data-action="submit"]'))
 await wait(160)
 const subReq = requests.find((r) => r.method === 'POST' && r.url === '/api/scale-records/rec-bnt-01/submissions')
@@ -232,7 +232,7 @@ click(rdom, q(rdom, '[data-return-action="confirm"]'))
 await wait(180)
 const revReq = requests.find((r) => r.method === 'POST' && r.url === '/api/scale-records/rec-bnt-01/submissions/sub-api-01/review')
 check('API review: POST review 请求体 {expectedRevision, decision:"RETURN", reason(去空白)} 无多余字段', !!revReq && sameJson(revReq.body, { expectedRevision: 4, decision: 'RETURN', reason: '请核对判定' }) && revReq.headers['X-XSRF-TOKEN'] === 'csrf-token-1', JSON.stringify(revReq && revReq.body))
-check('API review: 退回成功（201 → RETURNED, revision 5, 显示 reviewId）', server.status === 'RETURNED' && server.revision === 5 && bodyText(rdom).includes('已退回修改（真实接口）') && bodyText(rdom).includes('rev-api-01'))
+check('API review: 退回成功（201 → RETURNED, revision 5, 显示 reviewId）', server.status === 'RETURNED' && server.revision === 5 && bodyText(rdom).includes('已退回修改') && bodyText(rdom).includes('rev-api-01'))
 
 // ========== 4. 复核端 真实接口模式：URL 带 submissionId → 通过（不带 reason） ==========
 resetServer({
@@ -250,7 +250,7 @@ click(rdom2, q(rdom2, '[data-action="approve"]'))
 await wait(180)
 const apprReq = requests.find((r) => r.method === 'POST' && r.url === '/api/scale-records/rec-bnt-01/submissions/sub-api-01/review')
 check('API review: APPROVE 请求体仅 {expectedRevision, decision}，不带 reason/selectedOccurrenceKey', !!apprReq && sameJson(Object.keys(apprReq.body).sort(), ['decision', 'expectedRevision']) && apprReq.body.decision === 'APPROVE' && apprReq.body.expectedRevision === 4, JSON.stringify(apprReq && apprReq.body))
-check('API review: 通过成功（APPROVED, revision 5）', server.status === 'APPROVED' && server.revision === 5 && bodyText(rdom2).includes('复核通过（真实接口）'))
+check('API review: 通过成功（APPROVED, revision 5）', server.status === 'APPROVED' && server.revision === 5 && bodyText(rdom2).includes('复核通过'))
 
 // ========== 5. 患者端 真实接口模式：T-028 when 显示条件控制项（displayCondition 复用与 NOT_APPLICABLE 旧值退出） ==========
 const CONFIG_FIELDS = [
