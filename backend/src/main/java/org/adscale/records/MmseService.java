@@ -668,9 +668,12 @@ public class MmseService {
 
     static LinkedHashMap<String, Entry> draftValues(Scale scale, List<Entry> draft) {
         var values = byId(draft);
-        for (Field field : scale.mmse() ? MmseFields.RETRIES : List.<Field>of()) {
+        for (Field field : scale.mmse() ? MmseFields.RETRIES : scale.fields()) {
+            if (field.conditionFieldId() == null) continue;
+            Field controlField = scale.field(field.conditionFieldId());
+            if (controlField == null || controlField.type() != MmseFields.Type.BOOLEAN) continue;
             Entry retry = values.get(field.fieldId());
-            // Older drafts had no control field. An actual recorded repeat is evidence of presentation.
+            // Older drafts had no control field. An actual recorded value is evidence of presentation.
             if (retry != null && "ANSWERED".equals(retry.answerState()) && field.accepts(retry)) {
                 String control = field.conditionFieldId();
                 values.putIfAbsent(control, new Entry(control, MmseFields.DEFAULT, "ANSWERED",

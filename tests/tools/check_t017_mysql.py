@@ -1016,8 +1016,8 @@ def exercise_batch5(base, sql, admin, doctor, family):
     ]), 201)
     records = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a1["records"] + a2["records"]}
 
-    for code, count in (("VFT", 5), ("STT", 10), ("ADAS-Cog", 88), ("CDR", 37),
-                        ("LOGICAL-MEMORY", 73), ("MOCA-B", 97), ("AVLT", 110), ("BNT", 121), ("MES", 148)):
+    for code, count in (("VFT", 5), ("STT", 14), ("ADAS-Cog", 88), ("CDR", 37),
+                        ("LOGICAL-MEMORY", 75), ("MOCA-B", 105), ("AVLT", 110), ("BNT", 181), ("MES", 148)):
         cfg = doctor(records[code] + "/configuration")
         assert cfg["scaleVersion"] == "1" and len(cfg["fields"]) == count
 
@@ -1052,11 +1052,16 @@ def exercise_batch5(base, sql, admin, doctor, family):
     ])
     submit_and_approve("VFT", 1)
 
-    # 2. STT: seconds duration + UNABLE_TO_COMPLETE + public publication
+    # 2. STT: boolean control fields + seconds duration + UNABLE_TO_COMPLETE + public publication
+    patch(doctor, "STT", 0, [entry("stt.a.practice.elapsed_seconds", 12)], status=422)
     patch(doctor, "STT", 0, [
+        entry("stt.a.practice.administered", True),
         entry("stt.a.practice.elapsed_seconds", 12),
+        entry("stt.a.test.administered", True),
         entry("stt.a.test.elapsed_seconds", 45),
+        entry("stt.b.practice.administered", True),
         entry("stt.b.practice.elapsed_seconds", 18),
+        entry("stt.b.test.administered", True),
         entry("stt.b.test.elapsed_seconds", 95),
         entry("stt.b.test.prompt_count", 0),
         entry("stt.b.test.observation", None, state="UNABLE_TO_COMPLETE"),
@@ -1119,14 +1124,16 @@ def exercise_batch5(base, sql, admin, doctor, family):
     patch(staff, "CDR", 1, cdr_originals)
     submit_and_approve("CDR", 2)
 
-    # 5. LOGICAL-MEMORY, MOCA-B, AVLT, BNT, MES: save & approve
+    # 5. LOGICAL-MEMORY, MOCA-B, AVLT, BNT, MES: save & approve (with 105 conditional control fields)
     patch(doctor, "LOGICAL-MEMORY", 0, [
+        entry("logical_memory.delayed.administered", True),
         entry("logical_memory.delayed.spoken", "看电视"),
         entry("logical_memory.reported_score", 12),
     ])
     submit_and_approve("LOGICAL-MEMORY", 1)
 
     patch(doctor, "MOCA-B", 0, [
+        entry("moca_b.recall.immediate_1.administered", True),
         entry("moca_b.recall.immediate_1.spoken", ["桃花", "萝卜"]),
         entry("moca_b.calculation.correct_slots", ["①", "②"]),
     ])
@@ -1135,11 +1142,19 @@ def exercise_batch5(base, sql, admin, doctor, family):
     patch(doctor, "AVLT", 0, [entry("avlt.n1.spoken", ["大衣", "司机"]), entry("avlt.n1.score", 2)])
     submit_and_approve("AVLT", 1)
 
+    # BNT: writing cue_attempts without cue_needed=true -> 422; toggling cue_needed=false -> NOT_APPLICABLE
     patch(doctor, "BNT", 0, [
+        entry("bnt.item_14.cue_attempts", [{"type": "语义", "answer": "植物"}]),
+    ], status=422)
+    bnt_open = patch(doctor, "BNT", 0, [
         entry("bnt.item_14.initial_answer", "树"),
+        entry("bnt.item_14.cue_needed", True),
         entry("bnt.item_14.cue_attempts", [{"type": "语义", "answer": "植物"}]),
     ])
-    submit_and_approve("BNT", 1)
+    assert any(a["fieldId"] == "bnt.item_14.cue_attempts" and a["answerState"] == "ANSWERED" for a in bnt_open["answers"])
+    bnt_closed = patch(doctor, "BNT", 1, [entry("bnt.item_14.cue_needed", False)])
+    assert any(a["fieldId"] == "bnt.item_14.cue_attempts" and a["answerState"] == "NOT_APPLICABLE" for a in bnt_closed["answers"])
+    submit_and_approve("BNT", 2)
 
     patch(doctor, "MES", 0, [
         entry("mes.recall_1.score", 8),

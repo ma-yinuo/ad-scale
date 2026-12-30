@@ -4,6 +4,12 @@
   "ruleVersion": "ad-course-bnt-v1",
   "fields": [
     {
+      "id": "bnt.item_14.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_14.cue_attempts",
       "label": "冬菇·提示和提示后作答",
       "source": {
@@ -14,7 +20,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_14.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_14.initial_answer",
@@ -42,6 +52,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_14.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_14.recognition_answer",
       "label": "冬菇·选择辨认",
       "source": {
@@ -56,7 +72,17 @@
         "雨伞": "雨伞"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_14.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_12.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_12.cue_attempts",
@@ -69,7 +95,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_12.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_12.initial_answer",
@@ -97,6 +127,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_12.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_12.recognition_answer",
       "label": "扫把·选择辨认",
       "source": {
@@ -111,7 +147,17 @@
         "扫把": "扫把"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_12.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_15.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_15.cue_attempts",
@@ -124,7 +170,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_15.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_15.initial_answer",
@@ -152,6 +202,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_15.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_15.recognition_answer",
       "label": "衣架·选择辨认",
       "source": {
@@ -166,7 +222,17 @@
         "勾": "勾"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_15.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_16.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_16.cue_attempts",
@@ -179,7 +245,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_16.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_16.initial_answer",
@@ -207,6 +277,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_16.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_16.recognition_answer",
       "label": "轮椅·选择辨认",
       "source": {
@@ -221,7 +297,17 @@
         "轮椅": "轮椅"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_16.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_17.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_17.cue_attempts",
@@ -234,7 +320,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_17.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_17.initial_answer",
@@ -262,6 +352,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_17.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_17.recognition_answer",
       "label": "骆驼·选择辨认",
       "source": {
@@ -276,7 +372,17 @@
         "牛": "牛"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_17.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_02.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_02.cue_attempts",
@@ -289,7 +395,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_02.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_02.initial_answer",
@@ -317,6 +427,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_02.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_02.recognition_answer",
       "label": "树·选择辨认",
       "source": {
@@ -331,7 +447,17 @@
         "烟花": "烟花"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_02.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_21.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_21.cue_attempts",
@@ -344,7 +470,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_21.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_21.initial_answer",
@@ -372,6 +502,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_21.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_21.recognition_answer",
       "label": "羽毛球拍·选择辨认",
       "source": {
@@ -386,7 +522,17 @@
         "镜子": "镜子"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_21.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_22.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_22.cue_attempts",
@@ -399,7 +545,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_22.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_22.initial_answer",
@@ -427,6 +577,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_22.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_22.recognition_answer",
       "label": "蜗牛·选择辨认",
       "source": {
@@ -441,7 +597,17 @@
         "蚬 xian": "蚬 xian"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_22.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_24.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_24.cue_attempts",
@@ -454,7 +620,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_24.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_24.initial_answer",
@@ -482,6 +652,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_24.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_24.recognition_answer",
       "label": "海马·选择辨认",
       "source": {
@@ -496,7 +672,17 @@
         "海马": "海马"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_24.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_25.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_25.cue_attempts",
@@ -509,7 +695,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_25.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_25.initial_answer",
@@ -537,6 +727,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_25.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_25.recognition_answer",
       "label": "飞标·选择辨认",
       "source": {
@@ -551,7 +747,17 @@
         "火箭": "火箭"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_25.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_03.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_03.cue_attempts",
@@ -564,7 +770,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_03.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_03.initial_answer",
@@ -592,6 +802,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_03.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_03.recognition_answer",
       "label": "笔·选择辨认",
       "source": {
@@ -606,7 +822,17 @@
         "笔": "笔"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_03.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_30.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_30.cue_attempts",
@@ -619,7 +845,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_30.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_30.initial_answer",
@@ -647,6 +877,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_30.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_30.recognition_answer",
       "label": "口琴·选择辨认",
       "source": {
@@ -661,7 +897,17 @@
         "笛子": "笛子"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_30.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_31.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_31.cue_attempts",
@@ -674,7 +920,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_31.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_31.initial_answer",
@@ -702,6 +952,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_31.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_31.recognition_answer",
       "label": "犀牛·选择辨认",
       "source": {
@@ -716,7 +972,17 @@
         "犀牛": "犀牛"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_31.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_06.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_06.cue_attempts",
@@ -729,7 +995,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_06.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_06.initial_answer",
@@ -757,6 +1027,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_06.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_06.recognition_answer",
       "label": "剪刀·选择辨认",
       "source": {
@@ -771,7 +1047,17 @@
         "匙羮": "匙羮"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_06.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_08.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_08.cue_attempts",
@@ -784,7 +1070,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_08.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_08.initial_answer",
@@ -812,6 +1102,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_08.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_08.recognition_answer",
       "label": "花·选择辨认",
       "source": {
@@ -826,7 +1122,17 @@
         "花": "花"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_08.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_09.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_09.cue_attempts",
@@ -839,7 +1145,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_09.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_09.initial_answer",
@@ -867,6 +1177,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_09.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_09.recognition_answer",
       "label": "锯子·选择辨认",
       "source": {
@@ -881,7 +1197,11 @@
         "刀": "刀"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_09.recognition_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.total_score",
@@ -898,6 +1218,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_33.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_33.cue_attempts",
       "label": "冰屋·提示和提示后作答",
       "source": {
@@ -908,7 +1234,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_33.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_33.initial_answer",
@@ -936,6 +1266,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_33.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_33.recognition_answer",
       "label": "冰屋·选择辨认",
       "source": {
@@ -950,7 +1286,17 @@
         "坟墓": "坟墓"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_33.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_36.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_36.cue_attempts",
@@ -963,7 +1309,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_36.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_36.initial_answer",
@@ -991,6 +1341,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_36.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_36.recognition_answer",
       "label": "仙人掌·选择辨认",
       "source": {
@@ -1005,7 +1361,17 @@
         "叉": "叉"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_36.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_37.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_37.cue_attempts",
@@ -1018,7 +1384,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_37.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_37.initial_answer",
@@ -1046,6 +1416,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_37.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_37.recognition_answer",
       "label": "扶手电梯·选择辨认",
       "source": {
@@ -1060,7 +1436,17 @@
         "扶手电梯": "扶手电梯"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_37.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_38.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_38.cue_attempts",
@@ -1073,7 +1459,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_38.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_38.initial_answer",
@@ -1101,6 +1491,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_38.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_38.recognition_answer",
       "label": "竖琴·选择辨认",
       "source": {
@@ -1115,7 +1511,17 @@
         "钢琴": "钢琴"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_38.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_42.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_42.cue_attempts",
@@ -1128,7 +1534,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_42.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_42.initial_answer",
@@ -1156,6 +1566,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_42.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_42.recognition_answer",
       "label": "听诊器·选择辨认",
       "source": {
@@ -1170,7 +1586,17 @@
         "血压计": "血压计"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_42.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_43.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_43.cue_attempts",
@@ -1183,7 +1609,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_43.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_43.initial_answer",
@@ -1211,6 +1641,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_43.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_43.recognition_answer",
       "label": "金字塔·选择辨认",
       "source": {
@@ -1225,7 +1661,17 @@
         "金字塔": "金字塔"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_43.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_46.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_46.cue_attempts",
@@ -1238,7 +1684,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_46.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_46.initial_answer",
@@ -1266,6 +1716,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_46.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_46.recognition_answer",
       "label": "漏斗·选择辨认",
       "source": {
@@ -1280,7 +1736,17 @@
         "泵": "泵"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_46.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_47.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_47.cue_attempts",
@@ -1293,7 +1759,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_47.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_47.initial_answer",
@@ -1321,6 +1791,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_47.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_47.recognition_answer",
       "label": "手风琴·选择辨认",
       "source": {
@@ -1335,7 +1811,17 @@
         "百叶窗": "百叶窗"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_47.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_50.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_50.cue_attempts",
@@ -1348,7 +1834,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_50.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_50.initial_answer",
@@ -1376,6 +1866,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_50.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_50.recognition_answer",
       "label": "圆规·选择辨认",
       "source": {
@@ -1390,7 +1886,17 @@
         "圆规": "圆规"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_50.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_52.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_52.cue_attempts",
@@ -1403,7 +1909,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_52.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_52.initial_answer",
@@ -1431,6 +1941,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_52.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_52.recognition_answer",
       "label": "三脚架·选择辨认",
       "source": {
@@ -1445,7 +1961,17 @@
         "画架": "画架"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_52.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_54.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_54.cue_attempts",
@@ -1458,7 +1984,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_54.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_54.initial_answer",
@@ -1486,6 +2016,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_54.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_54.recognition_answer",
       "label": "钳·选择辨认",
       "source": {
@@ -1500,7 +2036,17 @@
         "独木舟": "独木舟"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_54.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_57.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_57.cue_attempts",
@@ -1513,7 +2059,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_57.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_57.initial_answer",
@@ -1541,6 +2091,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_57.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_57.recognition_answer",
       "label": "花棚·选择辨认",
       "source": {
@@ -1555,7 +2111,17 @@
         "网": "网"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_57.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_59.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_59.cue_attempts",
@@ -1568,7 +2134,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_59.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_59.initial_answer",
@@ -1596,6 +2166,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_59.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_59.recognition_answer",
       "label": "量角器·选择辨认",
       "source": {
@@ -1610,7 +2186,17 @@
         "量角器": "量角器"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_59.recognition_needed",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_60.cue_needed",
+      "label": "是否实际给予提示",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "bnt.item_60.cue_attempts",
@@ -1623,7 +2209,11 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_60.cue_needed",
+        "value": true
+      }
     },
     {
       "id": "bnt.item_60.initial_answer",
@@ -1651,6 +2241,12 @@
       "requiresAssess": true
     },
     {
+      "id": "bnt.item_60.recognition_needed",
+      "label": "是否实际施测选择辨认",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "bnt.item_60.recognition_answer",
       "label": "算盘·选择辨认",
       "source": {
@@ -1665,7 +2261,11 @@
         "门帘": "门帘"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_60.recognition_needed",
+        "value": true
+      }
     }
   ]
 }
