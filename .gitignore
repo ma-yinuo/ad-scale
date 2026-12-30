@@ -8,6 +8,11 @@ coverage/
 *.tsbuildinfo
 *.class
 
+# Python caches and local speech model weights (never committed)
+__pycache__/
+*.pyc
+services/speech-stt/models/
+
 # Local editors and OS files
 .idea/
 .vscode/

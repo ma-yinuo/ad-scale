@@ -2,6 +2,8 @@
 
 QA 牵头，开发者负责本人模块自测和修复。T-021 的 UC-17／18／19 随 T-022 后续阶段复验。按[后端说明](../backend/README.md#t-021-跨院交换与升级)打包后，从根目录运行 `python -B tests/tools/check_t017_mysql.py --exchange`。脚本以[虚构 P3](fixtures/exchange/04-hospital-B-scd-q9.json)建档，实际导入 HTTP 导出的原始字节。见[开发自测证据和 QA 核对项](../docs/testing/t021-exchange.md)。
 
+T-024 扩展的录音/转写接口通过 `python -B tests/tools/check_t017_mysql.py --speech` 与其他后端回归一起执行。该检查使用本地 TTS 和 STT 桩，覆盖 PR #57 的同源播报、清单、健康检查、即时转写、缓存和离线策略，以及会话、CSRF、记录权限、录音附件上传/列表/回读/删除/未引用释放、配额、STT 停服、附件文件损坏/缺失和公共结果隔离；同时验证迁移保留旧表和其他约束，以及 MMSE 临摹题拒绝音频。可按 [T-024 语音扩展验证记录](../docs/testing/t024-speech.md) 设置 `AD_SCALE_TEST_SPEECH_SAMPLE`，在同一轮中验证本机离线 `large-v2` 经 Java 代理转写。
+
 - `cases/`：可复现的正常、异常、权限和导入用例。
 - `fixtures/`：虚构医院、患者、评估及导入数据样例，不包含真实个人数据。
 - `api/`：跨模块接口请求集合或测试脚本。

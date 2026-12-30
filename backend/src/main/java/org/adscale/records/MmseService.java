@@ -40,10 +40,12 @@ public class MmseService {
     private final AccessGuard guard;
     private final ScaleCatalog catalog;
     private final AttachmentStore attachments;
+    private final SpeechClient speech;
 
     MmseService(MmseStore store, ObjectProvider<MmseAccess> access, AccessGuard guard,
-                ScaleCatalog catalog, AttachmentStore attachments) {
+                ScaleCatalog catalog, AttachmentStore attachments, SpeechClient speech) {
         this.attachments = attachments;
+        this.speech = speech;
         this.store = store;
         this.access = access;
         this.guard = guard;
@@ -621,7 +623,10 @@ public class MmseService {
         if (field.type() == MmseFields.Type.BOOLEAN) {
             config.put("label", "已实际重复呈现");
         }
-        if (field.type() == MmseFields.Type.ATTACHMENT) config.put("label", "临摹作答附件");
+        if (field.type() == MmseFields.Type.ATTACHMENT) {
+            config.put("label", "临摹作答附件");
+            config.put("attachmentKind", field.attachmentKind().name());
+        }
         if (field.spec() != null) {
             config.put("label", field.spec().label());
             config.put("source", field.spec().source());
@@ -762,7 +767,6 @@ public class MmseService {
     private Scale requireEvidenceWrite(Authentication actor, Record record) {
         Scope scope = recordScope(actor, record);
         Scale scale = bound(record);
-        if (!hasAttachment(scale)) throw MmseFailure.missing();
         require(scope, Action.ASSESS_EVIDENCE);
         if (!editable(record)) throw MmseFailure.state();
         return scale;
@@ -771,11 +775,34 @@ public class MmseService {
     @Transactional
     public Map<String, Object> uploadEvidence(Authentication actor, String recordId, MultipartFile file) {
         Record record = load(recordId, true);
-        requireEvidenceWrite(actor, record);
-        if (attachments.count(record.id()) >= 8) throw MmseFailure.parameter("file", "一份记录最多上传 8 个证据文件");
-        EvidenceImage image = EvidenceImage.read(file);
-        return evidenceMetadata(attachments.save(record.id(), file.getOriginalFilename(), image.mediaType(),
-                image.bytes(), actor.getName()));
+        Scope scope = recordScope(actor, record);
+        Scale scale = bound(record);
+        EvidenceFile evidence = EvidenceFile.read(file);
+        // Audio is record-level evidence and does not need an ATTACHMENT field; images still do.
+        if (!evidence.audio() && scale.fields().stream().noneMatch(field ->
+                field.type() == MmseFields.Type.ATTACHMENT && field.attachmentKind().accepts(evidence.mediaType()))) {
+            throw MmseFailure.missing();
+        }
+        require(scope, Action.ASSESS_EVIDENCE);
+        if (!editable(record)) throw MmseFailure.state();
+        if (evidence.audio()) {
+            if (attachments.countAudio(record.id()) >= EvidenceFile.MAX_AUDIO_PER_RECORD) {
+                throw MmseFailure.parameter("file",
+                        "一份记录最多上传 " + EvidenceFile.MAX_AUDIO_PER_RECORD + " 段录音");
+            }
+        } else if (attachments.countImages(record.id()) >= EvidenceFile.MAX_IMAGES_PER_RECORD) {
+            throw MmseFailure.parameter("file",
+                    "一份记录最多上传 " + EvidenceFile.MAX_IMAGES_PER_RECORD + " 个证据文件");
+        }
+        return evidenceMetadata(attachments.save(record.id(), file.getOriginalFilename(), evidence.mediaType(),
+                evidence.bytes(), actor.getName()));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> attachments(Authentication actor, String recordId) {
+        Record record = load(recordId, false);
+        require(recordScope(actor, record), Action.READ_EVIDENCE);
+        return attachments.forRecord(record.id()).stream().map(MmseService::evidenceMetadata).toList();
     }
 
     @Transactional(readOnly = true)
@@ -824,16 +851,52 @@ public class MmseService {
                 "mediaType", item.mediaType(), "byteCount", item.byteCount());
     }
 
+    /** STT only returns text; the caller saves it as an answer through the normal answer endpoint. */
+    public Map<String, Object> transcribe(Authentication actor, String recordId, byte[] audio, String contentType) {
+        Record record = load(recordId, false);
+        Scope scope = recordScope(actor, record);
+        if (!canTranscribe(scope)) throw MmseFailure.forbidden();
+        VoiceAudio voice = VoiceAudio.read(audio, contentType);
+        try {
+            SpeechClient.Result result = speech.transcribe(voice.bytes(), voice.mediaType());
+            var response = new LinkedHashMap<String, Object>();
+            response.put("text", result.text());
+            response.put("language", result.language());
+            response.put("durationSeconds", result.durationSeconds());
+            response.put("provider", "faster-whisper");
+            return response;
+        } catch (SpeechClient.InvalidAudio failure) {
+            throw MmseFailure.parameter("file", "音频无法解码，请重新录制");
+        } catch (SpeechClient.TooLarge failure) {
+            throw MmseFailure.tooLarge("音频超过大小或时长限制");
+        } catch (SpeechClient.Unavailable failure) {
+            throw MmseFailure.speechUnavailable();
+        }
+    }
+
+    static boolean canTranscribe(Scope scope) {
+        return scope.allows(Action.READ_EVIDENCE)
+                && (scope.allows(Action.ASSESS_EVIDENCE) || scope.allows(Action.REVIEW));
+    }
+
     private void verifyEvidence(Record record, Scale scale, Map<String, Entry> entries) {
-        for (Field field : scale.fields()) {
-            if (field.type() != MmseFields.Type.ATTACHMENT) continue;
-            Entry entry = entries.get(field.fieldId());
-            if (entry == null || !"ANSWERED".equals(entry.answerState())) continue;
+        for (Entry entry : entries.values()) {
+            Field field = scale.field(entry.fieldId());
+            if (field == null || field.type() != MmseFields.Type.ATTACHMENT
+                    || !"ANSWERED".equals(entry.answerState())) continue;
             var item = attachments.find(entry.value().asString())
                     .filter(metadata -> record.id().equals(metadata.recordId()))
-                    .orElseThrow(() -> MmseFailure.validation(List.of(fieldError(entry.fieldId(), "附件不存在或不属于此记录"))));
+                    .orElseThrow(() -> evidenceError(entry, "附件不存在或不属于此记录"));
+            if (!field.attachmentKind().accepts(item.mediaType())) {
+                throw evidenceError(entry, field.attachmentKind() == MmseFields.AttachmentKind.IMAGE
+                        ? "此字段仅接受 PNG 或 JPEG 图片" : "此字段仅接受录音");
+            }
             attachments.read(item);
         }
+    }
+
+    private static MmseFailure evidenceError(Entry entry, String message) {
+        return MmseFailure.validation(List.of(new FieldError(entry.fieldId(), entry.occurrenceKey(), null, message)));
     }
 
     private LocalDate effectiveBirthDate(Record record, Scope scope) {

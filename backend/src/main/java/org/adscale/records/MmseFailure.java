@@ -51,4 +51,13 @@ final class MmseFailure extends RuntimeException {
     static MmseFailure parameter(String path, String message) {
         return validation(List.of(new FieldError(null, null, path, message)));
     }
+
+    static MmseFailure tooLarge(String message) {
+        return new MmseFailure(413, "UPLOAD_TOO_LARGE", message, List.of());
+    }
+
+    static MmseFailure speechUnavailable() {
+        return new MmseFailure(503, "SPEECH_UNAVAILABLE",
+                "语音识别服务暂不可用，请稍后重试或改用键盘填写", List.of());
+    }
 }

@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import tools.jackson.databind.JsonNode;
@@ -50,6 +51,8 @@ class ExchangeController {
     @ResponseStatus(HttpStatus.CREATED)
     Map<String, Object> receive(Principal principal, @RequestParam String targetHospitalId,
                                 @RequestParam MultipartFile file) throws IOException {
+        // Keep the 1 MiB import-package limit even though attachments allow 20 MiB uploads.
+        if (file.getSize() > 1_048_576) throw new MaxUploadSizeExceededException(1_048_576);
         return service.receive(principal, targetHospitalId, file.getBytes());
     }
 

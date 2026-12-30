@@ -40,3 +40,5 @@ python -B tests/tools/check_t017_mysql.py --exchange
 | 权限与状态 | 只读、单项施测和缺少 CSRF 令牌的撤回请求均返回 403。跨记录及撤权后返回 404。待复核、已通过答卷返回 409。 |
 
 QA 可按 [API §3.4](../week1/api.md#34-代表量表档案复用与-mmse-证据)复查实际表单上传失败后输入保留、附件与评估对应关系及撤权后的下载行为。整套部署备份恢复演练和页面验收尚未执行。
+
+T-024 扩展后，同一附件接口也接收录音（写入 `attachment` 表）：录音每条记录最多 64 段、单段 ≤20 MiB，不要求量表配置 `ATTACHMENT` 字段，`GET /api/scale-records/{recordId}/attachments` 可列出记录全部附件（图片与录音）；图片限额、关联和撤回规则不变，详见 [API §3.9](../week1/api.md#39-录音与转写t-024-扩展)。

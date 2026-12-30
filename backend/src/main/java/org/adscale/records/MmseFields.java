@@ -27,6 +27,17 @@ final class MmseFields {
 
     enum Type { TEXT, TEXTS, RECORDS, BOOLEAN, SCORE, RATING, DERIVED, CHOICE, CHOICES, INTEGER, INTEGER_OR_NA, NUMBER, DATE, TIME, ATTACHMENT }
 
+    enum AttachmentKind {
+        IMAGE, AUDIO;
+
+        boolean accepts(String mediaType) {
+            return switch (this) {
+                case IMAGE -> "image/png".equals(mediaType) || "image/jpeg".equals(mediaType);
+                case AUDIO -> mediaType.startsWith("audio/");
+            };
+        }
+    }
+
     record Field(String fieldId, Type type, String publicCode, String permissionFieldId, String conditionFieldId,
                  ScaleCatalog.Spec spec) {
         Field(String fieldId, Type type, String publicCode) {
@@ -36,6 +47,11 @@ final class MmseFields {
         Field(ScaleCatalog.Spec spec) {
             this(spec.id(), spec.type(), spec.publicCode(), spec.id(),
                     spec.when() == null ? null : spec.when().fieldId(), spec);
+        }
+
+        AttachmentKind attachmentKind() {
+            // Existing fields, including MMSE item 30, predate audio support.
+            return spec != null && spec.attachmentKind() != null ? spec.attachmentKind() : AttachmentKind.IMAGE;
         }
 
         List<String> answerStates() {
@@ -278,7 +294,7 @@ final class MmseFields {
                 var retrySpec = new ScaleCatalog.Spec(retries, "已实际重复呈现记录", Type.TEXTS, null, null, null, null, null,
                         new ScaleCatalog.Condition(repeated, JsonNodeFactory.instance.booleanNode(true), null, null),
                         null, null, null, null, null, null, null, null, null, null, null, null,
-                        null, null, null, null, null, null, null, null, null, 5, null);
+                        null, null, null, null, null, null, null, null, null, 5, null, null);
                 fields.add(new Field(retries, Type.TEXTS, null, retries, repeated, retrySpec));
             }
         });
