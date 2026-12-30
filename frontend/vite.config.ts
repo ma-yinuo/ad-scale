@@ -20,14 +20,14 @@ import {
 } from 'vite'
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url))
-// T-005 复杂记录与复核原型：正式前端直接打开这几份 MMSE 原型页
+// T-005 复杂记录与复核原型：正式前端直接打开 MMSE 与 T-028 九张复杂表的三端原型页
 const PROTOTYPE_DIR = resolve(
   rootDir,
   '../prototypes/week1/T-005-复杂记录与复核原型',
 )
 // 原型页内部链接指向 docs/week1/prototype/（患者端/工作台演示页）
 const DOCS_PROTOTYPE_DIR = resolve(rootDir, '../docs/week1/prototype')
-// 主平台导航接入脚本与样式（只注入到原型 MMSE 页，不改原型文件）
+// 主平台导航接入脚本与样式（只注入到原型页，不改原型文件）
 const CHROME_DIR = resolve(rootDir, 'prototype-chrome')
 // 模拟患者问卷：患者版一键预填 + 复核页展示的提交快照
 const QUESTIONNAIRE_FILE = join(CHROME_DIR, 'simulated-questionnaire.json')
@@ -49,7 +49,9 @@ const MIME: Record<string, string> = {
   '.mp4': 'video/mp4',
 }
 
-const isMmsePage = (name: string) => /^mmse-[a-z-]+\.html$/.test(name)
+// MMSE 与 T-028 九张复杂表（AVLT、BNT、MoCA-B、VFT、LOGICAL-MEMORY、STT、MES、CDR、ADAS-Cog）的三端原型页
+const isMmsePage = (name: string) =>
+  /^(mmse|avlt|vft|bnt|moca|stt|lm|mes|cdr|adas)-[a-z-]+\.html$/.test(name)
 
 function withPlatformChrome(html: string) {
   const withCss = html.includes('</head>')
@@ -224,6 +226,7 @@ function mmsePrototypeServe(): Plugin {
 function copyDir(src: string, dst: string) {
   mkdirSync(dst, { recursive: true })
   for (const name of readdirSync(src)) {
+    if (name === 'node_modules') continue
     const from = join(src, name)
     const to = join(dst, name)
     if (statSync(from).isDirectory()) copyDir(from, to)

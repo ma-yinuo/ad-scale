@@ -4,19 +4,6 @@
   "ruleVersion": "ad-course-bnt-v1",
   "fields": [
     {
-      "id": "bnt.item_14.cue_attempts",
-      "label": "冬菇·提示和提示后作答",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "16",
-        "item": "*14"
-      },
-      "type": "RECORDS",
-      "allowEmpty": true,
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
       "id": "bnt.item_14.initial_answer",
       "label": "冬菇·首次命名",
       "source": {
@@ -29,8 +16,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_14.judgement",
-      "label": "冬菇·按阶段人工判定",
+      "id": "bnt.item_14.cue_given",
+      "label": "冬菇·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "*14"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_14.cue_attempts",
+      "label": "冬菇·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -39,6 +37,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_14.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_14.recognition_given",
+      "label": "冬菇·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "*14"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -56,15 +69,19 @@
         "雨伞": "雨伞"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_14.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_12.cue_attempts",
-      "label": "扫把·提示和提示后作答",
+      "id": "bnt.item_14.judgement",
+      "label": "冬菇·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "12"
+        "item": "*14"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -84,8 +101,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_12.judgement",
-      "label": "扫把·按阶段人工判定",
+      "id": "bnt.item_12.cue_given",
+      "label": "扫把·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "12"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_12.cue_attempts",
+      "label": "扫把·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -94,6 +122,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_12.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_12.recognition_given",
+      "label": "扫把·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "12"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -111,15 +154,19 @@
         "扫把": "扫把"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_12.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_15.cue_attempts",
-      "label": "衣架·提示和提示后作答",
+      "id": "bnt.item_12.judgement",
+      "label": "扫把·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "15"
+        "item": "12"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -139,8 +186,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_15.judgement",
-      "label": "衣架·按阶段人工判定",
+      "id": "bnt.item_15.cue_given",
+      "label": "衣架·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "15"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_15.cue_attempts",
+      "label": "衣架·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -149,6 +207,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_15.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_15.recognition_given",
+      "label": "衣架·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "15"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -166,15 +239,19 @@
         "勾": "勾"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_15.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_16.cue_attempts",
-      "label": "轮椅·提示和提示后作答",
+      "id": "bnt.item_15.judgement",
+      "label": "衣架·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "16"
+        "item": "15"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -194,8 +271,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_16.judgement",
-      "label": "轮椅·按阶段人工判定",
+      "id": "bnt.item_16.cue_given",
+      "label": "轮椅·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "16"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_16.cue_attempts",
+      "label": "轮椅·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -204,6 +292,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_16.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_16.recognition_given",
+      "label": "轮椅·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "16"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -221,15 +324,19 @@
         "轮椅": "轮椅"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_16.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_17.cue_attempts",
-      "label": "骆驼·提示和提示后作答",
+      "id": "bnt.item_16.judgement",
+      "label": "轮椅·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "17"
+        "item": "16"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -249,8 +356,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_17.judgement",
-      "label": "骆驼·按阶段人工判定",
+      "id": "bnt.item_17.cue_given",
+      "label": "骆驼·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "17"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_17.cue_attempts",
+      "label": "骆驼·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -259,6 +377,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_17.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_17.recognition_given",
+      "label": "骆驼·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "17"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -276,15 +409,19 @@
         "牛": "牛"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_17.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_02.cue_attempts",
-      "label": "树·提示和提示后作答",
+      "id": "bnt.item_17.judgement",
+      "label": "骆驼·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "2"
+        "item": "17"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -304,8 +441,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_02.judgement",
-      "label": "树·按阶段人工判定",
+      "id": "bnt.item_02.cue_given",
+      "label": "树·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "2"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_02.cue_attempts",
+      "label": "树·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -314,6 +462,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_02.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_02.recognition_given",
+      "label": "树·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "2"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -331,15 +494,19 @@
         "烟花": "烟花"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_02.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_21.cue_attempts",
-      "label": "羽毛球拍·提示和提示后作答",
+      "id": "bnt.item_02.judgement",
+      "label": "树·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "21"
+        "item": "2"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -359,8 +526,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_21.judgement",
-      "label": "羽毛球拍·按阶段人工判定",
+      "id": "bnt.item_21.cue_given",
+      "label": "羽毛球拍·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "21"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_21.cue_attempts",
+      "label": "羽毛球拍·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -369,6 +547,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_21.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_21.recognition_given",
+      "label": "羽毛球拍·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "21"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -386,15 +579,19 @@
         "镜子": "镜子"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_21.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_22.cue_attempts",
-      "label": "蜗牛·提示和提示后作答",
+      "id": "bnt.item_21.judgement",
+      "label": "羽毛球拍·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "22"
+        "item": "21"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -414,8 +611,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_22.judgement",
-      "label": "蜗牛·按阶段人工判定",
+      "id": "bnt.item_22.cue_given",
+      "label": "蜗牛·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "22"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_22.cue_attempts",
+      "label": "蜗牛·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -424,6 +632,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_22.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_22.recognition_given",
+      "label": "蜗牛·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "22"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -441,15 +664,19 @@
         "蚬 xian": "蚬 xian"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_22.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_24.cue_attempts",
-      "label": "海马·提示和提示后作答",
+      "id": "bnt.item_22.judgement",
+      "label": "蜗牛·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "24"
+        "item": "22"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -469,8 +696,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_24.judgement",
-      "label": "海马·按阶段人工判定",
+      "id": "bnt.item_24.cue_given",
+      "label": "海马·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "24"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_24.cue_attempts",
+      "label": "海马·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -479,6 +717,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_24.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_24.recognition_given",
+      "label": "海马·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "24"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -496,15 +749,19 @@
         "海马": "海马"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_24.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_25.cue_attempts",
-      "label": "飞标·提示和提示后作答",
+      "id": "bnt.item_24.judgement",
+      "label": "海马·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "25"
+        "item": "24"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -524,8 +781,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_25.judgement",
-      "label": "飞标·按阶段人工判定",
+      "id": "bnt.item_25.cue_given",
+      "label": "飞标·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "25"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_25.cue_attempts",
+      "label": "飞标·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -534,6 +802,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_25.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_25.recognition_given",
+      "label": "飞标·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "25"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -551,15 +834,19 @@
         "火箭": "火箭"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_25.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_03.cue_attempts",
-      "label": "笔·提示和提示后作答",
+      "id": "bnt.item_25.judgement",
+      "label": "飞标·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "3"
+        "item": "25"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -579,8 +866,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_03.judgement",
-      "label": "笔·按阶段人工判定",
+      "id": "bnt.item_03.cue_given",
+      "label": "笔·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "3"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_03.cue_attempts",
+      "label": "笔·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -589,6 +887,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_03.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_03.recognition_given",
+      "label": "笔·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "3"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -606,15 +919,19 @@
         "笔": "笔"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_03.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_30.cue_attempts",
-      "label": "口琴·提示和提示后作答",
+      "id": "bnt.item_03.judgement",
+      "label": "笔·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "30"
+        "item": "3"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -634,8 +951,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_30.judgement",
-      "label": "口琴·按阶段人工判定",
+      "id": "bnt.item_30.cue_given",
+      "label": "口琴·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "30"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_30.cue_attempts",
+      "label": "口琴·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -644,6 +972,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_30.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_30.recognition_given",
+      "label": "口琴·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "30"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -661,15 +1004,19 @@
         "笛子": "笛子"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_30.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_31.cue_attempts",
-      "label": "犀牛·提示和提示后作答",
+      "id": "bnt.item_30.judgement",
+      "label": "口琴·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "31"
+        "item": "30"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -689,8 +1036,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_31.judgement",
-      "label": "犀牛·按阶段人工判定",
+      "id": "bnt.item_31.cue_given",
+      "label": "犀牛·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "31"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_31.cue_attempts",
+      "label": "犀牛·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -699,6 +1057,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_31.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_31.recognition_given",
+      "label": "犀牛·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "31"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -716,15 +1089,19 @@
         "犀牛": "犀牛"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_31.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_06.cue_attempts",
-      "label": "剪刀·提示和提示后作答",
+      "id": "bnt.item_31.judgement",
+      "label": "犀牛·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "6"
+        "item": "31"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -744,8 +1121,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_06.judgement",
-      "label": "剪刀·按阶段人工判定",
+      "id": "bnt.item_06.cue_given",
+      "label": "剪刀·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "6"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_06.cue_attempts",
+      "label": "剪刀·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -754,6 +1142,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_06.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_06.recognition_given",
+      "label": "剪刀·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "6"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -771,15 +1174,19 @@
         "匙羮": "匙羮"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_06.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_08.cue_attempts",
-      "label": "花·提示和提示后作答",
+      "id": "bnt.item_06.judgement",
+      "label": "剪刀·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "8"
+        "item": "6"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -799,8 +1206,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_08.judgement",
-      "label": "花·按阶段人工判定",
+      "id": "bnt.item_08.cue_given",
+      "label": "花·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "8"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_08.cue_attempts",
+      "label": "花·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -809,6 +1227,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_08.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_08.recognition_given",
+      "label": "花·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "8"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -826,15 +1259,19 @@
         "花": "花"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_08.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_09.cue_attempts",
-      "label": "锯子·提示和提示后作答",
+      "id": "bnt.item_08.judgement",
+      "label": "花·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "9"
+        "item": "8"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -854,8 +1291,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_09.judgement",
-      "label": "锯子·按阶段人工判定",
+      "id": "bnt.item_09.cue_given",
+      "label": "锯子·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "9"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_09.cue_attempts",
+      "label": "锯子·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
@@ -864,6 +1312,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_09.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_09.recognition_given",
+      "label": "锯子·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "9"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -881,29 +1344,19 @@
         "刀": "刀"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_09.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.total_score",
-      "label": "BNT 人工总分",
+      "id": "bnt.item_09.judgement",
+      "label": "锯子·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "16",
-        "item": "H5"
-      },
-      "type": "INTEGER",
-      "min": 0,
-      "max": 1000,
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "bnt.item_33.cue_attempts",
-      "label": "冰屋·提示和提示后作答",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "17",
-        "item": "33"
+        "item": "9"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -923,8 +1376,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_33.judgement",
-      "label": "冰屋·按阶段人工判定",
+      "id": "bnt.item_33.cue_given",
+      "label": "冰屋·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "33"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_33.cue_attempts",
+      "label": "冰屋·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
@@ -933,6 +1397,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_33.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_33.recognition_given",
+      "label": "冰屋·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "33"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -950,15 +1429,19 @@
         "坟墓": "坟墓"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_33.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_36.cue_attempts",
-      "label": "仙人掌·提示和提示后作答",
+      "id": "bnt.item_33.judgement",
+      "label": "冰屋·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
-        "item": "36"
+        "item": "33"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -978,8 +1461,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_36.judgement",
-      "label": "仙人掌·按阶段人工判定",
+      "id": "bnt.item_36.cue_given",
+      "label": "仙人掌·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "36"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_36.cue_attempts",
+      "label": "仙人掌·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
@@ -988,6 +1482,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_36.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_36.recognition_given",
+      "label": "仙人掌·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "36"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1005,15 +1514,19 @@
         "叉": "叉"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_36.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_37.cue_attempts",
-      "label": "扶手电梯·提示和提示后作答",
+      "id": "bnt.item_36.judgement",
+      "label": "仙人掌·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
-        "item": "37"
+        "item": "36"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -1033,8 +1546,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_37.judgement",
-      "label": "扶手电梯·按阶段人工判定",
+      "id": "bnt.item_37.cue_given",
+      "label": "扶手电梯·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "37"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_37.cue_attempts",
+      "label": "扶手电梯·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
@@ -1043,6 +1567,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_37.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_37.recognition_given",
+      "label": "扶手电梯·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "37"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1060,15 +1599,19 @@
         "扶手电梯": "扶手电梯"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_37.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_38.cue_attempts",
-      "label": "竖琴·提示和提示后作答",
+      "id": "bnt.item_37.judgement",
+      "label": "扶手电梯·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
-        "item": "38"
+        "item": "37"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -1088,8 +1631,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_38.judgement",
-      "label": "竖琴·按阶段人工判定",
+      "id": "bnt.item_38.cue_given",
+      "label": "竖琴·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "38"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_38.cue_attempts",
+      "label": "竖琴·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
@@ -1098,6 +1652,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_38.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_38.recognition_given",
+      "label": "竖琴·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "38"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1115,15 +1684,19 @@
         "钢琴": "钢琴"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_38.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_42.cue_attempts",
-      "label": "听诊器·提示和提示后作答",
+      "id": "bnt.item_38.judgement",
+      "label": "竖琴·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
-        "item": "42"
+        "item": "38"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -1143,8 +1716,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_42.judgement",
-      "label": "听诊器·按阶段人工判定",
+      "id": "bnt.item_42.cue_given",
+      "label": "听诊器·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "42"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_42.cue_attempts",
+      "label": "听诊器·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
@@ -1153,6 +1737,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_42.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_42.recognition_given",
+      "label": "听诊器·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "42"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1170,15 +1769,19 @@
         "血压计": "血压计"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_42.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_43.cue_attempts",
-      "label": "金字塔·提示和提示后作答",
+      "id": "bnt.item_42.judgement",
+      "label": "听诊器·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
-        "item": "43"
+        "item": "42"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -1198,8 +1801,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_43.judgement",
-      "label": "金字塔·按阶段人工判定",
+      "id": "bnt.item_43.cue_given",
+      "label": "金字塔·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "43"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_43.cue_attempts",
+      "label": "金字塔·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
@@ -1208,6 +1822,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_43.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_43.recognition_given",
+      "label": "金字塔·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "43"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1225,15 +1854,19 @@
         "金字塔": "金字塔"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_43.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_46.cue_attempts",
-      "label": "漏斗·提示和提示后作答",
+      "id": "bnt.item_43.judgement",
+      "label": "金字塔·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
-        "item": "46"
+        "item": "43"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -1253,8 +1886,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_46.judgement",
-      "label": "漏斗·按阶段人工判定",
+      "id": "bnt.item_46.cue_given",
+      "label": "漏斗·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "46"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_46.cue_attempts",
+      "label": "漏斗·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
@@ -1263,6 +1907,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_46.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_46.recognition_given",
+      "label": "漏斗·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "46"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1280,15 +1939,19 @@
         "泵": "泵"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_46.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_47.cue_attempts",
-      "label": "手风琴·提示和提示后作答",
+      "id": "bnt.item_46.judgement",
+      "label": "漏斗·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
-        "item": "47"
+        "item": "46"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -1308,8 +1971,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_47.judgement",
-      "label": "手风琴·按阶段人工判定",
+      "id": "bnt.item_47.cue_given",
+      "label": "手风琴·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "47"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_47.cue_attempts",
+      "label": "手风琴·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
@@ -1318,6 +1992,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_47.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_47.recognition_given",
+      "label": "手风琴·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "47"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1335,15 +2024,19 @@
         "百叶窗": "百叶窗"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_47.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_50.cue_attempts",
-      "label": "圆规·提示和提示后作答",
+      "id": "bnt.item_47.judgement",
+      "label": "手风琴·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
-        "item": "50"
+        "item": "47"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -1363,8 +2056,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_50.judgement",
-      "label": "圆规·按阶段人工判定",
+      "id": "bnt.item_50.cue_given",
+      "label": "圆规·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "50"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_50.cue_attempts",
+      "label": "圆规·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
@@ -1373,6 +2077,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_50.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_50.recognition_given",
+      "label": "圆规·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "50"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1390,15 +2109,19 @@
         "圆规": "圆规"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_50.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_52.cue_attempts",
-      "label": "三脚架·提示和提示后作答",
+      "id": "bnt.item_50.judgement",
+      "label": "圆规·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
-        "item": "52"
+        "item": "50"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -1418,8 +2141,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_52.judgement",
-      "label": "三脚架·按阶段人工判定",
+      "id": "bnt.item_52.cue_given",
+      "label": "三脚架·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "52"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_52.cue_attempts",
+      "label": "三脚架·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
@@ -1428,6 +2162,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_52.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_52.recognition_given",
+      "label": "三脚架·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "52"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1445,15 +2194,19 @@
         "画架": "画架"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_52.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_54.cue_attempts",
-      "label": "钳·提示和提示后作答",
+      "id": "bnt.item_52.judgement",
+      "label": "三脚架·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
-        "item": "54"
+        "item": "52"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -1473,8 +2226,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_54.judgement",
-      "label": "钳·按阶段人工判定",
+      "id": "bnt.item_54.cue_given",
+      "label": "钳·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "54"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_54.cue_attempts",
+      "label": "钳·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
@@ -1483,6 +2247,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_54.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_54.recognition_given",
+      "label": "钳·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "54"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1500,15 +2279,19 @@
         "独木舟": "独木舟"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_54.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_57.cue_attempts",
-      "label": "花棚·提示和提示后作答",
+      "id": "bnt.item_54.judgement",
+      "label": "钳·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
-        "item": "57"
+        "item": "54"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -1528,8 +2311,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_57.judgement",
-      "label": "花棚·按阶段人工判定",
+      "id": "bnt.item_57.cue_given",
+      "label": "花棚·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "57"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_57.cue_attempts",
+      "label": "花棚·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
@@ -1538,6 +2332,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_57.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_57.recognition_given",
+      "label": "花棚·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "57"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1555,15 +2364,19 @@
         "网": "网"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_57.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_59.cue_attempts",
-      "label": "量角器·提示和提示后作答",
+      "id": "bnt.item_57.judgement",
+      "label": "花棚·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
-        "item": "59"
+        "item": "57"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -1583,8 +2396,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_59.judgement",
-      "label": "量角器·按阶段人工判定",
+      "id": "bnt.item_59.cue_given",
+      "label": "量角器·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "59"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_59.cue_attempts",
+      "label": "量角器·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
@@ -1593,6 +2417,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_59.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_59.recognition_given",
+      "label": "量角器·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "59"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1610,15 +2449,19 @@
         "量角器": "量角器"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_59.recognition_given",
+        "value": true
+      }
     },
     {
-      "id": "bnt.item_60.cue_attempts",
-      "label": "算盘·提示和提示后作答",
+      "id": "bnt.item_59.judgement",
+      "label": "量角器·按阶段人工判定",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
-        "item": "60"
+        "item": "59"
       },
       "type": "RECORDS",
       "allowEmpty": true,
@@ -1638,8 +2481,19 @@
       "requiresAssess": true
     },
     {
-      "id": "bnt.item_60.judgement",
-      "label": "算盘·按阶段人工判定",
+      "id": "bnt.item_60.cue_given",
+      "label": "算盘·是否实际给予提示",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "60"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.item_60.cue_attempts",
+      "label": "算盘·提示和提示后作答",
       "source": {
         "materialId": "SRC-01",
         "page": "17",
@@ -1648,6 +2502,21 @@
       "type": "RECORDS",
       "allowEmpty": true,
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_60.cue_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_60.recognition_given",
+      "label": "算盘·是否实际施测选择辨认",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "60"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1664,6 +2533,37 @@
         "算盘": "算盘",
         "门帘": "门帘"
       },
+      "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "bnt.item_60.recognition_given",
+        "value": true
+      }
+    },
+    {
+      "id": "bnt.item_60.judgement",
+      "label": "算盘·按阶段人工判定",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "17",
+        "item": "60"
+      },
+      "type": "RECORDS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "bnt.total_score",
+      "label": "BNT 人工总分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "16",
+        "item": "H5"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 1000,
       "allowUnable": true,
       "requiresAssess": true
     }

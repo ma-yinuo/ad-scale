@@ -1322,6 +1322,9 @@
           '语音转文字（STT 接口预留，当前为示例转写）：已填入「' + roundOf(key).code + '」实际复述，可继续修改；' +
           (blob ? '录音 ' + voice.name + ' 已保存，可在本页回放。' : '未获得有效录音，已按模拟录音处理。')
       };
+      if (blob && window.COMPLEX_ATTACHMENT) {
+        window.COMPLEX_ATTACHMENT.attachVoice(blob, voice.name, function (fb) { state.feedback = fb; }, render);
+      }
       render();
     });
   }

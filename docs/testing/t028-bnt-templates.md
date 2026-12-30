@@ -42,12 +42,17 @@
 | 页面渲染 | Headless Chrome 打开三页，检查 DOM | 评分端／患者端各 30 个 `.question.mmse-item`、复核端 30 条 `details.review-item` 与七节报告；无 `undefined`/`NaN` |
 | 交互链路 | `node tests/test-bnt2.mjs`（jsdom + 本地 HTTP） | 97 项全部通过：外壳格式、需要/不需要选择、两层提示逐层推进与旧值 `NOT_APPLICABLE`、选择辨认所选答案、语音输入回填、评分端只读与患者端作答存储、退回→继续修改→重新提交→清单+签字→通过、403/404 |
 | 图卡 | `node tests/test-cards.mjs` | 16 项全部通过：30 张 JPEG 有效且 >20KB、三端 `src` 为 `assets/cards/bnt.card_NN.jpg`、患者端不泄露目标名称、复核端 30 条明细含缩略图 |
-| 真实接口契约 | `node tests/test-api.mjs`（按 `api.md` 响应结构的假后端） | 22 项全部通过：DRAFT 读取→PATCH（仅 judgement/total、`occurrenceKey/answerState`、`X-XSRF-TOKEN`）→POST 提交（响应取 `submissionId`）；`RETURNED` 的 `returnReview`；复核端经评估历史解析 `latestSubmissionId`→快照→RETURN（空白 422 `path:"reason"`、请求体去空白 reason 无多余字段）；URL 带 `submissionId` 直接读快照→APPROVE（请求体仅 `expectedRevision`、`decision`） |
+| 真实接口契约 | `node tests/test-api.mjs`（按 `api.md` 响应结构的假后端） | 28 项全部通过：DRAFT 读取→PATCH（仅 judgement/total、`occurrenceKey/answerState`、`X-XSRF-TOKEN`）→POST 提交（响应取 `submissionId`）；`RETURNED` 的 `returnReview`；复核端经评估历史解析 `latestSubmissionId`→快照→RETURN（空白 422 `path:"reason"`、请求体去空白 reason 无多余字段）；URL 带 `submissionId` 直接读快照→APPROVE（请求体仅 `expectedRevision`、`decision`）；T-028 显示条件新 6 项：`/configuration` 的 `displayCondition` 复用、控制项 `cue_given=false` 显示「不需要」且不展示提示作答、控制项按 `editableFieldIds` 可编辑、`NOT_APPLICABLE` 旧值不回显、PATCH 仅携带 `cue_given=true` 控制项（不发送未满足条件的 `cue_attempts`）、复核端控制项与 `NOT_APPLICABLE` 映射为「不需要」 |
 | 布局 | 检查 `bnt-form.css` 与页面 `details.mmse-preview` | `.aside`／`.form-actions` 非吸顶吸底、窄屏进度栏排在表单之后、接口预览默认收起 |
+
+## T-028 显示条件与附件接入（2026-12-30 补充）
+
+- `resources/scales/bnt-v1.json` 追加 60 个显示条件控制项（每题 `cue_given`、`recognition_given`，BOOLEAN，无 `publicCode`，非字典源字段），60 条 `when` 落在 `cue_attempts` / `recognition_answer`（配置字段数 121 + 60 = 181）。
+- 患者端/评分端/复核端在真实接口模式下从 `/configuration` 的 `displayCondition.fieldId` 解析控制项（缺配置时回退 `bnt.item_NN.cue_given` / `recognition_given`）；患者端提交 `changes` 时携带布尔控制项（`ANSWERED true/false`），控制项为 `false` 时不再发送条件字段（后端 `applyConditions` 把旧值降为 `NOT_APPLICABLE`），复核端将控制项与 `NOT_APPLICABLE` 映射为「不需要」。患者端语音录音在 `recordId` 模式下经 `assets/complex-attachment.js` 调 T-024 `POST /api/attachments`（multipart + CSRF），失败提示覆盖 413/422/403/404/409/503 并保留已填作答与本地录音。
 
 ## 尚未验证／待对齐
 
 - 尚未连接真实 Spring Boot + MySQL 环境做端到端联调（本轮接口回归基于按 `docs/week1/api.md` 与后端响应结构实现的本地假后端）；QA 独立复验待执行。
-- 60 项 `when` 适用条件与控制字段（患者端「是否需要提示 1/2」「是否需要选择辨认」为界面预演，`cueNeed`／`cueNeed2`／`recognitionNeed`）待 T-028 配置与 BE1 控制字段方案落地。
+- T-024 附件上传目前只接受 PNG/JPEG 且要求量表配置含 ATTACHMENT 字段（当前仅 MMSE v2）；复杂表患者录音上传会收到服务端 422/404 失败提示并保留本地录音，待 T-024/T-023 明确音频附件与关联字段后再完成成功路径联调。
 - 第 2 层 AI 深入提示词（`hint2`）待 QA／临床复核措辞与施测口径；`judgement`／`total_score` 当前按非 SCORE 型走 `changes`（若改 RATING/SCORE 再迁 `scoreChanges`）；RECORDS 对象结构与总分口径（D06–D09）待定稿。
-- 54、57 题图按索引「暂绑定、待 QA 复核」；语音输入沿用 MMSE 患者版的预留方式（STT 当前返回示例转写；语音文件仅本地演示保存，不进入 `changes` 载荷）。
+- 54、57 题图按索引「暂绑定、待 QA 复核」；语音转写仍为 STT 接口预留的示例转写。

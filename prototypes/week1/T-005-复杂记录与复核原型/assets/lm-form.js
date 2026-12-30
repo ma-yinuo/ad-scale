@@ -170,7 +170,39 @@
     if (API) return canEditStatus() && apiAccount.actions.indexOf('SUBMIT') >= 0;
     return canEdit() && account().canSubmit;
   }
-  function requiredFields() { return PATIENT ? D.PATIENT_REQUIRED_FIELDS : D.SCORED_REQUIRED_FIELDS; }
+  // ---------- T-028 显示条件（when）：仅在真实接口模式（recordId）按配置显隐 ----------
+  function whenOf(id) { return D.whenOf ? D.whenOf(id) : null; }
+  function fieldApplicable(id) {
+    if (!API) return true;
+    var w = whenOf(id);
+    if (!w) return true;
+    var f = state.fields[w.fieldId];
+    if (!f || f.unable) return false;
+    return w.value === true ? (f.value === true || f.value === 'true') : String(f.value) === String(w.value);
+  }
+  // 阶段控制项：是否施测（BOOLEAN，logical-memory-v1 追加字段）
+  function controlToggleHtml(controlId) {
+    if (!API) return '';
+    var def = D.fieldDef(controlId);
+    if (!def) return '';
+    var f = state.fields[controlId];
+    var editable = canEditField(controlId) && f && !f.unable;
+    var on = f && (f.value === true || f.value === 'true');
+    var off = f && (f.value === false || f.value === 'false');
+    var name = 'ctl-' + controlId.replace(/[^a-z0-9-]/gi, '-');
+    var dis = editable ? '' : ' disabled';
+    return '<div class="lm-control-row" data-control-row="' + escapeHtml(controlId) + '">' +
+      '<span class="lm-answer-kind">' + escapeHtml(def.label || controlId) + '</span>' +
+      '<span role="radiogroup" aria-label="' + escapeHtml(def.label || controlId) + '">' +
+      '<label><input type="radio" name="' + name + '" value="true" data-control-field="' + escapeHtml(controlId) + '"' + (on ? ' checked' : '') + dis + '> 已施测</label>' +
+      '<label><input type="radio" name="' + name + '" value="false" data-control-field="' + escapeHtml(controlId) + '"' + (off ? ' checked' : '') + dis + '> 未施测</label>' +
+      '</span></div>';
+  }
+  function requiredFields() {
+    var list = PATIENT ? D.PATIENT_REQUIRED_FIELDS : D.SCORED_REQUIRED_FIELDS;
+    if (API) list = list.filter(fieldApplicable);
+    return list;
+  }
   function filledCount() { return requiredFields().filter(fieldFilled).length; }
 
   // ---------- 顶栏 / 页头 / 记录信息 ----------
@@ -377,6 +409,9 @@
           '语音转文字（STT 接口预留，当前为示例转写）：已填入「' + D.fieldLabel(fieldId) + '」，可继续修改；' +
           (blob ? '录音 ' + voice.name + ' 已保存。' : '未获得有效录音，已按模拟录音处理。')
       };
+      if (blob && window.COMPLEX_ATTACHMENT) {
+        window.COMPLEX_ATTACHMENT.attachVoice(blob, voice.name, function (fb) { state.feedback = fb; }, render);
+      }
       render();
     });
   }
@@ -483,6 +518,7 @@
   }
   function spokenBlockHtml(phaseKey, label, placeholder, scoredPanel) {
     var id = D.spokenField(phaseKey);
+    if (!fieldApplicable(id)) return '';
     var parts = '<div class="lm-spoken"><div class="lm-spoken-label"><span class="lm-answer-kind">' + escapeHtml(label) + '</span></div>';
     if (scoredPanel) parts += patientVoicePanelHtml(id);
     parts += '<div class="lm-answer-line">' + textareaHtml(id, placeholder) + (PATIENT ? voiceBtnHtml(id) : '') + '</div>';
@@ -504,12 +540,14 @@
       '<button type="button" class="button primary lm-story-btn' + (played ? ' is-played' : '') + '" data-action="play-story" data-phase="immediate"' +
       (played || !canEdit() ? ' disabled' : '') + '>' + (played ? '▶ 已播放（仅朗读一遍）' : '🔊 播放医生朗读故事') + '</button></div>' +
       '<p class="hint">' + (played ? '故事已朗读，不能重复播放。' : '点击后医生朗读故事（TTS 接口预留）；标准施测只朗读一遍，请仔细聆听。') + '</p></div>' +
+      controlToggleHtml('logical_memory.immediate.administered') +
       spokenBlockHtml('immediate', '实际复述（即时回忆，填空或语音输入）', '请写下您记得的故事内容');
     html += '<section class="panel stack lm-section lm-patient-section" id="lm-immediate" aria-labelledby="lm-immediate-title">' +
       '<div class="lm-section-head"><h2 id="lm-immediate-title">一、即时回忆</h2><span class="lm-range code" id="lm-immediate-count"></span></div>' +
       immediate + '</section>';
     var delayed = '<div class="lm-instruction"><p>' + escapeHtml(D.PHASES[1].patientInstruction) + '</p></div>' +
       '<p class="hint">请在首次朗读故事约 30 分钟后进行；此时不再重复朗读故事。</p>' +
+      controlToggleHtml('logical_memory.delayed.administered') +
       spokenBlockHtml('delayed', '实际复述（延时回忆，填空或语音输入）', '请写下您 30 分钟后记得的故事内容');
     html += '<section class="panel stack lm-section lm-patient-section" id="lm-delayed" aria-labelledby="lm-delayed-title">' +
       '<div class="lm-section-head"><h2 id="lm-delayed-title">二、延时回忆（30 分钟后）</h2><span class="lm-range code" id="lm-delayed-count"></span></div>' +
@@ -557,6 +595,7 @@
       '<div class="lm-section-head"><h2 id="lm-' + key + '-title">' + (key === 'immediate' ? '一、即时回忆' : '二、延时回忆（30 分钟后）') + '</h2>' +
       '<span class="lm-range code" id="lm-' + key + '-count"></span></div>' +
       '<div class="lm-instruction"><p>' + escapeHtml(phase.instruction) + '</p></div>' +
+      controlToggleHtml('logical_memory.' + key + '.administered') +
       spokenBlockHtml(key, '实际复述（按原话记录）', '记录受试者实际复述的故事内容', true) +
       '<div class="lm-section-head"><h3>故事单元评分（25 项 · 每项 0/1 分）</h3><span class="hint">原表「故事单元 / 评分原则」逐项人工评分</span></div>' +
       '<div class="lm-unit-grid">' + units + '</div>' +
@@ -816,6 +855,7 @@
   function applyApiEditable(ids) { apiEditable = {}; (ids || []).forEach(function (id) { apiEditable[id] = true; }); }
   function apiToDisplay(id, value) {
     if (value == null) return '';
+    if (D.fieldType(id) === 'BOOLEAN') return value === true ? true : (value === false ? false : '');
     return String(value);
   }
   function apiEntryFor(id, f) {
@@ -825,6 +865,12 @@
     var type = D.fieldType(id);
     var def = D.fieldDef(id) || {};
     var raw = f.value;
+    // T-028 控制项（BOOLEAN）：是否施测以 ANSWERED 布尔提交
+    if (type === 'BOOLEAN') {
+      if (raw === true || raw === 'true') return { fieldId: id, occurrenceKey: occurrence, answerState: 'ANSWERED', value: true };
+      if (raw === false || raw === 'false') return { fieldId: id, occurrenceKey: occurrence, answerState: 'ANSWERED', value: false };
+      return { fieldId: id, occurrenceKey: occurrence, answerState: 'UNANSWERED', value: null };
+    }
     if (type === 'INTEGER') {
       var text = String(raw == null ? '' : raw).trim();
       if (text === '') return { fieldId: id, occurrenceKey: occurrence, answerState: 'UNANSWERED', value: null };
@@ -843,6 +889,8 @@
     var changes = [];
     Object.keys(state.fields).forEach(function (id) {
       if (!apiEditable[id]) return;
+      // T-028 显示条件：未施测阶段的实际复述不发送（服务端 applyConditions 把旧值降为 NOT_APPLICABLE）
+      if (!fieldApplicable(id)) return;
       var cur = apiEntryFor(id, state.fields[id]);
       var old = apiEntryFor(id, state.savedFields ? state.savedFields[id] : null);
       if (!apiEntriesEqual(cur, old)) changes.push(cur);
@@ -895,6 +943,8 @@
       state.lastResponse = 'PATCH /api/scale-records/' + API.recordId + '/answers\n\nREQUEST\n' + JSON.stringify(request, null, 2) + '\n\nRESPONSE 200\n' + JSON.stringify(result, null, 2);
       state.feedback = { type: 'ok', text: '草稿已保存：revision → ' + state.revision + '。' };
       state.invalid = [];
+      // 保存后重新读取详情：同步服务端 applyConditions 产生的 NOT_APPLICABLE 旧值与最新 editableFieldIds
+      return loadApiRecord();
     }).catch(apiFail).finally(function () { apiWriting = false; render(); });
   }
   function apiSubmit() {
@@ -1006,6 +1056,25 @@
     if (!el || !el.dataset) return;
     if (el.id === 'demo-account') { switchAccount(el.value); return; }
     if (!canEdit()) return;
+    if (el.dataset.controlField) {
+      // T-028 显示条件控制项：是否施测（即时回忆／延时回忆）
+      var cid = el.dataset.controlField;
+      if (!canEditField(cid)) return;
+      var cf = state.fields[cid];
+      if (cf) {
+        cf.value = el.value === 'true';
+        cf.unable = false;
+        if (cf.value === false && D.controlledBy) {
+          D.controlledBy(cid).forEach(function (dep) {
+            var df = state.fields[dep];
+            if (df) { df.value = ''; df.unable = false; }
+          });
+        }
+        state.dirty = true;
+      }
+      render();
+      return;
+    }
     if (el.dataset.unableField) {
       var uf = state.fields[el.dataset.unableField];
       if (uf) { uf.unable = el.checked; if (el.checked) uf.value = ''; state.dirty = true; }

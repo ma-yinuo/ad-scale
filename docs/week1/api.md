@@ -385,6 +385,11 @@
 - **ADAS-Cog**：12 项人工评分（含第 12 项 `adas.attention`）与 `adas.total`（0–75），按原始精度求和后四舍五入保留两位小数（MAT-T011-01、MAT-020）；另配 7 个本地辅助字段（`adas.word_recall.word_response`、`adas.word_recall.trial_errors`、`adas.word_recall.reference_mean`、`adas.word_recognition.word_response`、`adas.word_recognition.trial_errors`、`adas.word_recognition.reference_mean` 与 `adas.reference_total`），共 20 个定义字段（`/configuration` 按 `occurrence` 展开为 88 项）。
 - **CDR**：`cdr.subj.name_address_repeat` 按 `trial-1`、`trial-2`、`trial-3` 独立保存（允许空数组 `[]`，多选须严格升序）；6 项知情者访谈记录 `maxLength: 1000`；`cdr.global` 保留人工判定，`cdr.sb` 在六域齐全时求和（MAT-T011-02、MAT-T011-03）。
 - **LOGICAL-MEMORY、MOCA-B、AVLT、BNT、MES**：支持 `TEXTS`（不设 30 项固定上限；MMSE 重试字段固定 `maxItems: 5`）、`RECORDS` 有序记录列表（`cue_attempts`、`judgement`、动作尝试记录）、`CHOICES` 多选与 `UNABLE_TO_COMPLETE`；至此总表 33 个模块、1,111 个源字段已全部配置化覆盖（`ADAS-Cog` 另含上述 7 个本地辅助字段）。
+- **T-028 复杂表 `when` 显示条件（105 条）**：按 T-028 任务，BNT 60（`cue_attempts`、`recognition_answer`）、MOCA-B 33（即刻两遍/延迟自由回忆/分类提示/多选提示的词标记与实际回答、注意白底与黑底两行）、STT 10（四阶段耗时/提示次数/观察）、LOGICAL-MEMORY 2（即时/延时实际复述）共 105 个源字段配置 `when`；与 MMSE v2 的 `repeat_presented` 一致，控制项为配置追加的布尔字段（无 `publicCode`，不登记字段总表、不进入公共结果，随同表授权读写，非必填）：
+  - BNT：每题 `bnt.item_NN.cue_given`（是否实际给予提示）控制 `cue_attempts`，`bnt.item_NN.recognition_given`（是否实际施测选择辨认）控制 `recognition_answer`（60 项控制项）。
+  - MOCA-B：`recall.{immediate_1,immediate_2,free,category,choice}.administered` 控制本轮/本阶段实际回答与词标记；`recall.category.word_0X.prompted`、`recall.choice.word_0X.prompted`（`when` 仍为 `recall.free.word_0X.mark == "错误"`，链式条件）控制该词提示标记；`attention.white.administered`、`attention.black.row_1/row_2.presented` 控制朗读记录（18 项控制项）。`moca-b-v1` 同时补齐 80 个必填字段（`requiredOnSubmit`，条件字段仅在适用时参与提交校验）。
+  - STT：`stt.{a.practice,a.test,b.practice,b.test}.administered` 控制对应阶段字段（4 项）；LOGICAL-MEMORY：`logical_memory.{immediate,delayed}.administered` 控制实际复述（2 项）。
+  - 语义与普通量表一致：控制项未填或为 `false` 时相关字段返回 `NOT_APPLICABLE`、不进入有效数据与统计；写入未满足显示条件的字段返回 `422 VALIDATION_FAILED`（「当前显示条件未满足」）；控制项改为 `false` 时旧值自动降为 `NOT_APPLICABLE`，重新改为 `true` 后按未填显示。`GET /configuration` 的 `fields[].displayCondition` 与 `applicable` 输出对应条件。
 - **DEMOGRAPHICS v2 权限边界**：创建 `DEMOGRAPHICS` v2 需同时具备 `READ_PROFILE` 权限以读取患者档案中的 `demographics.a1`/`a10`；仅授权 `scaleScope=["DEMOGRAPHICS"]` 而无 `READ_PROFILE` 时返回 `403 FORBIDDEN`。
 
 

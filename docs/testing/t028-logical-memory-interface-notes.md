@@ -18,7 +18,7 @@
 | INTEGER（55 字段） | 配置范围内整数（故事单元 0–1，小计/正式得分 0–25）；数字输入钳制 `min/max`；非法值不提交 |
 | 缺失态 | 所有字段 `allowUnable=true`；未填 `UNANSWERED`、无法完成 `UNABLE_TO_COMPLETE` 均 `value:null` |
 | 权限 | 按详情 `effectiveActions`／`editableFieldIds` 控制（`requiresAssess` 字段需 ASSESS）；`APPROVE` 不带 `reason`，`RETURN` 去空白后 1–1000 字符 |
-| 提交校验 | 配置无 `requiredOnSubmit`／`when`；演示模式的必填清单（患者 2 项、评分端 55 项）仅作原型提示，真实接口模式交后端并展示 422 `fieldErrors` |
+| 提交校验 | 配置无 `requiredOnSubmit`；**T-028 显示条件已落地**：追加 `logical_memory.{immediate,delayed}.administered` 两个控制项，`logical_memory.{immediate,delayed}.spoken` 各配 `when: {fieldId: <控制项>, value: true}`（配置共 73 + 2 = 75 字段）。演示模式的必填清单（患者 2 项、评分端 55 项）仅作原型提示，真实接口模式交后端并展示 422 `fieldErrors`；真实接口模式按控制项显隐实际复述并随 `changes` 发送布尔控制项（`tests/test-conditions.mjs` LOGICAL-MEMORY 6 项通过） |
 
 ## 三、复杂量表记录内容核对
 

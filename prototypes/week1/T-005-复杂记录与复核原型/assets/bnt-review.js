@@ -955,9 +955,14 @@
             if (a.answerState === 'ANSWERED' && a.value != null) f.initial = String(a.value);
             else if (a.answerState === 'UNABLE_TO_COMPLETE') f.initialUnable = true;
           }
+          // 显示条件控制项：快照中 bnt.item_NN.cue_given / recognition_given 为布尔值 true/false
+          var cg = ans[item.fields.cueGiven];
+          if (cg && cg.answerState === 'ANSWERED' && typeof cg.value === 'boolean') f.cueNeed = cg.value ? 'yes' : 'no';
+          var rg = ans[item.fields.recognitionGiven];
+          if (rg && rg.answerState === 'ANSWERED' && typeof rg.value === 'boolean') f.recognitionNeed = rg.value ? 'yes' : 'no';
           var c = ans[item.fields.cue];
-          if (c && c.answerState !== 'UNANSWERED') {
-            f.cueNeed = 'yes';
+          if (c && c.answerState !== 'UNANSWERED' && c.answerState !== 'NOT_APPLICABLE') {
+            if (f.cueNeed === '') f.cueNeed = 'yes';
             if (c.answerState === 'UNABLE_TO_COMPLETE') f.cueUnable = true;
             else if (Array.isArray(c.value)) {
               f.cues = c.value.map(function (v) {
@@ -967,12 +972,16 @@
               f.cueNeed2 = c.value.length >= 2 ? 'yes' : 'no';
             }
             if (f.cues.length === 0) f.cues.push({ type: '语义', text: '', answer: '' });
+          } else if (c && c.answerState === 'NOT_APPLICABLE' && f.cueNeed === '') {
+            f.cueNeed = 'no';
           }
           var r = ans[item.fields.recognition];
-          if (r && r.answerState !== 'UNANSWERED') {
-            f.recognitionNeed = 'yes';
+          if (r && r.answerState !== 'UNANSWERED' && r.answerState !== 'NOT_APPLICABLE') {
+            if (f.recognitionNeed === '') f.recognitionNeed = 'yes';
             if (r.answerState === 'UNABLE_TO_COMPLETE') f.recognitionUnable = true;
             else if (r.value != null) f.recognition = String(r.value);
+          } else if (r && r.answerState === 'NOT_APPLICABLE' && f.recognitionNeed === '') {
+            f.recognitionNeed = 'no';
           }
           var j = scs[item.fields.judgement] || ans[item.fields.judgement];
           if (j && j.answerState !== 'UNANSWERED') {

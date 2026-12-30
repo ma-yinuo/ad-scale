@@ -56,7 +56,8 @@ function resetServer(patch) {
     status: 'DRAFT', revision: 2, actions: ['READ', 'ASSESS', 'SUBMIT'],
     editableFieldIds: ['bnt.item_02.judgement', 'bnt.total_score'],
     answers: JSON.parse(JSON.stringify(baseAnswers)),
-    returnReview: null, review: null, snapshotId: '', snapshot: null
+    returnReview: null, review: null, snapshotId: '', snapshot: null,
+    configFields: []
   }, patch || {})
   requests = []
 }
@@ -91,13 +92,25 @@ function fakeFetch(url, init) {
   const R = '/api/scale-records/rec-bnt-01'
   if (url === '/api/auth/csrf' && method === 'GET') return json(200, { token: 'csrf-token-1', headerName: 'X-XSRF-TOKEN' })
   if (url === R + '/configuration' && method === 'GET') {
-    return json(200, { recordId: 'rec-bnt-01', scaleCode: 'BNT', scaleVersion: '1', ruleVersion: 'ad-course-bnt-v1', status: server.status, revision: server.revision, fields: [], editableFieldIds: server.editableFieldIds })
+    return json(200, { recordId: 'rec-bnt-01', scaleCode: 'BNT', scaleVersion: '1', ruleVersion: 'ad-course-bnt-v1', status: server.status, revision: server.revision, fields: server.configFields, editableFieldIds: server.editableFieldIds })
   }
   if (url === R && method === 'GET') return json(200, recordBody())
   if (url === R + '/answers' && method === 'PATCH') {
     if (!body || body.expectedRevision !== server.revision) return json(409, { code: 'REVISION_CONFLICT', message: '记录修订号已变更' })
     ;(body.changes || []).forEach((c) => {
       server.answers = server.answers.filter((e) => e.fieldId !== c.fieldId).concat([c])
+      // 模拟后端 applyConditions：控制项改为 false → 条件字段降为 NOT_APPLICABLE；为 true → 恢复 UNANSWERED
+      const m = /^(bnt\.item_\d+)\.(cue_given|recognition_given)$/.exec(c.fieldId)
+      if (m) {
+        const dep = m[1] + (m[2] === 'cue_given' ? '.cue_attempts' : '.recognition_answer')
+        const enabled = c.answerState === 'ANSWERED' && c.value === true
+        const existing = server.answers.find((e) => e.fieldId === dep)
+        if (!enabled) {
+          server.answers = server.answers.filter((e) => e.fieldId !== dep).concat([entry(dep, 'NOT_APPLICABLE', null)])
+        } else if (existing && existing.answerState === 'NOT_APPLICABLE') {
+          server.answers = server.answers.filter((e) => e.fieldId !== dep).concat([entry(dep, 'UNANSWERED', null)])
+        }
+      }
     })
     server.revision += 1
     const res = recordBody()
@@ -238,6 +251,54 @@ await wait(180)
 const apprReq = requests.find((r) => r.method === 'POST' && r.url === '/api/scale-records/rec-bnt-01/submissions/sub-api-01/review')
 check('API review: APPROVE 请求体仅 {expectedRevision, decision}，不带 reason/selectedOccurrenceKey', !!apprReq && sameJson(Object.keys(apprReq.body).sort(), ['decision', 'expectedRevision']) && apprReq.body.decision === 'APPROVE' && apprReq.body.expectedRevision === 4, JSON.stringify(apprReq && apprReq.body))
 check('API review: 通过成功（APPROVED, revision 5）', server.status === 'APPROVED' && server.revision === 5 && bodyText(rdom2).includes('复核通过（真实接口）'))
+
+// ========== 5. 患者端 真实接口模式：T-028 when 显示条件控制项（displayCondition 复用与 NOT_APPLICABLE 旧值退出） ==========
+const CONFIG_FIELDS = [
+  { fieldId: 'bnt.item_02.cue_given', type: 'BOOLEAN', occurrenceKey: 'default', label: '树·是否实际给予提示', applicable: true, requiredOnSubmit: false },
+  { fieldId: 'bnt.item_02.cue_attempts', type: 'RECORDS', occurrenceKey: 'default', label: '树·提示和提示后作答', applicable: false, requiredOnSubmit: false, displayCondition: { fieldId: 'bnt.item_02.cue_given', occurrenceKey: 'default', operator: 'EQUALS', value: true } },
+  { fieldId: 'bnt.item_02.initial_answer', type: 'TEXT', occurrenceKey: 'default', label: '树·首次命名', applicable: true, requiredOnSubmit: false },
+  { fieldId: 'bnt.item_03.recognition_given', type: 'BOOLEAN', occurrenceKey: 'default', label: '笔·是否实际施测选择辨认', applicable: true, requiredOnSubmit: false },
+  { fieldId: 'bnt.item_03.recognition_answer', type: 'CHOICE', occurrenceKey: 'default', label: '笔·选择辨认', applicable: false, requiredOnSubmit: false, displayCondition: { fieldId: 'bnt.item_03.recognition_given', occurrenceKey: 'default', operator: 'EQUALS', value: true }, options: { '吸管': '吸管', '原珠笔': '原珠笔', '笔': '笔' } }
+]
+resetServer({
+  status: 'DRAFT', revision: 2, actions: ['READ', 'ASSESS', 'SUBMIT'],
+  editableFieldIds: ['bnt.item_02.initial_answer', 'bnt.item_02.cue_given', 'bnt.item_03.recognition_given'],
+  configFields: CONFIG_FIELDS,
+  answers: [
+    entry('bnt.item_02.initial_answer', 'ANSWERED', '树'),
+    entry('bnt.item_02.cue_given', 'ANSWERED', false),
+    entry('bnt.item_02.cue_attempts', 'NOT_APPLICABLE', null)
+  ]
+})
+let pdom = await load('bnt-form-patient.html?recordId=rec-bnt-01&patientId=P-001&assessedAt=2026-12-29')
+check('API patient: 控制项 cue_given=false → 显示「不需要」且不展示提示作答', q(pdom, 'input[data-role="cue-need"][data-item="2"][value="no"]').checked && qa(pdom, '#item-02 input[data-role="cue-answer"]').length === 0)
+check('API patient: 控制项按 editableFieldIds 可编辑（患者端），未授权字段禁用', !q(pdom, 'input[data-role="cue-need"][data-item="2"][value="yes"]').disabled && q(pdom, 'input[data-role="recognition-need"][data-item="2"][value="yes"]').disabled)
+check('API patient: NOT_APPLICABLE 旧值不回显为内容、不显示留痕提示', !bodyText(pdom).includes('旧值仅留痕'))
+choose(pdom, 'input[data-role="cue-need"][data-item="2"][value="yes"]')
+click(pdom, q(pdom, '[data-action="save"]'))
+await wait(180)
+const condPatch = requests.find((r) => r.method === 'PATCH' && r.url === '/api/scale-records/rec-bnt-01/answers')
+const condChanges = (condPatch && condPatch.body.changes) || []
+check('API patient: PATCH 携带控制项 cue_given=true（布尔 ANSWERED，occurrenceKey=default）且不发送未满足条件的 cue_attempts',
+  condChanges.some((c) => c.fieldId === 'bnt.item_02.cue_given' && c.answerState === 'ANSWERED' && c.value === true && c.occurrenceKey === 'default' && c.fieldId === 'bnt.item_02.cue_given')
+  && !condChanges.some((c) => c.fieldId === 'bnt.item_02.cue_attempts'), JSON.stringify(condChanges))
+check('API patient: 控制项改为 true 后重读，显示第 1 层原表提示词（when 条件满足）', q(pdom, 'input[data-role="cue-need"][data-item="2"][value="yes"]').checked && !!q(pdom, '#item-02 .bnt-cue-word'))
+resetServer({
+  status: 'PENDING_REVIEW', revision: 4, actions: ['READ', 'REVIEW'], editableFieldIds: [], snapshotId: 'sub-api-01',
+  snapshot: {
+    submittedAt: '2026-12-29T10:20:00+08:00', submittedBy: '录入员 01',
+    answers: [
+      entry('bnt.item_02.initial_answer', 'ANSWERED', '树'),
+      entry('bnt.item_02.cue_given', 'ANSWERED', false),
+      entry('bnt.item_02.cue_attempts', 'NOT_APPLICABLE', null),
+      entry('bnt.item_02.judgement', 'ANSWERED', [{ stage: '首次命名', result: '正确' }]),
+      entry('bnt.total_score', 'ANSWERED', 1)
+    ]
+  }
+})
+let cdom = await load('bnt-review.html?recordId=rec-bnt-01&patientId=P-001&submissionId=sub-api-01')
+const cueCell = cdom.window.document.querySelector('#domain-item-02 td:nth-child(3)')
+check('API review: 快照控制项 false + NOT_APPLICABLE → 提示列为「不需要」而非已施测', !!cueCell && cueCell.textContent.trim() === '不需要' && !bodyText(cdom).includes('旧值仅留痕'))
 
 const failed = results.filter((r) => !r.ok)
 console.log('\n==== SUMMARY ====')

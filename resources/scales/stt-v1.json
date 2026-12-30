@@ -5,6 +5,17 @@
   "publicScale": "stt",
   "fields": [
     {
+      "id": "stt.a.practice.administered",
+      "label": "STT-A 练习·是否施测",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "18",
+        "item": "H6.1"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
       "id": "stt.a.practice.elapsed_seconds",
       "label": "STT-A 练习耗时",
       "source": {
@@ -18,7 +29,11 @@
       "allowUnable": true,
       "publicCode": "a_practice_elapsed",
       "publicValueType": "duration",
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "stt.a.practice.administered",
+        "value": true
+      }
     },
     {
       "id": "stt.a.practice.observation",
@@ -30,6 +45,21 @@
       },
       "type": "TEXT",
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "stt.a.practice.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "stt.a.test.administered",
+      "label": "STT-A 正式测验·是否施测",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "18",
+        "item": "H6.1"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -46,7 +76,11 @@
       "allowUnable": true,
       "publicCode": "a_test_elapsed",
       "publicValueType": "duration",
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "stt.a.test.administered",
+        "value": true
+      }
     },
     {
       "id": "stt.a.test.observation",
@@ -58,6 +92,21 @@
       },
       "type": "TEXT",
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "stt.a.test.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "stt.b.practice.administered",
+      "label": "STT-B 练习·是否施测",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "18",
+        "item": "H6.2"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -74,7 +123,11 @@
       "allowUnable": true,
       "publicCode": "b_practice_elapsed",
       "publicValueType": "duration",
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "stt.b.practice.administered",
+        "value": true
+      }
     },
     {
       "id": "stt.b.practice.prompt_count",
@@ -88,7 +141,11 @@
       "min": 0,
       "max": 999,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "stt.b.practice.administered",
+        "value": true
+      }
     },
     {
       "id": "stt.b.practice.observation",
@@ -100,6 +157,21 @@
       },
       "type": "TEXT",
       "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "stt.b.practice.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "stt.b.test.administered",
+      "label": "STT-B 正式测验·是否施测",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "18",
+        "item": "H6.2"
+      },
+      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -116,7 +188,11 @@
       "allowUnable": true,
       "publicCode": "b_test_elapsed",
       "publicValueType": "duration",
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "stt.b.test.administered",
+        "value": true
+      }
     },
     {
       "id": "stt.b.test.prompt_count",
@@ -130,7 +206,11 @@
       "min": 0,
       "max": 999,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "stt.b.test.administered",
+        "value": true
+      }
     },
     {
       "id": "stt.b.test.observation",
@@ -142,7 +222,11 @@
       },
       "type": "TEXT",
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "stt.b.test.administered",
+        "value": true
+      }
     }
   ]
 }

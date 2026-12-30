@@ -108,11 +108,12 @@ class Batch5RulesTest {
     @Test
     void vftSttLogicalMemoryMocaAvltBntMesAllLoadedAndValid() {
         assertEquals(5, CATALOG.find("VFT", "1").fields().size());
-        assertEquals(10, CATALOG.find("STT", "1").fields().size());
-        assertEquals(73, CATALOG.find("LOGICAL-MEMORY", "1").fields().size());
-        assertEquals(97, CATALOG.find("MOCA-B", "1").fields().size());
+        // STT/LOGICAL-MEMORY/MOCA-B/BNT 除源字段外追加 T-028 显示条件控制项（分别 4/2/18/60 项）
+        assertEquals(14, CATALOG.find("STT", "1").fields().size());
+        assertEquals(75, CATALOG.find("LOGICAL-MEMORY", "1").fields().size());
+        assertEquals(115, CATALOG.find("MOCA-B", "1").fields().size());
         assertEquals(110, CATALOG.find("AVLT", "1").fields().size());
-        assertEquals(121, CATALOG.find("BNT", "1").fields().size());
+        assertEquals(181, CATALOG.find("BNT", "1").fields().size());
         assertEquals(148, CATALOG.find("MES", "1").fields().size());
 
         var vft = CATALOG.find("VFT", "1");

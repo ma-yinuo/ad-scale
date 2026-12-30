@@ -1065,6 +1065,9 @@
           '语音转文字（STT 接口预留，当前为示例转写）：已记录「' + D.SCALE.category + '名称语音录入（1 分钟）」，可继续修改；' +
           (blob ? '录音 ' + voice.name + ' 已保存。' : '未获得有效录音，已按模拟录音处理。')
       };
+      if (blob && window.COMPLEX_ATTACHMENT) {
+        window.COMPLEX_ATTACHMENT.attachVoice(blob, voice.name, function (fb) { state.feedback = fb; }, render);
+      }
       render();
     });
   }

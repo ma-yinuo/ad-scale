@@ -55,6 +55,24 @@
     };
   }
   function isMulti(id) { return D.fieldType(id) === 'CHOICES'; }
+  // ---------- T-028 显示条件（when）：控制项为 resources/scales/moca-b-v1.json 追加的布尔字段 ----------
+  function whenOf(id) { return D.whenOf ? D.whenOf(id) : null; }
+  function controlIdOf(id) { var w = whenOf(id); return w ? w.fieldId : null; }
+  // 仅在真实接口模式（recordId）按配置 when 显隐；本地演示保持全量展示
+  function fieldApplicable(id) {
+    if (!API) return true;
+    var w = whenOf(id);
+    if (!w) return true;
+    if (!fieldApplicable(w.fieldId)) return false;
+    var f = state.fields[w.fieldId];
+    if (!f || f.unable) return false;
+    if (w.value !== undefined) {
+      if (typeof w.value === 'boolean') return f.value === w.value;
+      return String(f.value) === String(w.value);
+    }
+    if (Array.isArray(w.values)) return w.values.map(String).indexOf(String(f.value)) >= 0;
+    return false;
+  }
   function fieldOf(id) { return state.fields[id] || { value: '', unable: false }; }
   function valueOf(id) {
     var f = state.fields[id];
@@ -193,7 +211,11 @@
     if (API) return canEditStatus() && apiAccount.actions.indexOf('SUBMIT') >= 0;
     return canEdit() && account().canSubmit;
   }
-  function requiredFields() { return PATIENT ? D.PATIENT_REQUIRED_FIELDS : D.SCORED_REQUIRED_FIELDS; }
+  function requiredFields() {
+    var list = PATIENT ? D.PATIENT_REQUIRED_FIELDS : D.SCORED_REQUIRED_FIELDS;
+    if (API) list = list.filter(fieldApplicable);
+    return list;
+  }
   function filledCount() { return requiredFields().filter(fieldFilled).length; }
 
   // ---------- 顶栏 / 页头 / 记录信息 ----------
@@ -412,6 +434,9 @@
           '语音转文字（STT 接口预留，当前为示例转写）：已记录「' + D.voiceLabel(fieldId) + '」，可继续修改；' +
           (blob ? '录音 ' + voice.name + ' 已保存。' : '未获得有效录音，已按模拟录音处理。')
       };
+      if (blob && window.COMPLEX_ATTACHMENT) {
+        window.COMPLEX_ATTACHMENT.attachVoice(blob, voice.name, function (fb) { state.feedback = fb; }, render);
+      }
       render();
     });
   }
@@ -493,7 +518,32 @@
   // ---------- 通用字段控件 ----------
   function fieldIdAttr(id) { return 'field-' + id.replace(/[^a-z0-9-]/gi, '-'); }
   function invalidClass(id) { return state.invalid.indexOf(id) >= 0 ? ' moca-row-invalid' : ''; }
+  // 控制项切换：已施测/未施测（administered）、已呈现/未呈现（presented）、已给予提示/未给予提示（prompted）
+  function controlToggleHtml(controlId) {
+    if (!API) return '';
+    var def = D.fieldDef(controlId);
+    if (!def) return '';
+    if (!fieldApplicable(controlId)) {
+      return '<p class="moca-hint moca-control-na" data-control-na="' + escapeHtml(controlId) + '">条件不适用：' +
+        escapeHtml(def.label || controlId) + '（需先满足上级条件）</p>';
+    }
+    var f = fieldOf(controlId);
+    var editable = canEditField(controlId) && !f.unable;
+    var labels = /\.prompted$/.test(controlId) ? ['已给予提示', '未给予提示']
+      : (/\.presented$/.test(controlId) ? ['已呈现', '未呈现'] : ['已施测', '未施测']);
+    var name = 'ctl-' + controlId.replace(/[^a-z0-9-]/gi, '-');
+    var on = f.value === true;
+    var off = f.value === false;
+    var dis = editable ? '' : ' disabled';
+    return '<div class="moca-control-row" data-control-row="' + escapeHtml(controlId) + '">' +
+      '<span class="moca-answer-kind">' + escapeHtml(def.label || controlId) + '</span>' +
+      '<span class="moca-seg" role="radiogroup" aria-label="' + escapeHtml(def.label || controlId) + '">' +
+      '<label><input type="radio" name="' + name + '" value="true" data-control-field="' + escapeHtml(controlId) + '"' + (on ? ' checked' : '') + dis + '><span>' + labels[0] + '</span></label>' +
+      '<label><input type="radio" name="' + name + '" value="false" data-control-field="' + escapeHtml(controlId) + '"' + (off ? ' checked' : '') + dis + '><span>' + labels[1] + '</span></label>' +
+      '</span></div>';
+  }
   function markRowHtml(fieldId, label, extra) {
+    if (!fieldApplicable(fieldId)) return '';
     var f = fieldOf(fieldId);
     var dis = canEditField(fieldId) && !f.unable ? '' : ' disabled';
     var name = 'mark-' + fieldId.replace(/[^a-z0-9-]/gi, '-');
@@ -506,24 +556,28 @@
       '<span class="moca-seg" role="group" aria-label="' + escapeHtml(label) + ' 判定">' + segs + '</span></div>';
   }
   function unableLabelHtml(fieldId) {
+    if (!fieldApplicable(fieldId)) return '';
     var f = fieldOf(fieldId);
     if (D.fieldDef(fieldId) && D.fieldDef(fieldId).allowUnable === false) return '';
     return '<label class="moca-unable"><input type="checkbox" data-unable-field="' + fieldId + '"' +
       (f.unable ? ' checked' : '') + (canEditField(fieldId) ? '' : ' disabled') + '> 无法完成</label>';
   }
   function inputHtml(fieldId, placeholder, type) {
+    if (!fieldApplicable(fieldId)) return '';
     var f = fieldOf(fieldId);
     var dis = canEditField(fieldId) && !f.unable ? '' : ' disabled';
     return '<input id="' + fieldIdAttr(fieldId) + '" type="' + (type || 'text') + '" data-text="' + fieldId + '" maxlength="2000" value="' +
       escapeHtml(f.unable ? '' : valueOf(fieldId)) + '" placeholder="' + escapeHtml(placeholder || '') + '"' + dis + '>';
   }
   function textareaHtml(fieldId, placeholder) {
+    if (!fieldApplicable(fieldId)) return '';
     var f = fieldOf(fieldId);
     var dis = canEditField(fieldId) && !f.unable ? '' : ' disabled';
     return '<textarea id="' + fieldIdAttr(fieldId) + '" data-spoken="' + fieldId + '" maxlength="2000" placeholder="' + escapeHtml(placeholder || '') + '"' + dis + '>' +
       escapeHtml(f.unable ? '' : valueOf(fieldId)) + '</textarea>';
   }
   function numberHtml(fieldId, extraClass) {
+    if (!fieldApplicable(fieldId)) return '';
     var def = D.fieldDef(fieldId) || {};
     var f = fieldOf(fieldId);
     var dis = canEditField(fieldId) && !f.unable ? '' : ' disabled';
@@ -532,11 +586,13 @@
       '" value="' + escapeHtml(f.unable ? '' : valueOf(fieldId)) + '"' + dis + '>';
   }
   function timeHtml(fieldId) {
+    if (!fieldApplicable(fieldId)) return '';
     var f = fieldOf(fieldId);
     var dis = canEditField(fieldId) && !f.unable ? '' : ' disabled';
     return '<input id="' + fieldIdAttr(fieldId) + '" type="time" data-text="' + fieldId + '" value="' + escapeHtml(f.unable ? '' : valueOf(fieldId)) + '"' + dis + '>';
   }
   function slotsHtml(fieldId) {
+    if (!fieldApplicable(fieldId)) return '';
     var f = fieldOf(fieldId);
     var selected = Array.isArray(f.value) ? f.value : [];
     var dis = canEditField(fieldId) && !f.unable ? '' : ' disabled';
@@ -545,6 +601,7 @@
     }).join('') + '</div>';
   }
   function scoreRowHtml(fieldId, label, max, hint, helper) {
+    if (!fieldApplicable(fieldId)) return '';
     return '<div class="moca-score-row">' +
       '<label for="' + fieldIdAttr(fieldId) + '">' + escapeHtml(label) +
       numberHtml(fieldId) + ' / ' + max + '</label>' +
@@ -554,6 +611,7 @@
       '</div>';
   }
   function textBlockHtml(fieldId, label, placeholder, scoredPanel) {
+    if (!fieldApplicable(fieldId)) return '';
     var parts = '<div class="moca-spoken">' +
       '<div class="moca-spoken-label"><span class="moca-answer-kind">' + escapeHtml(label) + '</span></div>';
     if (scoredPanel && D.fieldType(fieldId) === 'TEXTS') parts += patientVoicePanelHtml(fieldId);
@@ -687,6 +745,12 @@
         var mcq = '<div class="moca-mcq-list">' + D.WORD_NOS.map(function (no, i) {
           var opts = phase.options[i];
           var markId = 'moca_b.recall.choice.word_' + no + '.mark';
+          // T-028：多选提示词标记受 when 条件约束（自由回忆未回忆出且实际给予该词提示）
+          if (!fieldApplicable(markId)) {
+            return '<fieldset class="moca-mcq-q" data-choice-question="' + no + '"><legend>第 ' + (i + 1) + ' 题：请选择刚才读过的词</legend>' +
+              controlToggleHtml('moca_b.recall.choice.word_' + no + '.prompted') +
+              '<p class="moca-hint">该词尚未实际给予多选提示（或已在自由回忆中正确回忆），本题不适用。</p></fieldset>';
+          }
           var markVal = valueOf(markId);
           var selected = choiceSelections[no] || '';
           var dis = canEditField(markId) && !fieldOf(markId).unable ? '' : ' disabled';
@@ -700,7 +764,8 @@
         }).join('') + '</div>';
         return '<div class="moca-domain-round">' +
           '<div class="moca-section-head"><h3>' + phase.title + '</h3><span class="moca-range">五道选择题</span></div>' +
-          '<div class="moca-instruction"><p>医生每读一个词后，请从下面三个选项中选出刚才读过的那个词；共 5 题。</p></div>' + mcq + '</div>';
+          '<div class="moca-instruction"><p>医生每读一个词后，请从下面三个选项中选出刚才读过的那个词；共 5 题。</p></div>' +
+          controlToggleHtml('moca_b.recall.choice.administered') + mcq + '</div>';
       }
       var spokenId = 'moca_b.recall.' + phase.key + '.spoken';
       var cues = '';
@@ -708,6 +773,7 @@
       return '<div class="moca-domain-round">' +
         '<div class="moca-section-head"><h3>' + phase.title + '</h3></div>' +
         '<div class="moca-instruction"><p>' + escapeHtml(phase.instruction) + '</p></div>' + cues +
+        controlToggleHtml('moca_b.recall.' + phase.key + '.administered') +
         textBlockHtml(spokenId, '实际回答（按受试者原话记录）', phase.key === 'free' ? '请说出您记得的词语' : '请写下您说出的词语') + '</div>';
     }).join('');
     html += patientSection('moca-recall', '八、延迟回忆', rec, '刚才医生念了 5 个词请您记住，请再尽量回忆说出这些词；分类提示后为五道选择题。');
@@ -720,10 +786,13 @@
     // 注意：模板数字阵列 + 患者语音录入
     var attn = '<div class="moca-instruction"><p>请看这些白色背景的数字，大声读出圆形中的数字，正方形和三角形中的数字不要读。</p></div>' +
       whiteDigitsHtml() +
+      controlToggleHtml('moca_b.attention.white.administered') +
       textBlockHtml('moca_b.attention.white.read_digits', '白底圆形 · 患者语音录入', '点击「语音输入」朗读，或键入读出的数字') +
       '<div class="moca-instruction"><p>请看这些黑色背景的数字，大声读出圆形和正方形中的数字，三角形中的数字不要读。</p></div>' +
       blackDigitsHtml() +
+      controlToggleHtml('moca_b.attention.black.row_1.presented') +
       textBlockHtml('moca_b.attention.black.row_1.read_digits', '黑底上行 · 患者语音录入', '点击「语音输入」朗读上行数字，或键入记录') +
+      controlToggleHtml('moca_b.attention.black.row_2.presented') +
       textBlockHtml('moca_b.attention.black.row_2.read_digits', '黑底下行 · 患者语音录入', '点击「语音输入」朗读下行数字，或键入记录');
     html += patientSection('moca-attention', '十、注意', attn);
 
@@ -748,6 +817,7 @@
       '<div class="row"><button type="button" class="button moca-doctor-audio' + (played ? ' is-played' : '') + '" data-action="play-immediate" data-trial="' + trial + '"' +
       (disabled ? ' disabled' : '') + '>' + (played ? '▶ ' : '🔊 ') + label + '</button>' +
       '<span class="hint">' + hint + '</span></div>' +
+      controlToggleHtml('moca_b.recall.' + trial + '.administered') +
       textBlockHtml('moca_b.recall.' + trial + '.spoken', '实际回答（按受试者原话记录，可填空或点击语音输入）', '请写下您记得的词语（顺序不限）') +
       '</div>';
   }
@@ -850,6 +920,7 @@
       }).join('');
       return '<div class="moca-domain-round">' +
         '<div class="moca-section-head"><h3>' + (idx === 0 ? '第一遍（不计分）' : '第二遍（不计分）') + '</h3>' + trialAudioStatusHtml(trial) + '</div>' +
+        controlToggleHtml('moca_b.recall.' + trial + '.administered') +
         '<p class="moca-hint">' + (idx === 0
           ? '这是一个记忆力测试。下面我会给您念 5 个词，您要注意听，一定要记住。当我读完后，把您记住的词告诉我。回答时想到哪个就说哪个，不必按照我读的顺序。1 秒钟一个，把受试者回答正确的词在第一试的空栏中标出。'
           : '当受试者回答出所有词，或是再也回忆不起来时，把 5 个词再读 1 遍，并向受试者说明“我把这些词再读一遍，努力记住它们并把记住的词告诉我，包括您在第一次已经说过的词”，在第二空栏中标出。回忆不计分。') + '</p>' +
@@ -923,6 +994,7 @@
             '<p class="moca-mcq-question">第 ' + (i + 1) + ' 题：请选择刚才读过的词' +
             (selected ? '（患者选择：「' + escapeHtml(selected) + '」）' : '（患者未作答）') + '</p>' +
             optsHtml +
+            controlToggleHtml('moca_b.recall.choice.word_' + no + '.prompted') +
             '<div class="moca-mcq-verdict"><span class="moca-answer-kind">判断正误</span>' +
             markRowHtml(markId, '第 ' + (i + 1) + ' 题判断正误', '目标词：' + D.WORDS[i]) +
             '</div></div>';
@@ -930,18 +1002,23 @@
         return '<div class="moca-domain-round">' +
           '<div class="moca-section-head"><h3>' + phase.title + '</h3><span class="moca-range">患者五道选择题 · 判断正误</span></div>' +
           '<div class="moca-instruction"><p>' + escapeHtml(phase.instruction) + '</p></div>' +
+          controlToggleHtml('moca_b.recall.choice.administered') +
           '<div class="moca-mcq-list">' + mcqBlocks + '</div>' +
           textBlockHtml('moca_b.recall.choice.spoken', '实际回答（医师记录，可留空）', '患者端五道选择题的静态作答与判断正误见上方；可留空或记录受试者原话', true) +
           '</div>';
       }
       var marks = D.WORD_NOS.map(function (no, wi) {
         var extra = phase.cues ? phase.cues[wi] : '';
-        return markRowHtml('moca_b.recall.' + phase.key + '.word_' + no + '.mark', D.WORDS[wi], extra);
+        var markId = 'moca_b.recall.' + phase.key + '.word_' + no + '.mark';
+        var ctl = controlIdOf(markId);
+        var toggle = (ctl && /\.prompted$/.test(ctl)) ? controlToggleHtml(ctl) : '';
+        return toggle + markRowHtml(markId, D.WORDS[wi], extra);
       }).join('');
       var cues = '';
       if (phase.cues) cues = '<div class="moca-cue-list">' + phase.cues.map(function (c) { return '<span class="moca-cue-chip">' + escapeHtml(c) + '</span>'; }).join('') + '</div>';
       return '<div class="moca-domain-round">' +
         '<div class="moca-section-head"><h3>' + phase.title + '</h3>' + (phase.scored ? '<span class="moca-range">计分</span>' : '<span class="moca-range">不计分</span>') + '</div>' +
+        controlToggleHtml('moca_b.recall.' + phase.key + '.administered') +
         '<div class="moca-instruction"><p>' + escapeHtml(phase.instruction) + '</p></div>' + cues +
         '<div class="moca-word-grid">' + marks + '</div>' +
         textBlockHtml('moca_b.recall.' + phase.key + '.spoken', '实际回答（按原话记录）', '记录受试者说出的词语', true) +
@@ -985,6 +1062,7 @@
     // 注意
     var white = '<div class="moca-domain-round"><div class="moca-section-head"><h3>白底 · 朗读圆形中的数字</h3><span class="moca-range">满分 1</span></div>' +
       '<div class="moca-instruction"><p>“请看这些白色背景的数字。现在请您大声读出圆形中的数字，正方形和三角形中的数字不要读。从这里开始（指向圆形 1）到这里结束（指向圆形 5）。”</p></div>' +
+      controlToggleHtml('moca_b.attention.white.administered') +
       whiteDigitsHtml() +
       textBlockHtml('moca_b.attention.white.read_digits', '朗读记录（数列见附录）', '记录朗读的数字序列', true) +
       '<div class="moca-score-row"><label for="' + fieldIdAttr('moca_b.attention.white.errors') + '">错误数 N' + numberHtml('moca_b.attention.white.errors') + '</label>' + unableLabelHtml('moca_b.attention.white.errors') + '</div>' +
@@ -993,7 +1071,9 @@
     var black = '<div class="moca-domain-round"><div class="moca-section-head"><h3>黑底 · 朗读圆形和正方形中的数字</h3><span class="moca-range">满分 2</span></div>' +
       '<div class="moca-instruction"><p>“请看这些黑色背景的数字，现在请您大声读出圆形和正方形中的数字，三角形中的数字不要读。从这里开始到这里结束。”</p></div>' +
       blackDigitsHtml() +
+      controlToggleHtml('moca_b.attention.black.row_1.presented') +
       textBlockHtml('moca_b.attention.black.row_1.read_digits', '上行 · 朗读记录', '记录上行朗读数字序列', true) +
+      controlToggleHtml('moca_b.attention.black.row_2.presented') +
       textBlockHtml('moca_b.attention.black.row_2.read_digits', '下行 · 朗读记录', '记录下行朗读数字序列', true) +
       '<div class="moca-score-row"><label for="' + fieldIdAttr('moca_b.attention.black.errors') + '">错误数 N' + numberHtml('moca_b.attention.black.errors') + '</label>' + unableLabelHtml('moca_b.attention.black.errors') + '</div>' +
       scoreRowHtml('moca_b.attention.black.score', '黑底圆形和正方形得分', 2, '2 个或 2 个以下错误计 2 分；3 个错误计 1 分；4 个或 4 个以上错误计 0 分。') + '</div>';
@@ -1271,6 +1351,7 @@
   function applyApiEditable(ids) { apiEditable = {}; (ids || []).forEach(function (id) { apiEditable[id] = true; }); }
   function apiToDisplay(id, value) {
     if (value == null) return '';
+    if (D.fieldType(id) === 'BOOLEAN') return value === true ? true : (value === false ? false : '');
     if (Array.isArray(value)) return D.fieldType(id) === 'CHOICES' ? value.slice() : value.join('、');
     var text = String(value);
     if (D.fieldType(id) === 'TIME') {
@@ -1284,6 +1365,7 @@
   // TEXT 去除首尾空白且非空；TIME 为 HH:MM；CHOICE 必须是配置 options 的键；CHOICES 为 options 键数组。
   function displayToApi(id, value) {
     var type = D.fieldType(id);
+    if (type === 'BOOLEAN') return value === true || value === 'true';
     if (type === 'INTEGER') return Number(value);
     if (type === 'TEXTS') return [String(value == null ? '' : value).trim().slice(0, 2000)];
     if (type === 'CHOICES') return Array.isArray(value) ? value.slice() : [];
@@ -1299,6 +1381,12 @@
     var occurrence = apiOccurrenceById[id] || 'default';
     if (f.unable) return { fieldId: id, occurrenceKey: occurrence, answerState: 'UNABLE_TO_COMPLETE', value: null };
     var type = D.fieldType(id);
+    // T-028 控制项（BOOLEAN）：true/false 以 ANSWERED 布尔提交，未选为 UNANSWERED
+    if (type === 'BOOLEAN') {
+      if (f.value === true || f.value === 'true') return { fieldId: id, occurrenceKey: occurrence, answerState: 'ANSWERED', value: true };
+      if (f.value === false || f.value === 'false') return { fieldId: id, occurrenceKey: occurrence, answerState: 'ANSWERED', value: false };
+      return { fieldId: id, occurrenceKey: occurrence, answerState: 'UNANSWERED', value: null };
+    }
     var def = D.fieldDef(id) || {};
     var raw = f.value;
     var value;
@@ -1329,6 +1417,8 @@
     var changes = [];
     Object.keys(state.fields).forEach(function (id) {
       if (!apiEditable[id]) return;
+      // T-028 显示条件：控制项未满足的条件字段不发送（服务端 applyConditions 会把旧值降为 NOT_APPLICABLE）
+      if (!fieldApplicable(id)) return;
       var cur = apiEntryFor(id, state.fields[id]);
       var old = apiEntryFor(id, state.savedFields ? state.savedFields[id] : null);
       if (!apiEntriesEqual(cur, old)) changes.push(cur);
@@ -1381,6 +1471,8 @@
       state.lastResponse = 'PATCH /api/scale-records/' + API.recordId + '/answers\n\nREQUEST\n' + JSON.stringify(request, null, 2) + '\n\nRESPONSE 200\n' + JSON.stringify(result, null, 2);
       state.feedback = { type: 'ok', text: '草稿已保存：revision → ' + state.revision + '。' };
       state.invalid = [];
+      // 保存后重新读取详情：同步服务端 applyConditions 产生的 NOT_APPLICABLE 旧值与最新 editableFieldIds
+      return loadApiRecord();
     }).catch(apiFail).finally(function () { apiWriting = false; render(); });
   }
   function apiSubmit() {
@@ -1645,6 +1737,25 @@
     if (!el || !el.dataset) return;
     if (el.id === 'demo-account') { switchAccount(el.value); return; }
     if (!canEdit()) return;
+    if (el.dataset.controlField) {
+      // T-028 显示条件控制项：已施测/未施测、已呈现/未呈现、已给予提示/未给予提示
+      var cid = el.dataset.controlField;
+      var cf = state.fields[cid];
+      if (cf) {
+        cf.value = el.value === 'true';
+        cf.unable = false;
+        if (cf.value === false && D.controlledBy) {
+          // 控制项改为否：被其控制的条件字段旧值退出本页提交（保存后服务端回读 NOT_APPLICABLE）
+          D.controlledBy(cid).forEach(function (dep) {
+            var df = state.fields[dep];
+            if (df) { df.value = isMulti(dep) ? [] : ''; df.unable = false; }
+          });
+        }
+        state.dirty = true;
+      }
+      render();
+      return;
+    }
     if (el.dataset.choiceQ) {
       var qno = el.dataset.choiceQ;
       choiceSelections[qno] = el.value;

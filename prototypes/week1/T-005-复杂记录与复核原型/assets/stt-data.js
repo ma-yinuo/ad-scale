@@ -105,8 +105,27 @@
   ];
   var ALL_FIELDS = FIELDS.map(function (f) { return f.id; });
 
+  // T-028 显示条件控制项（resources/scales/stt-v1.json 追加的布尔字段，非源字段、无公共结果）：
+  // 每阶段 administered → 该阶段耗时/提示次数/施测观察（when = true）
+  PHASES.forEach(function (ph) { ph.administeredField = 'stt.' + ph.id.replace('_', '.') + '.administered'; });
+  var CONTROLS = PHASES.map(function (ph) {
+    return { id: ph.administeredField, type: 'BOOLEAN', label: ph.part + ' ' + ph.kind + '·是否施测', phase: ph.id, requiresAssess: true };
+  });
+  var CONTROL_IDS = CONTROLS.map(function (c) { return c.id; });
+  var WHEN_BY_ID = {};
+  var CONTROLLED_BY = {};
+  PHASES.forEach(function (ph) {
+    phaseFields(ph).forEach(function (fid) {
+      WHEN_BY_ID[fid] = { fieldId: ph.administeredField, value: true };
+      (CONTROLLED_BY[ph.administeredField] = CONTROLLED_BY[ph.administeredField] || []).push(fid);
+    });
+  });
+  function whenOf(id) { return WHEN_BY_ID[id] || null; }
+  function controlledBy(controlId) { return (CONTROLLED_BY[controlId] || []).slice(); }
+
   function fieldDef(id) {
     for (var i = 0; i < FIELDS.length; i++) if (FIELDS[i].id === id) return FIELDS[i];
+    for (var j = 0; j < CONTROLS.length; j++) if (CONTROLS[j].id === id) return CONTROLS[j];
     return null;
   }
   function fieldType(id) { var d = fieldDef(id); return d ? d.type : 'TEXT'; }
@@ -129,7 +148,7 @@
 
   function blankFields() {
     var fields = {};
-    ALL_FIELDS.forEach(function (id) { fields[id] = { value: '', unable: false }; });
+    ALL_FIELDS.concat(CONTROL_IDS).forEach(function (id) { fields[id] = { value: '', unable: false }; });
     return fields;
   }
   // 复核页默认提交快照（示例患者甲 72 岁 · 70–79 岁：STT-A 节点 100 秒、STT-B 节点 240 秒；B 正式 252 秒 ≥ 240 秒）
@@ -376,6 +395,9 @@
     PHASES: PHASES,
     FIELDS: FIELDS,
     ALL_FIELDS: ALL_FIELDS,
+    CONTROLS: CONTROLS,
+    whenOf: whenOf,
+    controlledBy: controlledBy,
     BOARDS: BOARDS,
     SHAPE_NAME: SHAPE_NAME,
     shapeName: shapeName,

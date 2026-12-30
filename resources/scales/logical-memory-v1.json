@@ -4,6 +4,17 @@
   "ruleVersion": "ad-course-logical-memory-v1",
   "fields": [
     {
+      "id": "logical_memory.immediate.administered",
+      "label": "即时回忆·是否施测",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "21",
+        "item": "即时回忆"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
       "id": "logical_memory.immediate.spoken",
       "label": "即时回忆·实际复述",
       "source": {
@@ -13,7 +24,11 @@
       },
       "type": "TEXT",
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "logical_memory.immediate.administered",
+        "value": true
+      }
     },
     {
       "id": "logical_memory.immediate.story_01.score",
@@ -490,6 +505,17 @@
       "requiresAssess": true
     },
     {
+      "id": "logical_memory.delayed.administered",
+      "label": "延时回忆（30分钟后）·是否施测",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "22",
+        "item": "延时回忆（30分钟后）"
+      },
+      "type": "BOOLEAN",
+      "requiresAssess": true
+    },
+    {
       "id": "logical_memory.delayed.spoken",
       "label": "延时回忆（30分钟后）·实际复述",
       "source": {
@@ -499,7 +525,11 @@
       },
       "type": "TEXT",
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "logical_memory.delayed.administered",
+        "value": true
+      }
     },
     {
       "id": "logical_memory.delayed.story_01.score",

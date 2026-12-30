@@ -145,7 +145,7 @@
   }
 
   var state = freshState();
-  var api = { loading: false, error: '', notFound: false, ctx: null, config: null, record: null, lastSubmissionId: '' };
+  var api = { loading: false, error: '', notFound: false, ctx: null, config: null, controlOf: {}, record: null, lastSubmissionId: '' };
   var apiWriting = false;
   var voiceRecordings = {}; // 患者端语音录制中的临时状态（不持久化）
 
@@ -319,7 +319,13 @@
     return !!acc.canWrite;
   }
   function isPatientFieldId(fieldId) {
-    return /\.(initial_answer|cue_attempts|recognition_answer)$/.test(fieldId);
+    // 控制项（是否实际给予提示 / 是否实际施测选择辨认）与患者内容同属患者端记录
+    return /\.(initial_answer|cue_attempts|recognition_answer|cue_given|recognition_given)$/.test(fieldId);
+  }
+  // 复用 /configuration 返回的 displayCondition.fieldId（控制字段），缺配置时回退到 bnt-v1 控制项 ID
+  function controlIdFor(dependentId, fallback) {
+    if (API && api.controlOf && api.controlOf[dependentId]) return api.controlOf[dependentId];
+    return fallback;
   }
   function fieldEditable(fieldId) {
     if (!canWrite()) return false;
@@ -417,6 +423,9 @@
         type: 'info',
         text: '语音转文字（预留 STT 接口）：已将示例转写填入对应填空，可继续用键盘修改；患者语音 ' + v.name + ' 已保存（原型演示）。'
       };
+      if (rec && rec.blob && window.COMPLEX_ATTACHMENT) {
+        window.COMPLEX_ATTACHMENT.attachVoice(rec.blob, v.name, function (fb) { state.feedback = fb; }, render);
+      }
       render();
     });
   }
@@ -559,6 +568,12 @@
       var fds = item.fields;
       if (f.initialUnable) changes.push(entry(fds.initial, 'UNABLE_TO_COMPLETE', null));
       else if (String(f.initial || '').trim()) changes.push(entry(fds.initial, 'ANSWERED', String(f.initial).trim()));
+      // 显示条件控制项（bnt-v1 追加布尔字段）：是否实际给予提示 / 是否实际施测选择辨认
+      var cueControl = controlIdFor(fds.cue, fds.cueGiven);
+      var recControl = controlIdFor(fds.recognition, fds.recognitionGiven);
+      if (f.cueNeed === 'yes' || f.cueNeed === 'no') {
+        changes.push(entry(cueControl, 'ANSWERED', f.cueNeed === 'yes'));
+      }
       if (f.cueNeed === 'yes') {
         if (f.cueUnable) changes.push(entry(fds.cue, 'UNABLE_TO_COMPLETE', null));
         else {
@@ -567,6 +582,9 @@
         }
       } else if (cueHasContent(f)) {
         hidden.push(fds.cue);
+      }
+      if (f.recognitionNeed === 'yes' || f.recognitionNeed === 'no') {
+        changes.push(entry(recControl, 'ANSWERED', f.recognitionNeed === 'yes'));
       }
       if (f.recognitionNeed === 'yes') {
         if (f.recognitionUnable) changes.push(entry(fds.recognition, 'UNABLE_TO_COMPLETE', null));
@@ -819,6 +837,9 @@
     var initialEd = fieldEditable(item.fields.initial);
     var cueEd = fieldEditable(item.fields.cue);
     var recEd = fieldEditable(item.fields.recognition);
+    // 显示条件控制项（是否实际给予提示 / 是否实际施测选择辨认）：患者端可改，评分端只读
+    var cueCtrlEd = fieldEditable(controlIdFor(item.fields.cue, item.fields.cueGiven));
+    var recCtrlEd = fieldEditable(controlIdFor(item.fields.recognition, item.fields.recognitionGiven));
     var judgeEd = fieldEditable(item.fields.judgement);
     var card = item.card || {};
     var warnCard = card.status && card.status.indexOf('已目视核对') !== 0;
@@ -872,8 +893,8 @@
       '<div class="mmse-answer-line bnt-cue-tier-line">' +
       '<span class="mmse-score-label">是否需要提示 1（原表提示词）</span>' +
       '<div class="mmse-segmented" role="radiogroup" aria-label="' + escapeHtml(noText + ' 是否需要提示 1') + '">' +
-      '<label class="mmse-seg"><input type="radio" name="' + cueNeedName + '" data-role="cue-need" data-item="' + no + '" value="yes"' + (cueNeed === 'yes' ? ' checked' : '') + (cueEd ? '' : ' disabled') + '>需要</label>' +
-      '<label class="mmse-seg"><input type="radio" name="' + cueNeedName + '" data-role="cue-need" data-item="' + no + '" value="no"' + (cueNeed === 'no' ? ' checked' : '') + (cueEd ? '' : ' disabled') + '>不需要</label>' +
+      '<label class="mmse-seg"><input type="radio" name="' + cueNeedName + '" data-role="cue-need" data-item="' + no + '" value="yes"' + (cueNeed === 'yes' ? ' checked' : '') + (cueCtrlEd ? '' : ' disabled') + '>需要</label>' +
+      '<label class="mmse-seg"><input type="radio" name="' + cueNeedName + '" data-role="cue-need" data-item="' + no + '" value="no"' + (cueNeed === 'no' ? ' checked' : '') + (cueCtrlEd ? '' : ' disabled') + '>不需要</label>' +
       '</div></div>';
     if (cueNeed === '') {
       html += '<p class="hint">请选择是否需要提示 1（需要 / 不需要）；选择「需要」后显示第 1 层原表提示词与作答。</p>';
@@ -932,8 +953,8 @@
       '<span class="mmse-answer-kind" style="margin:0">选择辨认 · ' + escapeHtml(item.fields.recognition) + (HAS_SCORE ? ' · 患者端只读' : '') + '</span>' +
       '<span class="mmse-score-label">是否需要选择辨认</span>' +
       '<div class="mmse-segmented" role="radiogroup" aria-label="' + escapeHtml(noText + ' 是否需要选择辨认') + '">' +
-      '<label class="mmse-seg"><input type="radio" name="' + recNeedName + '" data-role="recognition-need" data-item="' + no + '" value="yes"' + (recNeed === 'yes' ? ' checked' : '') + (recEd ? '' : ' disabled') + '>需要</label>' +
-      '<label class="mmse-seg"><input type="radio" name="' + recNeedName + '" data-role="recognition-need" data-item="' + no + '" value="no"' + (recNeed === 'no' ? ' checked' : '') + (recEd ? '' : ' disabled') + '>不需要</label>' +
+      '<label class="mmse-seg"><input type="radio" name="' + recNeedName + '" data-role="recognition-need" data-item="' + no + '" value="yes"' + (recNeed === 'yes' ? ' checked' : '') + (recCtrlEd ? '' : ' disabled') + '>需要</label>' +
+      '<label class="mmse-seg"><input type="radio" name="' + recNeedName + '" data-role="recognition-need" data-item="' + no + '" value="no"' + (recNeed === 'no' ? ' checked' : '') + (recCtrlEd ? '' : ' disabled') + '>不需要</label>' +
       '</div>' +
       (recNeed === 'yes' ? '<label class="mmse-unable"><input type="checkbox" data-role="recognition-unable" data-item="' + no + '"' + (f.recognitionUnable ? ' checked' : '') + (recEd ? '' : ' disabled') + '> 无法完成</label>' : '') +
       '</div>';
@@ -1683,9 +1704,16 @@
         if (a.answerState === 'ANSWERED' && a.value != null) f.initial = String(a.value);
         else if (a.answerState === 'UNABLE_TO_COMPLETE') f.initialUnable = true;
       }
+      // 显示条件控制项：读取 bnt.item_NN.cue_given / recognition_given（ANSWERED true/false）→ yes/no
+      var ctrlCueId = controlIdFor(item.fields.cue, item.fields.cueGiven);
+      var ctrlRecId = controlIdFor(item.fields.recognition, item.fields.recognitionGiven);
+      var cg = ans[ctrlCueId];
+      if (cg && cg.answerState === 'ANSWERED' && typeof cg.value === 'boolean') f.cueNeed = cg.value ? 'yes' : 'no';
+      var rg = ans[ctrlRecId];
+      if (rg && rg.answerState === 'ANSWERED' && typeof rg.value === 'boolean') f.recognitionNeed = rg.value ? 'yes' : 'no';
       var c = ans[item.fields.cue];
-      if (c && c.answerState !== 'UNANSWERED') {
-        f.cueNeed = 'yes';
+      if (c && c.answerState !== 'UNANSWERED' && c.answerState !== 'NOT_APPLICABLE') {
+        if (f.cueNeed === '') f.cueNeed = 'yes'; // 旧记录无控制项时回退到按内容判断
         if (c.answerState === 'UNABLE_TO_COMPLETE') f.cueUnable = true;
         else if (Array.isArray(c.value)) {
           f.cues = c.value.map(function (v) {
@@ -1697,8 +1725,8 @@
         if (f.cues.length === 0) f.cues = defaultCues(item);
       }
       var r = ans[item.fields.recognition];
-      if (r && r.answerState !== 'UNANSWERED') {
-        f.recognitionNeed = 'yes';
+      if (r && r.answerState !== 'UNANSWERED' && r.answerState !== 'NOT_APPLICABLE') {
+        if (f.recognitionNeed === '') f.recognitionNeed = 'yes';
         if (r.answerState === 'UNABLE_TO_COMPLETE') f.recognitionUnable = true;
         else if (r.value != null) f.recognition = String(r.value);
       }
@@ -1732,6 +1760,15 @@
     ]).then(function (res) {
       api.config = res[0];
       api.record = res[1];
+      // 复用 /configuration 的 displayCondition：记录条件字段 → 控制字段（bnt-v1 的 cue_given / recognition_given）
+      api.controlOf = {};
+      var cfgFields = res[0] && res[0].fields;
+      if (Array.isArray(cfgFields)) {
+        cfgFields.forEach(function (cf) {
+          var dc = cf && cf.displayCondition;
+          if (cf && cf.fieldId && dc && dc.fieldId) api.controlOf[cf.fieldId] = dc.fieldId;
+        });
+      }
       var rec = res[1];
       api.ctx = {
         effectiveActions: rec.effectiveActions || [],

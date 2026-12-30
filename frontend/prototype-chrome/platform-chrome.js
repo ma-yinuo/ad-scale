@@ -152,12 +152,16 @@
     }).observe(topbar, { childList: true, subtree: true })
   }
 
-  // ---------- 模拟患者问卷一键填入：患者版（mmse-form-patient.html）与医生评分版（mmse-form-scored.html） ----------
+  // ---------- 模拟患者问卷一键填入：仅 MMSE 患者版（mmse-form-patient.html）与医生评分版（mmse-form-scored.html） ----------
+  // T-028 复杂表页面沿用 data-patient-final / data-variant 标记，但不使用 MMSE 模拟问卷预填
+  function isMmsePrototypePage() {
+    return window.location.pathname.indexOf('/mmse-prototype/mmse-') === 0
+  }
   function isPatientForm() {
-    return document.body.dataset.patientFinal === '1'
+    return isMmsePrototypePage() && document.body.dataset.patientFinal === '1'
   }
   function isScoredForm() {
-    return document.body.dataset.variant === 'scored' && !isPatientForm()
+    return isMmsePrototypePage() && document.body.dataset.variant === 'scored' && !isPatientForm()
   }
   function setQuestionnaireStatus(text) {
     var el = document.getElementById('sim-questionnaire-status')

@@ -268,6 +268,16 @@
   // 字段是否有值（与后端 MmseFields.Field.accepts / validText 口径一致）：
   // TEXT（施测观察）须去除首尾空白后非空（空字符串或纯空白视为未填 UNANSWERED，不发送 ANSWERED 空白文本）；
   // INTEGER 的 0（0 秒／0 次）是有效已答，与未填分开。
+  // ---------- T-028 显示条件（when）：仅在真实接口模式（recordId）按配置显隐 ----------
+  function whenOf(id) { return D.whenOf ? D.whenOf(id) : null; }
+  function fieldApplicable(id) {
+    if (!API) return true;
+    var w = whenOf(id);
+    if (!w) return true;
+    var f = state.fields[w.fieldId];
+    if (!f || f.unable) return false;
+    return w.value === true ? (f.value === true || f.value === 'true') : String(f.value) === String(w.value);
+  }
   function fieldHasValue(id, value) {
     if (value == null) return false;
     if (D.fieldType(id) === 'TEXT') return String(value).trim() !== '';
@@ -621,7 +631,26 @@
       '<div class="stt-board-wrap">' + D.boardSvg(phase.board, { path: path }) + '</div>' +
       '<p class="stt-trace-note">' + escapeHtml(traceNote) + '</p></div>';
   }
+  // 阶段控制项：是否施测（BOOLEAN，stt-v1 追加字段）；改为未施测时旧值保存后由服务端置 NOT_APPLICABLE
+  function controlToggleHtml(controlId) {
+    if (!API) return '';
+    var def = D.fieldDef(controlId);
+    if (!def) return '';
+    var f = state.fields[controlId];
+    var editable = canEditField(controlId) && f && !f.unable;
+    var on = f && (f.value === true || f.value === 'true');
+    var off = f && (f.value === false || f.value === 'false');
+    var name = 'ctl-' + controlId.replace(/[^a-z0-9-]/gi, '-');
+    var dis = editable ? '' : ' disabled';
+    return '<div class="stt-field-row stt-control-row" data-control-row="' + escapeHtml(controlId) + '">' +
+      '<span class="stt-answer-kind">' + escapeHtml(def.label || controlId) + '</span>' +
+      '<span class="stt-seg" role="radiogroup" aria-label="' + escapeHtml(def.label || controlId) + '">' +
+      '<label><input type="radio" name="' + name + '" value="true" data-control-field="' + escapeHtml(controlId) + '"' + (on ? ' checked' : '') + dis + '> 已施测</label>' +
+      '<label><input type="radio" name="' + name + '" value="false" data-control-field="' + escapeHtml(controlId) + '"' + (off ? ' checked' : '') + dis + '> 未施测</label>' +
+      '</span></div>';
+  }
   function secondsRowHtml(phase) {
+    if (!fieldApplicable(phase.secondsField)) return '';
     var id = phase.secondsField;
     var f = state.fields[id];
     var editable = canEditField(id);
@@ -638,6 +667,7 @@
   }
   function promptRowHtml(phase) {
     if (!phase.promptField) return '';
+    if (!fieldApplicable(phase.promptField)) return '';
     var id = phase.promptField;
     var f = state.fields[id];
     var editable = canEditField(id);
@@ -653,6 +683,7 @@
       '</div>' + fieldErrorHtml(id);
   }
   function observationRowHtml(phase) {
+    if (!fieldApplicable(phase.observationField)) return '';
     var id = phase.observationField;
     var f = state.fields[id];
     var editable = canEditField(id);
@@ -670,6 +701,7 @@
       '<div class="stt-phase-head"><h3 id="stt-phase-' + phase.id + '-title"><span class="question-index">' + phase.step + '</span>' + escapeHtml(phase.title) + '</h3>' +
       '<span class="hint code">' + escapeHtml(phase.secondsField) + (phase.promptField ? ' · ' + escapeHtml(phase.promptField) : '') + ' · ' + escapeHtml(phase.observationField) + '</span></div>' +
       '<div class="stt-phase-body">' +
+      controlToggleHtml(phase.administeredField) +
       '<div class="stt-instruction"><div class="row between"><p><b>指导语：</b>' + escapeHtml(D.INSTRUCTIONS[phase.id]) + '</p>' +
       '<button type="button" class="link" data-action="speak-instruction" data-phase="' + phase.id + '">朗读指导语</button></div>' +
       (phase.promptField ? '<p class="hint">' + escapeHtml(D.PROMPT_NOTE) + '</p>' : '') + '</div>' +
@@ -972,6 +1004,7 @@
     return (API && apiOccurrence[id]) ? apiOccurrence[id] : 'default';
   }
   function displayToApi(id, value) {
+    if (D.fieldType(id) === 'BOOLEAN') return value === true || value === 'true';
     if (D.fieldType(id) === 'INTEGER') return Number(value);
     return String(value == null ? '' : value);
   }
@@ -982,6 +1015,12 @@
     if (!f) return null;
     var occ = occurrenceFor(id);
     if (f.unable) return { fieldId: id, occurrenceKey: occ, answerState: 'UNABLE_TO_COMPLETE', value: null };
+    // T-028 控制项（BOOLEAN）：已施测/未施测以 ANSWERED 布尔提交
+    if (D.fieldType(id) === 'BOOLEAN') {
+      if (f.value === true || f.value === 'true') return { fieldId: id, occurrenceKey: occ, answerState: 'ANSWERED', value: true };
+      if (f.value === false || f.value === 'false') return { fieldId: id, occurrenceKey: occ, answerState: 'ANSWERED', value: false };
+      return { fieldId: id, occurrenceKey: occ, answerState: 'UNANSWERED', value: null };
+    }
     if (f.value !== '' && f.value != null) {
       var v = displayToApi(id, f.value);
       if (D.fieldType(id) === 'TEXT') {
@@ -997,6 +1036,8 @@
     var changes = [];
     Object.keys(state.fields).forEach(function (id) {
       if (!apiEditable[id]) return;
+      // T-028 显示条件：未施测阶段的条件字段不发送（服务端 applyConditions 把旧值降为 NOT_APPLICABLE）
+      if (!fieldApplicable(id)) return;
       var cur = entryFor(id, state.fields[id]);
       var old = entryFor(id, state.savedFields ? state.savedFields[id] : null);
       if (!apiEntriesEqual(cur, old)) changes.push(cur);
@@ -1041,7 +1082,7 @@
       var f = fields[entry.fieldId];
       if (entry.answerState === 'UNABLE_TO_COMPLETE') { f.unable = true; f.value = ''; }
       else if (entry.answerState === 'ANSWERED' && entry.value != null) {
-        f.value = String(entry.value);
+        f.value = typeof entry.value === 'boolean' ? entry.value : String(entry.value);
         f.unable = false;
       }
     });
@@ -1076,6 +1117,8 @@
         '\n\nRESPONSE 200\n' + JSON.stringify(result, null, 2);
       state.feedback = { type: 'ok', text: '草稿已保存：revision → ' + state.revision + '。' };
       state.invalid = [];
+      // 保存后重新读取详情：同步服务端 applyConditions 产生的 NOT_APPLICABLE 旧值与最新 editableFieldIds
+      return loadApiRecord();
     }).catch(apiFail).finally(function () {
       apiWriting = false;
       render();
@@ -1461,6 +1504,25 @@
     var el = ev.target;
     if (!el || !el.dataset) return;
     if (el.id === 'demo-account') { switchAccount(el.value); return; }
+    if (el.dataset.controlField) {
+      // T-028 显示条件控制项：是否施测该阶段
+      var cid = el.dataset.controlField;
+      if (!canEditField(cid)) return;
+      var cf = state.fields[cid];
+      if (!cf) return;
+      cf.value = el.value === 'true';
+      cf.unable = false;
+      if (cf.value === false && D.controlledBy) {
+        D.controlledBy(cid).forEach(function (dep) {
+          var df = state.fields[dep];
+          if (df) { df.value = ''; df.unable = false; }
+        });
+      }
+      state.dirty = true;
+      removeInvalid(cid);
+      render();
+      return;
+    }
     if (el.dataset.phaseUnable) {
       if (!PATIENT) return;
       setPhaseUnable(el.dataset.phaseUnable, el.checked);

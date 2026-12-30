@@ -68,9 +68,9 @@
 5. **词语流畅性 1 分钟计时器**：计时器为本地 UI；开始录音自动计时、重新录音重置计时。评分端与复核端只展示一段患者录音及转写（`period_1..4.words` 仍在配置中存在，但当前界面隐藏，未写入；`fluency.count`／`fluency.score` 正常写入）。如后续要求保留原表四时段记录，可恢复这四个字段的录入。
 6. **延迟回忆多选提示**：患者端选择结果存本机 `moca-t005-choice-selections-v1`，并同步写入配置字段 `recall.choice.word_0X.mark`（`正确`／`错误`）；评分端/复核端将五道患者选择题静态显示（选中项高亮）后跟逐题判断正误（即该 `CHOICE` 字段）。跨设备时只有 `word_0X.mark` 随快照回传，静态选项会显示「患者未作答」。
 7. **复核报告扩展**：评分复核情况、认知能力分析、综合复核意见、后续建议、复核人员签字（手写板）、提交历史与审计轨迹为原型报告展示，不进入后端请求；复核 POST 仍只发送 `expectedRevision`、`decision`、退回时 `reason`。
-8. **本地演示字段完整度检查**：演示模式用 `PATIENT_REQUIRED_FIELDS`（27 项）／`SCORED_REQUIRED_FIELDS`（53 项）做提交前提示；真实接口模式不以此拦截，交由后端校验并展示 422 `fieldErrors`。当前 `moca-b-v1.json` 的 97 个字段无 `required`／`when` 配置；待 T-023／T-028 下发带 `displayCondition` 的复杂表条件字段后，再按 `configuration.fields[].displayCondition` 接入显隐与适用性（T-028 说明中的 MoCA-B 33 个条件字段当前配置中尚未出现，待核对同步）。
+8. **本地演示字段完整度检查**：演示模式用 `PATIENT_REQUIRED_FIELDS`（27 项）／`SCORED_REQUIRED_FIELDS`（53 项）做提交前提示；真实接口模式不以此拦截，交由后端校验并展示 422 `fieldErrors`。**T-028 显示条件已落地**：`moca-b-v1.json` 追加 18 个控制项（`recall.{immediate_1,immediate_2,free,category,choice}.administered`、`recall.{category,choice}.word_0X.prompted`、`attention.white.administered`、`attention.black.row_1/row_2.presented`）与 33 条源字段 `when`，并补齐 80 个 `required` 源字段（配置共 115 字段）；`assets/moca-data.js` 的 `FIELDS` 已同步为 115 字段（含 `when`／`required`），真实接口模式按 `when` 显隐（`fieldApplicable`），保存时只发送满足条件的字段并携带布尔控制项，保存后重读详情同步 `NOT_APPLICABLE` 旧值；演示模式保持全量展示不回归。自测见 `tests/test-conditions.mjs`（23 项中 MoCA-B 10 项）。
 9. **图卡资源**：`moca-animal-1..4.png`、`moca-overlap.png`、`moca-attention-white.png`、`moca-attention-black-1/2.png` 从 `3.量表MoCA模板.pdf` 第 1 页裁剪；连线图按 `1_AD临床前期SCD筛查量表-基线期-加上情景选择题.pdf` p30 H15 正立方向以 SVG 还原。均为静态原型素材，无后端字段。
-10. **前端路由接入**：`frontend/src/pages/forms/ScalePage.vue` 目前仅把 MMSE 记录重定向到原型页；MoCA-B 页面接受同一套查询参数（`recordId`／`patientId`／`assessedAt`／`submissionId`），后续可沿用相同重定向方式接入，本轮未修改前后端业务代码。
+10. **前端路由接入**：`frontend/src/pages/forms/ScalePage.vue` 与 `frontend/src/router/mmsePrototype.ts` 的 `scalePrototypeUrl` 已按量表前缀把 MMSE 与 T-028 九张复杂表（AVLT、BNT、MoCA-B、VFT、LOGICAL-MEMORY、STT、MES、CDR、ADAS-Cog）重定向到对应三端原型页（患者端／评分端／复核端按状态与权限选择），`frontend/vite.config.ts` 同步服务/复制全部复杂表原型页并注入平台外壳（仅 MMSE 页保留模拟患者问卷预填）。
 
 ## 五、验证
 

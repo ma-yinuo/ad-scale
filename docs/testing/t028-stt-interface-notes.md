@@ -9,7 +9,8 @@
   - `stt.a.practice.elapsed_seconds`、`stt.a.test.elapsed_seconds`、`stt.b.practice.elapsed_seconds`、`stt.b.test.elapsed_seconds`：`INTEGER` 0–86400（`publicCode` `a_practice_elapsed`／`a_test_elapsed`／`b_practice_elapsed`／`b_test_elapsed`，`publicValueType: duration`，`requiresAssess=true`、`allowUnable=true`）；
   - `stt.b.practice.prompt_count`、`stt.b.test.prompt_count`：`INTEGER` 0–999（`requiresAssess=true`、`allowUnable=true`）；
   - `stt.a.practice.observation`、`stt.a.test.observation`、`stt.b.practice.observation`、`stt.b.test.observation`：`TEXT`（`requiresAssess=true`、`allowUnable=true`）。
-  - 全部 10 字段无 `required`、无 `when`（条件）、无 `occurrences`（实例键均为 `default`）、无 `maxLength`、无 `points`；`ScaleRules.derive` 对 STT 不产生派生字段，STT **不计分**。
+  - 全部 10 字段无 `required`、无 `occurrences`（实例键均为 `default`）、无 `maxLength`、无 `points`；`ScaleRules.derive` 对 STT 不产生派生字段，STT **不计分**。
+  - **T-028 显示条件（已落地）**：STT 配置追加 4 个阶段控制项 `stt.{a,b}.{practice,test}.administered`（BOOLEAN，无 `publicCode`、非字典源字段），10 个源字段各配 `when: {fieldId: <阶段控制项>, value: true}`（配置共 10 + 4 = 14 字段）；评分端在真实接口模式渲染「已施测/未施测」控制项，未施测阶段的耗时/提示次数/观察字段隐藏且不发送，改选已施测后显示并写入 `changes`（`tests/test-conditions.mjs` STT 7 项通过）。
 - **写入分组按后端 `MmseFields.Field.score()` 判定**（仅 `SCORE`／`RATING`／`DERIVED` 走 `scoreChanges`）：STT 的 10 个字段都不是评分类型，**全部经 `changes` 写入**，不走 `scoreChanges`（若把 STT 字段放进 `scoreChanges`，后端 `validateChanges` 返回 422「字段不可在该分组写入」）。这与 `check_t017_mysql.py` 的 STT 用例一致（`patch(doctor, "STT", 0, [entry("stt.a.practice.elapsed_seconds", 12), …])`，经 `changes` 写入并由记录详情 `answers` 回读）。
 - 权限：10 个字段 `requiresAssess=true` → 后端 `canWrite` 要求 `ASSESS` 与字段授权；写失败返回 `403 FORBIDDEN`；`effectiveActions` 含 `ASSESS`／`SUBMIT`／`REVIEW` 按状态与授权下发；`editableFieldIds` 逐字段控制输入框与按钮。
 - 本轮按复杂量表「空值」口径逐项核对并修正了 `TEXT`（施测观察）空白与长度归一化、`occurrenceKey` 取配置、以及 `0` 值与 `UNANSWERED`／`UNABLE_TO_COMPLETE` 的区分（见第三节）。
