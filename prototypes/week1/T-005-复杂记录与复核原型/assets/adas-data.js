@@ -138,6 +138,156 @@
     { key: 'finger_little', word: '小指', prompt: '手指命名' }
   ];
 
+  // ---------- 患者端第 2 项命名：12 个物品示意图 + 5 个手指高亮图（离线 SVG，不依赖外部图片） ----------
+  // 说明：患者端题卡不得出现目标名称；SVG 的 aria-label 统一为“物品图片/手指示意图”，不泄露答案。
+  var NAMING_SVGS = {
+    flower: '<svg viewBox="0 0 200 160" role="img" aria-label="物品图片">' +
+      '<rect width="200" height="160" fill="#f7faf5"/>' +
+      '<path d="M100 150 C100 122 100 102 100 82" stroke="#3c8a4a" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M100 122 C80 114 68 120 60 132 C76 136 92 132 100 122Z" fill="#57a95f"/>' +
+      '<path d="M100 110 C120 102 132 108 140 120 C124 124 108 120 100 110Z" fill="#57a95f"/>' +
+      '<g fill="#e9557a"><ellipse cx="100" cy="46" rx="15" ry="22"/>' +
+      '<ellipse cx="72" cy="64" rx="15" ry="22" transform="rotate(-52 72 64)"/>' +
+      '<ellipse cx="82" cy="92" rx="15" ry="22" transform="rotate(-16 82 92)"/>' +
+      '<ellipse cx="118" cy="92" rx="15" ry="22" transform="rotate(16 118 92)"/>' +
+      '<ellipse cx="128" cy="64" rx="15" ry="22" transform="rotate(52 128 64)"/></g>' +
+      '<circle cx="100" cy="74" r="15" fill="#ffd45a"/><circle cx="100" cy="74" r="7" fill="#e8962e"/></svg>',
+    chair: '<svg viewBox="0 0 200 160" role="img" aria-label="物品图片">' +
+      '<rect width="200" height="160" fill="#f8f7f2"/>' +
+      '<rect x="58" y="20" width="16" height="72" rx="5" fill="#a9703f"/>' +
+      '<rect x="126" y="20" width="16" height="72" rx="5" fill="#a9703f"/>' +
+      '<rect x="58" y="40" width="84" height="12" rx="4" fill="#c58a52"/>' +
+      '<rect x="48" y="86" width="104" height="18" rx="6" fill="#b87c47"/>' +
+      '<rect x="48" y="104" width="12" height="42" rx="4" fill="#8f5c33"/>' +
+      '<rect x="140" y="104" width="12" height="42" rx="4" fill="#8f5c33"/>' +
+      '<rect x="68" y="104" width="10" height="34" rx="3" fill="#a9703f"/>' +
+      '<rect x="122" y="104" width="10" height="34" rx="3" fill="#a9703f"/></svg>',
+    whistle: '<svg viewBox="0 0 200 160" role="img" aria-label="物品图片">' +
+      '<rect width="200" height="160" fill="#f5f8fc"/>' +
+      '<path d="M26 70 H118 Q154 70 154 92 Q154 114 118 114 H70 Q26 114 26 92 Z" fill="#b9c6d8" stroke="#58687d" stroke-width="3"/>' +
+      '<rect x="150" y="56" width="36" height="14" rx="4" fill="#c7d2e0" stroke="#58687d" stroke-width="2.5"/>' +
+      '<circle cx="112" cy="92" r="14" fill="#8f9fb4" stroke="#58687d" stroke-width="3"/>' +
+      '<circle cx="112" cy="92" r="6" fill="#e9eff7"/>' +
+      '<circle cx="58" cy="82" r="4" fill="#58687d"/>' +
+      '<path d="M66 50 q24 -20 48 0" stroke="#58687d" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+    pencil: '<svg viewBox="0 0 200 160" role="img" aria-label="物品图片">' +
+      '<rect width="200" height="160" fill="#fbfaf4"/>' +
+      '<g transform="rotate(-28 100 80)">' +
+      '<rect x="44" y="64" width="112" height="30" fill="#f4b323"/>' +
+      '<rect x="44" y="64" width="112" height="7" fill="#ffe58a"/>' +
+      '<rect x="44" y="86" width="112" height="8" fill="#d99a17"/>' +
+      '<polygon points="44,64 44,94 18,79" fill="#f3d9a8"/>' +
+      '<polygon points="18,79 28,73 28,85" fill="#2b2b2f"/>' +
+      '<rect x="156" y="64" width="16" height="30" fill="#c9ced6"/>' +
+      '<path d="M172 64 h8 a6 6 0 0 1 6 6 v18 a6 6 0 0 1 -6 6 h-8 z" fill="#f08a8a"/></g></svg>',
+    rattle: '<svg viewBox="0 0 200 160" role="img" aria-label="物品图片">' +
+      '<rect width="200" height="160" fill="#fdf7f4"/>' +
+      '<rect x="94" y="88" width="12" height="60" rx="6" fill="#a9703f"/>' +
+      '<circle cx="100" cy="64" r="42" fill="#e35b4f" stroke="#b23a31" stroke-width="3"/>' +
+      '<circle cx="100" cy="64" r="30" fill="#f6d7a8" stroke="#c99a5b" stroke-width="2"/>' +
+      '<circle cx="100" cy="64" r="6" fill="#b23a31"/>' +
+      '<circle cx="100" cy="64" r="30" fill="none" stroke="#d7b07a" stroke-width="1.5" stroke-dasharray="4 5"/>' +
+      '<line x1="62" y1="30" x2="38" y2="18" stroke="#7a5a3a" stroke-width="2.5"/>' +
+      '<circle cx="34" cy="16" r="8" fill="#e8c35a" stroke="#a8862e" stroke-width="2"/>' +
+      '<line x1="138" y1="30" x2="162" y2="18" stroke="#7a5a3a" stroke-width="2.5"/>' +
+      '<circle cx="166" cy="16" r="8" fill="#e8c35a" stroke="#a8862e" stroke-width="2"/></svg>',
+    mask: '<svg viewBox="0 0 200 160" role="img" aria-label="物品图片">' +
+      '<rect width="200" height="160" fill="#f8f8f2"/>' +
+      '<path d="M46 42 Q100 18 154 42 Q162 90 100 130 Q38 90 46 42 Z" fill="#f2f2ea" stroke="#8a8f7a" stroke-width="3"/>' +
+      '<ellipse cx="76" cy="70" rx="17" ry="12" fill="#2b2f3a"/>' +
+      '<ellipse cx="124" cy="70" rx="17" ry="12" fill="#2b2f3a"/>' +
+      '<path d="M84 100 Q100 110 116 100" stroke="#8a8f7a" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M46 46 L24 34 M154 46 L176 34" stroke="#c0894a" stroke-width="4" stroke-linecap="round"/>' +
+      '<ellipse cx="100" cy="54" rx="6" ry="3" fill="#d9cfae"/></svg>',
+    scissors: '<svg viewBox="0 0 200 160" role="img" aria-label="物品图片">' +
+      '<rect width="200" height="160" fill="#f5f7fb"/>' +
+      '<line x1="100" y1="78" x2="136" y2="24" stroke="#9aa7b8" stroke-width="7" stroke-linecap="round"/>' +
+      '<line x1="100" y1="78" x2="64" y2="24" stroke="#b6c2d2" stroke-width="7" stroke-linecap="round"/>' +
+      '<circle cx="100" cy="78" r="5" fill="#4d5b6e"/>' +
+      '<path d="M100 78 L68 118" stroke="#4d5b6e" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+      '<path d="M100 78 L132 118" stroke="#4d5b6e" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="58" cy="128" rx="16" ry="12" fill="none" stroke="#4d5b6e" stroke-width="5" transform="rotate(-30 58 128)"/>' +
+      '<ellipse cx="142" cy="128" rx="16" ry="12" fill="none" stroke="#4d5b6e" stroke-width="5" transform="rotate(30 142 128)"/></svg>',
+    comb: '<svg viewBox="0 0 200 160" role="img" aria-label="物品图片">' +
+      '<rect width="200" height="160" fill="#fbf6f2"/>' +
+      '<rect x="40" y="44" width="120" height="24" rx="8" fill="#d9773f"/>' +
+      '<rect x="40" y="44" width="120" height="8" rx="4" fill="#e89360"/>' +
+      '<g stroke="#b35a2a" stroke-width="5" stroke-linecap="round">' +
+      '<line x1="52" y1="68" x2="52" y2="124"/><line x1="62" y1="68" x2="62" y2="124"/>' +
+      '<line x1="72" y1="68" x2="72" y2="124"/><line x1="82" y1="68" x2="82" y2="124"/>' +
+      '<line x1="92" y1="68" x2="92" y2="124"/><line x1="102" y1="68" x2="102" y2="124"/>' +
+      '<line x1="112" y1="68" x2="112" y2="124"/><line x1="122" y1="68" x2="122" y2="124"/>' +
+      '<line x1="132" y1="68" x2="132" y2="124"/><line x1="142" y1="68" x2="142" y2="124"/></g></svg>',
+    wallet: '<svg viewBox="0 0 200 160" role="img" aria-label="物品图片">' +
+      '<rect width="200" height="160" fill="#faf6f1"/>' +
+      '<rect x="38" y="52" width="124" height="72" rx="12" fill="#7b4a2d"/>' +
+      '<rect x="38" y="52" width="124" height="26" rx="12" fill="#935b38"/>' +
+      '<rect x="46" y="86" width="108" height="30" rx="8" fill="#6a3f26"/>' +
+      '<circle cx="140" cy="100" r="7" fill="#e8c35a"/>' +
+      '<rect x="52" y="96" width="52" height="5" rx="2.5" fill="#a56a44"/></svg>',
+    harmonica: '<svg viewBox="0 0 200 160" role="img" aria-label="物品图片">' +
+      '<rect width="200" height="160" fill="#f5f7fb"/>' +
+      '<rect x="28" y="56" width="144" height="48" rx="9" fill="#c9d2df" stroke="#58687d" stroke-width="3"/>' +
+      '<rect x="28" y="56" width="144" height="11" rx="5.5" fill="#e9eff7"/>' +
+      '<g fill="#58687d">' +
+      '<rect x="40" y="76" width="12" height="15" rx="3"/><rect x="56" y="76" width="12" height="15" rx="3"/>' +
+      '<rect x="72" y="76" width="12" height="15" rx="3"/><rect x="88" y="76" width="12" height="15" rx="3"/>' +
+      '<rect x="104" y="76" width="12" height="15" rx="3"/><rect x="120" y="76" width="12" height="15" rx="3"/>' +
+      '<rect x="136" y="76" width="12" height="15" rx="3"/><rect x="152" y="76" width="12" height="15" rx="3"/></g>' +
+      '<rect x="42" y="61" width="116" height="4" rx="2" fill="#9aa7b8"/></svg>',
+    stethoscope: '<svg viewBox="0 0 200 160" role="img" aria-label="物品图片">' +
+      '<rect width="200" height="160" fill="#f5f8fc"/>' +
+      '<path d="M74 38 C74 66 92 76 100 86" stroke="#3f4d63" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+      '<path d="M126 38 C126 66 108 76 100 86" stroke="#3f4d63" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="74" cy="34" r="8" fill="#6b7a90"/><circle cx="126" cy="34" r="8" fill="#6b7a90"/>' +
+      '<path d="M100 86 L100 112" stroke="#3f4d63" stroke-width="6" stroke-linecap="round"/>' +
+      '<circle cx="100" cy="124" r="20" fill="#c9d2df" stroke="#3f4d63" stroke-width="4"/>' +
+      '<circle cx="100" cy="124" r="11" fill="#eef2f8" stroke="#7a879b" stroke-width="2"/></svg>',
+    clip: '<svg viewBox="0 0 200 160" role="img" aria-label="物品图片">' +
+      '<rect width="200" height="160" fill="#f7f8fb"/>' +
+      '<path d="M100 26 L60 122" stroke="#9aa7b8" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M100 26 L140 122" stroke="#b6c2d2" stroke-width="9" stroke-linecap="round"/>' +
+      '<circle cx="100" cy="26" r="8" fill="#58687d"/>' +
+      '<path d="M60 122 Q70 138 84 126" stroke="#58687d" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+      '<path d="M140 122 Q130 138 116 126" stroke="#58687d" stroke-width="6" fill="none" stroke-linecap="round"/></svg>'
+  };
+  var FINGER_INDEX = { finger_thumb: 0, finger_index: 1, finger_middle: 2, finger_ring: 3, finger_little: 4 };
+  var FINGER_CLUES = {
+    finger_thumb: '请说出图中高亮手指（从左到右第 1 根）的名称',
+    finger_index: '请说出图中高亮手指（从左到右第 2 根）的名称',
+    finger_middle: '请说出图中高亮手指（从左到右第 3 根）的名称',
+    finger_ring: '请说出图中高亮手指（从左到右第 4 根）的名称',
+    finger_little: '请说出图中高亮手指（从左到右第 5 根）的名称'
+  };
+  function fingerSvg(index) {
+    var fingers = [
+      { x: 32, y: 66, w: 26, h: 50, rx: 13 },
+      { x: 64, y: 44, w: 24, h: 72, rx: 12 },
+      { x: 94, y: 32, w: 24, h: 84, rx: 12 },
+      { x: 124, y: 40, w: 24, h: 76, rx: 12 },
+      { x: 154, y: 54, w: 22, h: 62, rx: 11 }
+    ];
+    var svg = '<svg viewBox="0 0 204 160" role="img" aria-label="手指示意图">' +
+      '<rect width="204" height="160" fill="#f7f9fc"/>' +
+      '<rect x="28" y="104" width="148" height="50" rx="20" fill="#e7d6c6" stroke="#b9a18c" stroke-width="2"/>' +
+      '<text x="102" y="17" text-anchor="middle" font-size="14" font-weight="700" fill="#254985">高亮：第 ' + (index + 1) + ' 根</text>';
+    fingers.forEach(function (f, i) {
+      var on = i === index;
+      var cx = f.x + f.w / 2;
+      svg += '<rect x="' + f.x + '" y="' + f.y + '" width="' + f.w + '" height="' + f.h + '" rx="' + f.rx + '" fill="' + (on ? '#4b86e8' : '#e7d6c6') + '" stroke="' + (on ? '#1f57b8' : '#b9a18c') + '" stroke-width="' + (on ? 3 : 2) + '"/>';
+      if (on) {
+        svg += '<polygon points="' + (cx - 7) + ',' + (f.y - 12) + ' ' + (cx + 7) + ',' + (f.y - 12) + ' ' + cx + ',' + (f.y - 2) + '" fill="#1f57b8"/>';
+      }
+    });
+    svg += '</svg>';
+    return svg;
+  }
+  function namingSvg(key) {
+    if (NAMING_SVGS[key]) return NAMING_SVGS[key];
+    if (Object.prototype.hasOwnProperty.call(FINGER_INDEX, key)) return fingerSvg(FINGER_INDEX[key]);
+    return '';
+  }
+
   // ---------- 第 3 项：指令（5 步；不正确步骤数 0–5 分） ----------
   var COMMAND_STEPS = [
     { key: 'step1', text: '握拳' },
@@ -284,6 +434,14 @@
   function recallTrialErrorKey(trialKey) { return uiKey('adas.word_recall.trial_errors', trialKey); }
   function recognitionTrialErrorKey(trialKey) { return uiKey('adas.word_recognition.trial_errors', trialKey); }
 
+  // ---------- 患者端作答字段键（本地辅助记录，不进入统一接口；供患者端语音/填空/视频/画图作答） ----------
+  function patientRecallKey(trialKey) { return 'adas.patient.recall.' + trialKey; }
+  function patientNamingKey(itemKey) { return 'adas.patient.naming.' + itemKey; }
+  function patientCommandKey(stepKey) { return 'adas.patient.cmd.' + stepKey; }
+  function patientConstructionKey(figKey) { return 'adas.patient.construction.' + figKey; }
+  var PATIENT_IDEATIONAL_KEY = 'adas.patient.ideational';
+  function patientOrientationKey(qKey) { return 'adas.patient.orient.' + qKey; }
+
   // ---------- 字段定义（官方 20 字段按 occurrence 展开 + 原表中间记录本地辅助字段） ----------
   var UI_DEFS = [];
   function pushDef(def) {
@@ -401,6 +559,53 @@
     });
   });
 
+  // ---------- 患者端作答本地字段（TEXT 回答 / MEDIA 视频 / DRAWING 画图；不进入统一接口 changes） ----------
+  RECALL_TRIALS.forEach(function (trial) {
+    pushDef({
+      id: patientRecallKey(trial.key), fieldId: patientRecallKey(trial.key),
+      label: trial.code + ' 回忆单词（患者作答）', patientLabel: '第 ' + trial.index + ' 试：回忆单词',
+      type: 'TEXT', group: 'word_recall', localOnly: true, patientOnly: true,
+      trialKey: trial.key, trialIndex: trial.index
+    });
+  });
+  NAMING_ITEMS.forEach(function (it, i) {
+    pushDef({
+      id: patientNamingKey(it.key), fieldId: patientNamingKey(it.key),
+      label: '命名第 ' + (i + 1) + ' 题（' + it.word + '·患者作答）', patientLabel: '命名第 ' + (i + 1) + ' 题',
+      type: 'TEXT', group: 'naming', localOnly: true, patientOnly: true,
+      itemKey: it.key, word: it.word, prompt: it.prompt, itemIndex: i
+    });
+  });
+  COMMAND_STEPS.forEach(function (st, i) {
+    pushDef({
+      id: patientCommandKey(st.key), fieldId: patientCommandKey(st.key),
+      label: '指令第 ' + (i + 1) + ' 步视频（患者提交）', patientLabel: '指令第 ' + (i + 1) + ' 步视频',
+      type: 'MEDIA', group: 'commands', localOnly: true, patientOnly: true,
+      stepKey: st.key, stepNo: i + 1, text: st.text
+    });
+  });
+  STRUCT_FIGURES.forEach(function (fig, i) {
+    pushDef({
+      id: patientConstructionKey(fig.key), fieldId: patientConstructionKey(fig.key),
+      label: '结构性练习第 ' + (i + 1) + ' 幅画图（患者作答）', patientLabel: '结构性练习第 ' + (i + 1) + ' 幅画图',
+      type: 'DRAWING', group: 'construction', localOnly: true, patientOnly: true,
+      figKey: fig.key, figNo: fig.no, name: fig.name, shape: fig.shape, rule: fig.rule, figIndex: i + 1
+    });
+  });
+  pushDef({
+    id: PATIENT_IDEATIONAL_KEY, fieldId: PATIENT_IDEATIONAL_KEY,
+    label: '意向性练习视频（患者提交）', patientLabel: '意向性练习视频',
+    type: 'MEDIA', group: 'ideational', localOnly: true, patientOnly: true
+  });
+  ORIENT_QUESTIONS.forEach(function (q, i) {
+    pushDef({
+      id: patientOrientationKey(q.key), fieldId: patientOrientationKey(q.key),
+      label: '定向第 ' + (i + 1) + ' 题：' + q.q, patientLabel: '定向第 ' + (i + 1) + ' 题：' + q.q,
+      type: 'TEXT', group: 'orientation', localOnly: true, patientOnly: true,
+      qKey: q.key, qNo: i + 1, question: q.q, standard: q.std
+    });
+  });
+
   var DEF_BY_ID = {};
   UI_DEFS.forEach(function (d) { DEF_BY_ID[d.id] = d; });
 
@@ -420,23 +625,28 @@
     (GROUPS[d.group] = GROUPS[d.group] || []).push(d.id);
   });
 
-  // 患者端：仅采集受试者可作答的逐词「是／否」（第 1 项 30 项 + 第 7 项 12 目标词×3 试 36 项）
-  var PATIENT_FIELDS = [];
-  RECALL_TRIALS.forEach(function (trial) {
-    for (var i = 1; i <= 10; i++) PATIENT_FIELDS.push(recallResponseKey(trial.key, pad2(i)));
-  });
+  // 患者端必填作答字段（第 1–7 项）：单词回忆 3 试（语音/填空）、命名 17 项、指令 5 条视频、
+  // 结构性练习 4 幅画图、意向性练习 1 条视频、定向 8 问、单词辨认目标词 36 项（第 7 项保留逐词「是／否」）。
+  var PATIENT_REQUIRED_FIELDS = [];
+  RECALL_TRIALS.forEach(function (trial) { PATIENT_REQUIRED_FIELDS.push(patientRecallKey(trial.key)); });
+  NAMING_ITEMS.forEach(function (it) { PATIENT_REQUIRED_FIELDS.push(patientNamingKey(it.key)); });
+  COMMAND_STEPS.forEach(function (st) { PATIENT_REQUIRED_FIELDS.push(patientCommandKey(st.key)); });
+  STRUCT_FIGURES.forEach(function (fig) { PATIENT_REQUIRED_FIELDS.push(patientConstructionKey(fig.key)); });
+  PATIENT_REQUIRED_FIELDS.push(PATIENT_IDEATIONAL_KEY);
+  ORIENT_QUESTIONS.forEach(function (q) { PATIENT_REQUIRED_FIELDS.push(patientOrientationKey(q.key)); });
   RECOGNITION_TRIALS.forEach(function (trial) {
     trial.items.forEach(function (item) {
-      if (item.target) PATIENT_FIELDS.push(recognitionResponseKey(trial.key, item.itemNo));
+      if (item.target) PATIENT_REQUIRED_FIELDS.push(recognitionResponseKey(trial.key, item.itemNo));
     });
   });
-  var PATIENT_REQUIRED_FIELDS = PATIENT_FIELDS.slice();
+  // 患者端可选记录：第 7 项干扰词（仅本地记录、不计分）
   var PATIENT_OPTIONAL_FIELDS = [];
   RECOGNITION_TRIALS.forEach(function (trial) {
     trial.items.forEach(function (item) {
       if (!item.target) PATIENT_OPTIONAL_FIELDS.push(recognitionDistractorKey(trial.key, item.sourceNo));
     });
   });
+  var PATIENT_FIELDS = PATIENT_REQUIRED_FIELDS.concat(PATIENT_OPTIONAL_FIELDS);
 
   // 评分端：12 项人工评分字段为必填核心（其余逐词与轮次错误数为参考辅助，可留空）
   var SCORED_REQUIRED_FIELDS = ITEMS.map(function (it) { return it.field; });
@@ -513,7 +723,22 @@
     return t ? t.items.map(function (it) { return it.word; }).join('，') + '。' : '';
   }
 
-  // ---------- 语音接口预留（与 MMSE / AVLT / MES 模板一致） ----------
+  // ---------- 语音接口预留（与 MMSE / AVLT / MES / BNT 模板一致） ----------
+  // 患者端语音转文字示例转写（后续接 faster-whisper；当前仅用于辅助填空，患者可继续修改）
+  var PATIENT_DEMO_TRANSCRIPTS = {};
+  PATIENT_DEMO_TRANSCRIPTS[patientRecallKey('trial-1')] = '家庭，硬币，铁路，儿童，军队，旗子，皮肤，图书馆，麦子，海洋';
+  PATIENT_DEMO_TRANSCRIPTS[patientRecallKey('trial-2')] = '家庭，硬币，铁路，儿童，军队，旗子，皮肤';
+  PATIENT_DEMO_TRANSCRIPTS[patientRecallKey('trial-3')] = '家庭，硬币，铁路，儿童，军队，旗子，皮肤，图书馆';
+  NAMING_ITEMS.forEach(function (it) { PATIENT_DEMO_TRANSCRIPTS[patientNamingKey(it.key)] = it.word; });
+  PATIENT_DEMO_TRANSCRIPTS[patientOrientationKey('q1')] = '示例患者甲';
+  PATIENT_DEMO_TRANSCRIPTS[patientOrientationKey('q2')] = '12 月';
+  PATIENT_DEMO_TRANSCRIPTS[patientOrientationKey('q3')] = '30 号';
+  PATIENT_DEMO_TRANSCRIPTS[patientOrientationKey('q4')] = '2026 年';
+  PATIENT_DEMO_TRANSCRIPTS[patientOrientationKey('q5')] = '星期三';
+  PATIENT_DEMO_TRANSCRIPTS[patientOrientationKey('q6')] = '冬季';
+  PATIENT_DEMO_TRANSCRIPTS[patientOrientationKey('q7')] = '示例一院';
+  PATIENT_DEMO_TRANSCRIPTS[patientOrientationKey('q8')] = '上午 10 点';
+
   var SPEECH = {
     tts: function (text, onEnd) {
       if (typeof window !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
@@ -542,7 +767,26 @@
       if (typeof window !== 'undefined' && window.speechSynthesis) {
         try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
       }
-    }
+    },
+    // 单词回忆闪现：逐个词朗读（不 cancel 已排队的词，保持每秒 1 词的节奏）
+    speakWord: function (word) {
+      if (typeof window !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
+        try {
+          var utterance = new SpeechSynthesisUtterance(String(word || ''));
+          utterance.lang = 'zh-CN';
+          utterance.rate = 0.85;
+          window.speechSynthesis.speak(utterance);
+          return true;
+        } catch (e) { /* 降级为静音展示 */ }
+      }
+      return false;
+    },
+    // 语音转文字（STT）接口预留：后续接 faster-whisper；当前返回示例转写辅助填空。
+    stt: function (audioBlob, fieldId, callback) {
+      var text = PATIENT_DEMO_TRANSCRIPTS[fieldId] || '';
+      setTimeout(function () { callback(null, text); }, 0);
+    },
+    demoTranscript: function (fieldId) { return PATIENT_DEMO_TRANSCRIPTS[fieldId] || ''; }
   };
 
   // 浏览器本地演示与三页共享用的存储键
@@ -562,6 +806,11 @@
     RECOGNITION_TRIALS: RECOGNITION_TRIALS,
     NAMING_ITEMS: NAMING_ITEMS,
     NAMING_MAP_TEXT: NAMING_MAP_TEXT,
+    NAMING_SVGS: NAMING_SVGS,
+    FINGER_INDEX: FINGER_INDEX,
+    FINGER_CLUES: FINGER_CLUES,
+    namingSvg: namingSvg,
+    fingerSvg: fingerSvg,
     COMMAND_STEPS: COMMAND_STEPS,
     STRUCT_FIGURES: STRUCT_FIGURES,
     STRUCT_SVGS: STRUCT_SVGS,
@@ -591,6 +840,12 @@
     recognitionDistractorKey: recognitionDistractorKey,
     recallTrialErrorKey: recallTrialErrorKey,
     recognitionTrialErrorKey: recognitionTrialErrorKey,
+    patientRecallKey: patientRecallKey,
+    patientNamingKey: patientNamingKey,
+    patientCommandKey: patientCommandKey,
+    patientConstructionKey: patientConstructionKey,
+    PATIENT_IDEATIONAL_KEY: PATIENT_IDEATIONAL_KEY,
+    patientOrientationKey: patientOrientationKey,
     fieldDef: fieldDef,
     fieldType: fieldType,
     fieldLabel: fieldLabel,

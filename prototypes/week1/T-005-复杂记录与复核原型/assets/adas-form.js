@@ -1,8 +1,10 @@
 /* ADAS-Cog（阿尔茨海默病评价量表－认知分表，第 1 套；又称阿尔茨海默病评估量表认知分量表）表单脚本（FE2）。
    两个版本共用本脚本与样式（外壳沿用 mmse-form.css，ADAS 补充样式见 adas-form.css）：
-   - body[data-variant="patient"]：患者端，仅采集受试者可作答的逐词「是／否」——第 1 项单词回忆 3 试×10 词、
-     第 7 项单词辨认 3 试×24 词（目标词 12 项/试写入统一接口，干扰词仅本地记录）；提供「朗读本试单词」（TTS 预留）；
-     第 2–6、8–12 项为医生施测只读说明；不显示评分与总分；
+   - body[data-variant="patient"]：患者端，完成第 1–7 项互动作答——第 1 项单词回忆 3 试（逐词闪现「短视频」，
+     每秒 1 词，展示后画面空白，语音/填空回忆，并自动回写逐词是/否参考）、第 2 项命名（物品/手指图片 + 线索，
+     语音/填空）、第 3 项指令（5 步医生指令 + 朗读 + 上传/录制视频）、第 4 项结构性练习（4 幅图 + 仿 MMSE 2.30 画布）、
+     第 5 项意向性练习（完整指令 + 语音播报 + 视频）、第 6 项定向（仿 MMSE 2.1 格式）、第 7 项单词辨认（保留逐词是/否，
+     目标词写入统一接口、干扰词仅本地记录）；第 8–12 项为医生评估只读说明；不显示评分与总分；
    - body[data-variant="scored"]：评分端（scored），按原表逐项记录：第 1 项 3 试×10 词 是/否 + 每试未能回忆单词数 +
      单词回忆得分；第 2 项 17 项命名对/错（0–5 映射）；第 3 项 5 步指令、第 4 项 4 幅结构图、第 5 项 5 步意向性练习、
      第 6 项 8 问定向；第 7 项 3 试×24 词（12 目标词 + 12 干扰词）是/否 + 每试回答错误目标单词数 + 单词辨认得分；
@@ -230,6 +232,7 @@
     var def = D.fieldDef(id);
     if (!def) return false;
     if (def.type === 'DERIVED') return false;
+    if (PATIENT && patientVoiceSaved(id)) return true;
     return String(f.value == null ? '' : f.value).trim() !== '';
   }
   function requiredFields() { return PATIENT ? D.PATIENT_REQUIRED_FIELDS : D.SCORED_REQUIRED_FIELDS; }
@@ -308,7 +311,7 @@
   function demoSummary(acc) {
     if (acc.key === 'zhang') {
       return PATIENT
-        ? '患者端：仅采集受试者可作答的逐词「是／否」（第 1 项 3 试×10 词、第 7 项 3 试×24 词，目标词写入统一接口、干扰词仅本地记录），含「朗读本试单词」（TTS 预留）；不显示评分与总分。'
+        ? '患者端：第 1 项单词回忆（3 试：点击「朗读本试单词」逐词闪现，展示后画面空白，语音/填空回忆）、第 2 项命名（物品/手指图片 + 线索，语音/填空）、第 3 项指令（5 步医生指令 + 朗读 + 上传/录制视频）、第 4 项结构性练习（4 幅图 + 2.30 式画板）、第 5 项意向性练习（完整指令 + 语音播报 + 视频）、第 6 项定向（仿 MMSE 2.1 格式）、第 7 项单词辨认（保留逐词是/否）；第 8–12 项仅在医生端与复核端展示；不显示评分与总分。'
         : '有效操作 READ / ASSESS / SUBMIT：评分端按 ADAS-Cog 原表逐项记录 12 项分项得分、第 1 项 3 试×10 词与第 7 项 3 试×24 词逐词作答、每轮错误数、第 2–6 项逐项对/错与参考值、第 8–12 项 0–5 选项；派生三轮对照均值、总分与对照总分；暂存草稿并提交复核。';
     }
     if (acc.key === 'staff_mmse') {
@@ -396,25 +399,718 @@
   }
 
   // ---------- 患者端 ----------
+  // 患者端交互状态（仅当前会话，不持久化；回答文字/画图/视频文件名写入 state.fields）
+  var voiceRecordings = {};
+  var voices = {};
+  var mediaInfo = {};
+  var mediaCounter = { video: 0 };
+  var captureDialog = null;
+  var captureState = null;
+  var drawPads = {};
+  var flashDone = {};
+  var presentation = { trialKey: '', index: -1, done: false, timer: null };
+  var MIC_SVG = '<svg class="mmse-wx-mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15z"></path><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3.5M9 20.5h6"></path></svg>';
+  var ALBUM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"></rect><circle cx="8.5" cy="9.5" r="1.6"></circle><path d="M4 16.5l4.8-4.2 3.6 3.2 3-2.6L20 17"></path></svg>';
+  var CAMERA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"></rect><path d="M15.5 10.5l5.5-3v9l-5.5-3z"></path></svg>';
+
+  function patientValue(id) {
+    var f = state.fields[id];
+    return f && f.value != null ? String(f.value) : '';
+  }
+  function patientHasValue(id) { return patientValue(id).trim() !== ''; }
+  function patientVoiceSaved(id) { return !!voices[id]; }
+  function patientAnswered(id) { return patientHasValue(id) || patientVoiceSaved(id); }
+  function patientInvalidAttr(id) { return state.invalid.indexOf(id) >= 0 ? ' aria-invalid="true"' : ''; }
+  function patientInvalidClass(id) { return state.invalid.indexOf(id) >= 0 ? ' is-invalid' : ''; }
+
+  // ----- 患者端语音输入（麦克风录音 + STT 接口预留） -----
+  function stopStream(stream) {
+    if (!stream) return;
+    try { stream.getTracks().forEach(function (track) { track.stop(); }); } catch (e) { /* ignore */ }
+  }
+  function voiceBtnHtml(id) {
+    if (!PATIENT) return '';
+    var recording = !!voiceRecordings[id];
+    var hasVoice = !!voices[id];
+    var label = recording ? '停止录音' : (hasVoice ? '重新录音' : '语音输入');
+    return '<button type="button" class="button mmse-voice-btn mmse-wx-voice-btn adas-voice-btn' + (recording ? ' is-recording' : '') +
+      '" data-action="voice" data-field="' + escapeHtml(id) + '"' + (canEditField(id) ? '' : ' disabled') +
+      ' aria-pressed="' + (recording ? 'true' : 'false') + '">' + MIC_SVG + label + '</button>';
+  }
+  function voicePanelHtml(id) {
+    if (!PATIENT) return '';
+    if (voiceRecordings[id]) {
+      return '<div class="mmse-voice-info mmse-wx-voice adas-voice-info is-recording" role="status">' +
+        '<span class="adas-rec-dot" aria-hidden="true"></span>正在录音… 请说出您的回答，完成后点击「停止录音」。</div>';
+    }
+    var v = voices[id];
+    if (!v) return '';
+    return '<div class="mmse-voice-info mmse-wx-voice adas-voice-info">' +
+      '<span class="adas-answer-kind">语音识别（STT 接口预留，当前为示例转写）</span>' +
+      (v.url ? '<audio class="mmse-wx-voice-audio" controls preload="none" src="' + escapeHtml(v.url) + '"></audio>' : '') +
+      '<p class="mmse-stt-text">' + escapeHtml(v.transcript || '正在识别…') + '</p>' +
+      (canEditField(id) ? '<div class="row"><button type="button" class="link" data-action="voice-clear" data-field="' + escapeHtml(id) + '">清除录音</button></div>' : '') +
+      '</div>';
+  }
+  function finishVoice(id) {
+    var f = state.fields[id];
+    var rec = voiceRecordings[id];
+    delete voiceRecordings[id];
+    if (!f) { render(); return; }
+    var blob = rec && rec.blob ? rec.blob : null;
+    var url = '';
+    if (blob) { try { url = URL.createObjectURL(blob); } catch (e) { url = ''; } }
+    var v = { url: url, name: 'adas-patient-voice-' + safeId(id) + '.webm', source: blob ? '录音' : '模拟录音', transcript: '' };
+    voices[id] = v;
+    D.SPEECH.stt(blob, id, function (err, text) {
+      if (voices[id] !== v) return;
+      v.transcript = text || '';
+      if (text && state.fields[id] === f) {
+        f.value = text;
+        state.dirty = true;
+        removeInvalid(id);
+        if (id.indexOf('adas.patient.recall.') === 0) syncRecallDerived(id.slice('adas.patient.recall.'.length));
+      }
+      state.feedback = {
+        type: 'info',
+        text: '语音转文字（STT 接口预留，当前为示例转写）：已记录到「' + patientLabel(id) + '」，可继续用键盘修改；' +
+          (blob ? '录音 ' + v.name + ' 已保存。' : '未获得有效录音，已按模拟录音处理。')
+      };
+      render();
+    });
+  }
+  function toggleVoice(id) {
+    if (!PATIENT || !canEditField(id)) return;
+    if (voiceRecordings[id]) {
+      var active = voiceRecordings[id];
+      if (active.mediaRecorder && active.mediaRecorder.state !== 'inactive') {
+        try { active.mediaRecorder.stop(); } catch (e) { stopStream(active.stream); finishVoice(id); }
+      } else {
+        stopStream(active.stream);
+        finishVoice(id);
+      }
+      return;
+    }
+    D.SPEECH.cancel();
+    voiceRecordings[id] = { stream: null, mediaRecorder: null, chunks: [], blob: null };
+    render();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      // 无麦克风环境：降级为模拟录音，仍通过预留 STT 接口给出示例转写辅助填空
+      finishVoice(id);
+      return;
+    }
+    voiceRecordings[id].pending = true;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      if (!voiceRecordings[id]) { stopStream(stream); return; }
+      var chunks = [];
+      var recorder;
+      try { recorder = new MediaRecorder(stream); } catch (e) {
+        stopStream(stream);
+        finishVoice(id);
+        return;
+      }
+      recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+      recorder.onstop = function () {
+        stopStream(stream);
+        var blob = null;
+        try { blob = chunks.length ? new Blob(chunks, { type: chunks[0].type || 'audio/webm' }) : null; } catch (e) { blob = null; }
+        if (voiceRecordings[id]) voiceRecordings[id].blob = blob;
+        finishVoice(id);
+      };
+      voiceRecordings[id] = { stream: stream, mediaRecorder: recorder, chunks: chunks, blob: null };
+      try { recorder.start(); } catch (e) {
+        stopStream(stream);
+        finishVoice(id);
+      }
+    }).catch(function () {
+      // 未获得麦克风权限：保留键盘填写，使用示例转写辅助
+      finishVoice(id);
+    });
+  }
+  function clearVoice(id) {
+    var rec = voiceRecordings[id];
+    if (rec) {
+      delete voiceRecordings[id];
+      if (rec.mediaRecorder && rec.mediaRecorder.state !== 'inactive') {
+        try { rec.mediaRecorder.onstop = null; rec.mediaRecorder.stop(); } catch (e) { /* ignore */ }
+      }
+      stopStream(rec.stream);
+    }
+    var v = voices[id];
+    if (v) {
+      try { if (v.url) URL.revokeObjectURL(v.url); } catch (e) { /* ignore */ }
+      delete voices[id];
+    }
+    if (PATIENT) { state.dirty = true; render(); }
+  }
+
+  // ----- 患者端视频上传 / 摄像头录制（沿用 MMSE 患者端微信式相册 + 拍摄） -----
+  function mediaBlockHtml(id, label) {
+    if (!PATIENT) return '';
+    var val = patientValue(id);
+    var info = mediaInfo[id] || {};
+    var editable = canEditField(id);
+    var dis = editable ? '' : ' disabled';
+    var uploaded = '';
+    if (val) {
+      uploaded = '<div class="mmse-wx-media-sent">' +
+        (info.url ? '<video class="mmse-wx-media-video" controls preload="metadata" playsinline src="' + escapeHtml(info.url) + '"></video>' : '') +
+        '<div class="mmse-wx-media-meta"><span class="mmse-wx-media-name">' + escapeHtml(val) + '</span>' +
+        '<span class="status done">已提交</span></div></div>';
+    }
+    return '<div class="mmse-media mmse-wx-media' + patientInvalidClass(id) + '" id="media-' + safeId(id) + '">' +
+      '<span class="hint">' + (val ? '如需替换，可重新上传或录制：' : '请上传或录制执行视频：') + escapeHtml(label || '') + '</span>' +
+      uploaded +
+      '<div class="mmse-wx-picker">' +
+      '<button type="button" class="mmse-wx-tile" data-action="upload-media" data-field="' + escapeHtml(id) + '"' + dis + '>' +
+      '<span class="mmse-wx-tile-icon">' + ALBUM_ICON + '</span><span class="mmse-wx-tile-label">相册</span><span class="mmse-wx-tile-sub">上传视频</span></button>' +
+      '<button type="button" class="mmse-wx-tile" data-action="request-camera" data-field="' + escapeHtml(id) + '"' + dis + '>' +
+      '<span class="mmse-wx-tile-icon">' + CAMERA_ICON + '</span><span class="mmse-wx-tile-label">拍摄</span><span class="mmse-wx-tile-sub">录制视频</span></button>' +
+      '</div>' +
+      '<span class="hint" id="media-status-' + safeId(id) + '">' + escapeHtml(info.status || '') + '</span>' +
+      '<input type="file" class="hidden-file" id="file-' + safeId(id) + '" accept="video/*" data-media-file="' + escapeHtml(id) + '"' + dis + '>' +
+      '</div>';
+  }
+  function acceptMediaFile(id, file) {
+    if (!canEditField(id) || !file) return;
+    if (!/^video\//.test(file.type || '')) {
+      mediaInfo[id] = { url: (mediaInfo[id] || {}).url || '', status: '格式不符：请选择视频文件' };
+      render();
+      return;
+    }
+    var url = '';
+    try { url = URL.createObjectURL(file); } catch (e) { url = ''; }
+    mediaInfo[id] = { url: url, status: '已从相册选择视频' };
+    state.fields[id].value = file.name || ('adas-video-' + D.pad(++mediaCounter.video) + '.mp4');
+    state.dirty = true;
+    removeInvalid(id);
+    render();
+  }
+  function ensureCaptureDialog() {
+    if (!captureDialog) {
+      captureDialog = document.createElement('dialog');
+      captureDialog.id = 'capture-dialog';
+      document.body.appendChild(captureDialog);
+    }
+    return captureDialog;
+  }
+  function captureDialogHtml(id) {
+    return '<div class="mmse-capture-head"><h2 id="capture-title">申请摄像权限录制 · ' + escapeHtml(patientLabel(id)) + '</h2></div>' +
+      '<video class="mmse-capture-live is-mirrored" autoplay muted playsinline></video>' +
+      '<div class="mmse-capture-actions">' +
+      '<button type="button" class="button primary" data-capture="start-record">开始录制</button>' +
+      '<button type="button" class="button" data-capture="stop-record" disabled>停止录制</button>' +
+      '<button type="button" class="button" data-capture="cancel">取消</button>' +
+      '<span class="hint" id="capture-status">点击“开始录制”，完成动作后点击“停止录制”。</span></div>';
+  }
+  function openCapture(id) {
+    if (!PATIENT || !canEditField(id)) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      mediaInfo[id] = { url: (mediaInfo[id] || {}).url || '', status: '当前环境不支持摄像头，请从相册选择' };
+      render();
+      return;
+    }
+    mediaInfo[id] = { url: (mediaInfo[id] || {}).url || '', status: '正在申请摄像权限…' };
+    render();
+    navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function (stream) {
+      captureState = { fieldId: id, stream: stream, mediaRecorder: null };
+      var dialog = ensureCaptureDialog();
+      dialog.innerHTML = captureDialogHtml(id);
+      var video = dialog.querySelector('.mmse-capture-live');
+      try { video.srcObject = stream; } catch (e) { /* ignore */ }
+      var startBtn = dialog.querySelector('[data-capture="start-record"]');
+      var stopBtn = dialog.querySelector('[data-capture="stop-record"]');
+      if (startBtn) startBtn.addEventListener('click', startCaptureRecording);
+      if (stopBtn) stopBtn.addEventListener('click', stopCaptureRecording);
+      dialog.querySelectorAll('[data-capture="cancel"]').forEach(function (btn) {
+        btn.addEventListener('click', closeCapture);
+      });
+      dialog.addEventListener('cancel', function (ev) { ev.preventDefault(); closeCapture(); }, { once: true });
+      if (typeof dialog.showModal === 'function') {
+        try { dialog.showModal(); } catch (e) { dialog.setAttribute('open', ''); }
+      } else { dialog.setAttribute('open', ''); }
+      var statusEl = document.getElementById('media-status-' + safeId(id));
+      if (statusEl) statusEl.textContent = '已获得摄像权限，请在弹窗中完成录制';
+    }).catch(function () {
+      captureState = null;
+      mediaInfo[id] = { url: (mediaInfo[id] || {}).url || '', status: '未获得摄像权限（可从相册选择视频）' };
+      render();
+    });
+  }
+  function stopMirrorCapture() {
+    if (!captureState) return;
+    if (captureState.mirrorFrame) {
+      try { cancelAnimationFrame(captureState.mirrorFrame); } catch (e) { /* ignore */ }
+      captureState.mirrorFrame = null;
+    }
+    captureState.mirrorCanvas = null;
+  }
+  function closeCapture() {
+    var dialog = ensureCaptureDialog();
+    if (captureState) {
+      if (captureState.mediaRecorder && captureState.mediaRecorder.state !== 'inactive') {
+        try { captureState.mediaRecorder.onstop = null; captureState.mediaRecorder.stop(); } catch (e) { /* ignore */ }
+      }
+      stopMirrorCapture();
+      stopStream(captureState.stream);
+      captureState = null;
+    }
+    try { if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open'); } catch (e) { /* ignore */ }
+    dialog.innerHTML = '';
+  }
+  function startCaptureRecording() {
+    if (!captureState) return;
+    var dialog = ensureCaptureDialog();
+    var startBtn = dialog.querySelector('[data-capture="start-record"]');
+    var stopBtn = dialog.querySelector('[data-capture="stop-record"]');
+    var status = dialog.querySelector('#capture-status');
+    if (typeof MediaRecorder === 'undefined') { finishCaptureVideo(''); return; }
+    var recordStream = captureState.stream;
+    // 患者版摄像头按镜像显示（自拍视角）；录制结果同步镜像
+    try {
+      var live = dialog.querySelector('.mmse-capture-live');
+      var mw = live && live.videoWidth ? live.videoWidth : 640;
+      var mh = live && live.videoHeight ? live.videoHeight : 480;
+      var mirrorCanvas = document.createElement('canvas');
+      mirrorCanvas.width = mw; mirrorCanvas.height = mh;
+      var mirrorCtx = mirrorCanvas.getContext('2d');
+      var mirroredStream = mirrorCanvas.captureStream ? mirrorCanvas.captureStream(30) : null;
+      if (mirrorCtx && mirroredStream && live) {
+        captureState.stream.getAudioTracks().forEach(function (track) {
+          try { mirroredStream.addTrack(track); } catch (e) { /* ignore */ }
+        });
+        captureState.mirrorCanvas = mirrorCanvas;
+        var drawMirror = function () {
+          if (!captureState || captureState.mirrorCanvas !== mirrorCanvas) return;
+          mirrorCtx.save();
+          mirrorCtx.translate(mw, 0);
+          mirrorCtx.scale(-1, 1);
+          mirrorCtx.drawImage(live, 0, 0, mw, mh);
+          mirrorCtx.restore();
+          captureState.mirrorFrame = requestAnimationFrame(drawMirror);
+        };
+        captureState.mirrorFrame = requestAnimationFrame(drawMirror);
+        recordStream = mirroredStream;
+      }
+    } catch (e) { recordStream = captureState.stream; }
+    var chunks = [];
+    var recorder;
+    try { recorder = new MediaRecorder(recordStream); } catch (e) { finishCaptureVideo(''); return; }
+    recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+    recorder.onstop = function () {
+      var url = '';
+      if (chunks.length) {
+        try { url = URL.createObjectURL(new Blob(chunks, { type: chunks[0].type || 'video/webm' })); } catch (e) { url = ''; }
+      }
+      finishCaptureVideo(url);
+    };
+    captureState.mediaRecorder = recorder;
+    try {
+      recorder.start();
+      if (startBtn) startBtn.disabled = true;
+      if (stopBtn) stopBtn.disabled = false;
+      if (status) status.textContent = '正在录制视频…完成动作后点击“停止录制”。';
+    } catch (e) { finishCaptureVideo(''); }
+  }
+  function stopCaptureRecording() {
+    if (!captureState || !captureState.mediaRecorder) { finishCaptureVideo(''); return; }
+    try {
+      if (captureState.mediaRecorder.state !== 'inactive') captureState.mediaRecorder.stop();
+      else finishCaptureVideo('');
+    } catch (e) { finishCaptureVideo(''); }
+  }
+  function finishCaptureVideo(url) {
+    if (!captureState) return;
+    var id = captureState.fieldId;
+    var stream = captureState.stream;
+    var recorder = captureState.mediaRecorder;
+    var dialog = ensureCaptureDialog();
+    mediaCounter.video += 1;
+    mediaInfo[id] = { url: url, status: url ? '已录制并保存视频' : '已保存视频（示意：当前环境不支持录制）' };
+    state.fields[id].value = 'adas-' + safeId(id) + '-video-' + D.pad(mediaCounter.video) + '.webm' + (url ? '' : '（示意）');
+    state.dirty = true;
+    if (recorder && recorder.state !== 'inactive') {
+      try { recorder.onstop = null; recorder.stop(); } catch (e) { /* ignore */ }
+    }
+    stopMirrorCapture();
+    stopStream(stream);
+    captureState = null;
+    try { if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open'); } catch (e) { /* ignore */ }
+    dialog.innerHTML = '';
+    removeInvalid(id);
+    render();
+  }
+
+  // ----- 患者端结构性练习：仿 MMSE 2.30 备忘录式画布（鼠标 / 手指 / 触控笔） -----
+  function drawPadHtml(id, index) {
+    return '<div class="mmse-draw' + patientInvalidClass(id) + '" id="draw-' + safeId(id) + '">' +
+      '<div class="mmse-draw-toolbar">' +
+      '<span class="hint">按住鼠标或手指，照着上面的图形在这里绘画</span>' +
+      '<div class="row">' +
+      '<button type="button" class="button mmse-draw-btn" data-action="draw-undo" data-field="' + escapeHtml(id) + '"' + (canEditField(id) ? '' : ' disabled') + '>撤销</button>' +
+      '<button type="button" class="button mmse-draw-btn" data-action="draw-clear" data-field="' + escapeHtml(id) + '"' + (canEditField(id) ? '' : ' disabled') + '>清空</button>' +
+      '</div></div>' +
+      '<canvas class="mmse-draw-canvas" data-draw-field="' + escapeHtml(id) + '" width="960" height="420" aria-label="结构性练习第 ' + index + ' 幅画图"></canvas>' +
+      '</div>';
+  }
+  function canvasPoint(canvas, ev) {
+    var rect = canvas.getBoundingClientRect();
+    return {
+      x: (ev.clientX - rect.left) * canvas.width / rect.width,
+      y: (ev.clientY - rect.top) * canvas.height / rect.height
+    };
+  }
+  function commitDrawing(id, canvas) {
+    if (!state.fields[id]) return;
+    var dataUrl = '';
+    try { dataUrl = canvas.toDataURL('image/png'); } catch (e) { dataUrl = ''; }
+    state.fields[id].value = dataUrl;
+    state.dirty = true;
+    removeInvalid(id);
+    updateDerived();
+  }
+  function bindDrawCanvas(canvas, id) {
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    var drawing = false;
+    function start(ev) {
+      if (!canEditField(id)) return;
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      ev.preventDefault();
+      drawing = true;
+      var pt = canvasPoint(canvas, ev);
+      try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+      if (!drawPads[id]) drawPads[id] = { history: [] };
+      drawPads[id].history.push(patientValue(id));
+      ctx.strokeStyle = '#142139';
+      ctx.fillStyle = '#142139';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(pt.x, pt.y);
+    }
+    function move(ev) {
+      if (!drawing) return;
+      ev.preventDefault();
+      var pt = canvasPoint(canvas, ev);
+      ctx.lineTo(pt.x, pt.y);
+      ctx.stroke();
+    }
+    function end(ev) {
+      if (!drawing) return;
+      drawing = false;
+      try { if (ev && ev.pointerId !== undefined) canvas.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+      commitDrawing(id, canvas);
+    }
+    canvas.addEventListener('pointerdown', start);
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('pointerleave', function (ev) {
+      if (drawing && ev.pointerType === 'mouse' && ev.buttons === 0) end(ev);
+    });
+  }
+  function initDrawPads() {
+    if (!PATIENT) return;
+    var canvases = app.querySelectorAll('canvas[data-draw-field]');
+    for (var i = 0; i < canvases.length; i++) {
+      var canvas = canvases[i];
+      if (canvas.dataset.bound === '1') continue;
+      canvas.dataset.bound = '1';
+      var id = canvas.dataset.drawField;
+      bindDrawCanvas(canvas, id);
+      var saved = patientValue(id);
+      if (saved && saved.indexOf('data:image') === 0) {
+        (function (cv, dataUrl) {
+          var img = new Image();
+          img.onload = function () {
+            try { cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); } catch (e) { /* ignore */ }
+          };
+          img.src = dataUrl;
+        })(canvas, saved);
+      }
+    }
+  }
+  function undoDrawing(id) {
+    var canvas = app.querySelector('canvas[data-draw-field="' + id + '"]');
+    var pad = drawPads[id];
+    if (!canvas || !pad || !pad.history.length) return;
+    var prev = pad.history.pop();
+    var ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (state.fields[id]) state.fields[id].value = prev || '';
+    if (prev) {
+      var img = new Image();
+      img.onload = function () {
+        try { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); } catch (e) { /* ignore */ }
+      };
+      img.src = prev;
+    }
+    state.dirty = true;
+    removeInvalid(id);
+    updateDerived();
+  }
+  function clearDrawing(id) {
+    var canvas = app.querySelector('canvas[data-draw-field="' + id + '"]');
+    if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    drawPads[id] = { history: [] };
+    if (state.fields[id]) state.fields[id].value = '';
+    state.dirty = true;
+    removeInvalid(id);
+    updateDerived();
+  }
+
+  // ----- 患者端单词回忆：短视频式每秒 1 词展示，结束后空白，不保留任何词语 -----
+  function cancelPresentationTimer() {
+    if (presentation.timer) {
+      clearTimeout(presentation.timer);
+      presentation.timer = null;
+    }
+  }
+  function startPresentation(trialKey) {
+    var trial = D.trialByKey(trialKey);
+    if (!trial) return;
+    if (presentation.trialKey && !presentation.done) flashDone[presentation.trialKey] = true;
+    cancelPresentationTimer();
+    D.SPEECH.cancel();
+    delete flashDone[trialKey];
+    presentation = { trialKey: trialKey, index: 0, done: false, timer: null };
+    updateFlashDom();
+    D.SPEECH.speakWord(trial.words[0].word);
+    schedulePresentationNext();
+    updatePatientRecallHelper(trialKey);
+  }
+  function schedulePresentationNext() {
+    var trial = D.trialByKey(presentation.trialKey);
+    if (!trial) return;
+    presentation.timer = window.setTimeout(function () {
+      if (!presentation.trialKey || presentation.done) return;
+      presentation.index += 1;
+      if (presentation.index >= trial.words.length) {
+        flashDone[presentation.trialKey] = true;
+        var finishedKey = presentation.trialKey;
+        presentation.index = -1;
+        presentation.done = true;
+        presentation.timer = null;
+        updateFlashDom();
+        updatePatientRecallHelper(finishedKey);
+        return;
+      }
+      updateFlashDom();
+      D.SPEECH.speakWord(trial.words[presentation.index].word);
+      schedulePresentationNext();
+    }, 1000);
+  }
+  function updateFlashDom() {
+    if (!PATIENT) return;
+    var stages = app.querySelectorAll('[data-flash]');
+    for (var i = 0; i < stages.length; i++) {
+      var stage = stages[i];
+      var key = stage.dataset.flash;
+      var wordEl = stage.querySelector('.adas-flash-word');
+      var idleEl = stage.querySelector('.adas-flash-idle');
+      var active = presentation.trialKey === key && !presentation.done && presentation.index >= 0;
+      if (active) {
+        var trial = D.trialByKey(key);
+        var w = trial && trial.words[presentation.index];
+        stage.classList.add('is-playing');
+        stage.classList.remove('is-blank');
+        if (wordEl) wordEl.textContent = w ? w.word : '';
+        if (idleEl) idleEl.hidden = true;
+      } else if (flashDone[key]) {
+        stage.classList.remove('is-playing');
+        stage.classList.add('is-blank');
+        if (wordEl) wordEl.textContent = '';
+        if (idleEl) idleEl.hidden = true;
+      } else {
+        stage.classList.remove('is-playing', 'is-blank');
+        if (wordEl) wordEl.textContent = '';
+        if (idleEl) idleEl.hidden = false;
+      }
+    }
+  }
+  function updatePatientFieldStates() {
+    if (!PATIENT) return;
+    D.NAMING_ITEMS.forEach(function (it) {
+      var id = D.patientNamingKey(it.key);
+      var card = app.querySelector('#row-' + safeId(id));
+      if (!card) return;
+      var done = patientAnswered(id);
+      card.classList.toggle('is-answered', done);
+      card.classList.toggle('is-invalid', state.invalid.indexOf(id) >= 0);
+      var st = card.querySelector('.adas-naming-status');
+      if (st) st.textContent = done ? '已作答' : '';
+    });
+    D.COMMAND_STEPS.forEach(function (st) {
+      var id = D.patientCommandKey(st.key);
+      var row = app.querySelector('#row-' + safeId(id));
+      if (row) row.classList.toggle('is-invalid', state.invalid.indexOf(id) >= 0);
+      var media = app.querySelector('#media-' + safeId(id));
+      if (media) media.classList.toggle('is-invalid', state.invalid.indexOf(id) >= 0);
+    });
+    D.STRUCT_FIGURES.forEach(function (fig) {
+      var id = D.patientConstructionKey(fig.key);
+      var draw = app.querySelector('#draw-' + safeId(id));
+      if (draw) draw.classList.toggle('is-invalid', state.invalid.indexOf(id) >= 0);
+    });
+    var orientIds = [D.PATIENT_IDEATIONAL_KEY].concat(D.ORIENT_QUESTIONS.map(function (q) { return D.patientOrientationKey(q.key); }));
+    orientIds.forEach(function (id) {
+      var row = app.querySelector('#row-' + safeId(id));
+      if (row) row.classList.toggle('is-invalid', state.invalid.indexOf(id) >= 0);
+    });
+  }
+  function updatePatientRecallHelper(trialKey) {
+    var el = app.querySelector('#adas-recall-' + trialKey + '-helper');
+    if (!el) return;
+    var id = D.patientRecallKey(trialKey);
+    var filled = patientAnswered(id);
+    var playing = presentation.trialKey === trialKey && !presentation.done;
+    var text = filled ? '已作答' : '未作答';
+    if (playing) text += ' · 正在展示…';
+    else if (flashDone[trialKey]) text += ' · 已展示完毕';
+    el.textContent = text;
+  }
+  // 患者回忆的单词文本 → 自动写入第 1 项逐词作答（是=文本中出现该词；否=未出现），
+  // 仅作医生评分参考；人工评分仍由医生在评分端核定。语音/填空改动时同步。
+  function syncRecallDerived(trialKey) {
+    var trial = D.trialByKey(trialKey);
+    if (!trial) return;
+    var text = String(patientValue(D.patientRecallKey(trialKey)) || '');
+    var compact = text.replace(/[\s，,。.、；;！!？?：:（）()“”"'']/g, '');
+    var tid = D.recallTrialErrorKey(trialKey);
+    if (!compact) {
+      trial.words.forEach(function (w, i) {
+        var id = D.recallResponseKey(trialKey, D.pad(i + 1));
+        if (state.fields[id]) state.fields[id].value = '';
+      });
+      if (state.fields[tid]) state.fields[tid].value = '';
+      return;
+    }
+    var errors = 0;
+    trial.words.forEach(function (w, i) {
+      var id = D.recallResponseKey(trialKey, D.pad(i + 1));
+      var yes = compact.indexOf(w.word) >= 0;
+      if (state.fields[id]) state.fields[id].value = yes ? '1' : '0';
+      if (!yes) errors += 1;
+    });
+    if (state.fields[tid]) state.fields[tid].value = String(errors);
+  }
+
+  // ----- 患者端各分节 -----
   function patientRecallTrialHtml(trial) {
-    var rows = trial.words.map(function (w, i) {
-      var id = D.recallResponseKey(trial.key, D.pad(i + 1));
-      return wordRowHtml(id, w.word);
-    }).join('');
+    var id = D.patientRecallKey(trial.key);
+    var val = patientValue(id);
+    var dis = canEditField(id) ? '' : ' disabled';
     return '<div class="adas-trial-block" id="adas-recall-' + trial.key + '">' +
       '<div class="adas-trial-head"><h3>' + escapeHtml(trial.code) + '（10 个单词）</h3>' +
-      '<span class="row" style="gap:8px"><button type="button" class="button" data-action="speak-words" data-kind="recall" data-trial="' + trial.key + '">朗读本试单词</button>' +
+      '<span class="row" style="gap:8px"><button type="button" class="button" data-action="present-words" data-trial="' + trial.key + '">朗读本试单词</button>' +
       '<span class="hint" id="adas-recall-' + trial.key + '-helper"></span></span></div>' +
-      '<div class="adas-trial-grid">' + rows + '</div></div>';
+      '<div class="adas-flash-stage" id="adas-flash-' + trial.key + '" data-flash="' + trial.key + '" aria-live="polite">' +
+      '<span class="adas-flash-word" aria-hidden="true"></span>' +
+      '<span class="adas-flash-idle">点击「朗读本试单词」，将每秒显示 1 个词</span>' +
+      '</div>' +
+      '<div class="adas-answer-block">' +
+      '<label class="adas-answer-kind" for="input-' + safeId(id) + '">请填写或说出您记住的单词（可用逗号分隔）</label>' +
+      '<div class="adas-answer-line">' +
+      '<textarea id="input-' + safeId(id) + '" data-patient-text="' + escapeHtml(id) + '" rows="2" placeholder="例如：家庭，硬币……"' + patientInvalidAttr(id) + dis + '>' + escapeHtml(val) + '</textarea>' +
+      voiceBtnHtml(id) +
+      '</div>' + voicePanelHtml(id) + '</div></div>';
   }
   function patientRecallSectionHtml() {
     return '<section class="panel stack adas-section adas-patient-section" id="adas-word_recall" aria-labelledby="adas-word_recall-title">' +
       '<div class="adas-section-head"><h2 id="adas-word_recall-title">1. 单词回忆（第 1 项）</h2><span class="adas-range code" id="adas-word_recall-count"></span></div>' +
-      '<div class="adas-instruction"><p>医生会以每秒 1 个词的速度给您出示 10 个单词（如您不识字，医生会读给您听）。请您尽可能记住，看完后回忆这些单词，并说出您能记住的单词。</p>' +
-      '<p>回忆完成后，请在下表中按您实际说出的情况逐词标记：<strong>是＝回忆正确；否＝未能回忆</strong>。每次测试使用同一组 10 个词、顺序不同，共 3 次。</p></div>' +
-      '<p class="hint">提示：点击「朗读本试单词」可听读本试 10 个单词（TTS 接口预留）。评分由医生在评分端记录，本页不显示评分。</p>' +
+      '<div class="adas-instruction"><p>医生会以每秒 1 个词的速度给您出示 10 个单词（如您不识字，医生会读给您听）。请您尽可能记住，看完后回忆这些单词。</p>' +
+      '<p>点击「朗读本试单词」后，会像一段短视频一样每秒显示 1 个词；全部展示完后画面变为空白，不再显示任何单词。请通过<strong>语音输入</strong>说出，或在输入框中<strong>填写</strong>您能记住的单词。每次测试使用同一组 10 个词、顺序不同，共 3 次。</p></div>' +
+      '<p class="hint">提示：画面展示结束后即为空白，不会保留任何词语；评分由医生在评分端记录，本页不显示评分。</p>' +
       D.RECALL_TRIALS.map(patientRecallTrialHtml).join('') +
       '</section>';
+  }
+  function patientNamingCardHtml(it, i) {
+    var id = D.patientNamingKey(it.key);
+    var val = patientValue(id);
+    var dis = canEditField(id) ? '' : ' disabled';
+    var clue = D.FINGER_CLUES[it.key] || it.prompt;
+    return '<div class="adas-naming-card' + (patientAnswered(id) ? ' is-answered' : '') + patientInvalidClass(id) + '" id="row-' + safeId(id) + '">' +
+      '<div class="adas-naming-photo">' + D.namingSvg(it.key) + '</div>' +
+      '<div class="adas-naming-body">' +
+      '<div class="adas-naming-head"><span class="adas-naming-no">第 ' + (i + 1) + ' 题</span>' +
+      '<span class="adas-naming-status">' + (patientAnswered(id) ? '已作答' : '') + '</span></div>' +
+      '<p class="adas-naming-clue"><span class="adas-answer-kind">线索</span>' + escapeHtml(clue) + '</p>' +
+      '<div class="adas-answer-line">' +
+      '<input type="text" id="input-' + safeId(id) + '" data-patient-text="' + escapeHtml(id) + '" value="' + escapeHtml(val) + '" placeholder="请填写您说出的名称"' + patientInvalidAttr(id) + dis + '>' +
+      voiceBtnHtml(id) + '</div>' + voicePanelHtml(id) + '</div></div>';
+  }
+  function patientNamingSectionHtml() {
+    return '<section class="panel stack adas-section adas-patient-section" id="adas-naming" aria-labelledby="adas-naming-title">' +
+      '<div class="adas-section-head"><h2 id="adas-naming-title">2. 命名（物品或手指）</h2><span class="adas-range code" id="adas-naming-count"></span></div>' +
+      '<div class="adas-instruction"><p>请说出每张图片中物品的名称；如为手指示意图，请说出图中<strong>高亮</strong>的那根手指的名称。您可以点击「语音输入」录音作答，也可以在输入框中填写名称。</p></div>' +
+      '<div class="adas-naming-grid">' + D.NAMING_ITEMS.map(patientNamingCardHtml).join('') + '</div>' +
+      '</section>';
+  }
+  function patientCommandsSectionHtml() {
+    var items = D.COMMAND_STEPS.map(function (st, i) {
+      var id = D.patientCommandKey(st.key);
+      return '<div class="question mmse-item adas-patient-item' + patientInvalidClass(id) + '" id="row-' + safeId(id) + '">' +
+        '<div class="mmse-item-head"><h3><span class="question-index">3.' + (i + 1) + '</span>第 ' + (i + 1) + ' 步</h3></div>' +
+        '<div class="adas-doctor-cmd-row">' +
+        '<p class="adas-doctor-cmd"><span class="adas-answer-kind">医生说</span>「' + escapeHtml(st.text) + '」</p>' +
+        '<button type="button" class="button adas-read-btn" data-action="speak-text" data-text="' + escapeHtml(st.text) + '">朗读题目</button>' +
+        '</div>' +
+        mediaBlockHtml(id, '指令第 ' + (i + 1) + ' 步') +
+        '</div>';
+    }).join('');
+    return '<section class="panel stack adas-section adas-patient-section" id="adas-commands" aria-labelledby="adas-commands-title">' +
+      '<div class="adas-section-head"><h2 id="adas-commands-title">3. 指令（5 步）</h2><span class="adas-range code" id="adas-commands-count"></span></div>' +
+      '<div class="adas-instruction"><p>下面有 5 条医生指令。请在每条指令旁点击「朗读题目」听医生朗读，然后按指令做动作，并通过「相册」上传视频或「拍摄」用摄像头录制您执行该指令的视频。</p></div>' +
+      items + '</section>';
+  }
+  function patientConstructionSectionHtml() {
+    var items = D.STRUCT_FIGURES.map(function (fig, i) {
+      var id = D.patientConstructionKey(fig.key);
+      return '<div class="question mmse-item adas-patient-item" id="row-' + safeId(id) + '">' +
+        '<div class="mmse-item-head"><h3><span class="question-index">4.' + (i + 1) + '</span>临摹' + escapeHtml(fig.no) + escapeHtml(fig.name) + '</h3>' +
+        '<div class="row"><button type="button" class="link mmse-tts" data-action="speak-text" data-text="请照着上面的图形，在画板上把它画下来">朗读题目</button></div></div>' +
+        '<div class="mmse-textcard adas-figure-prompt">' + (D.STRUCT_SVGS[fig.shape] || '') +
+        '<span class="hint">请照着上面的图形，在下面的画板上画下来</span></div>' +
+        drawPadHtml(id, i + 1) +
+        '</div>';
+    }).join('');
+    return '<section class="panel stack adas-section adas-patient-section" id="adas-construction" aria-labelledby="adas-construction-title">' +
+      '<div class="adas-section-head"><h2 id="adas-construction-title">4. 结构性练习（4 幅图）</h2><span class="adas-range code" id="adas-construction-count"></span></div>' +
+      '<div class="adas-instruction"><p>下面有 4 幅图形。请照着每一幅图的样子，在它下面的画板上再画一幅，尽可能画得一样。可以用鼠标、手指或触控笔直接绘画，画错了可以点「撤销」或「清空」。</p></div>' +
+      items + '</section>';
+  }
+  function patientIdeationalSectionHtml() {
+    var id = D.PATIENT_IDEATIONAL_KEY;
+    var instruction = '现在请您假装给朋友寄一封信。请您先把这张纸折叠起来，将信纸装进信封，并在信封上写上地址，然后告诉我邮票贴在哪。';
+    return '<section class="panel stack adas-section adas-patient-section" id="adas-ideational" aria-labelledby="adas-ideational-title">' +
+      '<div class="adas-section-head"><h2 id="adas-ideational-title">5. 意向性练习</h2><span class="adas-range code" id="adas-ideational-count"></span></div>' +
+      '<div class="adas-instruction"><p><strong>完整指令：</strong>' + escapeHtml(instruction) + '</p>' +
+      '<div class="row" style="margin-top:8px"><button type="button" class="button" data-action="speak-text" data-text="' + escapeHtml(instruction) + '">语音播报</button></div></div>' +
+      mediaBlockHtml(id, '完整执行意向性练习') +
+      '</section>';
+  }
+  function patientOrientationSectionHtml() {
+    var items = D.ORIENT_QUESTIONS.map(function (q, i) {
+      var id = D.patientOrientationKey(q.key);
+      var val = patientValue(id);
+      var dis = canEditField(id) ? '' : ' disabled';
+      return '<div class="question mmse-item adas-patient-item' + patientInvalidClass(id) + '" id="row-' + safeId(id) + '">' +
+        '<div class="mmse-item-head"><h3><span class="question-index">6.' + (i + 1) + '</span>' + escapeHtml(q.q) + '</h3>' +
+        '<div class="row"><button type="button" class="link mmse-tts" data-action="speak-text" data-text="' + escapeHtml(q.q) + '">朗读题目</button></div></div>' +
+        '<div class="mmse-answer-line" id="answer-' + safeId(id) + '">' +
+        '<input type="text" id="input-' + safeId(id) + '" data-patient-text="' + escapeHtml(id) + '" value="' + escapeHtml(val) + '" placeholder="请输入您的回答"' + patientInvalidAttr(id) + dis + '>' +
+        voiceBtnHtml(id) + '</div>' + voicePanelHtml(id) +
+        '</div>';
+    }).join('');
+    return '<section class="panel stack adas-section adas-patient-section" id="adas-orientation" aria-labelledby="adas-orientation-title">' +
+      '<div class="adas-section-head"><h2 id="adas-orientation-title">6. 定向</h2><span class="adas-range code" id="adas-orientation-count"></span></div>' +
+      '<p class="mmse-final-prompt">请回答下面关于时间、地点和您个人的问题。可以点击「语音输入」录音作答，也可以在输入框中填写。</p>' +
+      items + '</section>';
   }
   function patientRecognitionTrialHtml(trial) {
     var rows = trial.items.map(function (item) {
@@ -436,28 +1132,60 @@
       D.RECOGNITION_TRIALS.map(patientRecognitionTrialHtml).join('') +
       '</section>';
   }
-  function patientReadonlyHtml() {
-    var items = D.ITEMS.slice(1, 6).concat(D.ITEMS.slice(7));
-    var cards = items.map(function (it) {
-      return '<div class="adas-readonly-list"><div><span class="adas-no">' + escapeHtml(it.code) + '</span>' +
-        '<span><strong>' + escapeHtml(it.title) + '</strong>：' + escapeHtml(it.content) + '（由医生施测并评分，0–' + it.max + ' 分）</span></div></div>';
-    }).join('');
-    var figures = D.STRUCT_FIGURES.map(function (fig) {
-      return '<div class="adas-readonly-word">' + escapeHtml(fig.no + fig.name) + '</div>';
-    }).join('');
-    return '<section class="panel stack adas-section adas-patient-section" id="adas-readonly" aria-labelledby="adas-readonly-title">' +
-      '<div class="adas-section-head"><h2 id="adas-readonly-title">其余项目（由医生施测）</h2><span class="adas-range code">第 2–6 项、第 8–12 项</span></div>' +
-      '<div class="adas-instruction"><p>以下项目由医生向您提问或请您操作，评分由医生在评分端记录，不需要在本页填写。</p></div>' +
-      cards +
-      '<div class="adas-readonly-list"><div><span class="adas-no">4</span><span><strong>第 4 项临摹图形</strong>：' +
-      '<span class="adas-readonly-words">' + figures + '</span>；医生会给您看图形，请您在纸上照着画。</span></div></div>' +
-      '<p class="hint">第 2–6 项为命名、指令、结构性练习、意向性练习与定向；第 8–12 项为医生根据整场测验中的语言表现与注意力所作的总体评分。</p></section>';
-  }
   function patientSectionsHtml() {
-    return patientRecallSectionHtml() + patientRecognitionSectionHtml() + patientReadonlyHtml();
+    return patientRecallSectionHtml() + patientNamingSectionHtml() + patientCommandsSectionHtml() +
+      patientConstructionSectionHtml() + patientIdeationalSectionHtml() + patientOrientationSectionHtml() +
+      patientRecognitionSectionHtml();
   }
 
   // ---------- 评分端 ----------
+  // 评分端同步展示患者端第 1–7 项提交内容（本地演示从共享快照回读；真实接口模式仅回读统一接口字段）
+  var PATIENT_SAMPLE_VIDEOS = ['assets/sample-video-25.mp4', 'assets/sample-video-26.mp4', 'assets/sample-video-27.mp4', 'assets/sample-video-28.mp4'];
+  function scoredPatientRaw(id) {
+    var v = patientValue(id);
+    return v ? v.trim() : '';
+  }
+  function scoredPatientTextHtml(id, label) {
+    var v = scoredPatientRaw(id);
+    if (!v) {
+      if (API) return '';
+      return '<div class="adas-patient-submitted is-empty"><span class="adas-answer-kind">' + escapeHtml(label) + '</span>' +
+        '<p class="adas-patient-text">患者端尚未提交</p></div>';
+    }
+    return '<div class="adas-patient-submitted"><span class="adas-answer-kind">' + escapeHtml(label) + '</span>' +
+      '<p class="adas-patient-text">' + escapeHtml(v) + '</p></div>';
+  }
+  function scoredPatientAnswerHtml(id, label) {
+    var v = scoredPatientRaw(id);
+    return '<span class="adas-patient-answer' + (v ? '' : ' is-empty') + '">' + escapeHtml(label) + '：' +
+      (v ? escapeHtml(v) : (API ? '—' : '未提交')) + '</span>';
+  }
+  function scoredPatientVideoHtml(id, title, sampleIndex) {
+    var v = scoredPatientRaw(id);
+    if (!v) {
+      if (API) return '';
+      return '<div class="adas-patient-evidence is-empty"><span class="adas-answer-kind">' + escapeHtml(title) + '</span>' +
+        '<span class="hint">患者端尚未提交视频</span></div>';
+    }
+    var direct = /^(blob:|data:|assets\/)/.test(v);
+    var src = direct ? v : PATIENT_SAMPLE_VIDEOS[sampleIndex % PATIENT_SAMPLE_VIDEOS.length];
+    var note = direct ? '' : '（原型本地演示以示例视频回放，文件名：' + escapeHtml(v) + '）';
+    return '<div class="adas-patient-evidence"><span class="adas-answer-kind">' + escapeHtml(title) + '</span>' +
+      (note ? '<span class="hint">' + note + '</span>' : '') +
+      '<video class="mmse-patient-video adas-patient-video" controls preload="metadata" playsinline src="' + escapeHtml(src) + '"></video></div>';
+  }
+  function scoredPatientDrawingHtml(id, alt) {
+    var v = scoredPatientRaw(id);
+    if (!v) {
+      if (API) return '';
+      return '<div class="adas-patient-drawing-wrap is-empty"><span class="adas-answer-kind">患者端画图</span>' +
+        '<span class="hint">尚未提交画图</span></div>';
+    }
+    var img = (v.indexOf('data:image') === 0 || v.indexOf('assets/') === 0)
+      ? '<img class="adas-patient-drawing" alt="' + escapeHtml(alt || '患者端画图') + '" src="' + escapeHtml(v) + '">'
+      : '<span class="hint">患者端已提交画图（文件：' + escapeHtml(v) + '）</span>';
+    return '<div class="adas-patient-drawing-wrap"><span class="adas-answer-kind">患者端画图</span>' + img + '</div>';
+  }
   function recallTrialBlockHtml(trial) {
     var rows = trial.words.map(function (w, i) {
       var itemNo = D.pad(i + 1);
@@ -468,6 +1196,7 @@
     return '<div class="adas-trial-block" id="adas-recall-' + trial.key + '">' +
       '<div class="adas-trial-head"><h3>' + escapeHtml(trial.code) + '</h3>' +
       '<span class="adas-trial-meta">回忆正确打「是」，不能回忆打「否」</span></div>' +
+      scoredPatientTextHtml(D.patientRecallKey(trial.key), '患者端回忆内容（' + trial.code + '）') +
       '<div class="adas-trial-grid">' + rows + '</div>' +
       '<div class="adas-score-row">' +
       '<label for="field-' + safeId(errId) + '">未能回忆单词数' + intInputHtml(errId, '', ' / 10') + '</label>' +
@@ -480,7 +1209,7 @@
       '<div class="adas-section-head"><h2 id="adas-word_recall-title">1 单词回忆</h2><span class="adas-range code" id="adas-word_recall-count"></span></div>' +
       '<div class="adas-instruction"><p><strong>指导语：</strong>现在我给您出示一些单词（速度 1 个/秒。如患者为文盲，请读给患者听），请您尽可能记住，念完后请您回忆这些单词，并告诉我您能记住的那些单词。患者回忆正确的单词，请研究者在该单词的“是”方框打×；不能回忆出来的，则在其“否”方框里打×。</p>' +
       '<p><strong>评分标准：</strong>每次测试计数未能回忆出来的单词数，得分为三次测试中未能回忆单词数的平均数（0–10 分，可保留小数；展示按四舍五入保留两位小数）。</p></div>' +
-      '<p class="hint">第 1 试至第 3 试使用同一组 10 个词、顺序不同。逐词「是／否」按原表 30 个 occurrence（trial-1-item-01 … trial-3-item-10）保存；每试「未能回忆单词数」为 INTEGER 0–10，可按逐词作答填入参考值，人工可改；未施测或未评留空即可（配置无 allowUnable）。</p>' +
+      '<p class="hint">第 1 试至第 3 试使用同一组 10 个词、顺序不同。逐词「是／否」按原表 30 个 occurrence（trial-1-item-01 … trial-3-item-10）保存；每试「未能回忆单词数」为 INTEGER 0–10，可按逐词作答填入参考值，人工可改；未施测或未评留空即可（配置无 allowUnable）。患者端点击「朗读本试单词」逐词闪现并提交的回忆文本显示在每试上方，并自动回写逐词是/否与错误数供参考。</p>' +
       D.RECALL_TRIALS.map(recallTrialBlockHtml).join('') +
       '<div class="adas-score-row">' +
       '<label for="field-adas-word-recall">单词回忆得分' + numberInputHtml('adas.word_recall', '', ' / 10') + '</label>' +
@@ -495,8 +1224,9 @@
   function namingSectionHtml() {
     var rows = D.NAMING_ITEMS.map(function (it) {
       var id = 'adas.naming.' + it.key;
-      return '<div class="adas-word-row" id="row-' + safeId(id) + '" data-word-row="' + id + '">' +
-        '<span class="adas-word-name">' + escapeHtml(it.word) + '<span class="adas-word-tag">' + escapeHtml(it.prompt) + '</span></span>' +
+      return '<div class="adas-word-row adas-scored-answer-row" id="row-' + safeId(id) + '" data-word-row="' + id + '">' +
+        '<span class="adas-scored-info"><span class="adas-word-name">' + escapeHtml(it.word) + '<span class="adas-word-tag">' + escapeHtml(it.prompt) + '</span></span>' +
+        scoredPatientAnswerHtml(D.patientNamingKey(it.key), '患者端回答') + '</span>' +
         segHtml(id, RIGHT_WRONG_OPTIONS, false) + '</div>';
     }).join('');
     return '<section class="panel stack adas-section" id="adas-naming" aria-labelledby="adas-naming-title">' +
@@ -521,13 +1251,24 @@
         segHtml(id, RIGHT_WRONG_OPTIONS, false) + '</div>';
     }).join('');
   }
+  function commandStepRowsHtml() {
+    return D.COMMAND_STEPS.map(function (st, i) {
+      var id = 'adas.cmd.' + st.key;
+      return '<div class="adas-scored-step">' +
+        '<div class="adas-word-row" id="row-' + safeId(id) + '" data-word-row="' + id + '">' +
+        '<span class="adas-word-name"><span class="adas-no">' + (i + 1) + '</span>' + escapeHtml(st.text) + '</span>' +
+        segHtml(id, RIGHT_WRONG_OPTIONS, false) + '</div>' +
+        scoredPatientVideoHtml(D.patientCommandKey(st.key), '患者执行视频 ' + (i + 1), i) +
+        '</div>';
+    }).join('');
+  }
   function commandsSectionHtml() {
     return '<section class="panel stack adas-section" id="adas-commands" aria-labelledby="adas-commands-title">' +
       '<div class="adas-section-head"><h2 id="adas-commands-title">3 指令</h2><span class="adas-range code" id="adas-commands-count"></span></div>' +
       '<div class="adas-instruction"><p><strong>指导语：</strong>下面请您做几个动作，请您按我的指令去做。</p>' +
       '<p><strong>评分标准：</strong>评分记录不正确操作步骤数。0 分＝全部正确；1 分＝1 项指令错误，4 项指令正确；2 分＝2 项指令错误，3 项指令正确；3 分＝3 项指令错误，2 项指令正确；4 分＝4 项指令错误，1 项指令正确；5 分＝5 项指令均错误。</p></div>' +
-      '<p class="hint">5 步指令逐项对/错为原表中间记录（本地演示）；统一接口只保存人工核定的指令得分 adas.commands（INTEGER 0–5）。</p>' +
-      '<div class="adas-trial-grid">' + stepRowsHtml('adas.cmd.', D.COMMAND_STEPS) + '</div>' +
+      '<p class="hint">5 步指令逐项对/错为原表中间记录（本地演示）；统一接口只保存人工核定的指令得分 adas.commands（INTEGER 0–5）。患者端提交的 5 条指令视频在每题下方回放（本地演示使用示例视频）。</p>' +
+      '<div class="adas-scored-step-grid">' + commandStepRowsHtml() + '</div>' +
       '<div class="adas-score-row">' +
       '<label for="field-adas-commands">指令得分' + intInputHtml('adas.commands', '', ' / 5') + '</label>' +
       '<button type="button" class="link" data-action="fill-commands-score">按 5 步对/错填入参考分</button>' +
@@ -543,6 +1284,7 @@
         '<div class="adas-figure-card-head"><strong>' + escapeHtml(fig.no + ' ' + fig.name) + '</strong>' +
         segHtml(id, CORRECT_WRONG_OPTIONS, false) + '</div>' +
         '<div class="adas-figure-svg">' + (D.STRUCT_SVGS[fig.shape] || '') + '</div>' +
+        scoredPatientDrawingHtml(D.patientConstructionKey(fig.key), '患者端临摹 ' + fig.no + fig.name) +
         '<p class="adas-figure-rule">' + escapeHtml(fig.rule) + '</p></div>';
     }).join('');
     return '<section class="panel stack adas-section" id="adas-construction" aria-labelledby="adas-construction-title">' +
@@ -566,8 +1308,9 @@
       '<div class="adas-section-head"><h2 id="adas-ideational-title">5 意向性练习</h2><span class="adas-range code" id="adas-ideational-count"></span></div>' +
       '<div class="adas-instruction"><p><strong>指导语：</strong>现在请您假装给朋友寄一封信。请您先把这张纸折叠起来，将信纸装进信封，并在信封上写上地址，然后告诉我邮票贴在哪。</p>' +
       '<p><strong>评分标准：</strong>记录不正确步骤数：0 分＝全部正确；1 分＝1 步错误；2 分＝2 步错误；3 分＝3 步错误；4 分＝4 步错误；5 分＝5 步均错误。</p></div>' +
-      '<p class="hint">5 步意向性练习逐项对/错为原表中间记录（本地演示）；统一接口只保存人工核定的意向性练习得分 adas.ideational（INTEGER 0–5）。</p>' +
+      '<p class="hint">5 步意向性练习逐项对/错为原表中间记录（本地演示）；统一接口只保存人工核定的意向性练习得分 adas.ideational（INTEGER 0–5）。患者端提交的完整执行视频在下方回放（本地演示使用示例视频）。</p>' +
       '<div class="adas-trial-grid">' + stepRowsHtml('adas.praxis.', D.PRAXIS_STEPS) + '</div>' +
+      scoredPatientVideoHtml(D.PATIENT_IDEATIONAL_KEY, '患者端意向性练习完整视频', 4) +
       '<div class="adas-score-row">' +
       '<label for="field-adas-ideational">意向性练习得分' + intInputHtml('adas.ideational', '', ' / 5') + '</label>' +
       '<button type="button" class="link" data-action="fill-praxis-score">按 5 步对/错填入参考分</button>' +
@@ -579,9 +1322,10 @@
   function orientationSectionHtml() {
     var rows = D.ORIENT_QUESTIONS.map(function (q, i) {
       var id = 'adas.orient.' + q.key;
-      return '<div class="adas-word-row" id="row-' + safeId(id) + '" data-word-row="' + id + '">' +
-        '<span class="adas-word-name"><span class="adas-no">' + (i + 1) + '</span>' + escapeHtml(q.q) +
+      return '<div class="adas-word-row adas-scored-answer-row" id="row-' + safeId(id) + '" data-word-row="' + id + '">' +
+        '<span class="adas-scored-info"><span class="adas-word-name"><span class="adas-no">' + (i + 1) + '</span>' + escapeHtml(q.q) +
         '<span class="adas-word-tag">' + escapeHtml(q.std) + '</span></span>' +
+        scoredPatientAnswerHtml(D.patientOrientationKey(q.key), '患者端回答') + '</span>' +
         segHtml(id, RIGHT_WRONG_OPTIONS, false) + '</div>';
     }).join('');
     return '<section class="panel stack adas-section" id="adas-orientation" aria-labelledby="adas-orientation-title">' +
@@ -624,7 +1368,7 @@
       '<div class="adas-instruction"><p><strong>指导语：</strong>1）现在我给您出示一些单词（即目标单词），请您念一遍这些单词并尽可能记住它们。2）现在我给您看另一套单词（第一试至第三试），其中一些是刚才给您看过的，一些是您没看过的，请您告诉我哪些是我刚才让您看过的，哪些不是。</p>' +
       '<p><strong>评分标准：</strong>表中加粗且有阴影背景的单词为“目标单词”。患者回答正确，则在相应单词的“是”方框画×；回答错误，则在“否”方框画×。记录回答错误的目标单词数，即计数目标单词中选择“否”的个数。得分为三次测试回答错误的目标单词数的平均数（0–12 分，可保留小数）。</p></div>' +
       '<div class="adas-target-banner"><span class="adas-answer-kind">目标单词：</span>' + D.RECOGNITION_TARGETS.map(function (t) { return '<span class="adas-target-word">' + escapeHtml(t.word) + '</span>'; }).join('') + '</div>' +
-      '<p class="hint">每试 24 词按原表第 4 页自上而下顺序排列；目标词逐词作答按 occurrence trial-N-item-01…12 保存（按本试源表出现顺序编号），干扰词仅本地演示记录、不进入统一接口（不计入错误数）。</p>' +
+      '<p class="hint">每试 24 词按原表第 4 页自上而下顺序排列；目标词逐词作答按 occurrence trial-N-item-01…12 保存（按本试源表出现顺序编号），干扰词仅本地演示记录、不进入统一接口（不计入错误数）。患者端单词辨认逐词「是／否」与评分端共用同一 occurrence，患者端提交后此处自动回显。</p>' +
       D.RECOGNITION_TRIALS.map(recognitionTrialBlockHtml).join('') +
       '<div class="adas-score-row">' +
       '<label for="field-adas-word-recognition">单词辨认得分' + numberInputHtml('adas.word_recognition', '', ' / 12') + '</label>' +
@@ -747,8 +1491,12 @@
   function sectionLinks() {
     if (PATIENT) {
       return '<a href="#adas-word_recall">1. 单词回忆 <span class="code" id="adas-link-word_recall"></span></a>' +
-        '<a href="#adas-word_recognition">7. 单词辨认 <span class="code" id="adas-link-word_recognition"></span></a>' +
-        '<a href="#adas-readonly">其余项目（医生施测）</a>';
+        '<a href="#adas-naming">2. 命名 <span class="code" id="adas-link-naming"></span></a>' +
+        '<a href="#adas-commands">3. 指令 <span class="code" id="adas-link-commands"></span></a>' +
+        '<a href="#adas-construction">4. 结构性练习 <span class="code" id="adas-link-construction"></span></a>' +
+        '<a href="#adas-ideational">5. 意向性练习 <span class="code" id="adas-link-ideational"></span></a>' +
+        '<a href="#adas-orientation">6. 定向 <span class="code" id="adas-link-orientation"></span></a>' +
+        '<a href="#adas-word_recognition">7. 单词辨认 <span class="code" id="adas-link-word_recognition"></span></a>';
     }
     return D.ITEMS.map(function (it) {
       return '<a href="#adas-' + it.key + '">' + escapeHtml(it.code + '. ' + it.title) + ' <span class="code" id="adas-link-' + it.key + '"></span></a>';
@@ -756,8 +1504,8 @@
   }
   function totalListHtml() {
     if (PATIENT) {
-      return '<div class="mmse-total-card"><h3>评分说明</h3>' +
-        '<p class="hint">本页仅记录您的逐词「是／否」作答（第 1 项单词回忆、第 7 项单词辨认）；第 2–6 项与第 8–12 项由医生施测并评分，本页不显示评分与总分。</p>' +
+      return '<div class="mmse-total-card"><h3>作答说明</h3>' +
+        '<p class="hint">本页记录您在第 1–7 项的作答：单词回忆（播放后语音/填空）、命名（图片 + 线索）、指令与意向性练习（视频）、结构性练习（画图）、定向与单词辨认；本页不显示评分与总分。</p>' +
         '<p class="hint">' + escapeHtml(D.NORM_NOTE) + '</p></div>';
     }
     var rows = D.ITEMS.map(function (it) {
@@ -843,11 +1591,13 @@
       html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
     }
     if (PATIENT && state.status === 'DRAFT') {
-      html += '<section class="panel stack"><p class="adas-patient-tip">本测验为 ADAS-Cog（阿尔茨海默病评价量表－认知分表，第 1 套；又称阿尔茨海默病评估量表认知分量表），共 12 项。本页需要您完成的是第 1 项「单词回忆」（3 试×10 词）和第 7 项「单词辨认」（3 试×24 词）的逐词「是／否」标记；第 2–6 项与第 8–12 项由医生向您施测并评分，不需要在本页填写。评分与总分不显示在本页。</p></section>';
+      html += '<section class="panel stack"><p class="adas-patient-tip">本测验为 ADAS-Cog（阿尔茨海默病评价量表－认知分表，第 1 套；又称阿尔茨海默病评估量表认知分量表），共 12 项。请在本页完成第 1–7 项：① 单词回忆（点击「朗读本试单词」逐词闪现，展示后画面空白，再用语音或填空回忆）；② 命名（物品/手指图片 + 线索）；③ 指令（5 步医生指令，上传或录制视频）；④ 结构性练习（4 幅图，照着画图）；⑤ 意向性练习（完整指令 + 语音播报，上传或录制视频）；⑥ 定向；⑦ 单词辨认（逐词「是／否」）。本页不显示评分与总分。</p></section>';
     }
     html += '<div class="workspace">' + formHtml() + asideHtml() + '</div>';
     app.innerHTML = html;
     updateDerived();
+    initDrawPads();
+    updateFlashDom();
   }
 
   function setText(selector, text) {
@@ -957,11 +1707,11 @@
     var missing = requiredFields().filter(function (id) { return !isFilled(id); });
     if (missing.length) {
       return PATIENT
-        ? '还有 ' + missing.length + ' 项逐词作答未完成（第 1 项 30 个词与第 7 项目标词 36 个词的「是／否」），完成后才能' + (resubmit ? '重新提交' : '提交给医生') + '。'
+        ? '还有 ' + missing.length + ' 项未完成（单词回忆 3 试、命名 17 项、指令视频 5 条、结构性练习画图 4 幅、意向性练习视频 1 条、定向 8 问、单词辨认目标词 36 项），完成后才能' + (resubmit ? '重新提交' : '提交给医生') + '。'
         : '还有 ' + missing.length + ' 项核心评分未完成（第 1–12 项分项得分），完成后才能' + (resubmit ? '重新提交' : '提交复核') + '。';
     }
     return PATIENT
-      ? '所有逐词作答已完成，确认无误后点击「' + (resubmit ? '重新提交' : '提交给医生') + '」。'
+      ? '第 1–7 项作答已完成，确认无误后点击「' + (resubmit ? '重新提交' : '提交给医生') + '」。'
       : '第 1–12 项分项得分已填写，审核无误后点击「' + (resubmit ? '重新提交' : '提交复核') + '」。';
   }
   function updateDerived() {
@@ -976,24 +1726,37 @@
       bar.style.setProperty('--portion', String(required.length ? done / required.length : 0));
     }
     if (PATIENT) {
-      setText('#score-count', '已填写 ' + done + ' / ' + required.length + ' 项 · 第 1 项 30 词 + 第 7 项目标词 36 词');
-      var recallDone = D.RECALL_TRIALS.every(function (t) { return recallTrialStats(t).complete; });
+      setText('#score-count', '已填写 ' + done + ' / ' + required.length + ' 项 · 第 1–7 项（含第 7 项目标词 36 项）');
+      var recallFilled = D.RECALL_TRIALS.filter(function (t) { return patientAnswered(D.patientRecallKey(t.key)); }).length;
+      var namingFilled = D.NAMING_ITEMS.filter(function (it) { return patientAnswered(D.patientNamingKey(it.key)); }).length;
+      var cmdFilled = D.COMMAND_STEPS.filter(function (st) { return patientAnswered(D.patientCommandKey(st.key)); }).length;
+      var constructionFilled = D.STRUCT_FIGURES.filter(function (fig) { return patientAnswered(D.patientConstructionKey(fig.key)); }).length;
+      var ideationalFilled = patientAnswered(D.PATIENT_IDEATIONAL_KEY) ? 1 : 0;
+      var orientFilled = D.ORIENT_QUESTIONS.filter(function (q) { return patientAnswered(D.patientOrientationKey(q.key)); }).length;
       var recogDone = D.RECOGNITION_TRIALS.every(function (t) { return recognitionTrialStats(t).complete; });
-      setText('#adas-link-word_recall', recallDone ? '已记录' : '未填');
-      setText('#adas-link-word_recognition', recogDone ? '已记录' : '未填');
-      var recallMarked = D.RECALL_TRIALS.reduce(function (acc, t) { return acc + recallTrialStats(t).marked; }, 0);
-      setText('#adas-word_recall-count', recallMarked + ' / 30 词');
       var recogMarked = D.RECOGNITION_TRIALS.reduce(function (acc, t) { return acc + recognitionTrialStats(t).marked; }, 0);
+      setText('#adas-link-word_recall', recallFilled + ' / 3 试');
+      setText('#adas-link-naming', namingFilled + ' / 17');
+      setText('#adas-link-commands', cmdFilled + ' / 5');
+      setText('#adas-link-construction', constructionFilled + ' / 4');
+      setText('#adas-link-ideational', ideationalFilled ? '已提交' : '未填');
+      setText('#adas-link-orientation', orientFilled + ' / 8');
+      setText('#adas-link-word_recognition', recogDone ? '已记录' : '未填');
+      setText('#adas-word_recall-count', recallFilled + ' / 3 试');
+      setText('#adas-naming-count', namingFilled + ' / 17 题');
+      setText('#adas-commands-count', cmdFilled + ' / 5 条视频');
+      setText('#adas-construction-count', constructionFilled + ' / 4 幅画图');
+      setText('#adas-ideational-count', ideationalFilled ? '已提交视频' : '未提交');
+      setText('#adas-orientation-count', orientFilled + ' / 8 问');
       setText('#adas-word_recognition-count', recogMarked + ' / 36 目标词');
-      D.RECALL_TRIALS.forEach(function (t) {
-        setText('#adas-recall-' + t.key + '-helper', '已作答 ' + recallTrialStats(t).marked + ' / 10 词');
-      });
+      D.RECALL_TRIALS.forEach(function (t) { updatePatientRecallHelper(t.key); });
       D.RECOGNITION_TRIALS.forEach(function (t) {
         var s = recognitionTrialStats(t);
         setText('#adas-recognition-' + t.key + '-helper', '已作答 ' + s.answered + ' / ' + s.answeredTotal + ' 词（目标词 ' + s.marked + ' / ' + s.total + '）');
       });
       var phint = app.querySelector('#adas-form-hint');
       if (phint) phint.textContent = finalHintText();
+      updatePatientFieldStates();
     } else {
       setText('#score-count', '已填写 ' + done + ' / ' + required.length + ' 项核心评分 · 12 项分项得分');
       D.ITEMS.forEach(function (it) {
@@ -1347,7 +2110,7 @@
         return '<li><a href="#' + anchorFor(id) + '">' + escapeHtml(patientLabel(id)) + '</a> <span class="code">' + escapeHtml(id) + ' · occurrenceKey ' + escapeHtml((D.fieldDef(id) || {}).occurrenceKey || 'default') + '</span></li>';
       }).join('') +
       '</ul><p class="hint" style="color:inherit">' + (PATIENT
-        ? '未填不自动记为否定：请补全第 1 项 30 个词与第 7 项目标词 36 个词的逐词「是／否」（配置无 allowUnable，未施测/未评留空）。'
+        ? '未填不自动记为错误：请补全单词回忆、命名、指令视频、结构性练习画图、意向性练习视频、定向与单词辨认目标词（配置无 allowUnable，未施测留空）。'
         : '未填不自动记为 0 分或错误；第 1–12 项分项得分为提交必填（后端 required），其余逐词与轮次错误数可留空。') + '</p>';
     box.focus({ preventScroll: true });
     box.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1548,7 +2311,24 @@
     render();
   }
   function resetDemo() {
-    if (PATIENT) D.SPEECH.cancel();
+    if (PATIENT) {
+      D.SPEECH.cancel();
+      cancelPresentationTimer();
+      if (captureState) closeCapture();
+      Object.keys(voices).forEach(function (id) {
+        var v = voices[id];
+        if (v && v.url) { try { URL.revokeObjectURL(v.url); } catch (e) { /* ignore */ } }
+        delete voices[id];
+      });
+      Object.keys(voiceRecordings).forEach(function (id) {
+        stopStream(voiceRecordings[id] && voiceRecordings[id].stream);
+        delete voiceRecordings[id];
+      });
+      Object.keys(mediaInfo).forEach(function (id) { delete mediaInfo[id]; });
+      Object.keys(drawPads).forEach(function (id) { delete drawPads[id]; });
+      Object.keys(flashDone).forEach(function (id) { delete flashDone[id]; });
+      presentation = { trialKey: '', index: -1, done: false, timer: null };
+    }
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(SHARED_KEY);
@@ -1562,6 +2342,13 @@
     if (!el || !el.dataset) return;
     if (el.id === 'demo-account') { switchAccount(el.value); return; }
     if (!canEdit()) return;
+    if (el.dataset.mediaFile) {
+      var mid = el.dataset.mediaFile;
+      var mfile = el.files && el.files[0];
+      el.value = '';
+      if (mfile) acceptMediaFile(mid, mfile);
+      return;
+    }
     if (el.dataset.setRadio) {
       var id = el.dataset.setRadio;
       var def = D.fieldDef(id);
@@ -1592,6 +2379,18 @@
     var el = ev.target;
     if (!el || !el.dataset) return;
     if (!canEdit()) return;
+    if (el.dataset.patientText) {
+      var pid = el.dataset.patientText;
+      if (!canEditField(pid)) return;
+      var pf = state.fields[pid];
+      if (!pf) return;
+      pf.value = el.value;
+      state.dirty = true;
+      removeInvalid(pid);
+      if (pid.indexOf('adas.patient.recall.') === 0) syncRecallDerived(pid.slice('adas.patient.recall.'.length));
+      updateDerived();
+      return;
+    }
     if (el.dataset.int) {
       var id = el.dataset.int;
       if (API && !isApiEditable(id)) return;
@@ -1631,6 +2430,25 @@
     if (!btn) return;
     var action = btn.dataset.action;
     if (action === 'reset-demo') { resetDemo(); return; }
+    if (action === 'present-words') { startPresentation(btn.dataset.trial); return; }
+    if (action === 'speak-text') {
+      var speakRes = D.SPEECH.tts(btn.dataset.text || '');
+      if (!speakRes.ok) {
+        state.feedback = { type: 'info', text: '当前环境不支持语音播报（TTS 接口预留）；请由医生朗读题目。' };
+        render();
+      }
+      return;
+    }
+    if (action === 'voice') { toggleVoice(btn.dataset.field); return; }
+    if (action === 'voice-clear') { clearVoice(btn.dataset.field); return; }
+    if (action === 'upload-media') {
+      var mediaInput = app.querySelector('#file-' + safeId(btn.dataset.field));
+      if (mediaInput && !mediaInput.disabled) mediaInput.click();
+      return;
+    }
+    if (action === 'request-camera') { openCapture(btn.dataset.field); return; }
+    if (action === 'draw-undo') { undoDrawing(btn.dataset.field); return; }
+    if (action === 'draw-clear') { clearDrawing(btn.dataset.field); return; }
     if (action === 'speak-words') {
       var kind = btn.dataset.kind;
       var trialKey = btn.dataset.trial;
@@ -1638,7 +2456,7 @@
       var res = D.SPEECH.tts(text);
       state.feedback = {
         type: 'info',
-        text: res.ok ? '正在朗读本试单词（TTS 接口预留：当前使用浏览器语音；每秒 1 个词）。' : '当前环境不支持语音播报（TTS 接口预留）；请由主试朗读本试单词。'
+        text: res.ok ? '正在朗读本试单词（TTS 接口预留：当前使用浏览器语音）。' : '当前环境不支持语音播报（TTS 接口预留）；请由主试朗读本试单词。'
       };
       render();
       return;
