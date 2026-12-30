@@ -100,9 +100,9 @@ function fakeFetch(url, init) {
     ;(body.changes || []).forEach((c) => {
       server.answers = server.answers.filter((e) => e.fieldId !== c.fieldId).concat([c])
       // 模拟后端 applyConditions：控制项改为 false → 条件字段降为 NOT_APPLICABLE；为 true → 恢复 UNANSWERED
-      const m = /^(bnt\.item_\d+)\.(cue_given|recognition_given)$/.exec(c.fieldId)
+      const m = /^(bnt\.item_\d+)\.(cue_needed|recognition_needed)$/.exec(c.fieldId)
       if (m) {
-        const dep = m[1] + (m[2] === 'cue_given' ? '.cue_attempts' : '.recognition_answer')
+        const dep = m[1] + (m[2] === 'cue_needed' ? '.cue_attempts' : '.recognition_answer')
         const enabled = c.answerState === 'ANSWERED' && c.value === true
         const existing = server.answers.find((e) => e.fieldId === dep)
         if (!enabled) {
@@ -254,24 +254,24 @@ check('API review: 通过成功（APPROVED, revision 5）', server.status === 'A
 
 // ========== 5. 患者端 真实接口模式：T-028 when 显示条件控制项（displayCondition 复用与 NOT_APPLICABLE 旧值退出） ==========
 const CONFIG_FIELDS = [
-  { fieldId: 'bnt.item_02.cue_given', type: 'BOOLEAN', occurrenceKey: 'default', label: '树·是否实际给予提示', applicable: true, requiredOnSubmit: false },
-  { fieldId: 'bnt.item_02.cue_attempts', type: 'RECORDS', occurrenceKey: 'default', label: '树·提示和提示后作答', applicable: false, requiredOnSubmit: false, displayCondition: { fieldId: 'bnt.item_02.cue_given', occurrenceKey: 'default', operator: 'EQUALS', value: true } },
+  { fieldId: 'bnt.item_02.cue_needed', type: 'BOOLEAN', occurrenceKey: 'default', label: '树·是否实际给予提示', applicable: true, requiredOnSubmit: false },
+  { fieldId: 'bnt.item_02.cue_attempts', type: 'RECORDS', occurrenceKey: 'default', label: '树·提示和提示后作答', applicable: false, requiredOnSubmit: false, displayCondition: { fieldId: 'bnt.item_02.cue_needed', occurrenceKey: 'default', operator: 'EQUALS', value: true } },
   { fieldId: 'bnt.item_02.initial_answer', type: 'TEXT', occurrenceKey: 'default', label: '树·首次命名', applicable: true, requiredOnSubmit: false },
-  { fieldId: 'bnt.item_03.recognition_given', type: 'BOOLEAN', occurrenceKey: 'default', label: '笔·是否实际施测选择辨认', applicable: true, requiredOnSubmit: false },
-  { fieldId: 'bnt.item_03.recognition_answer', type: 'CHOICE', occurrenceKey: 'default', label: '笔·选择辨认', applicable: false, requiredOnSubmit: false, displayCondition: { fieldId: 'bnt.item_03.recognition_given', occurrenceKey: 'default', operator: 'EQUALS', value: true }, options: { '吸管': '吸管', '原珠笔': '原珠笔', '笔': '笔' } }
+  { fieldId: 'bnt.item_03.recognition_needed', type: 'BOOLEAN', occurrenceKey: 'default', label: '笔·是否实际施测选择辨认', applicable: true, requiredOnSubmit: false },
+  { fieldId: 'bnt.item_03.recognition_answer', type: 'CHOICE', occurrenceKey: 'default', label: '笔·选择辨认', applicable: false, requiredOnSubmit: false, displayCondition: { fieldId: 'bnt.item_03.recognition_needed', occurrenceKey: 'default', operator: 'EQUALS', value: true }, options: { '吸管': '吸管', '原珠笔': '原珠笔', '笔': '笔' } }
 ]
 resetServer({
   status: 'DRAFT', revision: 2, actions: ['READ', 'ASSESS', 'SUBMIT'],
-  editableFieldIds: ['bnt.item_02.initial_answer', 'bnt.item_02.cue_given', 'bnt.item_03.recognition_given'],
+  editableFieldIds: ['bnt.item_02.initial_answer', 'bnt.item_02.cue_needed', 'bnt.item_03.recognition_needed'],
   configFields: CONFIG_FIELDS,
   answers: [
     entry('bnt.item_02.initial_answer', 'ANSWERED', '树'),
-    entry('bnt.item_02.cue_given', 'ANSWERED', false),
+    entry('bnt.item_02.cue_needed', 'ANSWERED', false),
     entry('bnt.item_02.cue_attempts', 'NOT_APPLICABLE', null)
   ]
 })
 let pdom = await load('bnt-form-patient.html?recordId=rec-bnt-01&patientId=P-001&assessedAt=2026-12-29')
-check('API patient: 控制项 cue_given=false → 显示「不需要」且不展示提示作答', q(pdom, 'input[data-role="cue-need"][data-item="2"][value="no"]').checked && qa(pdom, '#item-02 input[data-role="cue-answer"]').length === 0)
+check('API patient: 控制项 cue_needed=false → 显示「不需要」且不展示提示作答', q(pdom, 'input[data-role="cue-need"][data-item="2"][value="no"]').checked && qa(pdom, '#item-02 input[data-role="cue-answer"]').length === 0)
 check('API patient: 控制项按 editableFieldIds 可编辑（患者端），未授权字段禁用', !q(pdom, 'input[data-role="cue-need"][data-item="2"][value="yes"]').disabled && q(pdom, 'input[data-role="recognition-need"][data-item="2"][value="yes"]').disabled)
 check('API patient: NOT_APPLICABLE 旧值不回显为内容、不显示留痕提示', !bodyText(pdom).includes('旧值仅留痕'))
 choose(pdom, 'input[data-role="cue-need"][data-item="2"][value="yes"]')
@@ -279,8 +279,8 @@ click(pdom, q(pdom, '[data-action="save"]'))
 await wait(180)
 const condPatch = requests.find((r) => r.method === 'PATCH' && r.url === '/api/scale-records/rec-bnt-01/answers')
 const condChanges = (condPatch && condPatch.body.changes) || []
-check('API patient: PATCH 携带控制项 cue_given=true（布尔 ANSWERED，occurrenceKey=default）且不发送未满足条件的 cue_attempts',
-  condChanges.some((c) => c.fieldId === 'bnt.item_02.cue_given' && c.answerState === 'ANSWERED' && c.value === true && c.occurrenceKey === 'default' && c.fieldId === 'bnt.item_02.cue_given')
+check('API patient: PATCH 携带控制项 cue_needed=true（布尔 ANSWERED，occurrenceKey=default）且不发送未满足条件的 cue_attempts',
+  condChanges.some((c) => c.fieldId === 'bnt.item_02.cue_needed' && c.answerState === 'ANSWERED' && c.value === true && c.occurrenceKey === 'default' && c.fieldId === 'bnt.item_02.cue_needed')
   && !condChanges.some((c) => c.fieldId === 'bnt.item_02.cue_attempts'), JSON.stringify(condChanges))
 check('API patient: 控制项改为 true 后重读，显示第 1 层原表提示词（when 条件满足）', q(pdom, 'input[data-role="cue-need"][data-item="2"][value="yes"]').checked && !!q(pdom, '#item-02 .bnt-cue-word'))
 resetServer({
@@ -289,7 +289,7 @@ resetServer({
     submittedAt: '2026-12-29T10:20:00+08:00', submittedBy: '录入员 01',
     answers: [
       entry('bnt.item_02.initial_answer', 'ANSWERED', '树'),
-      entry('bnt.item_02.cue_given', 'ANSWERED', false),
+      entry('bnt.item_02.cue_needed', 'ANSWERED', false),
       entry('bnt.item_02.cue_attempts', 'NOT_APPLICABLE', null),
       entry('bnt.item_02.judgement', 'ANSWERED', [{ stage: '首次命名', result: '正确' }]),
       entry('bnt.total_score', 'ANSWERED', 1)

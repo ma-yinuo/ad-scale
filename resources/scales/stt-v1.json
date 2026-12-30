@@ -6,14 +6,9 @@
   "fields": [
     {
       "id": "stt.a.practice.administered",
-      "label": "STT-A 练习·是否施测",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "18",
-        "item": "H6.1"
-      },
+      "label": "是否施测 STT-A 练习",
       "type": "BOOLEAN",
-      "requiresAssess": true
+      "required": false
     },
     {
       "id": "stt.a.practice.elapsed_seconds",
@@ -53,14 +48,9 @@
     },
     {
       "id": "stt.a.test.administered",
-      "label": "STT-A 正式测验·是否施测",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "18",
-        "item": "H6.1"
-      },
+      "label": "是否施测 STT-A 正式测验",
       "type": "BOOLEAN",
-      "requiresAssess": true
+      "required": false
     },
     {
       "id": "stt.a.test.elapsed_seconds",
@@ -100,14 +90,9 @@
     },
     {
       "id": "stt.b.practice.administered",
-      "label": "STT-B 练习·是否施测",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "18",
-        "item": "H6.2"
-      },
+      "label": "是否施测 STT-B 练习",
       "type": "BOOLEAN",
-      "requiresAssess": true
+      "required": false
     },
     {
       "id": "stt.b.practice.elapsed_seconds",
@@ -165,14 +150,9 @@
     },
     {
       "id": "stt.b.test.administered",
-      "label": "STT-B 正式测验·是否施测",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "18",
-        "item": "H6.2"
-      },
+      "label": "是否施测 STT-B 正式测验",
       "type": "BOOLEAN",
-      "requiresAssess": true
+      "required": false
     },
     {
       "id": "stt.b.test.elapsed_seconds",

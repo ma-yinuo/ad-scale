@@ -109,7 +109,7 @@
   // 每阶段 administered → 该阶段耗时/提示次数/施测观察（when = true）
   PHASES.forEach(function (ph) { ph.administeredField = 'stt.' + ph.id.replace('_', '.') + '.administered'; });
   var CONTROLS = PHASES.map(function (ph) {
-    return { id: ph.administeredField, type: 'BOOLEAN', label: ph.part + ' ' + ph.kind + '·是否施测', phase: ph.id, requiresAssess: true };
+    return { id: ph.administeredField, type: 'BOOLEAN', label: '是否施测 ' + ph.part + ' ' + ph.kind, phase: ph.id, requiresAssess: true };
   });
   var CONTROL_IDS = CONTROLS.map(function (c) { return c.id; });
   var WHEN_BY_ID = {};

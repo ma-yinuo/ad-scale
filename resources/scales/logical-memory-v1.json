@@ -5,14 +5,9 @@
   "fields": [
     {
       "id": "logical_memory.immediate.administered",
-      "label": "即时回忆·是否施测",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "21",
-        "item": "即时回忆"
-      },
+      "label": "是否施测即时回忆",
       "type": "BOOLEAN",
-      "requiresAssess": true
+      "required": false
     },
     {
       "id": "logical_memory.immediate.spoken",
@@ -506,14 +501,9 @@
     },
     {
       "id": "logical_memory.delayed.administered",
-      "label": "延时回忆（30分钟后）·是否施测",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "22",
-        "item": "延时回忆（30分钟后）"
-      },
+      "label": "是否施测延时回忆（30分钟后）",
       "type": "BOOLEAN",
-      "requiresAssess": true
+      "required": false
     },
     {
       "id": "logical_memory.delayed.spoken",

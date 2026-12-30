@@ -518,7 +518,7 @@
   // ---------- 通用字段控件 ----------
   function fieldIdAttr(id) { return 'field-' + id.replace(/[^a-z0-9-]/gi, '-'); }
   function invalidClass(id) { return state.invalid.indexOf(id) >= 0 ? ' moca-row-invalid' : ''; }
-  // 控制项切换：已施测/未施测（administered）、已呈现/未呈现（presented）、已给予提示/未给予提示（prompted）
+  // 控制项切换（BE1 PR #59 方案）：moca_b.recall.*.administered、moca_b.attention.*.administered（已施测/未施测）
   function controlToggleHtml(controlId) {
     if (!API) return '';
     var def = D.fieldDef(controlId);
@@ -529,8 +529,7 @@
     }
     var f = fieldOf(controlId);
     var editable = canEditField(controlId) && !f.unable;
-    var labels = /\.prompted$/.test(controlId) ? ['已给予提示', '未给予提示']
-      : (/\.presented$/.test(controlId) ? ['已呈现', '未呈现'] : ['已施测', '未施测']);
+    var labels = ['已施测', '未施测'];
     var name = 'ctl-' + controlId.replace(/[^a-z0-9-]/gi, '-');
     var on = f.value === true;
     var off = f.value === false;
@@ -745,11 +744,10 @@
         var mcq = '<div class="moca-mcq-list">' + D.WORD_NOS.map(function (no, i) {
           var opts = phase.options[i];
           var markId = 'moca_b.recall.choice.word_' + no + '.mark';
-          // T-028：多选提示词标记受 when 条件约束（自由回忆未回忆出且实际给予该词提示）
+          // T-028：多选提示词标记受 when 条件约束（moca_b.recall.choice.administered）
           if (!fieldApplicable(markId)) {
             return '<fieldset class="moca-mcq-q" data-choice-question="' + no + '"><legend>第 ' + (i + 1) + ' 题：请选择刚才读过的词</legend>' +
-              controlToggleHtml('moca_b.recall.choice.word_' + no + '.prompted') +
-              '<p class="moca-hint">该词尚未实际给予多选提示（或已在自由回忆中正确回忆），本题不适用。</p></fieldset>';
+              '<p class="moca-hint">多选提示阶段尚未标记为已施测，本题不适用。</p></fieldset>';
           }
           var markVal = valueOf(markId);
           var selected = choiceSelections[no] || '';
@@ -790,9 +788,9 @@
       textBlockHtml('moca_b.attention.white.read_digits', '白底圆形 · 患者语音录入', '点击「语音输入」朗读，或键入读出的数字') +
       '<div class="moca-instruction"><p>请看这些黑色背景的数字，大声读出圆形和正方形中的数字，三角形中的数字不要读。</p></div>' +
       blackDigitsHtml() +
-      controlToggleHtml('moca_b.attention.black.row_1.presented') +
+      controlToggleHtml('moca_b.attention.black.row_1.administered') +
       textBlockHtml('moca_b.attention.black.row_1.read_digits', '黑底上行 · 患者语音录入', '点击「语音输入」朗读上行数字，或键入记录') +
-      controlToggleHtml('moca_b.attention.black.row_2.presented') +
+      controlToggleHtml('moca_b.attention.black.row_2.administered') +
       textBlockHtml('moca_b.attention.black.row_2.read_digits', '黑底下行 · 患者语音录入', '点击「语音输入」朗读下行数字，或键入记录');
     html += patientSection('moca-attention', '十、注意', attn);
 
@@ -994,7 +992,6 @@
             '<p class="moca-mcq-question">第 ' + (i + 1) + ' 题：请选择刚才读过的词' +
             (selected ? '（患者选择：「' + escapeHtml(selected) + '」）' : '（患者未作答）') + '</p>' +
             optsHtml +
-            controlToggleHtml('moca_b.recall.choice.word_' + no + '.prompted') +
             '<div class="moca-mcq-verdict"><span class="moca-answer-kind">判断正误</span>' +
             markRowHtml(markId, '第 ' + (i + 1) + ' 题判断正误', '目标词：' + D.WORDS[i]) +
             '</div></div>';
@@ -1009,10 +1006,7 @@
       }
       var marks = D.WORD_NOS.map(function (no, wi) {
         var extra = phase.cues ? phase.cues[wi] : '';
-        var markId = 'moca_b.recall.' + phase.key + '.word_' + no + '.mark';
-        var ctl = controlIdOf(markId);
-        var toggle = (ctl && /\.prompted$/.test(ctl)) ? controlToggleHtml(ctl) : '';
-        return toggle + markRowHtml(markId, D.WORDS[wi], extra);
+        return markRowHtml('moca_b.recall.' + phase.key + '.word_' + no + '.mark', D.WORDS[wi], extra);
       }).join('');
       var cues = '';
       if (phase.cues) cues = '<div class="moca-cue-list">' + phase.cues.map(function (c) { return '<span class="moca-cue-chip">' + escapeHtml(c) + '</span>'; }).join('') + '</div>';
@@ -1071,9 +1065,9 @@
     var black = '<div class="moca-domain-round"><div class="moca-section-head"><h3>黑底 · 朗读圆形和正方形中的数字</h3><span class="moca-range">满分 2</span></div>' +
       '<div class="moca-instruction"><p>“请看这些黑色背景的数字，现在请您大声读出圆形和正方形中的数字，三角形中的数字不要读。从这里开始到这里结束。”</p></div>' +
       blackDigitsHtml() +
-      controlToggleHtml('moca_b.attention.black.row_1.presented') +
+      controlToggleHtml('moca_b.attention.black.row_1.administered') +
       textBlockHtml('moca_b.attention.black.row_1.read_digits', '上行 · 朗读记录', '记录上行朗读数字序列', true) +
-      controlToggleHtml('moca_b.attention.black.row_2.presented') +
+      controlToggleHtml('moca_b.attention.black.row_2.administered') +
       textBlockHtml('moca_b.attention.black.row_2.read_digits', '下行 · 朗读记录', '记录下行朗读数字序列', true) +
       '<div class="moca-score-row"><label for="' + fieldIdAttr('moca_b.attention.black.errors') + '">错误数 N' + numberHtml('moca_b.attention.black.errors') + '</label>' + unableLabelHtml('moca_b.attention.black.errors') + '</div>' +
       scoreRowHtml('moca_b.attention.black.score', '黑底圆形和正方形得分', 2, '2 个或 2 个以下错误计 2 分；3 个错误计 1 分；4 个或 4 个以上错误计 0 分。') + '</div>';

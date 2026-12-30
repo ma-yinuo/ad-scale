@@ -320,7 +320,7 @@
   }
   function isPatientFieldId(fieldId) {
     // 控制项（是否实际给予提示 / 是否实际施测选择辨认）与患者内容同属患者端记录
-    return /\.(initial_answer|cue_attempts|recognition_answer|cue_given|recognition_given)$/.test(fieldId);
+    return /\.(initial_answer|cue_attempts|recognition_answer|cue_needed|recognition_needed)$/.test(fieldId);
   }
   // 复用 /configuration 返回的 displayCondition.fieldId（控制字段），缺配置时回退到 bnt-v1 控制项 ID
   function controlIdFor(dependentId, fallback) {
@@ -569,8 +569,8 @@
       if (f.initialUnable) changes.push(entry(fds.initial, 'UNABLE_TO_COMPLETE', null));
       else if (String(f.initial || '').trim()) changes.push(entry(fds.initial, 'ANSWERED', String(f.initial).trim()));
       // 显示条件控制项（bnt-v1 追加布尔字段）：是否实际给予提示 / 是否实际施测选择辨认
-      var cueControl = controlIdFor(fds.cue, fds.cueGiven);
-      var recControl = controlIdFor(fds.recognition, fds.recognitionGiven);
+      var cueControl = controlIdFor(fds.cue, fds.cueNeeded);
+      var recControl = controlIdFor(fds.recognition, fds.recognitionNeeded);
       if (f.cueNeed === 'yes' || f.cueNeed === 'no') {
         changes.push(entry(cueControl, 'ANSWERED', f.cueNeed === 'yes'));
       }
@@ -838,8 +838,8 @@
     var cueEd = fieldEditable(item.fields.cue);
     var recEd = fieldEditable(item.fields.recognition);
     // 显示条件控制项（是否实际给予提示 / 是否实际施测选择辨认）：患者端可改，评分端只读
-    var cueCtrlEd = fieldEditable(controlIdFor(item.fields.cue, item.fields.cueGiven));
-    var recCtrlEd = fieldEditable(controlIdFor(item.fields.recognition, item.fields.recognitionGiven));
+    var cueCtrlEd = fieldEditable(controlIdFor(item.fields.cue, item.fields.cueNeeded));
+    var recCtrlEd = fieldEditable(controlIdFor(item.fields.recognition, item.fields.recognitionNeeded));
     var judgeEd = fieldEditable(item.fields.judgement);
     var card = item.card || {};
     var warnCard = card.status && card.status.indexOf('已目视核对') !== 0;
@@ -1704,9 +1704,9 @@
         if (a.answerState === 'ANSWERED' && a.value != null) f.initial = String(a.value);
         else if (a.answerState === 'UNABLE_TO_COMPLETE') f.initialUnable = true;
       }
-      // 显示条件控制项：读取 bnt.item_NN.cue_given / recognition_given（ANSWERED true/false）→ yes/no
-      var ctrlCueId = controlIdFor(item.fields.cue, item.fields.cueGiven);
-      var ctrlRecId = controlIdFor(item.fields.recognition, item.fields.recognitionGiven);
+      // 显示条件控制项：读取 bnt.item_NN.cue_needed / recognition_needed（ANSWERED true/false）→ yes/no
+      var ctrlCueId = controlIdFor(item.fields.cue, item.fields.cueNeeded);
+      var ctrlRecId = controlIdFor(item.fields.recognition, item.fields.recognitionNeeded);
       var cg = ans[ctrlCueId];
       if (cg && cg.answerState === 'ANSWERED' && typeof cg.value === 'boolean') f.cueNeed = cg.value ? 'yes' : 'no';
       var rg = ans[ctrlRecId];
@@ -1760,7 +1760,7 @@
     ]).then(function (res) {
       api.config = res[0];
       api.record = res[1];
-      // 复用 /configuration 的 displayCondition：记录条件字段 → 控制字段（bnt-v1 的 cue_given / recognition_given）
+      // 复用 /configuration 的 displayCondition：记录条件字段 → 控制字段（bnt-v1 的 cue_needed / recognition_needed）
       api.controlOf = {};
       var cfgFields = res[0] && res[0].fields;
       if (Array.isArray(cfgFields)) {

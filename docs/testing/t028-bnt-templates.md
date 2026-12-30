@@ -47,8 +47,8 @@
 
 ## T-028 显示条件与附件接入（2026-12-30 补充）
 
-- `resources/scales/bnt-v1.json` 追加 60 个显示条件控制项（每题 `cue_given`、`recognition_given`，BOOLEAN，无 `publicCode`，非字典源字段），60 条 `when` 落在 `cue_attempts` / `recognition_answer`（配置字段数 121 + 60 = 181）。
-- 患者端/评分端/复核端在真实接口模式下从 `/configuration` 的 `displayCondition.fieldId` 解析控制项（缺配置时回退 `bnt.item_NN.cue_given` / `recognition_given`）；患者端提交 `changes` 时携带布尔控制项（`ANSWERED true/false`），控制项为 `false` 时不再发送条件字段（后端 `applyConditions` 把旧值降为 `NOT_APPLICABLE`），复核端将控制项与 `NOT_APPLICABLE` 映射为「不需要」。患者端语音录音在 `recordId` 模式下经 `assets/complex-attachment.js` 调 T-024 `POST /api/attachments`（multipart + CSRF），失败提示覆盖 413/422/403/404/409/503 并保留已填作答与本地录音。
+- `resources/scales/bnt-v1.json`（BE1 PR #59 已并入 main）追加 60 个显示条件控制项（每题 `bnt.item_NN.cue_needed`、`bnt.item_NN.recognition_needed`，BOOLEAN，无 `publicCode`，非字典源字段），60 条 `when` 落在 `cue_attempts` / `recognition_answer`（配置字段数 121 + 60 = 181）。
+- 患者端/评分端/复核端在真实接口模式下从 `/configuration` 的 `displayCondition.fieldId` 解析控制项（缺配置时回退 `bnt.item_NN.cue_needed` / `recognition_needed`）；患者端提交 `changes` 时携带布尔控制项（`ANSWERED true/false`），控制项为 `false` 时不再发送条件字段（后端 `applyConditions` 把旧值降为 `NOT_APPLICABLE`），复核端将控制项与 `NOT_APPLICABLE` 映射为「不需要」。患者端语音录音在 `recordId` 模式下经 `assets/complex-attachment.js` 调 T-024 `POST /api/attachments`（multipart + CSRF），失败提示覆盖 413/422/403/404/409/503 并保留已填作答与本地录音。
 
 ## 尚未验证／待对齐
 

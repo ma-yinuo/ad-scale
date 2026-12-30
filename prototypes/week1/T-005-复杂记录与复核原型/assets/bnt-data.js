@@ -1246,11 +1246,11 @@
   };
   ITEMS.forEach(function (it) { it.hint2 = HINT2[it.no] || ''; });
 
-  // T-028 显示条件控制项（resources/scales/bnt-v1.json 追加的布尔字段，非源题字段、无公共结果）：
-  // cue_given → cue_attempts、recognition_given → recognition_answer（when = true）
+  // T-028 显示条件控制项（resources/scales/bnt-v1.json / BE1 PR #59 追加的布尔字段，非源题字段、无公共结果）：
+  // cue_needed → cue_attempts、recognition_needed → recognition_answer（when = true）
   ITEMS.forEach(function (it) {
-    it.fields.cueGiven = 'bnt.' + it.itemId + '.cue_given';
-    it.fields.recognitionGiven = 'bnt.' + it.itemId + '.recognition_given';
+    it.fields.cueNeeded = 'bnt.' + it.itemId + '.cue_needed';
+    it.fields.recognitionNeeded = 'bnt.' + it.itemId + '.recognition_needed';
   });
 
   var TOTAL_FIELD = {

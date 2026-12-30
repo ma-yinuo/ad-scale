@@ -34,15 +34,19 @@ function entry(fieldId, answerState, value) {
   return { fieldId, occurrenceKey: 'default', answerState, value }
 }
 
-// ---------- 条件定义（与 resources/scales/*.json 的 when 一致） ----------
+// ---------- 条件定义（与 resources/scales/*.json / BE1 PR #59 的 when 一致） ----------
 const WHEN = {
   'moca_b.recall.immediate_1.spoken': { fieldId: 'moca_b.recall.immediate_1.administered', value: true },
   'moca_b.recall.immediate_1.word_01.mark': { fieldId: 'moca_b.recall.immediate_1.administered', value: true },
   'moca_b.recall.free.spoken': { fieldId: 'moca_b.recall.free.administered', value: true },
   'moca_b.recall.free.word_01.mark': { fieldId: 'moca_b.recall.free.administered', value: true },
   'moca_b.recall.category.spoken': { fieldId: 'moca_b.recall.category.administered', value: true },
-  'moca_b.recall.category.word_01.prompted': { fieldId: 'moca_b.recall.free.word_01.mark', value: '错误' },
-  'moca_b.recall.category.word_01.mark': { fieldId: 'moca_b.recall.category.word_01.prompted', value: true },
+  'moca_b.recall.category.word_01.mark': { fieldId: 'moca_b.recall.category.administered', value: true },
+  'moca_b.recall.choice.spoken': { fieldId: 'moca_b.recall.choice.administered', value: true },
+  'moca_b.recall.choice.word_01.mark': { fieldId: 'moca_b.recall.choice.administered', value: true },
+  'moca_b.attention.white.read_digits': { fieldId: 'moca_b.attention.white.administered', value: true },
+  'moca_b.attention.black.row_1.read_digits': { fieldId: 'moca_b.attention.black.row_1.administered', value: true },
+  'moca_b.attention.black.row_2.read_digits': { fieldId: 'moca_b.attention.black.row_2.administered', value: true },
   'stt.a.practice.elapsed_seconds': { fieldId: 'stt.a.practice.administered', value: true },
   'stt.a.practice.observation': { fieldId: 'stt.a.practice.administered', value: true },
   'stt.a.test.elapsed_seconds': { fieldId: 'stt.a.test.administered', value: true },
@@ -157,13 +161,13 @@ async function load(page) {
   return dom
 }
 
-// ========== 1. MoCA-B 评分端：轮次/阶段控制项、词提示链式条件与 NOT_APPLICABLE 旧值 ==========
+// ========== 1. MoCA-B 评分端：阶段控制项（BE1 PR #59 方案）与 NOT_APPLICABLE 旧值 ==========
 resetServer('MOCA-B', {
   editableFieldIds: [
     'moca_b.recall.immediate_1.administered', 'moca_b.recall.immediate_1.spoken',
     'moca_b.recall.immediate_1.word_01.mark', 'moca_b.recall.free.administered',
     'moca_b.recall.free.word_01.mark', 'moca_b.recall.category.administered',
-    'moca_b.recall.category.word_01.prompted', 'moca_b.recall.category.word_01.mark'
+    'moca_b.recall.category.word_01.mark', 'moca_b.recall.choice.administered'
   ],
   answers: [
     entry('moca_b.recall.immediate_1.administered', 'ANSWERED', true),
@@ -175,17 +179,16 @@ resetServer('MOCA-B', {
 let dom = await load('moca-form-scored.html?recordId=rec-cond-01&patientId=P-001&assessedAt=2026-12-30')
 check('MoCA-B API: 控制项 admin=true 显示本轮词标记与实际回答', !!q(dom, '[data-word-row="moca_b.recall.immediate_1.word_01.mark"]') && !!q(dom, 'textarea[data-spoken="moca_b.recall.immediate_1.spoken"]'))
 check('MoCA-B API: 控制项 admin=false 隐藏自由回忆词标记与回答（NOT_APPLICABLE 旧值退出界面）', !q(dom, '[data-word-row="moca_b.recall.free.word_01.mark"]') && !q(dom, 'textarea[data-spoken="moca_b.recall.free.spoken"]'))
-check('MoCA-B API: 轮次控制项渲染为已施测/未施测单选', !!q(dom, '[data-control-row="moca_b.recall.free.administered"]') && q(dom, 'input[data-control-field="moca_b.recall.free.administered"][value="false"]').checked === true)
+check('MoCA-B API: 阶段控制项渲染为已施测/未施测单选', !!q(dom, '[data-control-row="moca_b.recall.free.administered"]') && q(dom, 'input[data-control-field="moca_b.recall.free.administered"][value="false"]').checked === true)
 choose(dom, 'input[data-control-field="moca_b.recall.free.administered"][value="true"]')
 await wait(40)
 check('MoCA-B API: 改选已施测后显示自由回忆词标记（when 满足）', !!q(dom, '[data-word-row="moca_b.recall.free.word_01.mark"]'))
-check('MoCA-B API: 自由回忆未回忆出前，分类提示词控制项不适用（链式 when）', !!q(dom, '[data-control-na="moca_b.recall.category.word_01.prompted"]') && !q(dom, '[data-control-row="moca_b.recall.category.word_01.prompted"]'))
+check('MoCA-B API: 分类提示阶段未施测时不显示其词标记', !q(dom, '[data-word-row="moca_b.recall.category.word_01.mark"]') && !!q(dom, '[data-control-row="moca_b.recall.category.administered"]'))
+choose(dom, 'input[data-control-field="moca_b.recall.category.administered"][value="true"]')
+await wait(40)
+check('MoCA-B API: 分类提示标为已施测后显示分类提示词标记', !!q(dom, '[data-word-row="moca_b.recall.category.word_01.mark"]'))
 choose(dom, 'input[name="mark-moca-b-recall-free-word-01-mark"][value="错误"]')
 await wait(40)
-check('MoCA-B API: 自由回忆标「错误」后出现分类提示词「已给予提示」控制项', !!q(dom, '[data-control-row="moca_b.recall.category.word_01.prompted"]'))
-choose(dom, 'input[data-control-field="moca_b.recall.category.word_01.prompted"][value="true"]')
-await wait(40)
-check('MoCA-B API: 实际给予该词提示后才显示分类提示词标记', !!q(dom, '[data-word-row="moca_b.recall.category.word_01.mark"]'))
 q(dom, '#moca-form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }))
 await wait(260)
 const mocaPatch = requests.find((r) => r.method === 'PATCH')
@@ -193,10 +196,10 @@ const mocaChanges = (mocaPatch && mocaPatch.body.changes) || []
 check('MoCA-B API: PATCH 携带控制项与标记载荷（布尔 ANSWERED / 选项文字）',
   mocaChanges.some((c) => c.fieldId === 'moca_b.recall.free.administered' && c.answerState === 'ANSWERED' && c.value === true) &&
   mocaChanges.some((c) => c.fieldId === 'moca_b.recall.free.word_01.mark' && c.value === '错误') &&
-  mocaChanges.some((c) => c.fieldId === 'moca_b.recall.category.word_01.prompted' && c.value === true),
+  mocaChanges.some((c) => c.fieldId === 'moca_b.recall.category.administered' && c.value === true),
   JSON.stringify(mocaChanges))
-check('MoCA-B API: 不发送未满足条件的字段（category.word_01.mark 未勾选、category.spoken 未施测）',
-  !mocaChanges.some((c) => c.fieldId === 'moca_b.recall.category.word_01.mark' || c.fieldId === 'moca_b.recall.category.spoken'), JSON.stringify(mocaChanges))
+check('MoCA-B API: 不发送未满足条件的字段（category.word_01.mark 未勾选、choice 未施测）',
+  !mocaChanges.some((c) => c.fieldId === 'moca_b.recall.category.word_01.mark' || c.fieldId === 'moca_b.recall.choice.spoken' || c.fieldId === 'moca_b.recall.choice.word_01.mark'), JSON.stringify(mocaChanges))
 check('MoCA-B API: 保存后重新读取详情（修订号 2）', server.revision === 2 && requests.filter((r) => r.method === 'GET' && r.url === '/api/scale-records/rec-cond-01').length >= 2)
 check('MoCA-B API: 无 JS 报错', dom.errors.length === 0, JSON.stringify(dom.errors))
 

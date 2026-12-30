@@ -5,14 +5,9 @@
   "fields": [
     {
       "id": "moca_b.recall.immediate_1.administered",
-      "label": "即刻第一遍·是否施测本轮",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "即刻第一遍"
-      },
+      "label": "是否实际进行即刻第一遍施测",
       "type": "BOOLEAN",
-      "requiresAssess": true
+      "required": false
     },
     {
       "id": "moca_b.recall.immediate_1.spoken",
@@ -23,7 +18,6 @@
         "item": "即刻第一遍"
       },
       "type": "TEXTS",
-      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true,
@@ -41,7 +35,6 @@
         "item": "即刻第一遍"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -62,7 +55,6 @@
         "item": "即刻第一遍"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -83,7 +75,6 @@
         "item": "即刻第一遍"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -104,7 +95,6 @@
         "item": "即刻第一遍"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -125,7 +115,6 @@
         "item": "即刻第一遍"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -139,14 +128,9 @@
     },
     {
       "id": "moca_b.recall.immediate_2.administered",
-      "label": "即刻第二遍·是否施测本轮",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "即刻第二遍"
-      },
+      "label": "是否实际进行即刻第二遍施测",
       "type": "BOOLEAN",
-      "requiresAssess": true
+      "required": false
     },
     {
       "id": "moca_b.recall.immediate_2.spoken",
@@ -157,7 +141,6 @@
         "item": "即刻第二遍"
       },
       "type": "TEXTS",
-      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true,
@@ -175,7 +158,6 @@
         "item": "即刻第二遍"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -196,7 +178,6 @@
         "item": "即刻第二遍"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -217,7 +198,6 @@
         "item": "即刻第二遍"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -238,7 +218,6 @@
         "item": "即刻第二遍"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -259,7 +238,6 @@
         "item": "即刻第二遍"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -272,15 +250,578 @@
       }
     },
     {
-      "id": "moca_b.recall.free.administered",
-      "label": "延迟自由回忆·是否施测本轮",
+      "id": "moca_b.naming.animal_1.answer",
+      "label": "命名·第 1 幅原答",
       "source": {
         "materialId": "SRC-01",
         "page": "30",
-        "item": "延迟自由回忆"
+        "item": "命名"
       },
-      "type": "BOOLEAN",
+      "type": "TEXT",
+      "allowUnable": true,
       "requiresAssess": true
+    },
+    {
+      "id": "moca_b.naming.animal_1.mark",
+      "label": "命名·斑马判定",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "命名"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.naming.animal_2.answer",
+      "label": "命名·第 2 幅原答",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "命名"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.naming.animal_2.mark",
+      "label": "命名·孔雀判定",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "命名"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.naming.animal_3.answer",
+      "label": "命名·第 3 幅原答",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "命名"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.naming.animal_3.mark",
+      "label": "命名·老虎判定",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "命名"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.naming.animal_4.answer",
+      "label": "命名·第 4 幅原答",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "命名"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.naming.animal_4.mark",
+      "label": "命名·蝴蝶判定",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "命名"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.naming.score",
+      "label": "动物命名得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "命名"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 4,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.orientation.city.answer",
+      "label": "定向·城市作答",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "定向"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.orientation.city.mark",
+      "label": "定向·城市判定",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "定向"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.orientation.month.answer",
+      "label": "定向·月份作答",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "定向"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.orientation.month.mark",
+      "label": "定向·月份判定",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "定向"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.orientation.place.answer",
+      "label": "定向·地点作答",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "定向"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.orientation.place.mark",
+      "label": "定向·地点判定",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "定向"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.orientation.score",
+      "label": "定向得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "定向"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 6,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.orientation.time.answer",
+      "label": "定向·时间作答",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "定向"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.orientation.time.mark",
+      "label": "定向·时间判定",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "定向"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.orientation.weekday.answer",
+      "label": "定向·星期作答",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "定向"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.orientation.weekday.mark",
+      "label": "定向·星期判定",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "定向"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.orientation.year.answer",
+      "label": "定向·年份作答",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "定向"
+      },
+      "type": "TEXT",
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.orientation.year.mark",
+      "label": "定向·年份判定",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "定向"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.recall.category.administered",
+      "label": "是否实际给予分类提示",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
+      "id": "moca_b.recall.category.spoken",
+      "label": "延迟分类提示·实际回答",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "延迟分类提示"
+      },
+      "type": "TEXTS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.category.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.recall.category.word_01.mark",
+      "label": "延迟分类提示·桃花",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "延迟分类提示"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.category.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.recall.category.word_02.mark",
+      "label": "延迟分类提示·萝卜",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "延迟分类提示"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.category.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.recall.category.word_03.mark",
+      "label": "延迟分类提示·沙发",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "延迟分类提示"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.category.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.recall.category.word_04.mark",
+      "label": "延迟分类提示·蓝色",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "延迟分类提示"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.category.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.recall.category.word_05.mark",
+      "label": "延迟分类提示·筷子",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "延迟分类提示"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.category.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.recall.score",
+      "label": "延迟自由回忆得分",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "延迟回忆"
+      },
+      "type": "INTEGER",
+      "min": 0,
+      "max": 5,
+      "allowUnable": true,
+      "requiresAssess": true
+    },
+    {
+      "id": "moca_b.recall.choice.administered",
+      "label": "是否实际给予多选提示",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
+      "id": "moca_b.recall.choice.spoken",
+      "label": "延迟多选提示·实际回答",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "延迟多选提示"
+      },
+      "type": "TEXTS",
+      "allowEmpty": true,
+      "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.choice.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.recall.choice.word_01.mark",
+      "label": "延迟多选提示·桃花",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "延迟多选提示"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.choice.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.recall.choice.word_02.mark",
+      "label": "延迟多选提示·萝卜",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "延迟多选提示"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.choice.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.recall.choice.word_03.mark",
+      "label": "延迟多选提示·沙发",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "延迟多选提示"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.choice.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.recall.choice.word_04.mark",
+      "label": "延迟多选提示·蓝色",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "延迟多选提示"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.choice.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.recall.choice.word_05.mark",
+      "label": "延迟多选提示·筷子",
+      "source": {
+        "materialId": "SRC-01",
+        "page": "30",
+        "item": "延迟多选提示"
+      },
+      "type": "CHOICE",
+      "options": {
+        "正确": "正确",
+        "错误": "错误"
+      },
+      "allowUnable": true,
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.choice.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.recall.free.administered",
+      "label": "是否实际进行延迟自由回忆施测",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "moca_b.recall.free.spoken",
@@ -291,7 +832,6 @@
         "item": "延迟自由回忆"
       },
       "type": "TEXTS",
-      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true,
@@ -309,7 +849,6 @@
         "item": "延迟自由回忆"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -330,7 +869,6 @@
         "item": "延迟自由回忆"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -351,7 +889,6 @@
         "item": "延迟自由回忆"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -372,7 +909,6 @@
         "item": "延迟自由回忆"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -393,7 +929,6 @@
         "item": "延迟自由回忆"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -404,763 +939,6 @@
         "fieldId": "moca_b.recall.free.administered",
         "value": true
       }
-    },
-    {
-      "id": "moca_b.recall.category.administered",
-      "label": "延迟分类提示·是否施测本阶段",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟分类提示"
-      },
-      "type": "BOOLEAN",
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.recall.category.spoken",
-      "label": "延迟分类提示·实际回答",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟分类提示"
-      },
-      "type": "TEXTS",
-      "required": true,
-      "allowEmpty": true,
-      "allowUnable": true,
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.category.administered",
-        "value": true
-      }
-    },
-    {
-      "id": "moca_b.recall.category.word_01.prompted",
-      "label": "延迟分类提示·桃花·是否实际给予该词提示",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟分类提示"
-      },
-      "type": "BOOLEAN",
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.free.word_01.mark",
-        "value": "错误"
-      }
-    },
-    {
-      "id": "moca_b.recall.category.word_01.mark",
-      "label": "延迟分类提示·桃花",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟分类提示"
-      },
-      "type": "CHOICE",
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.category.word_01.prompted",
-        "value": true
-      }
-    },
-    {
-      "id": "moca_b.recall.category.word_02.prompted",
-      "label": "延迟分类提示·萝卜·是否实际给予该词提示",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟分类提示"
-      },
-      "type": "BOOLEAN",
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.free.word_02.mark",
-        "value": "错误"
-      }
-    },
-    {
-      "id": "moca_b.recall.category.word_02.mark",
-      "label": "延迟分类提示·萝卜",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟分类提示"
-      },
-      "type": "CHOICE",
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.category.word_02.prompted",
-        "value": true
-      }
-    },
-    {
-      "id": "moca_b.recall.category.word_03.prompted",
-      "label": "延迟分类提示·沙发·是否实际给予该词提示",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟分类提示"
-      },
-      "type": "BOOLEAN",
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.free.word_03.mark",
-        "value": "错误"
-      }
-    },
-    {
-      "id": "moca_b.recall.category.word_03.mark",
-      "label": "延迟分类提示·沙发",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟分类提示"
-      },
-      "type": "CHOICE",
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.category.word_03.prompted",
-        "value": true
-      }
-    },
-    {
-      "id": "moca_b.recall.category.word_04.prompted",
-      "label": "延迟分类提示·蓝色·是否实际给予该词提示",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟分类提示"
-      },
-      "type": "BOOLEAN",
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.free.word_04.mark",
-        "value": "错误"
-      }
-    },
-    {
-      "id": "moca_b.recall.category.word_04.mark",
-      "label": "延迟分类提示·蓝色",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟分类提示"
-      },
-      "type": "CHOICE",
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.category.word_04.prompted",
-        "value": true
-      }
-    },
-    {
-      "id": "moca_b.recall.category.word_05.prompted",
-      "label": "延迟分类提示·筷子·是否实际给予该词提示",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟分类提示"
-      },
-      "type": "BOOLEAN",
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.free.word_05.mark",
-        "value": "错误"
-      }
-    },
-    {
-      "id": "moca_b.recall.category.word_05.mark",
-      "label": "延迟分类提示·筷子",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟分类提示"
-      },
-      "type": "CHOICE",
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.category.word_05.prompted",
-        "value": true
-      }
-    },
-    {
-      "id": "moca_b.recall.choice.administered",
-      "label": "延迟多选提示·是否施测本阶段",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟多选提示"
-      },
-      "type": "BOOLEAN",
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.recall.choice.spoken",
-      "label": "延迟多选提示·实际回答",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟多选提示"
-      },
-      "type": "TEXTS",
-      "allowEmpty": true,
-      "allowUnable": true,
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.choice.administered",
-        "value": true
-      }
-    },
-    {
-      "id": "moca_b.recall.choice.word_01.prompted",
-      "label": "延迟多选提示·桃花·是否实际给予该词提示",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟多选提示"
-      },
-      "type": "BOOLEAN",
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.free.word_01.mark",
-        "value": "错误"
-      }
-    },
-    {
-      "id": "moca_b.recall.choice.word_01.mark",
-      "label": "延迟多选提示·桃花",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟多选提示"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.choice.word_01.prompted",
-        "value": true
-      }
-    },
-    {
-      "id": "moca_b.recall.choice.word_02.prompted",
-      "label": "延迟多选提示·萝卜·是否实际给予该词提示",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟多选提示"
-      },
-      "type": "BOOLEAN",
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.free.word_02.mark",
-        "value": "错误"
-      }
-    },
-    {
-      "id": "moca_b.recall.choice.word_02.mark",
-      "label": "延迟多选提示·萝卜",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟多选提示"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.choice.word_02.prompted",
-        "value": true
-      }
-    },
-    {
-      "id": "moca_b.recall.choice.word_03.prompted",
-      "label": "延迟多选提示·沙发·是否实际给予该词提示",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟多选提示"
-      },
-      "type": "BOOLEAN",
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.free.word_03.mark",
-        "value": "错误"
-      }
-    },
-    {
-      "id": "moca_b.recall.choice.word_03.mark",
-      "label": "延迟多选提示·沙发",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟多选提示"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.choice.word_03.prompted",
-        "value": true
-      }
-    },
-    {
-      "id": "moca_b.recall.choice.word_04.prompted",
-      "label": "延迟多选提示·蓝色·是否实际给予该词提示",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟多选提示"
-      },
-      "type": "BOOLEAN",
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.free.word_04.mark",
-        "value": "错误"
-      }
-    },
-    {
-      "id": "moca_b.recall.choice.word_04.mark",
-      "label": "延迟多选提示·蓝色",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟多选提示"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.choice.word_04.prompted",
-        "value": true
-      }
-    },
-    {
-      "id": "moca_b.recall.choice.word_05.prompted",
-      "label": "延迟多选提示·筷子·是否实际给予该词提示",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟多选提示"
-      },
-      "type": "BOOLEAN",
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.free.word_05.mark",
-        "value": "错误"
-      }
-    },
-    {
-      "id": "moca_b.recall.choice.word_05.mark",
-      "label": "延迟多选提示·筷子",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟多选提示"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true,
-      "when": {
-        "fieldId": "moca_b.recall.choice.word_05.prompted",
-        "value": true
-      }
-    },
-    {
-      "id": "moca_b.naming.animal_1.answer",
-      "label": "命名·第 1 幅原答",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "命名"
-      },
-      "type": "TEXT",
-      "required": true,
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.naming.animal_1.mark",
-      "label": "命名·斑马判定",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "命名"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.naming.animal_2.answer",
-      "label": "命名·第 2 幅原答",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "命名"
-      },
-      "type": "TEXT",
-      "required": true,
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.naming.animal_2.mark",
-      "label": "命名·孔雀判定",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "命名"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.naming.animal_3.answer",
-      "label": "命名·第 3 幅原答",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "命名"
-      },
-      "type": "TEXT",
-      "required": true,
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.naming.animal_3.mark",
-      "label": "命名·老虎判定",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "命名"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.naming.animal_4.answer",
-      "label": "命名·第 4 幅原答",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "命名"
-      },
-      "type": "TEXT",
-      "required": true,
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.naming.animal_4.mark",
-      "label": "命名·蝴蝶判定",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "命名"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.naming.score",
-      "label": "动物命名得分",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "命名"
-      },
-      "type": "INTEGER",
-      "required": true,
-      "min": 0,
-      "max": 4,
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.orientation.city.answer",
-      "label": "定向·城市作答",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "定向"
-      },
-      "type": "TEXT",
-      "required": true,
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.orientation.city.mark",
-      "label": "定向·城市判定",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "定向"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.orientation.month.answer",
-      "label": "定向·月份作答",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "定向"
-      },
-      "type": "TEXT",
-      "required": true,
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.orientation.month.mark",
-      "label": "定向·月份判定",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "定向"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.orientation.place.answer",
-      "label": "定向·地点作答",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "定向"
-      },
-      "type": "TEXT",
-      "required": true,
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.orientation.place.mark",
-      "label": "定向·地点判定",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "定向"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.orientation.score",
-      "label": "定向得分",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "定向"
-      },
-      "type": "INTEGER",
-      "required": true,
-      "min": 0,
-      "max": 6,
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.orientation.time.answer",
-      "label": "定向·时间作答",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "定向"
-      },
-      "type": "TEXT",
-      "required": true,
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.orientation.time.mark",
-      "label": "定向·时间判定",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "定向"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.orientation.weekday.answer",
-      "label": "定向·星期作答",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "定向"
-      },
-      "type": "TEXT",
-      "required": true,
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.orientation.weekday.mark",
-      "label": "定向·星期判定",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "定向"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.orientation.year.answer",
-      "label": "定向·年份作答",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "定向"
-      },
-      "type": "TEXT",
-      "required": true,
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.orientation.year.mark",
-      "label": "定向·年份判定",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "定向"
-      },
-      "type": "CHOICE",
-      "required": true,
-      "options": {
-        "正确": "正确",
-        "错误": "错误"
-      },
-      "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.recall.score",
-      "label": "延迟自由回忆得分",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "延迟回忆"
-      },
-      "type": "INTEGER",
-      "required": true,
-      "min": 0,
-      "max": 5,
-      "allowUnable": true,
-      "requiresAssess": true
     },
     {
       "id": "moca_b.started_at",
@@ -1211,7 +989,6 @@
         "item": "执行功能"
       },
       "type": "INTEGER",
-      "required": true,
       "min": 0,
       "max": 1,
       "allowUnable": true,
@@ -1226,7 +1003,6 @@
         "item": "执行功能"
       },
       "type": "TEXT",
-      "required": true,
       "allowUnable": true,
       "requiresAssess": true
     },
@@ -1239,7 +1015,6 @@
         "item": "抽象"
       },
       "type": "TEXTS",
-      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true
@@ -1253,7 +1028,6 @@
         "item": "抽象"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1270,7 +1044,6 @@
         "item": "抽象"
       },
       "type": "TEXTS",
-      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true
@@ -1284,7 +1057,6 @@
         "item": "抽象"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1301,7 +1073,6 @@
         "item": "抽象"
       },
       "type": "TEXTS",
-      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true
@@ -1315,7 +1086,6 @@
         "item": "抽象"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1345,32 +1115,9 @@
         "item": "抽象"
       },
       "type": "INTEGER",
-      "required": true,
       "min": 0,
       "max": 3,
       "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.attention.black.row_1.presented",
-      "label": "注意黑底圆形和正方形·上行是否实际呈现",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "注意"
-      },
-      "type": "BOOLEAN",
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.attention.black.row_2.presented",
-      "label": "注意黑底圆形和正方形·下行是否实际呈现",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "注意"
-      },
-      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1382,11 +1129,16 @@
         "item": "注意"
       },
       "type": "INTEGER",
-      "required": true,
       "min": 0,
       "max": 1000,
       "allowUnable": true,
       "requiresAssess": true
+    },
+    {
+      "id": "moca_b.attention.black.row_1.administered",
+      "label": "是否实际呈现黑圆点第1行",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "moca_b.attention.black.row_1.read_digits",
@@ -1397,14 +1149,19 @@
         "item": "注意"
       },
       "type": "TEXTS",
-      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true,
       "when": {
-        "fieldId": "moca_b.attention.black.row_1.presented",
+        "fieldId": "moca_b.attention.black.row_1.administered",
         "value": true
       }
+    },
+    {
+      "id": "moca_b.attention.black.row_2.administered",
+      "label": "是否实际呈现黑圆点第2行",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "moca_b.attention.black.row_2.read_digits",
@@ -1415,12 +1172,11 @@
         "item": "注意"
       },
       "type": "TEXTS",
-      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true,
       "when": {
-        "fieldId": "moca_b.attention.black.row_2.presented",
+        "fieldId": "moca_b.attention.black.row_2.administered",
         "value": true
       }
     },
@@ -1433,21 +1189,9 @@
         "item": "注意"
       },
       "type": "INTEGER",
-      "required": true,
       "min": 0,
       "max": 2,
       "allowUnable": true,
-      "requiresAssess": true
-    },
-    {
-      "id": "moca_b.attention.white.administered",
-      "label": "注意白底圆形·是否施测本项",
-      "source": {
-        "materialId": "SRC-01",
-        "page": "30",
-        "item": "注意"
-      },
-      "type": "BOOLEAN",
       "requiresAssess": true
     },
     {
@@ -1459,11 +1203,16 @@
         "item": "注意"
       },
       "type": "INTEGER",
-      "required": true,
       "min": 0,
       "max": 1000,
       "allowUnable": true,
       "requiresAssess": true
+    },
+    {
+      "id": "moca_b.attention.white.administered",
+      "label": "是否实际进行白圆点数字朗读",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "moca_b.attention.white.read_digits",
@@ -1474,7 +1223,6 @@
         "item": "注意"
       },
       "type": "TEXTS",
-      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true,
@@ -1492,7 +1240,6 @@
         "item": "注意"
       },
       "type": "INTEGER",
-      "required": true,
       "min": 0,
       "max": 1,
       "allowUnable": true,
@@ -1507,7 +1254,6 @@
         "item": "流畅性"
       },
       "type": "INTEGER",
-      "required": true,
       "min": 0,
       "max": 1000,
       "allowUnable": true,
@@ -1574,7 +1320,6 @@
         "item": "流畅性"
       },
       "type": "INTEGER",
-      "required": true,
       "min": 0,
       "max": 2,
       "allowUnable": true,
@@ -1601,7 +1346,6 @@
         "item": "视知觉"
       },
       "type": "INTEGER",
-      "required": true,
       "min": 0,
       "max": 10,
       "allowUnable": true,
@@ -1616,7 +1360,6 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1633,7 +1376,6 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1650,7 +1392,6 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1667,7 +1408,6 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1684,7 +1424,6 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1701,7 +1440,6 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1718,7 +1456,6 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1735,7 +1472,6 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1752,7 +1488,6 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1769,7 +1504,6 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
-      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1786,7 +1520,6 @@
         "item": "视知觉"
       },
       "type": "TEXTS",
-      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true
@@ -1800,7 +1533,6 @@
         "item": "视知觉"
       },
       "type": "INTEGER",
-      "required": true,
       "min": 0,
       "max": 3,
       "allowUnable": true,
@@ -1847,7 +1579,6 @@
         "item": "计算"
       },
       "type": "TEXTS",
-      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true
@@ -1861,7 +1592,6 @@
         "item": "计算"
       },
       "type": "INTEGER",
-      "required": true,
       "min": 0,
       "max": 3,
       "allowUnable": true,

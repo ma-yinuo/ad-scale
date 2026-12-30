@@ -1016,9 +1016,8 @@ def exercise_batch5(base, sql, admin, doctor, family):
     ]), 201)
     records = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a1["records"] + a2["records"]}
 
-    # T-028：STT/LOGICAL-MEMORY/MOCA-B/BNT 追加 when 显示条件控制项（分别 4/2/18/60 项），配置字段数为源字段 + 控制项
     for code, count in (("VFT", 5), ("STT", 14), ("ADAS-Cog", 88), ("CDR", 37),
-                        ("LOGICAL-MEMORY", 75), ("MOCA-B", 115), ("AVLT", 110), ("BNT", 181), ("MES", 148)):
+                        ("LOGICAL-MEMORY", 75), ("MOCA-B", 105), ("AVLT", 110), ("BNT", 181), ("MES", 148)):
         cfg = doctor(records[code] + "/configuration")
         assert cfg["scaleVersion"] == "1" and len(cfg["fields"]) == count
 
@@ -1053,16 +1052,16 @@ def exercise_batch5(base, sql, admin, doctor, family):
     ])
     submit_and_approve("VFT", 1)
 
-    # 2. STT: seconds duration + UNABLE_TO_COMPLETE + public publication
-    # T-028：四个阶段的字段受「是否施测」控制项约束
+    # 2. STT: boolean control fields + seconds duration + UNABLE_TO_COMPLETE + public publication
+    patch(doctor, "STT", 0, [entry("stt.a.practice.elapsed_seconds", 12)], status=422)
     patch(doctor, "STT", 0, [
         entry("stt.a.practice.administered", True),
-        entry("stt.a.test.administered", True),
-        entry("stt.b.practice.administered", True),
-        entry("stt.b.test.administered", True),
         entry("stt.a.practice.elapsed_seconds", 12),
+        entry("stt.a.test.administered", True),
         entry("stt.a.test.elapsed_seconds", 45),
+        entry("stt.b.practice.administered", True),
         entry("stt.b.practice.elapsed_seconds", 18),
+        entry("stt.b.test.administered", True),
         entry("stt.b.test.elapsed_seconds", 95),
         entry("stt.b.test.prompt_count", 0),
         entry("stt.b.test.observation", None, state="UNABLE_TO_COMPLETE"),
@@ -1125,8 +1124,7 @@ def exercise_batch5(base, sql, admin, doctor, family):
     patch(staff, "CDR", 1, cdr_originals)
     submit_and_approve("CDR", 2)
 
-    # 5. LOGICAL-MEMORY, MOCA-B, AVLT, BNT, MES: save & approve
-    # T-028：spoke/提示等条件字段需同时写入控制项（施测/实际给予提示）
+    # 5. LOGICAL-MEMORY, MOCA-B, AVLT, BNT, MES: save & approve (with 105 conditional control fields)
     patch(doctor, "LOGICAL-MEMORY", 0, [
         entry("logical_memory.delayed.administered", True),
         entry("logical_memory.delayed.spoken", "看电视"),
@@ -1134,52 +1132,29 @@ def exercise_batch5(base, sql, admin, doctor, family):
     ])
     submit_and_approve("LOGICAL-MEMORY", 1)
 
-    # MOCA-B v1 配置带 80 个必填字段（含按 when 适用的条件字段）：
-    # 按 configuration 逐轮补填当前适用的必填字段与控制项（施测轮次/提示/行呈现），
-    # 自由回忆标记取首个选项「正确」，因此未回忆出的词提示控制项保持不适用。
-    def moca_sample(f):
-        kind = f["type"]
-        if kind == "TEXT":
-            return entry(f["fieldId"], "正常")
-        if kind == "TEXTS":
-            return entry(f["fieldId"], ["正常"])
-        if kind == "TIME":
-            return entry(f["fieldId"], "09:00")
-        if kind == "INTEGER":
-            return entry(f["fieldId"], f.get("minimum", 0))
-        if kind == "CHOICE":
-            return entry(f["fieldId"], next(iter(f.get("options") or {"正确": "正确"})))
-        if kind == "CHOICES":
-            return entry(f["fieldId"], [f["options"][0]["value"]])
-        if kind == "BOOLEAN":
-            return entry(f["fieldId"], True)
-        raise AssertionError(("unsupported MOCA-B field type", f))
-
-    moca_rev = 0
-    moca_filled = set()
-    for _ in range(8):
-        moca_cfg = doctor(records["MOCA-B"] + "/configuration")["fields"]
-        todo = [f for f in moca_cfg
-                if f.get("applicable") and f["fieldId"] not in moca_filled
-                and (f.get("requiredOnSubmit") or f["type"] == "BOOLEAN")]
-        if not todo:
-            break
-        patch(doctor, "MOCA-B", moca_rev, [moca_sample(f) for f in todo])
-        moca_rev += 1
-        moca_filled.update(f["fieldId"] for f in todo)
-    assert "moca_b.recall.immediate_1.word_01.mark" in moca_filled, moca_filled
-    assert "moca_b.recall.category.word_01.mark" not in moca_filled
-    submit_and_approve("MOCA-B", moca_rev)
+    patch(doctor, "MOCA-B", 0, [
+        entry("moca_b.recall.immediate_1.administered", True),
+        entry("moca_b.recall.immediate_1.spoken", ["桃花", "萝卜"]),
+        entry("moca_b.calculation.correct_slots", ["①", "②"]),
+    ])
+    submit_and_approve("MOCA-B", 1)
 
     patch(doctor, "AVLT", 0, [entry("avlt.n1.spoken", ["大衣", "司机"]), entry("avlt.n1.score", 2)])
     submit_and_approve("AVLT", 1)
 
+    # BNT: writing cue_attempts without cue_needed=true -> 422; toggling cue_needed=false -> NOT_APPLICABLE
     patch(doctor, "BNT", 0, [
+        entry("bnt.item_14.cue_attempts", [{"type": "语义", "answer": "植物"}]),
+    ], status=422)
+    bnt_open = patch(doctor, "BNT", 0, [
         entry("bnt.item_14.initial_answer", "树"),
-        entry("bnt.item_14.cue_given", True),
+        entry("bnt.item_14.cue_needed", True),
         entry("bnt.item_14.cue_attempts", [{"type": "语义", "answer": "植物"}]),
     ])
-    submit_and_approve("BNT", 1)
+    assert any(a["fieldId"] == "bnt.item_14.cue_attempts" and a["answerState"] == "ANSWERED" for a in bnt_open["answers"])
+    bnt_closed = patch(doctor, "BNT", 1, [entry("bnt.item_14.cue_needed", False)])
+    assert any(a["fieldId"] == "bnt.item_14.cue_attempts" and a["answerState"] == "NOT_APPLICABLE" for a in bnt_closed["answers"])
+    submit_and_approve("BNT", 2)
 
     patch(doctor, "MES", 0, [
         entry("mes.recall_1.score", 8),

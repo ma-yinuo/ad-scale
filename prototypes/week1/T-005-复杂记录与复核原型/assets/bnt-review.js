@@ -955,10 +955,10 @@
             if (a.answerState === 'ANSWERED' && a.value != null) f.initial = String(a.value);
             else if (a.answerState === 'UNABLE_TO_COMPLETE') f.initialUnable = true;
           }
-          // 显示条件控制项：快照中 bnt.item_NN.cue_given / recognition_given 为布尔值 true/false
-          var cg = ans[item.fields.cueGiven];
+          // 显示条件控制项：快照中 bnt.item_NN.cue_needed / recognition_needed 为布尔值 true/false
+          var cg = ans[item.fields.cueNeeded];
           if (cg && cg.answerState === 'ANSWERED' && typeof cg.value === 'boolean') f.cueNeed = cg.value ? 'yes' : 'no';
-          var rg = ans[item.fields.recognitionGiven];
+          var rg = ans[item.fields.recognitionNeeded];
           if (rg && rg.answerState === 'ANSWERED' && typeof rg.value === 'boolean') f.recognitionNeed = rg.value ? 'yes' : 'no';
           var c = ans[item.fields.cue];
           if (c && c.answerState !== 'UNANSWERED' && c.answerState !== 'NOT_APPLICABLE') {
