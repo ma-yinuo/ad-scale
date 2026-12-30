@@ -1,6 +1,11 @@
 """Run after restart in check_t017_mysql.py --mmse, using its disposable DB and upload directory."""
 import hashlib
 import uuid
+from check_t024_speech import wav_bytes
+
+
+def evidence_files(directory, sql):
+    return sorted(directory.iterdir())
 
 
 def exercise_attachments(base, sql, client, directory, image):
@@ -57,7 +62,7 @@ def exercise_attachments(base, sql, client, directory, image):
     sql(f"ALTER TABLE attachment ADD CONSTRAINT fail_t024 CHECK (attachment_id = '{attached}')")
     try:
         doctor.upload(draft, image, 500)
-        assert list(directory.iterdir()) == [directory / attached]
+        assert evidence_files(directory, sql) == [directory / attached]
     finally:
         sql("ALTER TABLE attachment DROP CHECK fail_t024")
 
@@ -93,7 +98,7 @@ def exercise_attachments(base, sql, client, directory, image):
     conflict = pending[0]["attachmentId"]
     assert link(conflict, 409)["code"] == "REVISION_CONFLICT"
     doctor.upload(draft, image, 422)
-    assert len(list(directory.iterdir())) == 8
+    assert len(evidence_files(directory, sql)) == 8
     # Rediscover unlinked uploads even if an upload response was lost.
     assert doctor.request(unused) == [item, *pending]
     reader.request(unused, status=403)
@@ -107,16 +112,49 @@ def exercise_attachments(base, sql, client, directory, image):
     replacement = doctor.upload(draft, image, 201)["attachmentId"]
     doctor.upload(draft, image, 422)
     assert link(replacement, 200, 1)["revision"] == 2
+    # The image quota is full. Audio still uploads, but cannot replace a drawing.
+    field = next(f for f in doctor.request(record + "/configuration")["fields"]
+                 if f["fieldId"] == "mmse.item_30.evidence")
+    assert field["attachmentKind"] == "IMAGE"
+    voice = doctor.upload(draft, wav_bytes(), 201, mime="audio/wav", filename="voice.wav")
+    voice_id = voice["attachmentId"]
+
+    def rejected(response):
+        assert response["code"] == "VALIDATION_FAILED"
+        error, = response["fieldErrors"]
+        assert error["fieldId"] == field["fieldId"] and error["occurrenceKey"] == "default"
+        assert "PNG" in error["message"]
+
+    before = doctor.request(record)
+    rejected(link(voice_id, 422, 2))
+    assert doctor.request(record) == before
+    assert voice in doctor.request(unused)
     # The legacy attachment now appears only in the draft change history.
     assert doctor.request(uploads + legacy, {}, 409, "DELETE")["code"] == "ATTACHMENT_IN_USE"
     scores = [dict(fieldId=f"mmse.item_{i:02}.score", occurrenceKey="default",
                    answerState="ANSWERED", value=0) for i in range(1, 31)]
     doctor.request(record + "/answers", dict(expectedRevision=2, scoreChanges=scores), 200, "PATCH")
+    # Simulate old invalid data in the disposable DB, then restore the valid image reference.
+    def swap_reference(table, column, old_id, new_id):
+        sql(f"UPDATE {table} SET {column}=REPLACE(CAST({column} AS CHAR),'{old_id}','{new_id}') "
+            f"WHERE record_id='{draft}'")
+
+    swap_reference("scale_record", "draft", replacement, voice_id)
+    rejected(doctor.request(record + "/submissions", dict(expectedRevision=3), 422))
+    assert doctor.request(record)["revision"] == 3
+    assert sql(f"SELECT COUNT(*) FROM scale_submission WHERE record_id='{draft}'") == "0"
+    swap_reference("scale_record", "draft", voice_id, replacement)
     submission = doctor.request(record + "/submissions", dict(expectedRevision=3), 201)
     snapshot = record + "/submissions/" + submission["submissionId"]
+    swap_reference("scale_submission", "snapshot", replacement, voice_id)
+    rejected(doctor.request(snapshot + "/review", dict(expectedRevision=4, decision="APPROVE"), 422))
+    assert doctor.request(record)["revision"] == 4
+    assert sql(f"SELECT COUNT(*) FROM scale_response WHERE response_id='{draft}'") == "0"
+    swap_reference("scale_submission", "snapshot", voice_id, replacement)
     spare = pending[1]["attachmentId"]
     doctor.request(uploads + spare, {}, 409, "DELETE")
     doctor.request(snapshot + "/review", dict(expectedRevision=4, decision="RETURN", reason="Retry"), 201)
+    doctor.request(uploads + voice_id, {}, 204, "DELETE")
     assert link(item["attachmentId"], 200, 5)["revision"] == 6
     revised = doctor.request(record + "/submissions", dict(expectedRevision=6), 201)
     doctor.request(record + "/submissions/" + revised["submissionId"] + "/review",

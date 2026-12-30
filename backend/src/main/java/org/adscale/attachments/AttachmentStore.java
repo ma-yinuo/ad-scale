@@ -39,11 +39,17 @@ public class AttachmentStore {
         this.directory = Path.of(directory).toAbsolutePath().normalize();
     }
 
-    public int count(String recordId) {
+    public int countImages(String recordId) {
         return db.queryForObject("""
-                SELECT (SELECT COUNT(*) FROM attachment WHERE record_id = ?)
+                SELECT (SELECT COUNT(*) FROM attachment WHERE record_id = ? AND media_type LIKE 'image/%')
                      + (SELECT COUNT(*) FROM mmse_evidence WHERE record_id = ?)
                 """, Integer.class, recordId, recordId);
+    }
+
+    public int countAudio(String recordId) {
+        return db.queryForObject("""
+                SELECT COUNT(*) FROM attachment WHERE record_id = ? AND media_type LIKE 'audio/%'
+                """, Integer.class, recordId);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

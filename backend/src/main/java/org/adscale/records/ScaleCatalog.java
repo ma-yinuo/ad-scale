@@ -49,7 +49,7 @@ class ScaleCatalog {
                 Integer maxLength, String pattern, Boolean allowEmpty, List<String> occurrences,
                 String publicDurationUnit, Integer exclusiveOption, Boolean numericText,
                 Boolean profileOnly, Boolean profileSnapshot, Boolean requiresAssess,
-                Integer maxItems, Boolean strictOrder) {}
+                Integer maxItems, Boolean strictOrder, MmseFields.AttachmentKind attachmentKind) {}
     private record Definition(String scaleCode, String version, String ruleVersion, String publicScale,
                               String builtin, List<Spec> fields, List<String> ratingOccurrences, Integer referenceMinimum) {}
 

@@ -42,8 +42,11 @@
 | `GET /api/scale-records/{recordId}/submissions/{submissionId}` | 按角色授权读取提交快照及复核结论。实现方 BE1。 |
 | `POST /api/scale-records/{recordId}/submissions/{submissionId}/review` | 输入 `expectedRevision`、`decision`（`APPROVE` 或 `RETURN`）。仅有 REVIEW 授权的医生可操作当前待复核快照。退回时 reason 去除首尾空白后必填。返回复核 ID、状态和修订号。实现方 BE1。 |
 | `GET /api/reports/records`、`GET /api/reports/stats` | T-025 提供历史列表和基础统计，按医院、患者、评估日期、量表和状态筛选。列表分页，统计覆盖全部匹配记录。 |
-| <code>POST /api/attachments</code>、<code>GET /api/attachments/{attachmentId}</code>、<code>GET /api/attachments/{attachmentId}/content</code> | 上传以 multipart 传目标记录与文件，写入限获授权的医务账号，按记录归属校验附件读取与关联。家属首版无附件操作权限。 |
-| <code>GET /api/scale-records/{recordId}/attachments/unreferenced</code>、<code>DELETE /api/scale-records/{recordId}/attachments/{attachmentId}</code> | 有整份量表施测权限的医务人员可在草稿或已退回答卷中查询、撤回从未引用的上传。 |
+| <code>POST /api/attachments</code>、<code>GET /api/attachments/{attachmentId}</code>、<code>GET /api/attachments/{attachmentId}/content</code> | 上传以 multipart 传目标记录与文件，接收 PNG/JPEG 图片与 audio/* 录音，写入限获授权的医务账号，按记录归属校验附件读取与关联。家属首版无附件操作权限。 |
+| <code>GET /api/scale-records/{recordId}/attachments</code>、<code>GET /api/scale-records/{recordId}/attachments/unreferenced</code>、<code>DELETE /api/scale-records/{recordId}/attachments/{attachmentId}</code> | 有整份量表读取权限的医务人员可列出记录全部附件；有整份量表施测权限的医务人员可在草稿或已退回答卷中查询、撤回从未引用的上传。 |
+| <code>POST /api/scale-records/{recordId}/speech/transcribe</code> | T-024 扩展提供带会话、CSRF、记录权限的语音转写代理；返回文本，不落库。见第 3.9 节。 |
+| <code>POST /speech/transcribe?item=11</code> | PR #57 的 MMSE 即时转写，路径不带 /api 前缀，不读取或保存答卷。 |
+| <code>GET /api/speech/tts</code>、<code>GET /api/speech/manifest</code>、<code>GET /api/speech/health</code> | 同源语音播报、预生成题目清单和引擎状态，见第 3.9 节。 |
 | <code>GET /api/exchange/export</code>、<code>POST /api/exchange/imports</code> | 按授权导出 JSON/CSV 或导入 JSON，负责方 BE2。 |
 | <code>GET /api/exchange/conflicts</code>、<code>POST /api/exchange/conflicts/{conflictId}/resolution</code> | DATA_MANAGER 在授权范围内处理冲突。输入 decision（KEEP_EXISTING 或 ACCEPT_INCOMING）、非空 reason。采纳量表内容须携带 expectedRevision，接受条件见第 4 节。 |
 
@@ -346,11 +349,11 @@
 - 创建评估的 `scales` 支持一次选择多份量表。同量表在同一评估只选一个版本。支持 `SCD-Q9`、`FAQ`、`DEMOGRAPHICS`、`MEDICAL-HISTORY` v1，以及 MMSE v1、v2。配置下发字段条件、原码与范围。可用数字原码或等值数字文本保存单选，回读数字原码为 JSON 数字，项目文本原码和 FAQ 的 `NA` 保留文本。普通作答用 `changes`，人工评分用 `scoreChanges`，派生分由服务端产生。
 - 创建时可传 `confirmedProfileFields`，支持分别确认 `birthDate` 和 `age`。后者从当时的档案出生日期与上海评估日推算。只有明确确认的值写入评估档案快照。对已选基本资料，分别预填 `demographics.a3`、`demographics.a2`。受授权的医务账号可在记录详情读取 `profileSnapshot`。
 - `reusedFields` 接收 `{ "sourceRecordId": "...", "fieldId": "demographics.a4" }` 列表。只能选择同院、同患者且身份一致的更早已通过快照，目标须为同量表同版本，并且该字段允许复用。依赖父项的字段要在目标评估中满足条件。记录详情的 `reuseSources` 按字段读取权限返回初始复用来源，后续保存仍按当前修订号处理。
-- MMSE v2 可用 `POST /api/attachments` 上传临摹证据，multipart 包含 `recordId` 与 `file`，响应含 `attachmentId`。在草稿 `changes` 中以 `mmse.item_30.evidence` 和该 ID 关联，只接受同一记录的附件。元数据与文件下载使用接口目录中对应 GET 路径。首轮支持 PNG、JPEG，单文件不超过 1 MiB。上传和关联须有整份 MMSE 施测权限，读取须有整份 MMSE 的医务读取权限。附件是可选项，既有 v1 记录的配置和快照按原版本读取。
-- T-024 上传需要当前会话及 CSRF 令牌，仅开放草稿和已退回记录。每条记录最多 8 个文件，含尚未关联的上传和旧附件。上传返回 `201`，元信息 GET 返回 `200`，两者均只含 `attachmentId`、`recordId`、`mediaType`、`byteCount`。上传不改变修订号，关联使用当前 `expectedRevision`。下载返回原始图片字节，使用 UUID 文件名、`attachment`、`no-store` 和 `nosniff`。
-- 上传响应超时或关联发生修订冲突时，按记录查询 `GET /api/scale-records/{recordId}/attachments/unreferenced`。返回 `200` 和按上传时间升序排列的元信息数组，包括旧表中的未引用附件。可按 ID 下载核对，再使用最新修订关联，或携带 CSRF 令牌调用 `DELETE /api/scale-records/{recordId}/attachments/{attachmentId}` 撤回。两个接口的权限及答卷状态要求与上传相同。
+- MMSE v2 可用 `POST /api/attachments` 上传临摹证据，multipart 包含 `recordId` 与 `file`，响应含 `attachmentId`。在草稿 `changes` 中以 `mmse.item_30.evidence` 和该 ID 关联，只接受同一记录的图片附件。元数据与文件下载使用接口目录中对应 GET 路径。图片支持 PNG、JPEG，单文件不超过 1 MiB；T-024 扩展后，同一接口也接收录音（见 §3.9）。上传和关联须有整份 MMSE 施测权限，读取须有整份 MMSE 的医务读取权限。附件是可选项，既有 v1 记录的配置和快照按原版本读取。
+- T-024 上传需要当前会话及 CSRF 令牌，仅开放草稿和已退回记录。每条记录最多 8 个图片证据文件（含尚未关联的上传和旧附件），录音另计最多 64 段（见 §3.9）。图片上传要求量表配置含图片类 `ATTACHMENT` 字段；音频是记录级证据，不要求量表配置 `ATTACHMENT` 字段。上传返回 `201`，元信息 GET 返回 `200`，两者均只含 `attachmentId`、`recordId`、`mediaType`、`byteCount`。上传不改变修订号，关联使用当前 `expectedRevision`。下载返回原始字节，使用 UUID 文件名、`no-store` 和 `nosniff`；图片使用 `Content-Disposition: attachment`，录音使用 `inline`。
+- `GET /api/scale-records/{recordId}/attachments` 按上传时间升序返回该记录全部附件（图片与录音）的元信息，要求记录可见及 `READ_EVIDENCE`。上传响应超时或关联发生修订冲突时，按记录查询 `GET /api/scale-records/{recordId}/attachments/unreferenced`。返回 `200` 和按上传时间升序排列的元信息数组，包括旧表中的未引用附件。可按 ID 下载核对，再使用最新修订关联，或携带 CSRF 令牌调用 `DELETE /api/scale-records/{recordId}/attachments/{attachmentId}` 撤回。未引用查询与撤回要求整份量表施测权限，权限及答卷状态要求与上传相同。
 - 撤回时重新检查引用。当前草稿、历次草稿变更或任一提交快照引用过该 ID 时返回 `409 ATTACHMENT_IN_USE`。撤回成功返回 `204`，释放一个名额，答卷修订号不变，可在原答卷补传。重复撤回或附件属于其他记录返回 `404`。
-- 不可见或附件不存在返回 `404`，记录可见但缺少附件权限返回 `403`，不可编辑返回 `409`。默认容器超限返回 `413 UPLOAD_TOO_LARGE`，图片解码失败、声明类型不符、像素超过 1200 万、数量超限或跨记录关联返回 `422 VALIDATION_FAILED`。文件缺失、损坏或写入失败返回 `503 ATTACHMENT_UNAVAILABLE`。失败时保留表单输入，修复后重试。
+- 不可见或附件不存在返回 `404`，记录可见但缺少附件权限返回 `403`，不可编辑返回 `409`。默认容器超限返回 `413 UPLOAD_TOO_LARGE`；图片超过 1 MiB、录音超过 20 MiB 返回 `413 UPLOAD_TOO_LARGE`；图片解码失败、声明类型不符、像素超过 1200 万、音频无法识别或声明类型不符、数量超限或跨记录关联返回 `422 VALIDATION_FAILED`。文件缺失、损坏或写入失败返回 `503 ATTACHMENT_UNAVAILABLE`。失败时保留表单输入，修复后重试。
 
 
 
@@ -387,6 +390,36 @@
 - **LOGICAL-MEMORY、MOCA-B、AVLT、BNT、MES**：支持 `TEXTS`（不设 30 项固定上限；MMSE 重试字段固定 `maxItems: 5`）、`RECORDS` 有序记录列表（`cue_attempts`、`judgement`、动作尝试记录）、`CHOICES` 多选与 `UNABLE_TO_COMPLETE`；至此总表 33 个模块、1,111 个源字段已全部配置化覆盖（`ADAS-Cog` 另含上述 7 个本地辅助字段）。
 - **105 个条件字段控制方案（T-028 联调）**：`BNT`（60 项：`bnt.item_XX.cue_needed` / `bnt.item_XX.recognition_needed`）、`MOCA-B`（33 项：`moca_b.recall.{immediate_1,immediate_2,free,category,choice}.administered` 与 `moca_b.attention.{black.row_1,black.row_2,white}.administered`）、`STT`（10 项：`stt.{a,b}.{practice,test}.administered`）、`LOGICAL-MEMORY`（2 项：`logical_memory.{immediate,delayed}.administered`）均已配置 `BOOLEAN` 本地控制字段与 `when` 条件；`/configuration` 返回 `displayCondition`，未满足条件写入返回 `422`，控制字段关闭时旧值转为 `NOT_APPLICABLE`。
 - **DEMOGRAPHICS v2 权限边界**：创建 `DEMOGRAPHICS` v2 需同时具备 `READ_PROFILE` 权限以读取患者档案中的 `demographics.a1`/`a10`；仅授权 `scaleScope=["DEMOGRAPHICS"]` 而无 `READ_PROFILE` 时返回 `403 FORBIDDEN`。
+
+### 3.9 录音与转写（T-024 扩展）
+
+#### PR #57 同源接口
+
+正式环境的四个接口均需登录。播报、清单和健康检查需要有效的 `READ` 授权。即时转写需要同一条医务授权允许整份 MMSE 的读取及施测或复核。该接口不接收记录 ID，也不能获取已存录音。已绑定记录的操作仍按下方的记录权限检查。
+
+| 请求 | 行为与结果 |
+|---|---|
+| `GET /api/speech/tts?text=请复述&voice=zh-CN-XiaoxiaoNeural&engine=auto` | UTF-8 编码。合并空白后接受 1 至 500 字，默认音色如示例。引擎可选 `auto`、`edge`、`piper`。返回 `audio/wav` 或 `audio/mpeg` 字节及 `X-TTS-Source`、`X-TTS-Cache`、`X-TTS-Voice`、`X-TTS-Elapsed-Ms`。引擎报告降级时带 `X-TTS-Fallback: 1`。 |
+| `GET /api/speech/manifest` | 返回播报服务的预生成清单，含 `voice`、`items`。未预生成时列表可为空。 |
+| `GET /api/speech/health` | 返回 `edge`、`piper`、`defaultVoice`。标志表示策略与依赖状态，实际可用性以试播为准。 |
+| `POST /speech/transcribe?item=11` | 请求体为原始音频，格式同下文，最大 20 MiB、120 秒。题号可选，须为正整数。成功返回 `{"text":"皮球、国旗、树木","language":"zh","durationSeconds":3.21,"model":"large-v2","device":"cuda","item":11}`，未传题号时省略 `item`。 |
+
+播报参数错误返回 400 和 `TEXT_REQUIRED`、`TEXT_TOO_LONG`、`VOICE_INVALID` 或 `INVALID_REQUEST`，在线引擎禁用或不可用返回 503 `EDGE_UNAVAILABLE`，其余播报故障返回 503 `TTS_UNAVAILABLE`。转写错误包括 400 `EMPTY_AUDIO` / `INVALID_AUDIO`、413 `AUDIO_TOO_LARGE` / `AUDIO_TOO_LONG`、500 `TRANSCRIPTION_FAILED`、503 `SPEECH_UNAVAILABLE`。语音业务错误同时提供 `error` 和 `code`，公共会话与权限错误沿用全局 `code`。
+
+登录后重新请求 `GET /api/auth/csrf`，POST 携带会话 Cookie 和 `X-XSRF-TOKEN`。缺令牌返回 403 `CSRF_INVALID`。两种转写与播报接口共用按账号的每分钟限额，超限返回 429 `SPEECH_RATE_LIMITED`，队列满或等待超时返回 503 `SPEECH_BUSY`。详见[运行与联调](../week2/T-024-语音联调.md)。
+
+#### 记录附件和记录级转写
+
+T-024 扩展将录音作为音频附件保存（见 §3.4），转写通过下面的代理接口返回文本。转写结果不落库。录音与转写不进入公共结果或数据交换；录音被音频类 `ATTACHMENT` 字段引用时，附件 ID 随答案进入草稿和提交快照（与图片证据一致）。
+
+- **字段类型。** `ATTACHMENT` 字段的 `attachmentKind` 随量表配置下发，缺省为 `IMAGE`（PNG/JPEG，含 MMSE 临摹），录音字段须显式配置 `"attachmentKind": "AUDIO"`。保存、提交和复核通过时都校验记录归属及媒体类型，类型不匹配返回 `422 VALIDATION_FAILED` 和对应的 `fieldId`、`occurrenceKey`，不推进修订号。
+- **录音上传。** 使用 §3.4 的 `POST /api/attachments`，multipart 的 `file` 可为 `audio/webm`、`audio/ogg`、`audio/mp4`、`audio/wav`、`audio/mpeg`（可带编码参数，或 `application/octet-stream`）。服务端按文件头识别容器，拒绝声明类型不符、无法识别、空文件或超过 `20 MiB` 的音频。录音是记录级证据，不要求量表配置有 `ATTACHMENT` 字段；只有音频类字段可在草稿中以附件 ID 关联。上传仅在记录为 `DRAFT`/`RETURNED` 时开放，要求记录可见、当前会话与 CSRF 令牌有效，并具备 `ASSESS_EVIDENCE`；家属和只读账号不可上传。每条记录最多 64 段录音（图片另计 8 个），超限返回 `422 VALIDATION_FAILED`。上传不改变记录修订号。
+- **录音读取与撤回。** `GET /api/scale-records/{recordId}/attachments`、`GET /api/attachments/{attachmentId}`、`GET /api/attachments/{attachmentId}/content` 返回元信息或原始音频字节；下载使用对应 `audio/*` 类型、`Content-Disposition: inline`、`no-store` 和 `nosniff`。这些接口要求记录可见及 `READ_EVIDENCE`；家属无权限，记录不可见或附件不存在返回 `404`，可见但缺少权限返回 `403`。文件缺失、损坏或长度/哈希不一致返回 `503 ATTACHMENT_UNAVAILABLE`。未引用的录音可按 §3.4 的 `attachments/unreferenced` 查询并 `DELETE` 撤回。
+- **语音转写。** `POST /api/scale-records/{recordId}/speech/transcribe` 的请求体为原始音频字节，Content-Type 为 `audio/webm`、`audio/ogg`、`audio/mp4`、`audio/wav`、`audio/mpeg` 或 `application/octet-stream`，大小和容器校验同录音上传（≤20 MiB）。要求记录可见、`READ_EVIDENCE`，并具备 `ASSESS_EVIDENCE` 或 `REVIEW`；只读账号、家属不可调用。后端校验会话、CSRF 和记录权限后，将音频转发给本地 faster-whisper 服务（`AD_SCALE_STT_URL`，默认 `http://127.0.0.1:8090`，超时 `AD_SCALE_STT_TIMEOUT_MS`，默认 120 秒）。
+  - 成功返回 `200` 和 `text`、`language`、`durationSeconds`、`provider: "faster-whisper"`。转写结果不落库；调用方把文本作为答案，经 §3.2 的正常保存接口提交。录音文件是否存在不影响转写调用。
+  - 音频无法解码返回 `422 VALIDATION_FAILED`；超过大小或时长限制返回 `413 UPLOAD_TOO_LARGE`；本地识别服务未启动、超时或返回异常返回 `503 SPEECH_UNAVAILABLE`。服务失败不改变记录，不保存部分结果。
+- **部署。** 首次启用需执行 [018_attachment_audio.sql](../../backend/db/migrations/018_attachment_audio.sql)，该迁移只替换 `attachment` 的媒体与大小约束，保留旧版 `voice_recording` 表（若存在）及数据，不自动转存；应用账号沿用 T-024 的 `attachment` 权限（`SELECT`、`INSERT`、`DELETE`），无需新增表授权。语音识别服务单独启动，详见 [services/speech-stt/README.md](../../services/speech-stt/README.md)；该服务只监听本机，没有鉴权，不得直接暴露。备份时需同时保留数据库、`AD_SCALE_UPLOAD_DIR` 和模型配置；录音与图片证据共用 `attachment` 表。
+
 
 
 
@@ -522,7 +555,7 @@ T-025 的列表要求同一条授权含 `READ` 和 `QUERY`，统计要求同一�
 #### T-012 完整约定
 
 - **指纹。** 同源身份下，按记录绑定版本校验并规范化，再按 RFC 8785 序列化并计算 SHA-256，与 `content_hash` 对比。指纹相同为重复，内容不同为冲突。多选按绑定版本的字段选项顺序规范化。有序文本列表、有序记录列表的实际元素顺序进入指纹。其余身份键、规范化与并发规则见 [T-003 §3.2](T-003-授权交换与环境核查.md#32-重复与冲突的判定)，T-003 的选项顺序与本地时刻文字修订由 [PR #20](https://github.com/ma-yinuo/ad-scale/pull/20) 跟进。
-- **整包与逐条处理。** JSON 采用现有 `0.1-draft` 格式。使用 multipart 上传 JSON 文件和接收医院 `targetHospitalId`。校验 `formatVersion`、`packageId`、`sourceHospital.code`、`dictionaryVersion`、`exportedAt` 和 `records`。缺少导入授权返回 `403 FORBIDDEN`，接收或来源医院超出导入授权返回 `403 IMPORT_SCOPE_DENIED`。整包结构或包头版本无效时返回 `422 PACKAGE_INVALID`。整包失败时省略 `batchId`。通过整包检查后返回 `201`、批次 ID 和逐条结果。单条量表或规则版本未知、字段不合法或缺少必要的关联源记录仅记该条 `ERROR`。返回结构见 [T-003 §3.2](T-003-授权交换与环境核查.md#32-重复与冲突的判定)和 [§5 导入示例](T-003-授权交换与环境核查.md#5-be2-接口提纲草案)。
+- **整包与逐条处理。** JSON 采用现有 `0.1-draft` 格式。使用 multipart 上传 JSON 文件和接收医院 `targetHospitalId`（单文件不超过 1 MiB）。校验 `formatVersion`、`packageId`、`sourceHospital.code`、`dictionaryVersion`、`exportedAt` 和 `records`。缺少导入授权返回 `403 FORBIDDEN`，接收或来源医院超出导入授权返回 `403 IMPORT_SCOPE_DENIED`。整包结构或包头版本无效时返回 `422 PACKAGE_INVALID`。整包失败时省略 `batchId`。通过整包检查后返回 `201`、批次 ID 和逐条结果。单条量表或规则版本未知、字段不合法或缺少必要的关联源记录仅记该条 `ERROR`。返回结构见 [T-003 §3.2](T-003-授权交换与环境核查.md#32-重复与冲突的判定)和 [§5 导入示例](T-003-授权交换与环境核查.md#5-be2-接口提纲草案)。
 - **导入与源状态。** 源院待复核或已通过的记录须满足提交完整性，源院草稿和退回可缺项。新本地记录为 `DRAFT`、`revision=0`、`origin=IMPORT`，另存 `sourceStatus` 和已验证的源快照。本院提交与复核使用本地流程。来源 JSON 按来源医院分包，导入记录用已保留的源身份、源状态及已接收的源快照转出。CSV 用于统计导出，使用本地状态并另列源状态，单元格约定由 BE2 在 T-003 补充。
 - **冲突处理。** `KEEP_EXISTING` 保存原因及处理结论，返回 `200`，标记冲突已关闭。`ACCEPT_INCOMING` 对量表仅允许目标为 `DRAFT` 或 `RETURNED`、绑定版本相同且修订号匹配。按通过校验的来件快照整份替换该版本可交换的答案，来件省略的适用字段规范为 `UNANSWERED`，不适用字段规范为 `NOT_APPLICABLE`。本地不可交换字段保留，适用性和受影响评分重新校验。以同一事务更新 `sourceStatus`、源快照、基准指纹、答案及审计日志，保留本地状态并递增修订号，然后关闭冲突，返回 `200`。
 - **采纳失败。** 对患者或评估的冲突请求 `ACCEPT_INCOMING`，返回 `422 VALIDATION_FAILED`，`fieldErrors[].path` 为 `/decision`，冲突保持待处理，操作者可另行使用 `KEEP_EXISTING` 关闭。量表处于待复核或已通过、基线已被其他决议更新、或来件绑定版本和当前绑定不同时，返回 `409 STATE_CONFLICT`。修订号冲突返回 `409 REVISION_CONFLICT`。校验失败保留本地数据与冲突状态。未决期间同一冲突内容重放复用既有冲突编号；决议后再次导入同一内容会登记新的待处理冲突。

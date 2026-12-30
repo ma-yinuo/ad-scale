@@ -111,6 +111,8 @@ class AccessErrors {
             case "REVISION_CONFLICT" -> "档案已修改，请重新获取后核对";
             case "STATE_CONFLICT" -> "编号已存在或当前状态不允许此操作";
             case "CONFIGURATION_UNAVAILABLE" -> "评估数据结构尚未就绪";
+            case "SPEECH_RATE_LIMITED" -> "语音请求过于频繁，请稍后重试";
+            case "SPEECH_BUSY" -> "语音服务正在处理其他请求，请稍后重试";
             default -> "请求未获授权";
         };
         return ResponseEntity.status(error.status).body(Map.of("code", error.getMessage(), "message", message));

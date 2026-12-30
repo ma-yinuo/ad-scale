@@ -229,7 +229,7 @@ python -B tests/tools/check_t017_mysql.py --exchange
 
 创建时可确认复用档案出生日期或评估年龄，也可明确选择同院同患者、同版本且已通过的既往记录字段。旧值与来源快照留存，后续修改档案不影响已建立的评估。请求形状、条件和授权见 [API §3.4](../docs/week1/api.md#34-代表量表档案复用与-mmse-证据)。
 
-MMSE v2 增加可选的 `mmse.item_30.evidence`。原 MMSE v1 保持原字段与规则。首轮证据仅接纳至多 1 MiB 的 PNG/JPEG，每条记录最多 8 个文件，通过同记录关联和医务权限校验。T-024 起新附件写入私有目录，仍可读取 003 的 MySQL 存量附件，公共表只写评分。更正与作废按既有约定另做；其余全量字段和页面验收继续按 T-023 和 T-022 跟踪。
+MMSE v2 增加可选的 `mmse.item_30.evidence`。原 MMSE v1 保持原字段与规则。首轮证据仅接纳至多 1 MiB 的 PNG/JPEG，每条记录最多 8 个文件，通过同记录关联和医务权限校验（同一附件接口也接收录音，见下文 T-024 扩展）。T-024 起新附件写入私有目录，仍可读取 003 的 MySQL 存量附件，公共表只写评分。更正与作废按既有约定另做；其余全量字段和页面验收继续按 T-023 和 T-022 跟踪。
 
 ### T-023 基本资料与既往史 v2
 
@@ -261,3 +261,35 @@ MMSE v2 增加可选的 `mmse.item_30.evidence`。原 MMSE v1 保持原字段与
 ### T-023 第五批量表（VFT、STT、ADAS-Cog、CDR、LOGICAL-MEMORY、MOCA-B、AVLT、BNT、MES）
 
 第五批无新增数据库迁移，补齐全部剩余 9 张复杂临床量表（至此 33 个模块 1,111 个源字段全部覆盖；`ADAS-Cog` 另含 7 个本地辅助字段，共 20 定义字段 / 88 实例）。接口及规则见 [API §3.8](../docs/week1/api.md#38-复杂临床量表vftsttadas-cogcdrlogical-memorymoca-bavltbntmes-v1)。运行 `backend/mvnw test` 执行 `Batch5RulesTest`，运行 `python -B tests/tools/check_t017_mysql.py --exchange --results-zip <v1.0.0 原包>` 执行全流程及公共表校验。
+
+## T-024 扩展 · 录音与转写
+
+PR #57 的同源接口由 Spring Boot 提供。即时转写使用 `POST /speech/transcribe?item=11`，播报使用 `GET /api/speech/tts`、`/api/speech/manifest` 和 `/api/speech/health`。请求与错误码见 [API §3.9](../docs/week1/api.md#39-录音与转写t-024-扩展)，部署、限流与离线策略见[语音联调说明](../docs/week2/T-024-语音联调.md)。
+
+**录音**沿用 T-024 的附件存储（`attachment` 表，见 [API §3.4](../docs/week1/api.md#34-代表量表档案复用与-mmse-证据)）。**语音转写**通过独立代理接入（见 [API §3.9](../docs/week1/api.md#39-录音与转写t-024-扩展)）。转写结果只返回文本，不落库；录音与转写不进入公共结果或交换。录音被显式配置 `attachmentKind: AUDIO` 的 `ATTACHMENT` 字段引用时，附件 ID 随答案进入草稿和提交快照（与图片证据一致）。
+
+### 迁移与授权
+
+已有库先停写并备份，再执行 [018_attachment_audio.sql](db/migrations/018_attachment_audio.sql)。迁移仅替换 015 或旧版 018 的媒体与大小约束，同一次 `ALTER TABLE` 中限制 PNG/JPEG ≤1 MiB、音频 ≤20 MiB，可重复执行。若曾运行实验版，`voice_recording` 表及原文件保留，新接口不会自动迁移或读取这些数据。请单独备份并核对历史录音，恢复时同步恢复数据库和文件。应用账号沿用 T-024 的 `attachment` 权限（`SELECT`、`INSERT`、`DELETE`），无需新增表授权。
+
+`AD_SCALE_UPLOAD_DIR` 同时保存 T-024 的图片证据和录音，二者都是 UUID 文件；备份、恢复和文件核对须同时包含数据库、附件目录、量表配置和模型目录。图片限额为每条记录 8 个、单文件 ≤1 MiB；录音为每条记录 64 段、单段 ≤20 MiB，图片与录音分别计数。录音不要求量表配置 `ATTACHMENT` 字段（记录级证据），图片上传要求存在图片附件字段。`ATTACHMENT` 默认 `attachmentKind: IMAGE`，MMSE 临摹题只接受同记录的 PNG/JPEG。未引用录音按 T-024 规则查询与撤回，录音不进入 `mmse_evidence` 表。备份/恢复顺序与进程守护要求见 [services/speech-stt/README.md](../services/speech-stt/README.md#部署备份与恢复)。
+
+### 识别服务与配置
+
+语音识别是独立 Python 进程，默认 `http://127.0.0.1:8090`，只监听本机且没有鉴权；**不得直接暴露到公网**。启动、模型权重放置、依赖和模型性能见 [services/speech-stt/README.md](../services/speech-stt/README.md)。Java 后端通过 `POST /api/scale-records/{recordId}/speech/transcribe` 校验会话、CSRF、记录可见性和 `READ_EVIDENCE`+（`ASSESS_EVIDENCE` 或 `REVIEW`）后转发原始音频。
+
+```powershell
+cd services/speech-stt
+python -m pip install -r requirements.txt
+python server.py
+```
+
+后端配置：`AD_SCALE_STT_URL`（默认 `http://127.0.0.1:8090`）、`AD_SCALE_STT_TIMEOUT_MS`（默认 `120000`）。识别服务未启动、超时或异常时后端返回 `503 SPEECH_UNAVAILABLE`，记录和草稿不变，页面可继续键盘填写。模型权重目录 `services/speech-stt/models/` 不入库；部署时由 BE2 单独准备并备份说明。
+
+### 接口与验证
+
+- 录音上传、列表与撤回：使用 T-024 附件接口 `POST /api/attachments`、`GET /api/scale-records/{recordId}/attachments`、`GET /api/attachments/{attachmentId}[/content]`、`GET /api/scale-records/{recordId}/attachments/unreferenced`、`DELETE /api/scale-records/{recordId}/attachments/{attachmentId}`。录音支持 webm/ogg/mp4/wav/mp3，单段 ≤20 MiB、每条记录最多 64 段；仅草稿/退回可上传，要求 `ASSESS_EVIDENCE`，读取要求 `READ_EVIDENCE`。图片与录音共用接口和权限规则，配额分别计数（图片 8 个、录音 64 段）。
+- 转写：`POST /api/scale-records/{recordId}/speech/transcribe`，原始音频请求体（非 multipart）。成功返回 `text`/`language`/`durationSeconds`/`provider`；结果不落库，由调用方回填答案后走正常保存接口。无法解码 422、超限 413、服务不可用 503。
+- `backend/mvnw test` 包含 `VoiceAudioTest`、`EvidenceFileTest`、`HttpSpeechClientTest`、`SpeechAccessTest`；`services/speech-stt` 下执行 `python -m unittest test_server -v`（13 项，不加载真实模型）。`python -B tests/tools/check_t017_mysql.py --speech` 使用临时 MySQL 和固定 STT stub，覆盖音频附件上传/列表/回读/删除/未引用释放、格式/大小/配额、会话/CSRF、记录权限、审批状态、STT 停服、文件损坏/缺失、公共结果隔离及既有回归；本机正式链路验收记录见 [T-024 语音扩展验证记录](../docs/testing/t024-speech.md)。
+
+当前 T-024 扩展只交付 BE2 后端与 STT 服务；9 张复杂量表的页面接入、附件字段配置和前端直接调用仍由 BE1/FE2 在 T-028 后续完成。

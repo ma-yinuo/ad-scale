@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.adscale.attachments.AttachmentStore;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
@@ -87,6 +88,12 @@ class MmseController {
                 .body(service.uploadEvidence(actor, recordId, file));
     }
 
+    @GetMapping(RECORD + "/attachments")
+    ResponseEntity<List<Map<String, Object>>> attachments(Authentication actor, @PathVariable String recordId) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(service.attachments(actor, recordId));
+    }
+
     @GetMapping(RECORD + "/attachments/unreferenced")
     ResponseEntity<List<Map<String, Object>>> unreferencedEvidence(Authentication actor, @PathVariable String recordId) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
@@ -108,13 +115,31 @@ class MmseController {
     @GetMapping("/attachments/{attachmentId}/content")
     ResponseEntity<byte[]> evidenceContent(Authentication actor, @PathVariable String attachmentId) {
         var evidence = service.evidenceContent(actor, attachmentId);
-        String extension = "image/png".equals(evidence.mediaType()) ? ".png" : ".jpg";
+        String extension = switch (evidence.mediaType()) {
+            case "image/png" -> ".png";
+            case "image/jpeg" -> ".jpg";
+            case "audio/webm" -> ".webm";
+            case "audio/ogg" -> ".ogg";
+            case "audio/mp4" -> ".m4a";
+            case "audio/wav" -> ".wav";
+            case "audio/mpeg" -> ".mp3";
+            default -> ".bin";
+        };
+        var disposition = evidence.mediaType().startsWith("audio/")
+                ? ContentDisposition.inline() : ContentDisposition.attachment();
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(evidence.mediaType()))
                 .cacheControl(CacheControl.noStore())
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition
                         .filename(evidence.id() + extension).build().toString())
                 .header("X-Content-Type-Options", "nosniff")
                 .body(evidence.content());
+    }
+
+    @PostMapping(path = RECORD + "/speech/transcribe", consumes = {"audio/*", "application/octet-stream"})
+    ResponseEntity<Map<String, Object>> transcribe(Authentication actor, @PathVariable String recordId,
+                                                    HttpServletRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(service.transcribe(actor, recordId, VoiceAudio.body(request), request.getContentType()));
     }
 
     private static ResponseEntity<Map<String, Object>> response(MmseService.Result result) {
@@ -135,7 +160,7 @@ class MmseController {
     @ExceptionHandler(AttachmentStore.Unavailable.class)
     ResponseEntity<Map<String, Object>> unavailable() {
         return ResponseEntity.status(503).body(Map.of("code", "ATTACHMENT_UNAVAILABLE",
-                "message", "附件存储不可用或文件损坏，请联系管理员检查"));
+                "message", "附件或录音存储不可用或文件损坏，请联系管理员检查"));
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MissingServletRequestPartException.class})

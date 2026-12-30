@@ -60,7 +60,8 @@ class Client:
 
     def exchange(self, path, data, headers, status, method=None):
         try:
-            result = self.opener.open(urllib.request.Request(self.base + path, data, headers, method=method), timeout=12)
+            timeout = 130 if path.endswith("/speech/transcribe") else 12
+            result = self.opener.open(urllib.request.Request(self.base + path, data, headers, method=method), timeout=timeout)
         except urllib.error.HTTPError as error:
             result = error
         raw = result.read()
@@ -72,10 +73,10 @@ class Client:
     def raw(self, path, data, headers, status, method=None):
         return self.exchange(path, data, headers, status, method)[0]
 
-    def upload(self, record_id, image, status, mime="image/png", csrf=True):
+    def upload(self, record_id, image, status, mime="image/png", csrf=True, filename="evidence.png"):
         boundary = secrets.token_hex(16)
         form = (f'--{boundary}\r\nContent-Disposition: form-data; name="recordId"\r\n\r\n'
-                f'{record_id}\r\n--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="evidence.png"\r\n'
+                f'{record_id}\r\n--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
                 f'Content-Type: {mime}\r\n\r\n').encode() + image + f'\r\n--{boundary}--\r\n'.encode()
         headers = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
         if csrf:
@@ -83,7 +84,7 @@ class Client:
         return json.loads(self.raw("/attachments", form, headers, status, "POST"))
 
 
-def exercise(base, sql, mmse, verify):
+def exercise(base, sql, mmse, verify, speech=False, upload_dir=None, stt=None):
     admin = Client(base, "admin").request
     admin("/patients", status=403)
     assert admin("/admin/hospitals", {"code": "B", "name": "Hospital B"}, 201)["hospitalId"] == "2"
@@ -243,7 +244,14 @@ def exercise(base, sql, mmse, verify):
             """)
         for table in ("attachment", "mmse_evidence"):
             sql(f"GRANT DELETE ON ad_scale_test.{table} TO 'app'@'localhost'")
-        exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family, history, verify)
+        migration = (BACKEND / "db/migrations" / "018_attachment_audio.sql").read_text(encoding="utf-8")
+        if speech:
+            from check_t024_speech import check_audio_migration
+            check_audio_migration(sql, migration)
+        else:
+            sql(migration)
+        exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family, history, verify, speech,
+                      upload_dir, stt)
     else:
         print("T-018 integration not requested (use --mmse with the combined backend)")
     other(history, status=404)
@@ -263,7 +271,8 @@ def exercise(base, sql, mmse, verify):
     staff("/auth/me", status=401)
 
 
-def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family, history, verify):
+def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family, history, verify, speech=False,
+                  upload_dir=None, stt=None):
     def counts():
         return sql("SELECT COUNT(*) FROM scale_response; SELECT COUNT(*) FROM scale_result;").splitlines()
 
@@ -424,6 +433,9 @@ def exercise_mmse(base, sql, admin, doctor, doctor_grant, reader, other, family,
     exercise_batch3(base, sql, admin, doctor, family)
     exercise_batch4(base, sql, admin, doctor, family)
     exercise_batch5(base, sql, admin, doctor, family)
+    if speech:
+        from check_t024_speech import exercise_speech
+        exercise_speech(base, sql, Client, history, upload_dir, stt)
     admin("/access-grants/" + doctor_grant + "/revoke", {})
     doctor(record, status=404)
     doctor(history, status=404)
@@ -1277,16 +1289,22 @@ def fake_evidence_png():
 
 
 @contextmanager
-def application(work, db_port, password):
+def application(work, db_port, password, stt_url=None):
     web = port()
     base = f"http://127.0.0.1:{web}/api"
     log = work / "app.log"
+    environment = dict(os.environ, AD_SCALE_DB_HOST="127.0.0.1", AD_SCALE_DB_PORT=str(db_port),
+                       AD_SCALE_UPLOAD_DIR=str(work / "private evidence"),
+                       AD_SCALE_DB_USER="app", AD_SCALE_DB_PASSWORD=password, AD_SCALE_DB_NAME="ad_scale_test")
+    if stt_url:
+        environment["AD_SCALE_STT_URL"] = stt_url
+        environment["AD_SCALE_TTS_PORT"] = stt_url.rsplit(":", 1)[1]
+        environment["AD_SCALE_TTS_ALLOW_EDGE"] = "false"
+        environment["AD_SCALE_SPEECH_PER_MINUTE"] = "60"
     with log.open("w") as out:
         app = sp.Popen(["java", "-jar", str(BACKEND / "target/ad-scale-0.1.0-SNAPSHOT.jar"),
                         "--server.address=127.0.0.1", f"--server.port={web}"], stdout=out, stderr=out, cwd=work,
-                        env=dict(os.environ, AD_SCALE_DB_HOST="127.0.0.1", AD_SCALE_DB_PORT=str(db_port),
-                                 AD_SCALE_UPLOAD_DIR=str(work / "private evidence"),
-                                 AD_SCALE_DB_USER="app", AD_SCALE_DB_PASSWORD=password, AD_SCALE_DB_NAME="ad_scale_test"))
+                        env=environment)
         try:
             for _ in range(90):
                 time.sleep(1)
@@ -1305,7 +1323,7 @@ def application(work, db_port, password):
             app.wait(timeout=30)
 
 
-def run(work, mmse, verify, exchange=False, reports=False):
+def run(work, mmse, verify, exchange=False, reports=False, speech=False):
     db_port = port()
     password = secrets.token_hex(24)
     # Independent datadir and random password. No commands target the workstation's MySQL service.
@@ -1322,10 +1340,28 @@ def run(work, mmse, verify, exchange=False, reports=False):
     def sql(statement):
         cmd = ["mysql", "--no-defaults", "--connect-timeout=2", "-h127.0.0.1", f"-P{db_port}",
                "-uroot", "-BN", "--default-character-set=utf8mb4", "ad_scale_test"]
-        return sp.check_output(cmd, input=statement.encode(), env=dict(os.environ, MYSQL_PWD=password),
-                               timeout=15).decode().strip()
+        def execute(text):
+            return sp.check_output(cmd, input=text.encode(), env=dict(os.environ, MYSQL_PWD=password),
+                                   timeout=15).decode().strip()
+
+        # On Windows mysql.exe can exit successfully with no stdout even for SELECT 1.
+        # Distinguish a valid empty result from lost output. Never replay a write.
+        query = statement.strip().removesuffix(";")
+        if not all(part.lstrip().upper().startswith("SELECT ") for part in query.split(";")):
+            return execute(statement)
+        marker = "__query_complete__"
+        batch = f"{query};\nSELECT '{marker}';"
+        output = execute(batch)
+        if not output:
+            print("mysql: missing SELECT output, retrying read once", flush=True)
+            output = execute(batch)
+        rows = output.splitlines(keepends=True)
+        if not rows or rows[-1] != marker:
+            raise RuntimeError("Incomplete mysql SELECT output")
+        return "".join(rows[:-1]).strip()
 
     ready = False
+    stt = None
     try:
         for _ in range(30):
             time.sleep(1)
@@ -1357,15 +1393,20 @@ def run(work, mmse, verify, exchange=False, reports=False):
             VALUES('admin','Admin','{bcrypt}$2b$12$.j0MRklGs1XQ3Lg9bmPyrubnzK6sKXiJzPSgI9wFFTgNIVmYG/Z0u');
             INSERT INTO access_grant(account_id,hospital_id,role,actions) VALUES(1,1,'SYS_ADMIN','["GRANT"]');
         """)
-        with application(work, db_port, password) as base:
-            exercise(base, sql, mmse, verify)
+        stt_url = None
+        if speech:
+            from check_t024_speech import SttStub
+            stt = SttStub()
+            stt_url = stt.start()
+        with application(work, db_port, password, stt_url) as base:
+            exercise(base, sql, mmse, verify, speech, work / "private evidence", stt)
             if exchange:
                 from check_t021_exchange import exercise_exchange, verify_restart
                 imported = exercise_exchange(base, sql, Client)
                 if verify:
                     assert not sql(verify.decode("utf-8"))
                     print("T-021 v1.0.0 verify-mysql.sql: 0 issues after exchange")
-        with application(work, db_port, password) as base:
+        with application(work, db_port, password, stt_url) as base:
             staff = Client(base, "staff").request
             assert staff("/patients/1")["name"] == "Updated"
             if mmse:
@@ -1387,6 +1428,8 @@ def run(work, mmse, verify, exchange=False, reports=False):
                 exercise_reports(base, sql, Client, imported[0])
         print("T-017 HTTP/MySQL checks passed including application restart")
     finally:
+        if stt is not None:
+            stt.stop()
         if db.poll() is None:
             if ready:
                 sql("SHUTDOWN")
@@ -1402,11 +1445,12 @@ if __name__ == "__main__":
     parser.add_argument("--mmse", action="store_true", help="Require T-018 migration and APIs in the built backend")
     parser.add_argument("--exchange", action="store_true", help="Include T-018 and T-021 two-hospital JSON exchange")
     parser.add_argument("--reports", action="store_true", help="Include T-021 and T-025 history and statistics")
+    parser.add_argument("--speech", action="store_true", help="Include T-024 audio attachment and speech proxy checks (stub STT)")
     parser.add_argument("--results-zip", type=Path, help="Run verify-mysql.sql from the v1.0.0 package after MMSE approval")
     parser.add_argument("--backend", type=Path, help="Use an isolated combined backend build")
     options = parser.parse_args()
     options.exchange = options.exchange or options.reports
-    options.mmse = options.mmse or options.exchange
+    options.mmse = options.mmse or options.exchange or options.speech
     if options.backend:
         BACKEND = options.backend.resolve()
     verify = None
@@ -1419,4 +1463,4 @@ if __name__ == "__main__":
     runtime = BACKEND / "runtime"
     runtime.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=runtime) as directory:
-        run(Path(directory), options.mmse, verify, options.exchange, options.reports)
+        run(Path(directory), options.mmse, verify, options.exchange, options.reports, options.speech)
