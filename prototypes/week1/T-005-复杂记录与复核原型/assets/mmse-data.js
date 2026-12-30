@@ -65,7 +65,7 @@
 
   var SECTIONS = [
     {
-      id: 'section-1', navLabel: '定向力', title: '一、定向力 · 现在的时间与地点', range: '2.1–2.10',
+      id: 'section-1', navLabel: '定向力', title: '定向力 · 现在的时间与地点', range: '2.1–2.10',
       instruction: '询问患者“现在是……”，按原表顺序逐项记录受试者原答；禁止用系统日期或档案信息代填。',
       finalInstruction: '',
       items: [
@@ -82,12 +82,12 @@
       ]
     },
     {
-      id: 'section-2', navLabel: '即刻记忆', title: '二、即刻记忆 · 复述三样东西', range: '2.11–2.13',
+      id: 'section-2', navLabel: '即刻记忆', title: '即刻记忆 · 复述三样东西', range: '2.11–2.13',
       instruction: '现在我说三样东西，我说完后请您重复一遍并记住，过一会儿我还要问您。“皮球”、“国旗”、“树木”。请您重复（仔细说清楚，每样东西用一秒钟，如果受试者不能完全说出，可以重复，最多 6 遍，但以第一遍为得分依据）。',
       patientInstruction: '现在医生说三样东西，请您听完医生录音后重复一遍并记住，过一会儿还要问您（仔细说清楚，每样东西用一秒钟，如果没能完全说出，可以重复听，最多 6 遍，以第一遍为得分依据）。',
       finalInstruction: '请点击「朗读题目」听三个词，听完后重复一遍并记住，过一会儿还要问您。每样东西用一秒钟仔细说清楚，如果没能完全说出，可以再听一遍。',
       finalSpeech: '皮球、国旗、树木',
-      finalTitle: '二、即刻记忆',
+      finalTitle: '即刻记忆',
       finalPrompt: '现在我说三样东西，我说完后请您重复一遍并记住，过一会儿我还要问您。',
       voiceGroup: true, hasDoctorAudio: true, speakInstruction: true,
       items: [
@@ -97,7 +97,7 @@
       ]
     },
     {
-      id: 'section-3', navLabel: '注意与计算', title: '三、注意与计算 · 连续减 7', range: '2.14–2.18',
+      id: 'section-3', navLabel: '注意与计算', title: '注意与计算 · 连续减 7', range: '2.14–2.18',
       serialGroup: true,
       instruction: '现在请您算一算，100 减去 7，所得的数再减 7，一直算下去，将每次的得数都告诉我，直到我说“停”为止（每一个正确答案 1 分，如果上一个错了，如 100-7=90，下一个对，如 90-7=83，第二个仍给分）。',
       patientInstruction: '现在请您算一算：从 100 开始连续减 7，所得的数再减 7，一直算下去，每次都把算出的得数告诉医生，直到算完（医生会说“停”）。',
@@ -111,7 +111,7 @@
       ]
     },
     {
-      id: 'section-4', navLabel: '延迟回忆', title: '四、延迟回忆', range: '2.19–2.21',
+      id: 'section-4', navLabel: '延迟回忆', title: '延迟回忆', range: '2.19–2.21',
       instruction: '刚才我让您记了三种东西，现在请您回忆一下是哪三种东西？',
       finalPrompt: '刚才我让您记了三种东西，现在请您回忆一下是哪三种东西？',
       voiceGroup: true,
@@ -122,7 +122,7 @@
       ]
     },
     {
-      id: 'section-5', navLabel: '语言与命名', title: '五、语言与命名', range: '2.22–2.25',
+      id: 'section-5', navLabel: '语言与命名', title: '语言与命名', range: '2.22–2.25',
       items: [
         { n: 22, text: '（检查者出示手表）这叫什么？', patientText: '请看上图，这是什么？', photo: 'watch', hint: '答对得 1 分。' },
         { n: 23, text: '（检查者出示铅笔）这叫什么？', patientText: '请看上图，这是什么？', photo: 'pencil', hint: '答对得 1 分。' },
@@ -138,10 +138,10 @@
       ]
     },
     {
-      id: 'section-6', navLabel: '三步指令', title: '六、三步指令', range: '2.26–2.28',
+      id: 'section-6', navLabel: '三步指令', title: '三步指令', range: '2.26–2.28',
       instruction: '我给您一张纸，请您按我说的去做：“用右手拿着这张纸，双手把它对折起来，放在您的左腿上”。现在开始。',
       finalInstruction: '请按下面的要求做：“用右手拿着这张纸，双手把它对折起来，放在您的左腿上”。',
-      finalTitle: '六、指令题', finalNavLabel: '指令题',
+      finalTitle: '指令题', finalNavLabel: '指令题',
       finalPrompt: '我给您一张纸，请您按我说的去做：“用右手拿着这张纸，双手把它对折起来，放在您的左腿上”。现在开始',
       finalVoiceGroup: true, finalStepsText: '右手拿纸、双手对折、放到左腿上',
       items: [
@@ -151,7 +151,7 @@
       ]
     },
     {
-      id: 'section-7', navLabel: '书写与临摹', title: '七、书写与临摹', range: '2.29–2.30',
+      id: 'section-7', navLabel: '书写与临摹', title: '书写与临摹', range: '2.29–2.30',
       items: [
         {
           n: 29, kind: 'sentence', text: '书写句子',

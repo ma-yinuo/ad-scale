@@ -166,7 +166,7 @@
     if (restored) state = restored;
     applySharedRecord();
   }
-  // 患者端语音输入：麦克风录音（MediaRecorder）+ 语音转文字（STT 接口预留，当前为示例转写）
+  // 患者端语音输入：麦克风录音（MediaRecorder）+ 语音转文字（示例转写）
   var recordings = {};
   var voices = {};
   if (PATIENT) restorePatientVoices();
@@ -200,8 +200,7 @@
   }
   function roundTitle(key) {
     var r = roundOf(key);
-    if (key === 'n1' || key === 'n2' || key === 'n3') return r.title;
-    return r.code + ' ' + r.title;
+    return r.title;
   }
   function roundUnable(key) {
     var f = state.fields[D.scoreField(key)];
@@ -293,16 +292,14 @@
     var patientLabel = API ? (apiPatientLabel || '—') : '示例患者甲 · P-001';
     var dateLabel = API ? (apiDateLabel || '—') : '2026-12-16';
     var recordLabel = API ? API.recordId : 'rec-avlt-01';
-    var versionLabel = API
-      ? ('AVLT v' + (apiScaleVersion || '?') + ' · 规则版本 ' + (apiRuleVersion || '—'))
-      : 'AVLT v1 · 规则版本 ad-course-avlt-v1';
+    var versionLabel = API ? ('AVLT v' + (apiScaleVersion || '?')) : 'AVLT v1';
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
       '<div><dt>患者</dt><dd>' + escapeHtml(patientLabel) + '</dd></div>' +
       '<div><dt>评估日期</dt><dd>' + escapeHtml(dateLabel) + '</dd></div>' +
       '<div><dt>记录编号</dt><dd>' + escapeHtml(recordLabel) + '</dd></div>' +
       '<div><dt>量表版本</dt><dd>' + escapeHtml(versionLabel) + '</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml() + '</dd></div>' +
-      '<div><dt>修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
+      '<div><dt>版本号</dt><dd class="code">' + state.revision + '</dd></div>' +
       '<div><dt>填报账号</dt><dd>' + escapeHtml(filler) + '</dd></div>' +
       '</dl></section>';
   }
@@ -319,17 +316,16 @@
   }
   function demoBarHtml(acc) {
     var options = [
-      ['zhang', 'zhang（医生 · READ / ASSESS / SUBMIT）'],
-      ['staff_mmse', 'staff_mmse（医务录入 · READ，无 ASSESS · 只读）'],
+      ['zhang', 'zhang（医生）'],
+      ['staff_mmse', 'staff_mmse（医务录入）'],
       ['li', 'li（家属 · 未获该记录授权）']
     ];
-    return '<section class="notice mmse-demo" aria-label="演示控制">' +
-      '<div class="row between"><label class="field" for="demo-account">演示账号' +
+    return '<section class="notice mmse-demo" aria-label="账号切换">' +
+      '<div class="row between"><label class="field" for="demo-account">账号' +
       '<select id="demo-account">' + options.map(function (entry) {
         return '<option value="' + entry[0] + '"' + (state.account === entry[0] ? ' selected' : '') + '>' + entry[1] + '</option>';
       }).join('') + '</select></label>' +
-      '<div class="row"><button type="button" class="link" data-action="reset-demo">重置演示</button></div></div>' +
-      '<p class="hint">' + demoSummary(acc) + '</p></section>';
+      '<div class="row"><button type="button" class="link" data-action="reset-demo">重置</button></div></div></section>';
   }
 
   // ---------- 患者端 ----------
@@ -338,14 +334,14 @@
     var f = fieldOf(D.spokenField(r.key));
     var dis = (canEditField(D.spokenField(r.key)) && !(f && f.unable)) ? '' : ' disabled';
     return '<section class="panel stack avlt-section avlt-patient-section" id="' + id + '" aria-labelledby="' + id + '-title">' +
-      '<div class="avlt-section-head"><h2 id="' + id + '-title">' + r.code + ' ' + r.title + '</h2>' +
+      '<div class="avlt-section-head"><h2 id="' + id + '-title">' + r.title + '</h2>' +
       '<span class="avlt-range code" id="' + id + '-count"></span></div>' +
       '<div class="avlt-instruction"><p>' + escapeHtml(r.patientInstruction) + '</p></div>' +
       '<div class="row">' +
       '<button type="button" class="button" data-action="speak-words" data-round="' + r.key + '">' + escapeHtml(r.readLabel) + '</button>' +
       '<span class="avlt-hint">' + (r.key === 'n1' || r.key === 'n2' || r.key === 'n3'
-        ? '点击后会依次读出 12 个词语（TTS 接口预留；可反复听写）。'
-        : '点击后朗读本轮题目（TTS 接口预留）。') + '</span>' +
+        ? '点击后会依次读出 12 个词语（可反复听写）。'
+        : '点击后朗读本轮题目。') + '</span>' +
       '</div>' +
       '<div class="avlt-spoken">' +
       '<div class="avlt-spoken-label"><span class="avlt-answer-kind">您的回答（实际复述）</span></div>' +
@@ -365,7 +361,7 @@
     var dis = (canEditField(D.spokenField('n6')) && !(f && f.unable)) ? '' : ' disabled';
     var cues = D.N6_CATEGORIES.map(function (c) { return '<span class="avlt-cue-chip">' + c + '</span>'; }).join('');
     return '<section class="panel stack avlt-section avlt-patient-section" id="avlt-n6" aria-labelledby="avlt-n6-title">' +
-      '<div class="avlt-section-head"><h2 id="avlt-n6-title">N6 分类线索回忆</h2><span class="avlt-range code" id="avlt-n6-count"></span></div>' +
+      '<div class="avlt-section-head"><h2 id="avlt-n6-title">分类线索回忆</h2><span class="avlt-range code" id="avlt-n6-count"></span></div>' +
       '<div class="avlt-instruction"><p>' + escapeHtml(D.N6.patientInstruction) + '</p></div>' +
       '<div class="avlt-cue-chips">' + cues + '</div>' +
       '<div class="avlt-spoken">' +
@@ -402,7 +398,7 @@
     var left = D.N7_LEFT.map(function (w, i) { return patientRecRow(w, 'left', i + 1); }).join('');
     var right = D.N7_RIGHT.map(function (w, i) { return patientRecRow(w, 'right', i + 1); }).join('');
     return '<section class="panel stack avlt-section avlt-patient-section" id="avlt-n7" aria-labelledby="avlt-n7-title">' +
-      '<div class="avlt-section-head"><h2 id="avlt-n7-title">N7 再认</h2><span class="avlt-range code" id="avlt-n7-count"></span></div>' +
+      '<div class="avlt-section-head"><h2 id="avlt-n7-title">再认</h2><span class="avlt-range code" id="avlt-n7-count"></span></div>' +
       '<div class="avlt-instruction"><p>' + escapeHtml(D.N7.patientInstruction) + '</p></div>' +
       '<label class="avlt-unable"><input type="checkbox" data-unable-round="n7"' + (f && f.unable ? ' checked' : '') + (canEdit() ? '' : ' disabled') + '> 本项无法完成</label>' +
       '<div class="avlt-rec-grid">' +
@@ -419,7 +415,7 @@
     return (/(\.word_\d+\.mark|\.n7\.(left|right)_\d+\.answer)$/.test(id) ? 'row-' : 'field-') + safe;
   }
   function fieldLabel(id) {
-    if (id === REPORTED) return 'H3 表头得分';
+    if (id === REPORTED) return '表头得分';
     var m = /^avlt\.(n[1-7])\.(.+)$/.exec(id);
     if (!m) return id;
     var key = m[1], rest = m[2];
@@ -467,11 +463,11 @@
     var valDis = (canEditField(D.spokenField(r.key)) && !unable) ? '' : ' disabled';
     var scoreDis = (canEditField(D.scoreField(r.key)) && !unable) ? '' : ' disabled';
     return '<section class="panel stack avlt-section" id="' + id + '" aria-labelledby="' + id + '-title">' +
-      '<div class="avlt-section-head"><h2 id="' + id + '-title">' + r.code + ' ' + r.title + '</h2>' +
+      '<div class="avlt-section-head"><h2 id="' + id + '-title">' + r.title + '</h2>' +
       '<span class="avlt-range code" id="' + id + '-count"></span></div>' +
       '<div class="avlt-instruction"><p>' + escapeHtml(r.instruction) + '</p></div>' +
       '<p class="avlt-hint">' + escapeHtml(r.hint) + '</p>' +
-      '<label class="avlt-unable"><input type="checkbox" data-unable-round="' + r.key + '"' + (unable ? ' checked' : '') + editDis + '> 本轮无法完成（整轮字段记为无法完成）</label>' +
+      '<label class="avlt-unable"><input type="checkbox" data-unable-round="' + r.key + '"' + (unable ? ' checked' : '') + editDis + '> 本轮无法完成</label>' +
       '<div class="avlt-word-grid">' + words + '</div>' +
       patientVoicePanelHtml(r.key) +
       '<div class="avlt-spoken">' +
@@ -505,10 +501,10 @@
     var valDis = (canEditField(D.spokenField('n6')) && !unable) ? '' : ' disabled';
     var scoreDis = (canEditField(D.scoreField('n6')) && !unable) ? '' : ' disabled';
     return '<section class="panel stack avlt-section" id="avlt-n6" aria-labelledby="avlt-n6-title">' +
-      '<div class="avlt-section-head"><h2 id="avlt-n6-title">N6 分类线索回忆</h2><span class="avlt-range code" id="avlt-n6-count"></span></div>' +
+      '<div class="avlt-section-head"><h2 id="avlt-n6-title">分类线索回忆</h2><span class="avlt-range code" id="avlt-n6-count"></span></div>' +
       '<div class="avlt-instruction"><p>' + escapeHtml(D.N6.instruction) + '</p></div>' +
       '<p class="avlt-hint">' + escapeHtml(D.N6.hint) + '</p>' +
-      '<label class="avlt-unable"><input type="checkbox" data-unable-round="n6"' + (unable ? ' checked' : '') + editDis + '> 本轮无法完成（整轮字段记为无法完成）</label>' +
+      '<label class="avlt-unable"><input type="checkbox" data-unable-round="n6"' + (unable ? ' checked' : '') + editDis + '> 本轮无法完成</label>' +
       '<div class="avlt-cats">' + groups + '</div>' +
       patientVoicePanelHtml('n6') +
       '<div class="avlt-spoken">' +
@@ -548,7 +544,7 @@
     var left = D.N7_LEFT.map(function (w, i) { return scoredRecRow(w, 'left', i + 1); }).join('');
     var right = D.N7_RIGHT.map(function (w, i) { return scoredRecRow(w, 'right', i + 1); }).join('');
     return '<section class="panel stack avlt-section" id="avlt-n7" aria-labelledby="avlt-n7-title">' +
-      '<div class="avlt-section-head"><h2 id="avlt-n7-title">N7 再认</h2><span class="avlt-range code" id="avlt-n7-count"></span></div>' +
+      '<div class="avlt-section-head"><h2 id="avlt-n7-title">再认</h2><span class="avlt-range code" id="avlt-n7-count"></span></div>' +
       '<div class="avlt-instruction"><p>' + escapeHtml(D.N7.instruction) + '</p></div>' +
       '<p class="avlt-hint">' + escapeHtml(D.N7.hint) + '</p>' +
       '<label class="avlt-unable"><input type="checkbox" data-unable-round="n7"' + (unable ? ' checked' : '') + (editable ? '' : ' disabled') + '> 本项无法完成（整项记为无法完成）</label>' +
@@ -571,14 +567,14 @@
     var rep = fieldOf(REPORTED);
     var repDis = (canEditField(REPORTED) && !(rep && rep.unable)) ? '' : ' disabled';
     return '<section class="panel stack avlt-section" id="avlt-overview" aria-labelledby="avlt-overview-title">' +
-      '<div class="avlt-section-head"><h2 id="avlt-overview-title">评分说明与表头得分（H3）</h2>' +
-      '<span class="avlt-range code">AVLT-H · 规则版本 ad-course-avlt-v1</span></div>' +
+      '<div class="avlt-section-head"><h2 id="avlt-overview-title">评分说明与表头得分</h2>' +
+      '<span class="avlt-range code">AVLT-H</span></div>' +
       '<p class="avlt-hint">每正确记 1 分：N1–N5 每轮满分 12 分；N6 分类线索满分 12 分；N7 再认总分 = 24 − 错误数（满分 24 分）。受试者回答重复或错误不给予反馈。</p>' +
       '<div class="avlt-score-row">' +
-      '<label for="' + fieldElementId(REPORTED) + '">H3 表头得分' +
+      '<label for="' + fieldElementId(REPORTED) + '">表头得分' +
       '<input id="' + fieldElementId(REPORTED) + '" type="number" min="0" max="1000" step="1" inputmode="numeric" data-reported="1" value="' + escapeHtml(rep ? rep.value : '') + '"' + repDis + '> 分</label>' +
       '<label class="avlt-unable"><input type="checkbox" data-unable-field="' + REPORTED + '"' + (rep && rep.unable ? ' checked' : '') + (canEditField(REPORTED) ? '' : ' disabled') + '> 无法记录</label>' +
-      '<span class="avlt-helper">人工记录，保留原始；各轮结果单列，暂缓自动回填（字段字典）。</span>' +
+      '<span class="avlt-helper">人工记录，保留原始；各轮结果单列，暂缓自动回填。</span>' +
       '</div>' +
       '<p class="avlt-norm-note">节点（手册 -1.0SD，≤ 节点为异常）—— 延迟回忆：50–59 岁 5 分，60–69 岁 4 分，70–79 岁 3 分；再认：50–59 岁 20 分，60–69 岁 19 分，70–79 岁 18 分。</p>' +
       '</section>';
@@ -598,7 +594,7 @@
     if (PATIENT) {
       sections = ROUNDS.map(patientRoundHtml).join('') + patientN6Html() + patientN7Html();
     } else {
-      // 评分说明与表头得分（H3）放在整个界面最后（N7 之后、量表总提交之前）
+      // 评分说明与表头得分放在整个界面最后（N7 之后、量表总提交之前）
       sections = ROUNDS.map(scoredRoundHtml).join('') + scoredN6Html() + scoredN7Html() + scoredIntroHtml();
     }
     var finalSubmit = !PATIENT
@@ -611,7 +607,7 @@
             ? '已提交待复核，如需修改请由复核页退回。'
             : (state.status === 'RETURNED'
               ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。'
-              : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号缺少 ASSESS/SUBMIT，量表字段只读。'))) + '</p></div>' +
+              : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号无编辑或提交权限，页面只读。'))) + '</p></div>' +
           statusBadgeHtml() + '</div></section>')
       : '';
     return '<form id="avlt-form" class="stack" novalidate>' +
@@ -635,7 +631,7 @@
       return '<div><span>' + roundTitle(key) + '</span><strong id="avlt-total-' + key + '">' + escapeHtml(text) + '</strong></div>';
     }).join('');
     var rep = fieldOf(REPORTED);
-    rows += '<div><span>H3 表头得分</span><strong id="avlt-total-h3">' + escapeHtml(!rep || rep.unable ? '无法记录' : (rep.value === '' ? '—' : rep.value + ' 分')) + '</strong></div>';
+    rows += '<div><span>表头得分</span><strong id="avlt-total-h3">' + escapeHtml(!rep || rep.unable ? '无法记录' : (rep.value === '' ? '—' : rep.value + ' 分')) + '</strong></div>';
     return '<div class="mmse-total-card"><h3>各轮正确数</h3><div class="avlt-total-list">' + rows + '</div>' +
       '<p class="hint mmse-cutoff-hint">N5 节点（≤ 异常）：50–59 岁 5 · 60–69 岁 4 · 70–79 岁 3；再认节点：20 · 19 · 18。</p></div>';
   }
@@ -649,16 +645,14 @@
         '<td class="code">' + escapeHtml(h.revision != null ? String(h.revision) : '—') + '</td></tr>';
     }).join('');
     return '<div class="mmse-history-inline"><h3>提交历史与退回原因</h3>' +
-      '<div class="table-wrap"><table class="avlt-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>修订号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+      '<div class="table-wrap"><table class="avlt-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>版本号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
 
   function asideHtml() {
     var links = ROUND_KEYS.map(function (key) {
       return '<a href="#avlt-' + key + '">' + escapeHtml(roundTitle(key)) + ' <span id="avlt-' + key + '-link-count" class="code"></span></a>';
-    }).join('') + (!PATIENT ? '<a href="#avlt-overview">评分说明与表头得分（H3）</a>' : '');
-    var preview = PATIENT ? '' :
-      '<details class="mmse-preview"' + (state.lastResponse ? ' open' : '') + '><summary>接口数据预览（示意）</summary><pre id="payload-preview"></pre></details>' +
-      (state.lastResponse ? '<div class="mmse-result"><h3>最近一次模拟响应</h3><pre>' + escapeHtml(state.lastResponse) + '</pre></div>' : '');
+    }).join('') + (!PATIENT ? '<a href="#avlt-overview">评分说明与表头得分</a>' : '');
+    var preview = '';
     return '<aside class="panel aside stack" aria-label="填写进度">' +
       '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
       '<p id="score-count" class="hint"></p></div>' +
@@ -688,13 +682,13 @@
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
       (!PATIENT && !API ? demoBarHtml(acc) : '');
     if (!acc.visible) {
-      html += pageHeadHtml('无权访问或不存在', '当前账号未获该记录授权 · 统一 404 响应', '<span class="status returned">404 NOT_FOUND</span>');
-      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-avlt-01 的读取授权，页面不显示任何患者姓名、诊断或记录字段，也不说明记录是否存在。</p>' +
-        '<p class="hint">GET /api/scale-records/rec-avlt-01 与 PATCH /api/scale-records/rec-avlt-01/answers 均返回 404 NOT_FOUND（记录不存在或不可见）。切换上方演示账号可查看 zhang 与 staff_mmse 的界面。</p></section>';
+      html += pageHeadHtml('无权访问或不存在', '', '');
+      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-avlt-01 的读取授权，页面不显示任何患者信息。</p>' +
+        '</section>';
       app.innerHTML = html;
       return;
     }
-    html += pageHeadHtml('听觉词汇学习测验（AVLT）', PATIENT ? 'AVLT-H · 请在安静环境中按提示完成，全程约 20–30 分钟' : 'AVLT-H · 多轮回忆 / 分类线索 / 再认', statusBadgeHtml());
+    html += pageHeadHtml('听觉词汇学习测验（AVLT）', '', statusBadgeHtml());
     if (state.feedback) {
       html += '<p class="notice' + (state.feedback.type === 'info' ? '' : ' ' + state.feedback.type) + ' mmse-feedback" role="status">' + escapeHtml(state.feedback.text) + '</p>';
     }
@@ -717,7 +711,6 @@
       html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
     }
     if (PATIENT && state.status === 'DRAFT') {
-      html += '<section class="panel stack"><p class="avlt-patient-tip">本测验由医生发出 12 个词语，请您仔细听并记住；听完每一轮后，尽可能多地说出您记得的词语。中途会有 5 分钟和 20 分钟延迟回忆（请配合医生完成其他事项），最后是分类提示回忆与 24 词再认。所有题目都可以用键盘输入或点击「语音输入」。</p></section>';
     }
     html += '<div class="workspace">' + formHtml() + asideHtml() + '</div>';
     app.innerHTML = html;
@@ -878,7 +871,7 @@
     state.revision += 1;
     state.dirty = false;
     state.invalid = [];
-    state.feedback = { type: 'info', text: '草稿已暂存（模拟）：revision → ' + state.revision + '。浏览器演示，未接真实后端。' };
+    state.feedback = { type: 'info', text: '草稿已暂存。' };
     state.lastResponse = '';
     persistDraft();
     render();
@@ -911,8 +904,8 @@
     state.returnReviewer = '';
     state.feedback = {
       type: 'ok',
-      text: (resubmit ? '已重新提交（模拟）：' : '已提交（模拟）：') + state.submissionId + '，状态 待复核，revision=' + state.revision + '。' +
-        (PATIENT ? '等待医生评分与复核。' : '复核页可读取本次提交的快照并进行通过或退回。')
+      text: (resubmit ? '已重新提交。' : '已提交。') +
+        (PATIENT ? '等待医生评分与复核。' : '复核页可读取本次提交的记录并进行通过或退回。')
     };
     state.lastResponse = 'POST /api/scale-records/rec-avlt-01/submissions\n\nREQUEST\n' +
       JSON.stringify({ expectedRevision: state.revision - 1 }, null, 2) +
@@ -1025,7 +1018,7 @@
       apiAcceptDraft(result, savedFields);
       state.lastResponse = 'PATCH /api/scale-records/' + API.recordId + '/answers\n\nREQUEST\n' + JSON.stringify(request, null, 2) +
         '\n\nRESPONSE 200\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '草稿已保存：revision → ' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '草稿已保存。' };
       state.invalid = [];
     }).catch(apiFail).finally(function () {
       apiWriting = false;
@@ -1056,7 +1049,7 @@
       state.dirty = false;
       state.invalid = [];
       state.lastResponse = 'POST /api/scale-records/' + API.recordId + '/submissions\n\nRESPONSE 201\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '已提交待复核：submissionId=' + result.submissionId + '，状态 PENDING_REVIEW，revision=' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '已提交待复核。' };
       state.returnLink = { url: PATIENT ? '/patients' : '/scales', label: PATIENT ? '返回患者端' : '返回量表记录' };
     }).catch(apiFail).finally(function () {
       apiWriting = false;
@@ -1156,13 +1149,13 @@
     var res = D.SPEECH.tts(text);
     state.feedback = {
       type: 'info',
-      text: res.ok ? '正在朗读「' + r.code + '」' + (PATIENT && /n[1-3]/.test(key) ? '的 12 个词语' : '题目') + '（浏览器 TTS，接口预留）。'
-        : '当前环境不支持语音播报（TTS 接口预留）；请由医生掌握节奏或按文字阅读。'
+      text: res.ok ? '正在朗读「' + r.code + '」' + (PATIENT && /n[1-3]/.test(key) ? '的 12 个词语' : '题目') + '（浏览器 TTS）。'
+        : '当前环境不支持语音播报；请由医生掌握节奏或按文字阅读。'
     };
     render();
   }
 
-  // ---------- 患者端语音输入：麦克风录音 + 语音转文字（STT 接口预留） ----------
+  // ---------- 患者端语音输入：麦克风录音 + 语音转文字（STT ） ----------
   var MIC_SVG = '<svg class="avlt-mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15z"></path><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3.5M9 20.5h6"></path></svg>';
   function stopStream(stream) {
     if (!stream) return;
@@ -1223,12 +1216,12 @@
       '<button type="button" class="link" data-action="sync-patient-voice" data-round="' + key + '">刷新</button></span></div>';
     if (!rec) {
       return '<div class="avlt-voice-info avlt-patient-voice is-empty" id="avlt-patient-voice-' + key + '">' + head +
-        '<p class="hint">患者端（avlt-form-patient.html）完成语音输入并提交后，这里会显示患者的原录音与录音转文字。</p></div>';
+        '</div>';
     }
     return '<div class="avlt-voice-info avlt-patient-voice" id="avlt-patient-voice-' + key + '">' + head +
       (rec.dataUrl
         ? '<audio class="avlt-voice-audio" controls preload="none" src="' + escapeHtml(rec.dataUrl) + '"></audio>'
-        : '<p class="hint">未保存音频文件，仅保留转写。</p>') +
+        : '') +
       '<div class="avlt-stt"><span class="avlt-answer-kind">录音转文字（患者端转写）</span>' +
       '<p class="avlt-stt-text">' + escapeHtml(rec.transcript || (fieldOf(D.spokenField(key)).value || '—')) + '</p></div>' +
       '</div>';
@@ -1270,7 +1263,7 @@
       '<div class="row between"><span class="avlt-badge ok">' + statusText + '</span>' +
       '<span class="hint">' + escapeHtml(voice.name) + '</span></div>' +
       (voice.url ? '<audio class="avlt-voice-audio" controls preload="none" src="' + escapeHtml(voice.url) + '"></audio>' : '') +
-      '<div class="avlt-stt"><span class="avlt-answer-kind">语音转文字（STT 接口预留，当前为示例转写）</span>' +
+      '<div class="avlt-stt"><span class="avlt-answer-kind">语音转文字（示例转写）</span>' +
       '<p class="avlt-stt-text" id="avlt-stt-' + key + '">' + escapeHtml(voice.transcript || '正在识别…') + '</p></div>' +
       '<div class="row between"><span class="hint">转写已填入上方回答，可继续修改；再次点击「重新录音」可替换。</span>' +
       (canEdit() ? '<button type="button" class="link" data-action="voice-clear" data-round="' + key + '">清除录音</button>' : '') + '</div>' +
@@ -1321,7 +1314,7 @@
       state.feedback = {
         type: 'info',
         text: (fallbackText ? fallbackText + ' ' : '') +
-          '语音转文字（STT 接口预留，当前为示例转写）：已填入「' + roundOf(key).code + '」实际复述，可继续修改；' +
+          '语音转文字（示例转写）：已填入「' + roundOf(key).code + '」实际复述，可继续修改；' +
           (blob ? '录音 ' + voice.name + ' 已保存，可在本页回放。' : '未获得有效录音，已按模拟录音处理。')
       };
       if (blob && window.COMPLEX_ATTACHMENT) {
@@ -1388,7 +1381,7 @@
       state.dirty = true;
       var idx = state.invalid.indexOf(id);
       if (idx >= 0) state.invalid.splice(idx, 1);
-      state.feedback = { type: 'info', text: '语音转写（示例，STT 接口预留）：已填入「' + roundOf(key).code + '」实际复述，可继续修改。' };
+      state.feedback = { type: 'info', text: '语音转写（示例）：已填入「' + roundOf(key).code + '」实际复述，可继续修改。' };
       render();
     });
   }
@@ -1461,7 +1454,7 @@
     if (action === 'speak-words') { speakWords(btn.dataset.round); return; }
     if (action === 'speak-word') {
       var res = D.SPEECH.tts(btn.dataset.word);
-      state.feedback = { type: 'info', text: res.ok ? '正在朗读词语：' + btn.dataset.word : '当前环境不支持语音播报（TTS 接口预留）。' };
+      state.feedback = { type: 'info', text: res.ok ? '正在朗读词语：' + btn.dataset.word : '当前环境不支持语音播报。' };
       render();
       return;
     }

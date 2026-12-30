@@ -28,12 +28,13 @@ final class MmseFields {
     enum Type { TEXT, TEXTS, RECORDS, BOOLEAN, SCORE, RATING, DERIVED, CHOICE, CHOICES, INTEGER, INTEGER_OR_NA, NUMBER, DATE, TIME, ATTACHMENT }
 
     enum AttachmentKind {
-        IMAGE, AUDIO;
+        IMAGE, AUDIO, VIDEO;
 
         boolean accepts(String mediaType) {
             return switch (this) {
                 case IMAGE -> "image/png".equals(mediaType) || "image/jpeg".equals(mediaType);
                 case AUDIO -> mediaType.startsWith("audio/");
+                case VIDEO -> "video/webm".equals(mediaType) || "video/mp4".equals(mediaType);
             };
         }
     }

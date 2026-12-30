@@ -38,31 +38,31 @@
   // 第一题学习与回忆轮次：N1/N2/N3 前三轮学习（读出句子，不给受试者看）；N4 短延迟（第4次回忆，不再复述）；N5 长延迟（第5次回忆）
   var RECALL_ROUNDS = [
     {
-      key: 'recall_1', code: 'N1', title: '首次学习（N1）', navLabel: 'N1 首次学习',
+      key: 'recall_1', code: 'N1', title: '首次学习', navLabel: '首次学习',
       instruction: '读出句子，不要给受试者看。要一口气读完，不要在中途回答受试者提问。',
       patientInstruction: '请听医生朗读句子，读完后请尽可能完整地复述这句话（可以说出您记住的内容）。',
       hint: UNIT_SCORE_NOTE + '本回合满分 10 分。', read: true
     },
     {
-      key: 'recall_2', code: 'N2', title: '第二次学习（N2）', navLabel: 'N2 第二次学习',
+      key: 'recall_2', code: 'N2', title: '第二次学习', navLabel: '第二次学习',
       instruction: '再读一遍同样的句子，请受试者回忆并复述。',
       patientInstruction: '请再听一遍同样的句子，读完后请尽可能完整地复述。',
       hint: UNIT_SCORE_NOTE + '本回合满分 10 分。', read: true
     },
     {
-      key: 'recall_3', code: 'N3', title: '第三次学习（N3）', navLabel: 'N3 第三次学习',
+      key: 'recall_3', code: 'N3', title: '第三次学习', navLabel: '第三次学习',
       instruction: '再读第三遍同样的句子。假如受试第一次和第二次全部回忆正确，仍需要学习第三次；第三次回忆结束时，告知受试“请把它记住，等会儿要请你回忆”。',
       patientInstruction: '请再听最后一遍同样的句子，读完后请尽可能完整地复述。',
       hint: UNIT_SCORE_NOTE + '本回合满分 10 分。', read: true
     },
     {
-      key: 'recall_4', code: 'N4', title: '短延迟回忆（N4）', navLabel: 'N4 短延迟回忆',
+      key: 'recall_4', code: 'N4', title: '短延迟回忆', navLabel: '短延迟回忆',
       instruction: '短延迟回忆：第 4 次回忆（不再复述）。评分方法同第一题。',
       patientInstruction: '请回忆刚才听到过的句子，尽可能完整地说出来。',
       hint: UNIT_SCORE_NOTE + '本回合满分 10 分；本轮不再复述句子。', read: false
     },
     {
-      key: 'recall_5', code: 'N5', title: '长延迟回忆（N5）', navLabel: 'N5 长延迟回忆',
+      key: 'recall_5', code: 'N5', title: '长延迟回忆', navLabel: '长延迟回忆',
       instruction: '长延迟回忆：第 5 次回忆。评分方法同第一题。',
       patientInstruction: '请再回忆一下刚才听到过的句子，尽可能完整地说出来。',
       hint: UNIT_SCORE_NOTE + '本回合满分 10 分。', read: false
@@ -82,7 +82,7 @@
   // 第三题（1）矛盾刺激 与 第六题（2）敲-不敲：各 15 拍原文序列
   var TAPPING = [
     {
-      key: 'conflict', code: '拍指（1）', title: '拍指 · 矛盾刺激（拍指 1）', navLabel: '拍指（1）矛盾刺激',
+      key: 'conflict', code: '拍指（1）', title: '拍指 · 矛盾刺激', navLabel: '拍指 · 矛盾刺激',
       instruction: '矛盾刺激：“我敲二次，你敲一次。我敲一次，你敲二次。”',
       patientInstruction: '请按要求敲击：医生敲 2 次，你敲 1 次；医生敲 1 次，你敲 2 次。',
       sequence: [1, 1, 2, 1, 2, 2, 2, 1, 1, 2, 1, 2, 2, 1, 1],
@@ -91,7 +91,7 @@
       expected: function (stim) { return 3 - stim; }
     },
     {
-      key: 'go_no_go', code: '拍指（2）', title: '拍指 · 敲-不敲（拍指 2）', navLabel: '拍指（2）敲-不敲',
+      key: 'go_no_go', code: '拍指（2）', title: '拍指 · 敲-不敲', navLabel: '拍指 · 敲-不敲',
       instruction: '敲-不敲：“我敲一次，你也敲一次。我敲二次，你不敲。”',
       patientInstruction: '请按要求敲击：医生敲 1 次，你也敲 1 次；医生敲 2 次，你不敲（记 0）。',
       sequence: [1, 2, 1, 2, 1, 1, 2, 2, 1, 1, 2, 1, 2, 1, 2],
@@ -234,7 +234,8 @@
     patientDraft: 'mes-patient-final-record-v1',
     scoredDraft: 'mes-t005-scored-record-v1',
     shared: 'mes-t005-shared-record-v1',
-    voice: 'mes-t005-patient-voice-v1'
+    voice: 'mes-t005-patient-voice-v1',
+    video: 'mes-t005-patient-video-v1'
   };
 
   function pad(n) { return String(n).padStart(2, '0'); }

@@ -90,3 +90,12 @@
 - 字段比对：`assets/mes-data.js` 的 148 个字段定义与 `resources/scales/mes-v1.json` 按 ID 逐项比较（type／min／max／options／allowEmpty／allowUnable／requiresAssess）**0 差异**；配置中无未处理键（required／when／occurrences／maxLength／maxItems／points／publicCode 均为 0）。
 - 无头 Chrome 演示模式交互回归 73 项全部通过、无 JS 报错。覆盖：患者端无评分输入、N1 语音示例转写填入、30 秒计时到点暂停、空提交 6 项拦截、提交共享 6 字段不写评分；评分端 42 个数字输入 / 50 个要点 0/1 单选 / 30 拍指判定 / 10 左右手评分、按要点（缺项不合计）／词数／应答／错误数／左右手评分／各部分得分填入参考值（7／3／9／16／77）、空列表 `ANSWERED []`、单侧无法完成仅该侧且保留另一侧、载荷类型（INTEGER 数字／TEXTS 数组／CHOICE 选项文字／RECORDS 对象数组／`occurrenceKey=default`／仅 `changes` 无 `scoreChanges`）、暂存/提交、staff_mmse 只读、li 404、患者原录音同步；复核端 8 维度小计与总分（26/30…82/100）、四个维度弹窗、退回空白 422、`RETURN` 请求与 201 响应字段、无 REVIEW 403、li 404、通过流程图签字与完成清单；API 模式无后端时评分端／复核端优雅报错。
 - 未连接真实 Spring Boot + MySQL 环境执行联调；QA 独立复验与真实后端联调待执行。
+
+## MES 视频采集与回看
+
+应用附件迁移 `019_attachment_video.sql`（在 `018_attachment_audio.sql` 后）。拍指的矛盾刺激、敲-不敲及手指结构分别使用 `mes.conflict.video`、`mes.go_no_go.video`、`mes.motor.video`。三个字段均为可选视频附件，不计分，也不进入公共结果。
+
+- 患者页面通过 `POST /api/attachments` 上传 WebM 或 MP4（每段最多 20 MiB，每份记录最多 12 个视频附件）。随后通过草稿接口，以最新修订号把附件 ID 写入对应视频字段。换片或清除后，只尝试清理未被草稿或历史快照引用的文件。
+- 医务人员沿用原有附件授权。家属需要指定患者的 `FAMILY` 授权，范围为 `MES`，`READ+EDIT` 才能在草稿或退回状态操作该患者的 MES 视频。授权仅覆盖这三个字段。
+- 评分端从当前记录读取附件 ID，复核端从所选提交快照读取。两端均通过授权的附件内容地址播放，支持 HTTP Range。正式记录模式不使用浏览器本地存储回读视频。
+- 跨设备验收时，用独立患者和医生会话。患者上传或录制后，医生先在评分端播放，再提交并在复核端播放。另查不同评估间不能引用同一附件、无关患者的家属无法读取视频。

@@ -43,8 +43,8 @@ check('scored: 30 张命名图卡 img', simgs.length === 30, 'imgs=' + simgs.len
 const srcs = simgs.map((im) => im.getAttribute('src'))
 check('scored: src 按 bnt.card_NN.jpg 命名且文件存在', srcs.every((s) => /^assets\/cards\/bnt\.card_\d{2}\.jpg$/.test(s)) && srcs.every((s) => fs.existsSync(path.join(DIR, s))))
 check('scored: 第一张为 bnt.card_02（树）', q(sdom, '#item-02 img.bnt-card-img').getAttribute('src') === 'assets/cards/bnt.card_02.jpg' && q(sdom, '#item-02 img.bnt-card-img').getAttribute('alt').includes('树'))
-check('scored: 图卡带 data-card 与来源说明', q(sdom, '#item-02 img.bnt-card-img').dataset.card === 'bnt.card_02' && q(sdom, '#item-02 .mmse-textcard').textContent.includes('SRC-02 第 1 页'))
-check('scored: 54/57 题图仍标待 QA 复核', q(sdom, '#item-54 .mmse-textcard').textContent.includes('待QA复核') && q(sdom, '#item-57 .mmse-textcard').textContent.includes('待QA复核'))
+check('scored: 图卡带 data-card', q(sdom, '#item-02 img.bnt-card-img').dataset.card === 'bnt.card_02')
+check('scored: 54/57 题图存在', !!q(sdom, '#item-54 img.bnt-card-img') && !!q(sdom, '#item-57 img.bnt-card-img'))
 check('scored: 53? 无此id（30 题原题号保留）', !q(sdom, '#item-53') && !!q(sdom, '#item-54') && !!q(sdom, '#item-60'))
 
 // ---------- 患者端：不泄露目标名称 ----------

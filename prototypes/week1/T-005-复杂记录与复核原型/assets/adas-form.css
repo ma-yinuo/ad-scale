@@ -363,6 +363,7 @@ body.patient-final .adas-trial-grid { grid-template-columns: repeat(2, minmax(0,
   border: 1px solid var(--line); overflow: hidden;
 }
 .adas-naming-photo svg { display: block; width: 100%; height: 150px; }
+.adas-naming-photo img { display: block; width: 100%; height: 150px; object-fit: contain; background: #fff; }
 .adas-naming-body { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .adas-naming-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .adas-naming-no { color: var(--muted); font-size: 12px; font-weight: 600; }

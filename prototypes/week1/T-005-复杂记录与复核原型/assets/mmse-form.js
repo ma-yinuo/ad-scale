@@ -258,8 +258,8 @@
     return '<div class="mmse-voice-info">' +
       '<span class="status done">患者语音已保存：' + escapeHtml(f.voiceName || '（未命名）') + (f.voiceSource === '模拟录音' ? '（模拟录音）' : '') + '</span>' +
       (f.voiceUrl ? '<audio controls preload="none" src="' + escapeHtml(f.voiceUrl) + '"></audio>' : '') +
-      '<p class="hint">原始语音转文字（faster-whisper 接口预留）：' + escapeHtml(f.rawTranscript || '') + '</p>' +
-      '<div class="row"><button type="button" class="link" data-action="simplify" data-item="' + item.n + '">Agents 文字简化（接口预留）</button>' +
+      '<p class="hint">原始语音转文字：' + escapeHtml(f.rawTranscript || '') + '</p>' +
+      '<div class="row"><button type="button" class="link" data-action="simplify" data-item="' + item.n + '">Agents 文字简化（）</button>' +
       (f.simplifiedNote ? '<span class="hint">' + escapeHtml(f.simplifiedNote) + '</span>' : '') + '</div></div>';
   }
 
@@ -271,7 +271,7 @@
     var dis = editable ? '' : ' disabled';
     var isVideo = mediaKind === 'video';
     var fieldTag = isVideo
-      ? '动作视频（原型演示；后端 MMSE v1/v2 暂无视频字段）· 2.' + item.n
+      ? '动作视频 · 2.' + item.n
       : '受试者临摹证据 · mmse.item_30.evidence（MMSE v2）';
     var hintLabel = PATIENT_FINAL
       ? (isVideo ? '请上传执行视频（可从相册选择，也可拍摄录制）' : '请上传图片（可从相册选择，也可拍照上传）')
@@ -357,7 +357,7 @@
       '</div>';
   }
 
-  // ---------- 患者语音：语音转文字辅助键盘填写（STT / Agents 简化接口预留） ----------
+  // ---------- 患者语音：语音转文字辅助键盘填写（STT / Agents 简化） ----------
   function finishVoice(n) {
     var f = state.fields[n];
     var rec = recordings[n];
@@ -386,7 +386,7 @@
       state.dirty = true;
       state.feedback = HAS_SCORE ? {
         type: 'info',
-        text: '语音转文字（faster-whisper 接口预留）：已将示例转写填入 2.' + n + '，可用键盘继续修改；患者语音 ' + f.voiceName + ' 已保存。'
+        text: '语音转文字（faster-whisper ）：已将示例转写填入 2.' + n + '，可用键盘继续修改；患者语音 ' + f.voiceName + ' 已保存。'
       } : null;
       if (!HAS_SCORE) clearAnswerError(n);
       revalidateIfShown();
@@ -865,7 +865,7 @@
       apiAcceptDraft(result, savedFields);
       state.lastResponse = 'PATCH /api/scale-records/' + API.recordId + '/answers\n\nREQUEST\n' +
         JSON.stringify(request, null, 2) + '\n\nRESPONSE 200\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '草稿已保存：revision → ' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '草稿已保存。' };
     }).catch(apiFail).finally(function () {
       apiWriting = false;
       renderKeepingApiInputFocus();
@@ -943,7 +943,7 @@
       state.editing = false;
       state.dirty = false;
       state.lastResponse = 'POST /api/scale-records/' + API.recordId + '/submissions\n\nRESPONSE 201\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '已提交待复核：submissionId=' + result.submissionId + '，状态 PENDING_REVIEW，revision=' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '已提交待复核。' };
       state.returnLink = { url: PATIENT_FINAL ? '/patients' : '/scales', label: PATIENT_FINAL ? '返回患者端' : '返回量表记录' };
     }).catch(apiFail).finally(function () {
       apiWriting = false;
@@ -1160,28 +1160,27 @@
     }
     if (acc.key === 'staff_mmse') {
       return HAS_SCORE
-        ? '有效操作 READ（MMSE 记录使用 ASSESS 而非 EDIT；该账号缺少 ASSESS，editableFieldIds 为空）：MMSE 施测与评分字段只读（rec-01 修订号 4）；绕过前端写入评分返回 403 FORBIDDEN。'
-        : '有效操作 READ（MMSE 记录使用 ASSESS 而非 EDIT；该账号缺少 ASSESS，editableFieldIds 为空）：MMSE 施测记录字段只读（rec-01 修订号 4）。';
+        ? '有效操作 READ（MMSE 记录使用 ASSESS 而非 EDIT；该账号缺少 ASSESS，editableFieldIds 为空）：MMSE 施测与评分字段只读（rec-01 版本号 4）；绕过前端写入评分返回 403 FORBIDDEN。'
+        : '有效操作 READ（MMSE 记录使用 ASSESS 而非 EDIT；该账号缺少 ASSESS，editableFieldIds 为空）：MMSE 施测记录字段只读（rec-01 版本号 4）。';
     }
     return '未获 rec-01 记录授权：读取与写入统一返回 404 NOT_FOUND（记录不存在或不可见），不显示任何患者或记录信息。';
   }
 
   function demoBarHtml(acc) {
     var options = [
-      ['zhang', 'zhang（医生 · READ / ASSESS / SUBMIT）'],
-      ['staff_mmse', 'staff_mmse（医务录入 · READ，无 ASSESS · MMSE 只读）'],
+      ['zhang', 'zhang（医生）'],
+      ['staff_mmse', 'staff_mmse（医务录入）'],
       ['li', 'li（家属 · 未获该记录授权）']
     ];
-    return '<section class="notice mmse-demo" aria-label="演示控制">' +
-      '<div class="row between"><label class="field" for="demo-account">演示账号' +
+    return '<section class="notice mmse-demo" aria-label="账号切换">' +
+      '<div class="row between"><label class="field" for="demo-account">账号' +
       '<select id="demo-account">' + options.map(function (entry) {
         return '<option value="' + entry[0] + '"' + (state.account === entry[0] ? ' selected' : '') + '>' + entry[1] + '</option>';
       }).join('') + '</select></label>' +
       '<div class="row">' +
-      (HAS_SCORE && !acc.canAssess && acc.visible ? '<button type="button" class="link" data-action="bypass-score">模拟绕过前端写入评分 0（UC-03）</button>' : '') +
-      '<button type="button" class="link" data-action="reset-demo">重置演示</button>' +
-      '</div></div>' +
-      '<p class="hint">' + demoSummary(acc) + '</p></section>';
+      (HAS_SCORE && !acc.canAssess && acc.visible ? '' : '') +
+      '<button type="button" class="link" data-action="reset-demo">重置</button>' +
+      '</div></div></section>';
   }
 
   function profileHtml(acc) {
@@ -1189,16 +1188,14 @@
     var patientLabel = API ? (apiPatientLabel || '—') : '示例患者甲 · P-001';
     var dateLabel = API ? (apiDateLabel || '—') : '2026-12-16';
     var recordLabel = API ? API.recordId : 'rec-01';
-    var versionLabel = API
-      ? ('MMSE v' + (apiScaleVersion || '?') + ' · 规则版本 ' + (apiRuleVersion || '—'))
-      : 'MMSE v1 · 规则版本 ad-course-mmse-v1';
+    var versionLabel = API ? ('MMSE v' + (apiScaleVersion || '?')) : 'MMSE v1';
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
       '<div><dt>患者</dt><dd>' + escapeHtml(patientLabel) + '</dd></div>' +
       '<div><dt>评估日期</dt><dd>' + escapeHtml(dateLabel) + '</dd></div>' +
       '<div><dt>记录编号</dt><dd>' + escapeHtml(recordLabel) + '</dd></div>' +
       '<div><dt>量表版本</dt><dd>' + escapeHtml(versionLabel) + '</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml() + '</dd></div>' +
-      '<div><dt>修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
+      '<div><dt>版本号</dt><dd class="code">' + state.revision + '</dd></div>' +
       '<div><dt>填报账号</dt><dd>' + filler + '</dd></div>' +
       '</dl></section>';
   }
@@ -1475,7 +1472,7 @@
         (f.repeatPresented ? ' checked' : '') + (canRep ? '' : ' disabled') + '> 已实际重复呈现（第 2–6 遍）</label>' +
         '<span class="mmse-answer-kind">补练呈现记录（第 2–6 遍）</span>' +
         '<textarea data-retries="' + item.n + '" placeholder="首遍未完全答出时，逐行记录第 2–6 遍复述（每行一遍，最多 5 遍，不计分）"' + retDis + '>' + escapeHtml(f.retries) + '</textarea>' +
-        (f.repeatPresented ? '' : '<p class="hint">先勾选“已实际重复呈现”，满足后端显示条件后可填写补练记录。</p>') +
+        (f.repeatPresented ? '' : '<p class="hint">先勾选“已实际重复呈现”后可填写补练记录。</p>') +
         '</div>';
     }
     return HAS_SCORE
@@ -1607,7 +1604,7 @@
       ? (PATIENT_FINAL ? '请输入您的回答' : '请输入患者回答')
       : (PATIENT_FINAL ? '请输入您的回答，或点击“语音输入”录音' : '键入患者回答，或点击“语音输入”录音');
     return '<div class="question mmse-item mmse-voice-group" id="item-' + p + '">' +
-      '<div class="mmse-item-head"><h3><span class="question-index">' + range + '</span>' +
+      '<div class="mmse-item-head"><h3>' +
       (sec.hasDoctorAudio ? doctorAudioBtnHtml(rep.n) : '') +
       (stepsText ? escapeHtml(stepsText) : '') + '</h3>' +
       (stepsText
@@ -1661,7 +1658,7 @@
         ? '<div class="mmse-api-answer-line"><span class="mmse-answer-kind">患者原答</span><span class="mmse-api-answer-text">' + escapeHtml(answerText) + '</span></div>'
         : '';
       return '<div class="mmse-item mmse-group-score-row" id="item-' + ip + '">' +
-        '<div class="mmse-group-score-head"><span class="question-index">2.' + item.n + '</span>' + escapeHtml(item.text) + '</div>' +
+        '<div class="mmse-group-score-head">' + escapeHtml(item.text) + '</div>' +
         apiAnswer +
         '<div class="mmse-inline-score" id="score-' + ip + '" role="group" aria-label="2.' + item.n + ' 评定者评分" aria-describedby="score-' + ip + '-error">' +
         '<span class="mmse-score-label">评分</span><div class="mmse-segmented">' + segs + '</div></div>' +
@@ -1677,7 +1674,7 @@
         '<p class="mmse-stt-text" id="transcript-' + p + '">' + escapeHtml(groupTranscript(sec)) + '</p></div>' +
         '</div>';
     return '<div class="question mmse-item mmse-voice-group mmse-scored-group" id="group-' + sec.id + '">' +
-      '<div class="mmse-item-head"><h3><span class="question-index">' + range + '</span>' + escapeHtml(groupTitle) + '</h3>' +
+      '<div class="mmse-item-head"><h3>' + escapeHtml(groupTitle) + '</h3>' +
       '<div class="row">' +
       (PATIENT_FINAL ? '' : '<button type="button" class="link mmse-tts" data-action="speak" data-item="' + rep.n +
         '" data-speak-text="' + escapeHtml(groupTitle + '：' + sec.items.map(function (item) { return item.text; }).join('、')) + '">朗读题目</button>') +
@@ -1710,7 +1707,7 @@
       var groupIds = sec.items.map(function (item) { return item.n; }).join(',');
       var ansDis = (!editable || pf.unable) ? ' disabled' : '';
       return '<div class="question mmse-item mmse-serial-group mmse-serial-single" id="serial-group-14">' +
-        '<div class="mmse-item-head"><h3><span class="question-index">' + range + '</span>连续减 7</h3>' +
+        '<div class="mmse-item-head"><h3>连续减 7</h3>' +
         '<div class="row"><button type="button" class="link mmse-tts" data-action="speak" data-item="' + rep.n +
         '" data-speak-text="' + escapeHtml(instruction) + '">朗读指导语</button></div></div>' +
         '<div class="mmse-instruction mmse-serial-instruction"><p>' + escapeHtml(instruction) + '</p></div>' +
@@ -1742,7 +1739,7 @@
             (f.score === entry[0] ? ' checked' : '') + rowScoreDis + '>' + entry[1] + '</label>';
         }).join('');
         return '<div class="mmse-item mmse-serial-row" id="item-' + ip + '">' +
-          '<div class="mmse-serial-head"><span class="question-index">2.' + n + '</span><strong>' + escapeHtml(label) + '</strong></div>' +
+          '<div class="mmse-serial-head"><strong>' + escapeHtml(label) + '</strong></div>' +
           '<div class="mmse-answer-line mmse-serial-answer" id="answer-' + ip + '">' + inputHtml + '</div>' +
           '<p class="field-error mmse-inline-error" id="answer-' + ip + '-error" hidden></p>' +
           '<div class="mmse-inline-score" id="score-' + ip + '" role="group" aria-label="2.' + n + ' 评定者评分" aria-describedby="score-' + ip + '-error">' +
@@ -1751,7 +1748,7 @@
           '</div>';
       }
       return '<div class="mmse-item mmse-serial-row" id="item-' + ip + '">' +
-        '<div class="mmse-serial-head"><span class="question-index">2.' + n + '</span><strong>' + escapeHtml(label) + '</strong></div>' +
+        '<div class="mmse-serial-head"><strong>' + escapeHtml(label) + '</strong></div>' +
         (PATIENT_FINAL ? '' : '<span class="mmse-answer-kind">受试者原始回答</span>') +
         '<div class="mmse-answer-line mmse-serial-answer" id="answer-' + ip + '">' + inputHtml +
         '<label class="mmse-unable"><input type="checkbox" data-unable="' + n + '"' + (f.unable ? ' checked' : '') + rowDis + '> 无法完成</label>' +
@@ -1761,7 +1758,7 @@
         '</div>';
     }).join('');
     return '<div class="question mmse-item mmse-serial-group" id="serial-group-14">' +
-      '<div class="mmse-item-head"><h3><span class="question-index">' + range + '</span>连续减 7</h3>' +
+      '<div class="mmse-item-head"><h3>连续减 7</h3>' +
       '<div class="row"><button type="button" class="link mmse-tts" data-action="speak" data-item="' + rep.n +
       '" data-speak-text="' + escapeHtml(instruction) + '">朗读指导语</button></div></div>' +
       '<div class="mmse-instruction mmse-serial-instruction"><p>' + escapeHtml(instruction) + '</p></div>' +
@@ -1804,7 +1801,7 @@
       }
       var vMedia = mediaBlockHtml(item, 'video');
       return '<div class="question mmse-item" id="item-' + p + '">' +
-        '<div class="mmse-item-head"><h3><span class="question-index">2.' + item.n + '</span>' + escapeHtml(itemQuestionText(item)) + '</h3>' +
+        '<div class="mmse-item-head"><h3>' + escapeHtml(itemQuestionText(item)) + '</h3>' +
         '<div class="row"></div></div>' +
         (HAS_SCORE && item.hint ? '<p class="hint mmse-item-hint">' + escapeHtml(item.hint) + '</p>' : '') +
         '<p class="hint mmse-video-only-hint">' + (HAS_SCORE ? '三步指令医生端仅保留患者执行视频，请观看视频后逐项评分。' : '三步指令仅上传并查看患者执行视频。') + '</p>' +
@@ -1906,13 +1903,13 @@
     var cardHtml = item.textcard
       ? (PATIENT_FINAL
         ? '<div class="mmse-textcard"><b>' + escapeHtml(item.textcard) + '</b><span class="hint">请念出这句话，并照着它的意思去做</span></div>'
-        : '<div class="mmse-textcard"><span class="hint">文字卡 · 来源 ' + escapeHtml(item.textcardSource || 'SRC-01 p15') + '</span>' +
+        : '<div class="mmse-textcard"><span class="hint">文字卡</span>' +
           '<b>' + escapeHtml(item.textcard) + '</b><span class="hint">请受试者念一念，并按这句话的意思去做</span></div>')
       : '';
     var figureHtml = item.figure
       ? (PATIENT_FINAL
         ? '<div class="mmse-textcard">' + PENTAGON_SVG + '<span class="hint">请照着这个样子画下来</span></div>'
-        : '<div class="mmse-textcard"><span class="hint">题图 · 来源 SRC-01 p15</span>' + PENTAGON_SVG +
+        : '<div class="mmse-textcard"><span class="hint">题图</span>' + PENTAGON_SVG +
           '<span class="hint">请受试者照着这个样子画下来（10 个角、2 个五边形交叉、交集为四边形）</span></div>')
       : '';
 
@@ -1921,7 +1918,7 @@
 
     return '<div class="question mmse-item" id="item-' + p + '">' +
       (qInstruction && !PATIENT_FINAL ? '<div class="mmse-instruction" style="margin-bottom:10px"><p>' + escapeHtml(qInstruction) + '</p></div>' : '') +
-      '<div class="mmse-item-head"><h3><span class="question-index">2.' + item.n + '</span>' + (voiceOnly ? doctorAudioBtn : escapeHtml(qText)) + '</h3>' +
+      '<div class="mmse-item-head"><h3>' + (voiceOnly ? doctorAudioBtn : escapeHtml(qText)) + '</h3>' +
       '<div class="row">' +
       (voiceOnly || HAS_SCORE ? '' : (PATIENT_FINAL && item.doctorAudio
         ? ''
@@ -1960,7 +1957,7 @@
       '<button type="button" class="button" data-action="save-section" data-section="' + sec.id + '"' + (canEdit() ? '' : ' disabled') + '>保存并继续</button></div>';
     return '<section class="panel stack mmse-section" id="' + sec.id + '" aria-labelledby="' + sec.id + '-title">' +
       '<div class="section-title"><h2 id="' + sec.id + '-title">' + sectionTitle(sec) + '</h2>' +
-      (PATIENT_FINAL ? titleSpeakBtn : '<span>' + sec.range + ' · 共 ' + sec.items.length + ' 题</span>') + '</div>' +
+      (PATIENT_FINAL ? titleSpeakBtn : '<span>共 ' + sec.items.length + ' 题</span>') + '</div>' +
       promptHtml + instructionHtml +
       '<div>' + body + '</div>' + submitRow + '</section>';
   }
@@ -2043,9 +2040,9 @@
       '<span class="progress-fill"></span></div>' +
       totalCard +
       '<nav class="section-links" aria-label="表单章节">' + links + nextAction + '</nav>' +
-      '<details class="mmse-preview"' + (state.lastResponse ? ' open' : '') + '><summary>接口数据预览（示意）</summary><pre id="payload-preview"></pre></details>' +
-      (state.lastResponse ? '<div class="mmse-result"><h3>最近一次模拟响应</h3><pre>' + escapeHtml(state.lastResponse) + '</pre></div>' : '') +
-      (state.demoResult ? '<div class="mmse-result"><h3>UC-03 模拟写入评分</h3><pre>' + escapeHtml(state.demoResult) + '</pre></div>' : '') +
+      '' +
+      (state.lastResponse ? '' : '') +
+      (state.demoResult ? '' : '') +
       historyInlineHtml() +
       '</aside>';
   }
@@ -2075,7 +2072,7 @@
         '<p class="hint mmse-history-answers">' + parts.join('；') + '</p></details>';
     }).join('');
     return '<div class="mmse-history-inline"><h3>提交历史与退回原因</h3>' +
-      '<div class="table-wrap"><table><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>修订号</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="table-wrap"><table><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>版本号</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<p class="hint">上一版答卷与退回原因保留在历史中；重新提交生成新的提交版本。</p>' + details + '</div>';
   }
 
@@ -2095,10 +2092,10 @@
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
       (!PATIENT_FINAL && !API ? demoBarHtml(acc) : '');
     if (!acc.visible) {
-      html += pageHeadHtml('无权访问或不存在', '当前账号未获该记录授权 · 统一 404 响应', '<span class="status returned">404 NOT_FOUND</span>');
+      html += pageHeadHtml('无权访问或不存在', '', '');
       html += '<section class="panel stack">' +
-        '<p class="notice error">无权访问或不存在。当前账号未获 rec-01 的读取授权，页面不显示任何患者姓名、诊断或记录字段，也不说明记录是否存在。</p>' +
-        '<p class="hint">GET /api/scale-records/rec-01 与 PATCH /api/scale-records/rec-01/answers 均返回 404 NOT_FOUND（记录不存在或不可见）。切换上方演示账号可查看 zhang 与 staff_mmse 的界面。</p>' +
+        '<p class="notice error">无权访问或不存在。当前账号未获 rec-01 的读取授权，页面不显示任何患者信息。</p>' +
+        '' +
         '</section>';
       app.innerHTML = html;
       return;
@@ -2342,7 +2339,7 @@
       issues.map(function (issue) {
         return '<li><a href="#' + issue.id + '" data-error-target="' + issue.id + '" data-error-item="' + issue.n + '" data-error-kind="' + issue.kind + '">' + escapeHtml(issue.label) + '</a></li>';
       }).join('') +
-      '</ul><p class="hint" style="color:inherit">真实环境返回 422 VALIDATION_FAILED，按 fieldId + occurrenceKey 定位到字段；原状态与修订号不变。</p>';
+      '</ul><p class="hint" style="color:inherit">提交失败时原状态与版本号不变。</p>';
     if (shouldFocus) {
       box.focus({ preventScroll: true });
       box.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2712,8 +2709,8 @@
         state.feedback = {
           type: 'info',
           text: result.ok
-            ? '正在朗读 2.' + speakN + ' 题目文字（TTS 接口预留：当前使用浏览器语音；原文字保留在题面）。'
-            : 'TTS 接口预留：当前环境不支持浏览器语音播报，题面原文字保留。'
+            ? '正在朗读 2.' + speakN + ' 题目文字（：当前使用浏览器语音；原文字保留在题面）。'
+            : 'TTS ，题面原文字保留。'
         };
         render();
       }
@@ -2888,7 +2885,7 @@
       var response = { code: 'FORBIDDEN', message: '当前账号无操作权限' };
       state.demoResult = 'PATCH /api/scale-records/rec-01/answers\n\nREQUEST\n' + JSON.stringify(request, null, 2) +
         '\n\nRESPONSE 403\n' + JSON.stringify(response, null, 2) +
-        '\n\n拒绝后：该评分字段仍为 1，修订号仍为 ' + state.revision + '，无本次请求对应的评分变更日志；页面保持原分值（该账号缺少 ASSESS 权限）。';
+        '\n\n拒绝后：该评分字段仍为 1，版本号仍为 ' + state.revision + '，无本次请求对应的评分变更日志；页面保持原分值（该账号缺少 ASSESS 权限）。';
       render();
     }
   });
@@ -2903,7 +2900,7 @@
       var wasReturned = state.status === 'RETURNED';
       var saved = performDraftSave();
       if (!saved) {
-        state.feedback = { type: 'info', text: PATIENT_FINAL ? '没有需要保存的修改。' : '没有需要保存的修改，未递增修订号。' };
+        state.feedback = { type: 'info', text: PATIENT_FINAL ? '没有需要保存的修改。' : '没有需要保存的修改，未递增版本号。' };
         render();
         return;
       }
@@ -2911,7 +2908,7 @@
         type: 'ok',
         text: wasReturned
           ? '修改已保存（模拟）：状态保持「已退回」，revision → ' + state.revision + '。'
-          : (PATIENT_FINAL ? '已暂存。' : '草稿已暂存（模拟）：revision → ' + state.revision + '。浏览器演示，未接真实后端。')
+          : (PATIENT_FINAL ? '已暂存。' : '草稿已暂存。')
       };
       render();
       return;

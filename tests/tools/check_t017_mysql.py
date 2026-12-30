@@ -1029,7 +1029,7 @@ def exercise_batch5(base, sql, admin, doctor, family):
     records = {r["scaleCode"]: "/scale-records/" + r["recordId"] for r in a1["records"] + a2["records"]}
 
     for code, count in (("VFT", 5), ("STT", 14), ("ADAS-Cog", 88), ("CDR", 37),
-                        ("LOGICAL-MEMORY", 75), ("MOCA-B", 105), ("AVLT", 110), ("BNT", 181), ("MES", 148)):
+                        ("LOGICAL-MEMORY", 75), ("MOCA-B", 105), ("AVLT", 110), ("BNT", 181), ("MES", 151)):
         cfg = doctor(records[code] + "/configuration")
         assert cfg["scaleVersion"] == "1" and len(cfg["fields"]) == count
 

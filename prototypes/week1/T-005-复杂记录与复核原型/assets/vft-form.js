@@ -2,7 +2,7 @@
    完整对齐 MoCA-B「六、词语流畅性」的格式（moca-form.js / moca-form-patient.html）：
    - body[data-variant="patient"]：患者端只保留一个 1 分钟计时器与语音录入（不填空、不分时段）：
      点击「语音输入」开始录音并自动计时 1 分钟；停止录音则计时暂停，重新录音重置为 01:00；
-     时间到自动停止录音；语音转文字（STT 接口预留，当前示例转写）与患者原录音同步给医生端。
+     时间到自动停止录音；语音转文字（STT ，当前示例转写）与患者原录音同步给医生端。
    - body[data-variant="scored"]：评分端保留「患者原录音」与语音转写，按说明核定人工总分
      vft.total_score（INTEGER 0–500，按原表记录，不自动合计；重复词与类别边缘项由评定者核定 MAT-T010-02）。
    字段与规则版本取自 resources/scales/vft-v1.json（VFT v1 / ad-course-vft-v1）；
@@ -261,16 +261,14 @@
     var patientLabel = API ? (apiPatientLabel || '—') : '示例患者甲 · P-001';
     var dateLabel = API ? (apiDateLabel || '—') : '2026-12-16';
     var recordLabel = API ? API.recordId : D.SCALE.recordId;
-    var versionLabel = API
-      ? ('VFT v' + (apiScaleVersion || '?') + ' · 规则版本 ' + (apiRuleVersion || '—'))
-      : ('VFT v' + D.SCALE.version + ' · 规则版本 ' + D.SCALE.ruleVersion);
+    var versionLabel = API ? ('VFT v' + (apiScaleVersion || '?')) : ('VFT v' + D.SCALE.version);
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
       '<div><dt>患者</dt><dd>' + escapeHtml(patientLabel) + '</dd></div>' +
       '<div><dt>评估日期</dt><dd>' + escapeHtml(dateLabel) + '</dd></div>' +
       '<div><dt>记录编号</dt><dd>' + escapeHtml(recordLabel) + '</dd></div>' +
       '<div><dt>量表版本</dt><dd>' + escapeHtml(versionLabel) + '</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml() + '</dd></div>' +
-      '<div><dt>修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
+      '<div><dt>版本号</dt><dd class="code">' + state.revision + '</dd></div>' +
       '<div><dt>填报账号</dt><dd>' + escapeHtml(filler) + '</dd></div>' +
       '</dl></section>';
   }
@@ -287,17 +285,16 @@
   }
   function demoBarHtml(acc) {
     var options = [
-      ['zhang', 'zhang（医生 · READ / ASSESS / SUBMIT）'],
-      ['staff_mmse', 'staff_mmse（医务录入 · READ，无 ASSESS · 只读）'],
+      ['zhang', 'zhang（医生）'],
+      ['staff_mmse', 'staff_mmse（医务录入）'],
       ['li', 'li（家属 · 未获该记录授权）']
     ];
-    return '<section class="notice mmse-demo" aria-label="演示控制">' +
-      '<div class="row between"><label class="field" for="demo-account">演示账号' +
+    return '<section class="notice mmse-demo" aria-label="账号切换">' +
+      '<div class="row between"><label class="field" for="demo-account">账号' +
       '<select id="demo-account">' + options.map(function (entry) {
         return '<option value="' + entry[0] + '"' + (state.account === entry[0] ? ' selected' : '') + '>' + entry[1] + '</option>';
       }).join('') + '</select></label>' +
-      '<div class="row"><button type="button" class="link" data-action="reset-demo">重置演示</button></div></div>' +
-      '<p class="hint">' + demoSummary(acc) + '</p></section>';
+      '<div class="row"><button type="button" class="link" data-action="reset-demo">重置</button></div></div></section>';
   }
 
   // ---------- 患者端：1 分钟计时器 + 语音录入（完整对齐 MoCA-B 六、词语流畅性） ----------
@@ -382,7 +379,7 @@
       '<div class="row between"><span class="vft-badge ok">' + statusText + '</span>' +
       '<span class="hint">' + escapeHtml(voice.name) + '</span></div>' +
       (voice.url ? '<audio class="vft-voice-audio" controls preload="none" src="' + escapeHtml(voice.url) + '"></audio>' : '') +
-      '<div class="vft-stt"><span class="vft-answer-kind">语音转文字（STT 接口预留，当前为示例转写）</span>' +
+      '<div class="vft-stt"><span class="vft-answer-kind">语音转文字（示例转写）</span>' +
       '<p class="vft-stt-text">' + escapeHtml(voice.transcript || '正在识别…') + '</p></div>' +
       '<div class="row between"><span class="hint">患者语音与转写已记录；再次点击「重新录音」可替换。</span>' +
       (patientRecordingEditable() ? '<button type="button" class="link" data-action="voice-clear">清除录音</button>' : '') + '</div>' +
@@ -420,12 +417,12 @@
       '<button type="button" class="link" data-action="sync-patient-voice">刷新</button></span></div>';
     if (!rec) {
       return '<div class="vft-voice-info vft-patient-voice is-empty" id="vft-patient-voice">' + head +
-        '<p class="hint">患者端（vft-form-patient.html）完成语音输入并提交后，这里会显示患者的原录音与录音转文字。</p></div>';
+        '</div>';
     }
     return '<div class="vft-voice-info vft-patient-voice" id="vft-patient-voice">' + head +
       (rec.dataUrl
         ? '<audio class="vft-voice-audio" controls preload="none" src="' + escapeHtml(rec.dataUrl) + '"></audio>'
-        : '<p class="hint">未保存音频文件，仅保留转写。</p>') +
+        : '') +
       '<div class="vft-stt"><span class="vft-answer-kind">录音转文字（患者端转写）</span>' +
       '<p class="vft-stt-text">' + escapeHtml(rec.transcript || '—') + '</p></div>' +
       '</div>';
@@ -442,18 +439,17 @@
       '<span class="vft-helper" id="vft-total-helper"></span>' +
       '</div>' +
       '<p class="field-error" id="vft-total-error" hidden></p>' +
-      '<p class="vft-ref-note">合法值：非负整数 0–' + D.TOTAL_MAX + '；按原表记录（原表总分栏为 □□ 分）；未施测留空。人工评定，不自动合计——重复词与类别边缘项的计数口径待确认，由评定者核定（MAT-T010-02）。</p>' +
-      '<p class="vft-ref-note">教育分层参考节点（SRC-04 p3 H4，-1.0SD；异常值指小于等于节点，仅参考提示，不参与自动判定）：初中 12 个 · 高中 13 个 · 大学 14 个。</p>';
+      '<p class="vft-ref-note">合法值：非负整数 0–' + D.TOTAL_MAX + '；按原表记录（原表总分栏为 □□ 分）；未施测留空。人工评定，不自动合计——重复词与类别边缘项的计数口径待确认，由评定者核定。</p>' +
+      '<p class="vft-ref-note">教育分层参考节点（-1.0SD；异常值指小于等于节点，仅参考提示，不参与自动判定）：初中 12 个 · 高中 13 个 · 大学 14 个。</p>';
   }
   // 评分端：患者原录音 + 指导语 + 说明 + 人工总分（无填空、无时段划分，对齐 MoCA 词语流畅性）
   function scoredSectionHtml() {
     return '<section class="panel stack vft-section" id="vft-fluency" aria-labelledby="vft-fluency-title">' +
       '<div class="vft-section-head"><h2 id="vft-fluency-title">词语流畅性（' + D.SCALE.category + '）</h2>' +
-      '<span class="vft-range code">VFT v1 · 规则版本 ' + D.SCALE.ruleVersion + '</span></div>' +
+      '<span class="vft-range code">VFT v1</span></div>' +
       patientOriginalVoiceHtml() +
       '<div class="vft-instruction"><p>词语流畅性：“' + escapeHtml(D.INSTRUCTION) + '”</p></div>' +
-      '<p class="vft-hint">患者端已使用 1 分钟计时器与语音录入作答，本项只保留患者的一段录音及语音转写（见上方「患者原录音」）；请按转写核定人工总分（' +
-      TOTAL_FIELD + '，INTEGER 0–' + D.TOTAL_MAX + '，按原表记录，不自动合计；重复词与类别边缘项由评定者核定 MAT-T010-02）。</p>' +
+      '<p class="vft-hint">患者端已使用 1 分钟计时器与语音录入作答，本项只保留患者的一段录音及语音转写（见上方「患者原录音」）；请按转写核定人工总分（0–' + D.TOTAL_MAX + ' 分，按原表记录，不自动合计；重复词与类别边缘项由评定者核定）。</p>' +
       totalBlockHtml() +
       '</section>';
   }
@@ -479,7 +475,7 @@
             ? '已提交待复核，如需修改请由复核页退回。'
             : (state.status === 'RETURNED'
               ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。'
-              : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号缺少 ASSESS/SUBMIT，量表字段只读。'))) + '</p></div>' +
+              : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号无编辑或提交权限，页面只读。'))) + '</p></div>' +
           statusBadgeHtml() + '</div></section>')
       : '';
     return '<form id="vft-form" class="stack" novalidate>' +
@@ -515,14 +511,12 @@
         '<td class="code">' + escapeHtml(h.revision != null ? String(h.revision) : '—') + '</td></tr>';
     }).join('');
     return '<div class="mmse-history-inline"><h3>提交历史与退回原因</h3>' +
-      '<div class="table-wrap"><table class="vft-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>修订号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+      '<div class="table-wrap"><table class="vft-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>版本号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
   function asideHtml() {
     var links = '<a href="#vft-fluency">词语流畅性（' + D.SCALE.category + '） <span id="vft-voice-link-count" class="code"></span></a>' +
       (!PATIENT ? '<a href="#vft-total">VFT 人工总分 <span id="vft-total-link-count" class="code"></span></a>' : '');
-    var preview = PATIENT ? '' :
-      '<details class="mmse-preview"' + (state.lastResponse ? ' open' : '') + '><summary>接口数据预览（示意）</summary><pre id="payload-preview"></pre></details>' +
-      (state.lastResponse ? '<div class="mmse-result"><h3>最近一次模拟响应</h3><pre>' + escapeHtml(state.lastResponse) + '</pre></div>' : '');
+    var preview = '';
     return '<aside class="panel aside stack" aria-label="填写进度">' +
       '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
       '<p id="score-count" class="hint"></p></div>' +
@@ -552,15 +546,13 @@
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
       (!PATIENT && !API ? demoBarHtml(acc) : '');
     if (!acc.visible) {
-      html += pageHeadHtml('无权访问或不存在', '当前账号未获该记录授权 · 统一 404 响应', '<span class="status returned">404 NOT_FOUND</span>');
-      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-vft-01 的读取授权，页面不显示任何患者姓名、诊断或记录字段，也不说明记录是否存在。</p>' +
-        '<p class="hint">GET /api/scale-records/rec-vft-01 与 PATCH /api/scale-records/rec-vft-01/answers 均返回 404 NOT_FOUND（记录不存在或不可见）。切换上方演示账号可查看 zhang 与 staff_mmse 的界面。</p></section>';
+      html += pageHeadHtml('无权访问或不存在', '', '');
+      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-vft-01 的读取授权，页面不显示任何患者信息。</p>' +
+        '</section>';
       app.innerHTML = html;
       return;
     }
-    html += pageHeadHtml('词语流畅性测试（VFT）', PATIENT
-      ? 'VFT · ' + D.SCALE.category + '类别流畅性 · 1 分钟计时器与语音录入'
-      : 'VFT · 患者原录音与语音转写 · 人工总分（INTEGER 0–' + D.TOTAL_MAX + '）', statusBadgeHtml());
+    html += pageHeadHtml('词语流畅性测试（VFT）', '', statusBadgeHtml());
     if (state.feedback) {
       html += '<p class="notice' + (state.feedback.type === 'info' ? '' : ' ' + state.feedback.type) + ' mmse-feedback" role="status">' + escapeHtml(state.feedback.text) + '</p>';
     }
@@ -583,7 +575,6 @@
       html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
     }
     if (PATIENT && state.status === 'DRAFT') {
-      html += '<section class="panel stack"><p class="vft-patient-tip">本测验为词语流畅性（' + D.SCALE.category + '）：请使用 1 分钟计时器与语音录入作答。点击「语音输入」开始录音并自动计时 1 分钟，请在计时内尽可能多地说出' + D.SCALE.category + '的名称；停止录音则计时暂停，重新录音会重置为 01:00。若无法完成，请由医生在评分端记为「无法完成」。</p></section>';
     }
     html += '<div class="workspace">' + formHtml() + asideHtml() + '</div>';
     app.innerHTML = html;
@@ -633,7 +624,7 @@
         var words = D.parseWords(rec.transcript);
         var uniq = {};
         words.forEach(function (w) { uniq[w] = true; });
-        refText = '录音转写参考：共 ' + words.length + ' 词（去重 ' + Object.keys(uniq).length + ' 词）；人工总分按原表记录，不自动合计（重复词与类别边缘项由评定者核定 MAT-T010-02）';
+        refText = '录音转写参考：共 ' + words.length + ' 词（去重 ' + Object.keys(uniq).length + ' 词）；人工总分按原表记录，不自动合计（重复词与类别边缘项由评定者核定）';
       }
       setText('#vft-voice-link-count', rec ? '已收到患者录音' : '待患者录音');
       var helper = app.querySelector('#vft-total-helper');
@@ -783,7 +774,7 @@
       apiAcceptDraft(result, savedFields);
       state.lastResponse = 'PATCH /api/scale-records/' + API.recordId + '/answers\n\nREQUEST\n' + JSON.stringify(request, null, 2) +
         '\n\nRESPONSE 200\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '草稿已保存：revision → ' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '草稿已保存。' };
       state.invalid = [];
     }).catch(apiFail).finally(function () {
       apiWriting = false;
@@ -814,7 +805,7 @@
       state.dirty = false;
       state.invalid = [];
       state.lastResponse = 'POST /api/scale-records/' + API.recordId + '/submissions\n\nRESPONSE 201\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '已提交待复核：submissionId=' + result.submissionId + '，状态 PENDING_REVIEW，revision=' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '已提交待复核。' };
       state.returnLink = { url: PATIENT ? '/patients' : '/scales', label: PATIENT ? '返回患者端' : '返回量表记录' };
     }).catch(apiFail).finally(function () {
       apiWriting = false;
@@ -866,11 +857,11 @@
     var items = PATIENT
       ? '<li><a href="#vft-voice-block">患者语音（1 分钟' + D.SCALE.category + '名称语音录入）</a></li>'
       : missing.map(function (id) {
-        return '<li><a href="#vft-total">VFT 人工总分（0–' + D.TOTAL_MAX + ' 非负整数，或选择「无法完成」）</a> <span class="code">' + escapeHtml(id) + ' · occurrenceKey default</span></li>';
+        return '<li><a href="#vft-total">VFT 人工总分（0–' + D.TOTAL_MAX + ' 非负整数，或选择「无法完成」）</a></li>';
       }).join('');
     box.innerHTML = '<strong>提交被拦截：还有 ' + missing.length + ' 项未完成</strong><ul class="vft-error-list">' + items + '</ul>' +
       '<p class="hint" style="color:inherit">' + (PATIENT
-        ? '请先点击「语音输入」开始录音并自动计时 1 分钟（语音转文字为 STT 接口预留，当前为示例转写）。'
+        ? '请先点击「语音输入」开始录音并自动计时 1 分钟（语音转文字为 STT ，当前为示例转写）。'
         : '未填与「无法完成」分开记录；未填不能自动记为错误或 0 分。') + '</p>';
     box.focus({ preventScroll: true });
     box.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -911,7 +902,7 @@
     state.revision += 1;
     state.dirty = false;
     state.invalid = [];
-    state.feedback = { type: 'info', text: '草稿已暂存（模拟）：revision → ' + state.revision + '。浏览器演示，未接真实后端。' };
+    state.feedback = { type: 'info', text: '草稿已暂存。' };
     state.lastResponse = '';
     persistDraft();
     render();
@@ -946,8 +937,8 @@
     state.returnReviewer = '';
     state.feedback = {
       type: 'ok',
-      text: (resubmit ? '已重新提交（模拟）：' : '已提交（模拟）：') + state.submissionId + '，状态 待复核，revision=' + state.revision + '。' +
-        (PATIENT ? '等待医生评分与复核。' : '复核页可读取本次提交的快照并进行通过或退回。')
+      text: (resubmit ? '已重新提交。' : '已提交。') +
+        (PATIENT ? '等待医生评分与复核。' : '复核页可读取本次提交的记录并进行通过或退回。')
     };
     state.lastResponse = 'POST /api/scale-records/rec-vft-01/submissions\n\nREQUEST\n' +
       JSON.stringify({ expectedRevision: state.revision - 1 }, null, 2) +
@@ -964,7 +955,7 @@
     render();
   }
 
-  // ---------- 患者端录音 + 语音转文字（STT 接口预留；对齐 MoCA 六、词语流畅性） ----------
+  // ---------- 患者端录音 + 语音转文字（STT ） ----------
   function stopStream(stream) {
     if (!stream) return;
     try { stream.getTracks().forEach(function (track) { track.stop(); }); } catch (e) { /* ignore */ }
@@ -1064,7 +1055,7 @@
       state.feedback = {
         type: 'info',
         text: (fallbackText ? fallbackText + ' ' : '') +
-          '语音转文字（STT 接口预留，当前为示例转写）：已记录「' + D.SCALE.category + '名称语音录入（1 分钟）」，可继续修改；' +
+          '语音转文字（示例转写）：已记录「' + D.SCALE.category + '名称语音录入（1 分钟）」，可继续修改；' +
           (blob ? '录音 ' + voice.name + ' 已保存。' : '未获得有效录音，已按模拟录音处理。')
       };
       if (blob && window.COMPLEX_ATTACHMENT) {

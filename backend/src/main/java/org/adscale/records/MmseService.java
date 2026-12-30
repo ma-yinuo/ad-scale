@@ -491,7 +491,9 @@ public class MmseService {
 
     private static boolean canRead(Field field, Scope scope) {
         if (field.profileOnly()) return false;
-        return field.type() == MmseFields.Type.ATTACHMENT ? scope.allows(Action.READ_EVIDENCE)
+        return field.type() == MmseFields.Type.ATTACHMENT
+                ? scope.allows(Action.READ_EVIDENCE) || (field.attachmentKind() == MmseFields.AttachmentKind.VIDEO
+                        && scope.readableFields().contains(field.permissionFieldId()))
                 : scope.readableFields().contains(field.permissionFieldId());
     }
 
@@ -504,7 +506,10 @@ public class MmseService {
         if (field.spec() != null && Boolean.TRUE.equals(field.spec().readOnly())) return false;
         if (field.spec() != null && Boolean.TRUE.equals(field.spec().doctorOnly())
                 && scope.role() != MmseAccess.Role.DOCTOR) return false;
-        if (field.type() == MmseFields.Type.ATTACHMENT) return scope.allows(Action.ASSESS_EVIDENCE);
+        if (field.type() == MmseFields.Type.ATTACHMENT) {
+            return scope.allows(Action.ASSESS_EVIDENCE) || (field.attachmentKind() == MmseFields.AttachmentKind.VIDEO
+                    && scope.canEdit(field.permissionFieldId()));
+        }
         return scale.mmse() || field.requiresAssess()
                 ? scope.canAssess(field.permissionFieldId()) : scope.canEdit(field.permissionFieldId());
     }
@@ -783,9 +788,21 @@ public class MmseService {
                 field.type() == MmseFields.Type.ATTACHMENT && field.attachmentKind().accepts(evidence.mediaType()))) {
             throw MmseFailure.missing();
         }
-        require(scope, Action.ASSESS_EVIDENCE);
+        if (evidence.video()) {
+            if (!scale.fields().stream().anyMatch(field -> field.type() == MmseFields.Type.ATTACHMENT
+                    && field.attachmentKind().accepts(evidence.mediaType()) && canWrite(scale, field, scope))) {
+                throw MmseFailure.forbidden();
+            }
+        } else {
+            require(scope, Action.ASSESS_EVIDENCE);
+        }
         if (!editable(record)) throw MmseFailure.state();
-        if (evidence.audio()) {
+        if (evidence.video()) {
+            if (attachments.countVideos(record.id()) >= EvidenceFile.MAX_VIDEO_PER_RECORD) {
+                throw MmseFailure.parameter("file",
+                        "一份记录最多上传 " + EvidenceFile.MAX_VIDEO_PER_RECORD + " 段视频");
+            }
+        } else if (evidence.audio()) {
             if (attachments.countAudio(record.id()) >= EvidenceFile.MAX_AUDIO_PER_RECORD) {
                 throw MmseFailure.parameter("file",
                         "一份记录最多上传 " + EvidenceFile.MAX_AUDIO_PER_RECORD + " 段录音");
@@ -819,9 +836,19 @@ public class MmseService {
     public void discardEvidence(Authentication actor, String recordId, String id) {
         // Lock before the first read, just as save/submit/upload do. The list may already be stale.
         Record record = load(recordId, true);
-        Scale scale = requireEvidenceWrite(actor, record);
+        Scope scope = recordScope(actor, record);
+        Scale scale = bound(record);
         var item = attachments.find(id).filter(m -> record.id().equals(m.recordId()))
                 .orElseThrow(MmseFailure::missing);
+        if (item.mediaType().startsWith("video/")) {
+            if (!scale.fields().stream().anyMatch(field -> field.type() == MmseFields.Type.ATTACHMENT
+                    && field.attachmentKind().accepts(item.mediaType()) && canWrite(scale, field, scope))) {
+                throw MmseFailure.forbidden();
+            }
+            if (!editable(record)) throw MmseFailure.state();
+        } else {
+            requireEvidenceWrite(actor, record);
+        }
         if (store.referencedEvidence(record, scale).contains(item.id())) throw MmseFailure.evidenceInUse();
         if (!attachments.discard(item)) throw MmseFailure.missing();
     }
@@ -842,7 +869,12 @@ public class MmseService {
     private Metadata authorizedEvidence(Authentication actor, String id) {
         var metadata = attachments.find(id).orElseThrow(MmseFailure::missing);
         Record record = load(metadata.recordId(), false);
-        require(recordScope(actor, record), Action.READ_EVIDENCE);
+        Scope scope = recordScope(actor, record);
+        if (!scope.allows(Action.READ_EVIDENCE) && !bound(record).fields().stream().anyMatch(field ->
+                field.type() == MmseFields.Type.ATTACHMENT && field.attachmentKind() == MmseFields.AttachmentKind.VIDEO
+                        && field.attachmentKind().accepts(metadata.mediaType()) && canRead(field, scope))) {
+            throw MmseFailure.forbidden();
+        }
         return metadata;
     }
 
@@ -888,8 +920,11 @@ public class MmseService {
                     .filter(metadata -> record.id().equals(metadata.recordId()))
                     .orElseThrow(() -> evidenceError(entry, "附件不存在或不属于此记录"));
             if (!field.attachmentKind().accepts(item.mediaType())) {
-                throw evidenceError(entry, field.attachmentKind() == MmseFields.AttachmentKind.IMAGE
-                        ? "此字段仅接受 PNG 或 JPEG 图片" : "此字段仅接受录音");
+                throw evidenceError(entry, switch (field.attachmentKind()) {
+                    case IMAGE -> "此字段仅接受 PNG 或 JPEG 图片";
+                    case AUDIO -> "此字段仅接受录音";
+                    case VIDEO -> "此字段仅接受 WebM 或 MP4 视频";
+                });
             }
             attachments.read(item);
         }

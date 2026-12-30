@@ -2113,6 +2113,24 @@
       "max": 100,
       "allowUnable": true,
       "requiresAssess": true
+    },
+    {
+      "id": "mes.conflict.video",
+      "label": "拍指 · 矛盾刺激视频",
+      "type": "ATTACHMENT",
+      "attachmentKind": "VIDEO"
+    },
+    {
+      "id": "mes.go_no_go.video",
+      "label": "拍指 · 敲-不敲视频",
+      "type": "ATTACHMENT",
+      "attachmentKind": "VIDEO"
+    },
+    {
+      "id": "mes.motor.video",
+      "label": "手指结构视频",
+      "type": "ATTACHMENT",
+      "attachmentKind": "VIDEO"
     }
   ]
 }

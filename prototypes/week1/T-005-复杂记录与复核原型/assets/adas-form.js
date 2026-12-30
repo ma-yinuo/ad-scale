@@ -295,16 +295,14 @@
     var patientLabel = API ? (apiPatientLabel || '—') : '示例患者甲 · P-001';
     var dateLabel = API ? (apiDateLabel || '—') : '2026-12-30';
     var recordLabel = API ? API.recordId : D.SCALE.recordId;
-    var versionLabel = API
-      ? ('ADAS-Cog v' + (apiScaleVersion || '?') + ' · 规则版本 ' + (apiRuleVersion || '—'))
-      : ('ADAS-Cog v' + D.SCALE.version + ' · 规则版本 ' + D.SCALE.ruleVersion);
+    var versionLabel = API ? ('ADAS-Cog v' + (apiScaleVersion || '?')) : ('ADAS-Cog v' + D.SCALE.version);
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
       '<div><dt>患者</dt><dd>' + escapeHtml(patientLabel) + '</dd></div>' +
       '<div><dt>评估日期</dt><dd>' + escapeHtml(dateLabel) + '</dd></div>' +
       '<div><dt>记录编号</dt><dd>' + escapeHtml(recordLabel) + '</dd></div>' +
       '<div><dt>量表版本</dt><dd>' + escapeHtml(versionLabel) + '</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml() + '</dd></div>' +
-      '<div><dt>修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
+      '<div><dt>版本号</dt><dd class="code">' + state.revision + '</dd></div>' +
       '<div><dt>填报账号</dt><dd>' + escapeHtml(filler) + '</dd></div>' +
       '</dl></section>';
   }
@@ -321,17 +319,16 @@
   }
   function demoBarHtml(acc) {
     var options = [
-      ['zhang', 'zhang（医生 · READ / ASSESS / SUBMIT）'],
-      ['staff_mmse', 'staff_mmse（医务录入 · READ，无 ASSESS · 只读）'],
+      ['zhang', 'zhang（医生）'],
+      ['staff_mmse', 'staff_mmse（医务录入）'],
       ['li', 'li（家属 · 未获该记录授权）']
     ];
-    return '<section class="notice mmse-demo" aria-label="演示控制">' +
-      '<div class="row between"><label class="field" for="demo-account">演示账号' +
+    return '<section class="notice mmse-demo" aria-label="账号切换">' +
+      '<div class="row between"><label class="field" for="demo-account">账号' +
       '<select id="demo-account">' + options.map(function (entry) {
         return '<option value="' + entry[0] + '"' + (state.account === entry[0] ? ' selected' : '') + '>' + entry[1] + '</option>';
       }).join('') + '</select></label>' +
-      '<div class="row"><button type="button" class="link" data-action="reset-demo">重置演示</button></div></div>' +
-      '<p class="hint">' + demoSummary(acc) + '</p></section>';
+      '<div class="row"><button type="button" class="link" data-action="reset-demo">重置</button></div></div></section>';
   }
 
   // ---------- 通用控件 ----------
@@ -423,7 +420,7 @@
   function patientInvalidAttr(id) { return state.invalid.indexOf(id) >= 0 ? ' aria-invalid="true"' : ''; }
   function patientInvalidClass(id) { return state.invalid.indexOf(id) >= 0 ? ' is-invalid' : ''; }
 
-  // ----- 患者端语音输入（麦克风录音 + STT 接口预留） -----
+  // ----- 患者端语音输入（麦克风录音 + STT ） -----
   function stopStream(stream) {
     if (!stream) return;
     try { stream.getTracks().forEach(function (track) { track.stop(); }); } catch (e) { /* ignore */ }
@@ -446,7 +443,7 @@
     var v = voices[id];
     if (!v) return '';
     return '<div class="mmse-voice-info mmse-wx-voice adas-voice-info">' +
-      '<span class="adas-answer-kind">语音识别（STT 接口预留，当前为示例转写）</span>' +
+      '<span class="adas-answer-kind">语音识别（示例转写）</span>' +
       (v.url ? '<audio class="mmse-wx-voice-audio" controls preload="none" src="' + escapeHtml(v.url) + '"></audio>' : '') +
       '<p class="mmse-stt-text">' + escapeHtml(v.transcript || '正在识别…') + '</p>' +
       (canEditField(id) ? '<div class="row"><button type="button" class="link" data-action="voice-clear" data-field="' + escapeHtml(id) + '">清除录音</button></div>' : '') +
@@ -473,7 +470,7 @@
       }
       state.feedback = {
         type: 'info',
-        text: '语音转文字（STT 接口预留，当前为示例转写）：已记录到「' + patientLabel(id) + '」，可继续用键盘修改；' +
+        text: '语音转文字：已记录到「' + patientLabel(id) + '」，可继续用键盘修改；' +
           (blob ? '录音 ' + v.name + ' 已保存。' : '未获得有效录音，已按模拟录音处理。')
       };
       render();
@@ -1022,7 +1019,7 @@
   }
   function patientRecallSectionHtml() {
     return '<section class="panel stack adas-section adas-patient-section" id="adas-word_recall" aria-labelledby="adas-word_recall-title">' +
-      '<div class="adas-section-head"><h2 id="adas-word_recall-title">1. 单词回忆（第 1 项）</h2><span class="adas-range code" id="adas-word_recall-count"></span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-word_recall-title">单词回忆</h2><span class="adas-range code" id="adas-word_recall-count"></span></div>' +
       '<div class="adas-instruction"><p>医生会以每秒 1 个词的速度给您出示 10 个单词（如您不识字，医生会读给您听）。请您尽可能记住，看完后回忆这些单词。</p>' +
       '<p>点击「朗读本试单词」后，会像一段短视频一样每秒显示 1 个词；全部展示完后画面变为空白，不再显示任何单词。请通过<strong>语音输入</strong>说出，或在输入框中<strong>填写</strong>您能记住的单词。每次测试使用同一组 10 个词、顺序不同，共 3 次。</p></div>' +
       '<p class="hint">提示：画面展示结束后即为空白，不会保留任何词语；评分由医生在评分端记录，本页不显示评分。</p>' +
@@ -1037,7 +1034,7 @@
     return '<div class="adas-naming-card' + (patientAnswered(id) ? ' is-answered' : '') + patientInvalidClass(id) + '" id="row-' + safeId(id) + '">' +
       '<div class="adas-naming-photo">' + D.namingSvg(it.key) + '</div>' +
       '<div class="adas-naming-body">' +
-      '<div class="adas-naming-head"><span class="adas-naming-no">第 ' + (i + 1) + ' 题</span>' +
+      '<div class="adas-naming-head">' +
       '<span class="adas-naming-status">' + (patientAnswered(id) ? '已作答' : '') + '</span></div>' +
       '<p class="adas-naming-clue"><span class="adas-answer-kind">线索</span>' + escapeHtml(clue) + '</p>' +
       '<div class="adas-answer-line">' +
@@ -1046,7 +1043,7 @@
   }
   function patientNamingSectionHtml() {
     return '<section class="panel stack adas-section adas-patient-section" id="adas-naming" aria-labelledby="adas-naming-title">' +
-      '<div class="adas-section-head"><h2 id="adas-naming-title">2. 命名（物品或手指）</h2><span class="adas-range code" id="adas-naming-count"></span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-naming-title">命名（物品或手指）</h2><span class="adas-range code" id="adas-naming-count"></span></div>' +
       '<div class="adas-instruction"><p>请说出每张图片中物品的名称；如为手指示意图，请说出图中<strong>高亮</strong>的那根手指的名称。您可以点击「语音输入」录音作答，也可以在输入框中填写名称。</p></div>' +
       '<div class="adas-naming-grid">' + D.NAMING_ITEMS.map(patientNamingCardHtml).join('') + '</div>' +
       '</section>';
@@ -1055,7 +1052,7 @@
     var items = D.COMMAND_STEPS.map(function (st, i) {
       var id = D.patientCommandKey(st.key);
       return '<div class="question mmse-item adas-patient-item' + patientInvalidClass(id) + '" id="row-' + safeId(id) + '">' +
-        '<div class="mmse-item-head"><h3><span class="question-index">3.' + (i + 1) + '</span>第 ' + (i + 1) + ' 步</h3></div>' +
+        '<div class="mmse-item-head"><h3>第 ' + (i + 1) + ' 步</h3></div>' +
         '<div class="adas-doctor-cmd-row">' +
         '<p class="adas-doctor-cmd"><span class="adas-answer-kind">医生说</span>「' + escapeHtml(st.text) + '」</p>' +
         '<button type="button" class="button adas-read-btn" data-action="speak-text" data-text="' + escapeHtml(st.text) + '">朗读题目</button>' +
@@ -1064,7 +1061,7 @@
         '</div>';
     }).join('');
     return '<section class="panel stack adas-section adas-patient-section" id="adas-commands" aria-labelledby="adas-commands-title">' +
-      '<div class="adas-section-head"><h2 id="adas-commands-title">3. 指令（5 步）</h2><span class="adas-range code" id="adas-commands-count"></span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-commands-title">指令（5 步）</h2><span class="adas-range code" id="adas-commands-count"></span></div>' +
       '<div class="adas-instruction"><p>下面有 5 条医生指令。请在每条指令旁点击「朗读题目」听医生朗读，然后按指令做动作，并通过「相册」上传视频或「拍摄」用摄像头录制您执行该指令的视频。</p></div>' +
       items + '</section>';
   }
@@ -1072,7 +1069,7 @@
     var items = D.STRUCT_FIGURES.map(function (fig, i) {
       var id = D.patientConstructionKey(fig.key);
       return '<div class="question mmse-item adas-patient-item" id="row-' + safeId(id) + '">' +
-        '<div class="mmse-item-head"><h3><span class="question-index">4.' + (i + 1) + '</span>临摹' + escapeHtml(fig.no) + escapeHtml(fig.name) + '</h3>' +
+        '<div class="mmse-item-head"><h3>临摹' + escapeHtml(fig.no) + escapeHtml(fig.name) + '</h3>' +
         '<div class="row"><button type="button" class="link mmse-tts" data-action="speak-text" data-text="请照着上面的图形，在画板上把它画下来">朗读题目</button></div></div>' +
         '<div class="mmse-textcard adas-figure-prompt">' + (D.STRUCT_SVGS[fig.shape] || '') +
         '<span class="hint">请照着上面的图形，在下面的画板上画下来</span></div>' +
@@ -1080,7 +1077,7 @@
         '</div>';
     }).join('');
     return '<section class="panel stack adas-section adas-patient-section" id="adas-construction" aria-labelledby="adas-construction-title">' +
-      '<div class="adas-section-head"><h2 id="adas-construction-title">4. 结构性练习（4 幅图）</h2><span class="adas-range code" id="adas-construction-count"></span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-construction-title">结构性练习（4 幅图）</h2><span class="adas-range code" id="adas-construction-count"></span></div>' +
       '<div class="adas-instruction"><p>下面有 4 幅图形。请照着每一幅图的样子，在它下面的画板上再画一幅，尽可能画得一样。可以用鼠标、手指或触控笔直接绘画，画错了可以点「撤销」或「清空」。</p></div>' +
       items + '</section>';
   }
@@ -1088,7 +1085,7 @@
     var id = D.PATIENT_IDEATIONAL_KEY;
     var instruction = '现在请您假装给朋友寄一封信。请您先把这张纸折叠起来，将信纸装进信封，并在信封上写上地址，然后告诉我邮票贴在哪。';
     return '<section class="panel stack adas-section adas-patient-section" id="adas-ideational" aria-labelledby="adas-ideational-title">' +
-      '<div class="adas-section-head"><h2 id="adas-ideational-title">5. 意向性练习</h2><span class="adas-range code" id="adas-ideational-count"></span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-ideational-title">意向性练习</h2><span class="adas-range code" id="adas-ideational-count"></span></div>' +
       '<div class="adas-instruction"><p><strong>完整指令：</strong>' + escapeHtml(instruction) + '</p>' +
       '<div class="row" style="margin-top:8px"><button type="button" class="button" data-action="speak-text" data-text="' + escapeHtml(instruction) + '">语音播报</button></div></div>' +
       mediaBlockHtml(id, '完整执行意向性练习') +
@@ -1100,7 +1097,7 @@
       var val = patientValue(id);
       var dis = canEditField(id) ? '' : ' disabled';
       return '<div class="question mmse-item adas-patient-item' + patientInvalidClass(id) + '" id="row-' + safeId(id) + '">' +
-        '<div class="mmse-item-head"><h3><span class="question-index">6.' + (i + 1) + '</span>' + escapeHtml(q.q) + '</h3>' +
+        '<div class="mmse-item-head"><h3>' + escapeHtml(q.q) + '</h3>' +
         '<div class="row"><button type="button" class="link mmse-tts" data-action="speak-text" data-text="' + escapeHtml(q.q) + '">朗读题目</button></div></div>' +
         '<div class="mmse-answer-line" id="answer-' + safeId(id) + '">' +
         '<input type="text" id="input-' + safeId(id) + '" data-patient-text="' + escapeHtml(id) + '" value="' + escapeHtml(val) + '" placeholder="请输入您的回答"' + patientInvalidAttr(id) + dis + '>' +
@@ -1108,7 +1105,7 @@
         '</div>';
     }).join('');
     return '<section class="panel stack adas-section adas-patient-section" id="adas-orientation" aria-labelledby="adas-orientation-title">' +
-      '<div class="adas-section-head"><h2 id="adas-orientation-title">6. 定向</h2><span class="adas-range code" id="adas-orientation-count"></span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-orientation-title">定向</h2><span class="adas-range code" id="adas-orientation-count"></span></div>' +
       '<p class="mmse-final-prompt">请回答下面关于时间、地点和您个人的问题。可以点击「语音输入」录音作答，也可以在输入框中填写。</p>' +
       items + '</section>';
   }
@@ -1125,7 +1122,7 @@
   }
   function patientRecognitionSectionHtml() {
     return '<section class="panel stack adas-section adas-patient-section" id="adas-word_recognition" aria-labelledby="adas-word_recognition-title">' +
-      '<div class="adas-section-head"><h2 id="adas-word_recognition-title">7. 单词辨认（第 7 项）</h2><span class="adas-range code" id="adas-word_recognition-count"></span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-word_recognition-title">单词辨认</h2><span class="adas-range code" id="adas-word_recognition-count"></span></div>' +
       '<div class="adas-instruction"><p>医生会给您看三组单词（第一试至第三试），每组 24 个词，其中一些是刚才让您看过的，一些是您没看过的。每看一个词，请判断这个词刚才是否看过：</p>' +
       '<p><strong>是＝刚才看过（回答正确）；否＝刚才没看过（回答错误）</strong>。请按每试实际呈现的单词表逐词标记。</p></div>' +
       '<p class="hint">提示：每组 24 个词中 12 个是刚才看过的目标词、12 个是干扰词；作答时请对每个词都作答（提交前系统核对 12 个目标词是否齐全）。评分由医生在评分端记录。</p>' +
@@ -1139,7 +1136,7 @@
   }
 
   // ---------- 评分端 ----------
-  // 评分端同步展示患者端第 1–7 项提交内容（本地演示从共享快照回读；真实接口模式仅回读统一接口字段）
+  // 评分端同步展示患者端第 1–7 项提交内容（本地演示从共享记录回读；真实接口模式仅回读统一接口字段）
   var PATIENT_SAMPLE_VIDEOS = ['assets/sample-video-25.mp4', 'assets/sample-video-26.mp4', 'assets/sample-video-27.mp4', 'assets/sample-video-28.mp4'];
   function scoredPatientRaw(id) {
     var v = patientValue(id);
@@ -1169,7 +1166,7 @@
     }
     var direct = /^(blob:|data:|assets\/)/.test(v);
     var src = direct ? v : PATIENT_SAMPLE_VIDEOS[sampleIndex % PATIENT_SAMPLE_VIDEOS.length];
-    var note = direct ? '' : '（原型本地演示以示例视频回放，文件名：' + escapeHtml(v) + '）';
+    var note = '';
     return '<div class="adas-patient-evidence"><span class="adas-answer-kind">' + escapeHtml(title) + '</span>' +
       (note ? '<span class="hint">' + note + '</span>' : '') +
       '<video class="mmse-patient-video adas-patient-video" controls preload="metadata" playsinline src="' + escapeHtml(src) + '"></video></div>';
@@ -1206,17 +1203,17 @@
   }
   function recallSectionHtml() {
     return '<section class="panel stack adas-section" id="adas-word_recall" aria-labelledby="adas-word_recall-title">' +
-      '<div class="adas-section-head"><h2 id="adas-word_recall-title">1 单词回忆</h2><span class="adas-range code" id="adas-word_recall-count"></span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-word_recall-title">单词回忆</h2><span class="adas-range code" id="adas-word_recall-count"></span></div>' +
       '<div class="adas-instruction"><p><strong>指导语：</strong>现在我给您出示一些单词（速度 1 个/秒。如患者为文盲，请读给患者听），请您尽可能记住，念完后请您回忆这些单词，并告诉我您能记住的那些单词。患者回忆正确的单词，请研究者在该单词的“是”方框打×；不能回忆出来的，则在其“否”方框里打×。</p>' +
       '<p><strong>评分标准：</strong>每次测试计数未能回忆出来的单词数，得分为三次测试中未能回忆单词数的平均数（0–10 分，可保留小数；展示按四舍五入保留两位小数）。</p></div>' +
-      '<p class="hint">第 1 试至第 3 试使用同一组 10 个词、顺序不同。逐词「是／否」按原表 30 个 occurrence（trial-1-item-01 … trial-3-item-10）保存；每试「未能回忆单词数」为 INTEGER 0–10，可按逐词作答填入参考值，人工可改；未施测或未评留空即可（配置无 allowUnable）。患者端点击「朗读本试单词」逐词闪现并提交的回忆文本显示在每试上方，并自动回写逐词是/否与错误数供参考。</p>' +
+      '' +
       D.RECALL_TRIALS.map(recallTrialBlockHtml).join('') +
       '<div class="adas-score-row">' +
       '<label for="field-adas-word-recall">单词回忆得分' + numberInputHtml('adas.word_recall', '', ' / 10') + '</label>' +
       '<button type="button" class="link" data-action="fill-mean-score" data-kind="recall">按三轮错误数填入参考分</button>' +
       '<span class="adas-helper" id="adas-word_recall-helper"></span>' +
       '</div>' +
-      '<div class="adas-derived-row"><span class="adas-derived-label">三轮错误对照均值（adas.word_recall.reference_mean，DERIVED）</span>' +
+      '<div class="adas-derived-row"><span class="adas-derived-label">三轮错误对照均值</span>' +
       '<span class="adas-derived-val" id="adas-recall-mean">—</span><span class="adas-formula-note">三轮错误数齐全才生成；按原始轮次计数求平均，展示两位小数。</span></div>' +
       '<p class="field-error" id="adas-word_recall-error" hidden></p>' +
       '</section>';
@@ -1230,10 +1227,10 @@
         segHtml(id, RIGHT_WRONG_OPTIONS, false) + '</div>';
     }).join('');
     return '<section class="panel stack adas-section" id="adas-naming" aria-labelledby="adas-naming-title">' +
-      '<div class="adas-section-head"><h2 id="adas-naming-title">2 命名（物体或手指）</h2><span class="adas-range code" id="adas-naming-count"></span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-naming-title">命名（物体或手指）</h2><span class="adas-range code" id="adas-naming-count"></span></div>' +
       '<div class="adas-instruction"><p><strong>指导语：</strong>我给您看些物品及利用您的手指，请您说出它的名称。这叫什么？</p>' +
       '<p><strong>评分标准：</strong>评分记回答不正确名称数（17 项：12 个物体 + 5 个手指）。0 分＝0–2 件物品命名不正确；1 分＝3–5 件物品命名不正确；2 分＝6–8 件物品不正确；3 分＝9–11 件物品不正确；4 分＝12–14 件物品不正确；5 分＝15–17 件物品不正确。</p></div>' +
-      '<p class="hint">逐项对/错为原表中间记录（本地演示）；统一接口只保存人工核定的命名得分 adas.naming（INTEGER 0–5）。</p>' +
+      '' +
       '<div class="adas-trial-grid">' + rows + '</div>' +
       '<div class="adas-score-row">' +
       '<label for="field-adas-naming">命名得分' + intInputHtml('adas.naming', '', ' / 5') + '</label>' +
@@ -1247,7 +1244,7 @@
     return steps.map(function (st, i) {
       var id = prefix + st.key;
       return '<div class="adas-word-row" id="row-' + safeId(id) + '" data-word-row="' + id + '">' +
-        '<span class="adas-word-name"><span class="adas-no">' + (i + 1) + '</span>' + escapeHtml(st.text) + '</span>' +
+        '<span class="adas-word-name">' + escapeHtml(st.text) + '</span>' +
         segHtml(id, RIGHT_WRONG_OPTIONS, false) + '</div>';
     }).join('');
   }
@@ -1256,7 +1253,7 @@
       var id = 'adas.cmd.' + st.key;
       return '<div class="adas-scored-step">' +
         '<div class="adas-word-row" id="row-' + safeId(id) + '" data-word-row="' + id + '">' +
-        '<span class="adas-word-name"><span class="adas-no">' + (i + 1) + '</span>' + escapeHtml(st.text) + '</span>' +
+        '<span class="adas-word-name">' + escapeHtml(st.text) + '</span>' +
         segHtml(id, RIGHT_WRONG_OPTIONS, false) + '</div>' +
         scoredPatientVideoHtml(D.patientCommandKey(st.key), '患者执行视频 ' + (i + 1), i) +
         '</div>';
@@ -1264,10 +1261,10 @@
   }
   function commandsSectionHtml() {
     return '<section class="panel stack adas-section" id="adas-commands" aria-labelledby="adas-commands-title">' +
-      '<div class="adas-section-head"><h2 id="adas-commands-title">3 指令</h2><span class="adas-range code" id="adas-commands-count"></span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-commands-title">指令</h2><span class="adas-range code" id="adas-commands-count"></span></div>' +
       '<div class="adas-instruction"><p><strong>指导语：</strong>下面请您做几个动作，请您按我的指令去做。</p>' +
       '<p><strong>评分标准：</strong>评分记录不正确操作步骤数。0 分＝全部正确；1 分＝1 项指令错误，4 项指令正确；2 分＝2 项指令错误，3 项指令正确；3 分＝3 项指令错误，2 项指令正确；4 分＝4 项指令错误，1 项指令正确；5 分＝5 项指令均错误。</p></div>' +
-      '<p class="hint">5 步指令逐项对/错为原表中间记录（本地演示）；统一接口只保存人工核定的指令得分 adas.commands（INTEGER 0–5）。患者端提交的 5 条指令视频在每题下方回放（本地演示使用示例视频）。</p>' +
+      '' +
       '<div class="adas-scored-step-grid">' + commandStepRowsHtml() + '</div>' +
       '<div class="adas-score-row">' +
       '<label for="field-adas-commands">指令得分' + intInputHtml('adas.commands', '', ' / 5') + '</label>' +
@@ -1288,11 +1285,11 @@
         '<p class="adas-figure-rule">' + escapeHtml(fig.rule) + '</p></div>';
     }).join('');
     return '<section class="panel stack adas-section" id="adas-construction" aria-labelledby="adas-construction-title">' +
-      '<div class="adas-section-head"><h2 id="adas-construction-title">4 结构性练习</h2><span class="adas-range code" id="adas-construction-count"></span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-construction-title">结构性练习</h2><span class="adas-range code" id="adas-construction-count"></span></div>' +
       '<div class="adas-instruction"><p><strong>指导语：</strong>这张纸上有个几个图（见下页 4 个图），请您试着在这页纸的其他地方再画一幅，尽可能画得一样。</p>' +
       '<p><strong>评分标准：</strong>0 分＝4 幅图全部正确；1 分＝1 幅错误；2 分＝2 幅错误；3 分＝3 幅错误；4 分＝4 幅均错误；5 分＝未作图，或在图上描，或只有以部分图形，或用文字代替图形。</p>' +
       '<p class="hint">评分注意：第（1）幅图必须是闭合曲线且有圆的概念才给分；第（2）幅图必须有十字框的交叉才给分；第（4）幅图必须有立体感才给分。</p></div>' +
-      '<p class="hint">4 幅图逐项判定为原表中间记录（本地演示）；统一接口只保存人工核定的结构性练习得分 adas.construction（INTEGER 0–5）。第 5 分条目原文“只有以部分图形”照录（疑点 #5）。</p>' +
+      '' +
       '<div class="adas-figure-grid">' + cards + '</div>' +
       checkFieldHtml('adas.struct.unable_draw', '未作图，或在图上描，或只有以部分图形，或用文字代替图形（记 5 分）') +
       '<div class="adas-score-row">' +
@@ -1305,10 +1302,10 @@
   }
   function ideationalSectionHtml() {
     return '<section class="panel stack adas-section" id="adas-ideational" aria-labelledby="adas-ideational-title">' +
-      '<div class="adas-section-head"><h2 id="adas-ideational-title">5 意向性练习</h2><span class="adas-range code" id="adas-ideational-count"></span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-ideational-title">意向性练习</h2><span class="adas-range code" id="adas-ideational-count"></span></div>' +
       '<div class="adas-instruction"><p><strong>指导语：</strong>现在请您假装给朋友寄一封信。请您先把这张纸折叠起来，将信纸装进信封，并在信封上写上地址，然后告诉我邮票贴在哪。</p>' +
       '<p><strong>评分标准：</strong>记录不正确步骤数：0 分＝全部正确；1 分＝1 步错误；2 分＝2 步错误；3 分＝3 步错误；4 分＝4 步错误；5 分＝5 步均错误。</p></div>' +
-      '<p class="hint">5 步意向性练习逐项对/错为原表中间记录（本地演示）；统一接口只保存人工核定的意向性练习得分 adas.ideational（INTEGER 0–5）。患者端提交的完整执行视频在下方回放（本地演示使用示例视频）。</p>' +
+      '' +
       '<div class="adas-trial-grid">' + stepRowsHtml('adas.praxis.', D.PRAXIS_STEPS) + '</div>' +
       scoredPatientVideoHtml(D.PATIENT_IDEATIONAL_KEY, '患者端意向性练习完整视频', 4) +
       '<div class="adas-score-row">' +
@@ -1323,17 +1320,17 @@
     var rows = D.ORIENT_QUESTIONS.map(function (q, i) {
       var id = 'adas.orient.' + q.key;
       return '<div class="adas-word-row adas-scored-answer-row" id="row-' + safeId(id) + '" data-word-row="' + id + '">' +
-        '<span class="adas-scored-info"><span class="adas-word-name"><span class="adas-no">' + (i + 1) + '</span>' + escapeHtml(q.q) +
+        '<span class="adas-scored-info"><span class="adas-word-name">' + escapeHtml(q.q) +
         '<span class="adas-word-tag">' + escapeHtml(q.std) + '</span></span>' +
         scoredPatientAnswerHtml(D.patientOrientationKey(q.key), '患者端回答') + '</span>' +
         segHtml(id, RIGHT_WRONG_OPTIONS, false) + '</div>';
     }).join('');
     return '<section class="panel stack adas-section" id="adas-orientation" aria-labelledby="adas-orientation-title">' +
-      '<div class="adas-section-head"><h2 id="adas-orientation-title">6 定向</h2><span class="adas-range code" id="adas-orientation-count"></span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-orientation-title">定向</h2><span class="adas-range code" id="adas-orientation-count"></span></div>' +
       '<div class="adas-instruction"><p><strong>指导语：</strong>问患者以下的问题。</p>' +
       '<p><strong>评分标准：</strong>评分记录错误项目的总数（0–8 分）。例如全部回答正确记 0 分，答错 2 项记 2 分。</p>' +
       '<p class="hint">原表第 3 页 8 问：姓名、月份、日期（天 ±1 天）、年份、星期、季节（季节变换前 1 周／后 2 周）、地点（部分命名也可以接受）、时间（误差在 1 小时以内）。</p></div>' +
-      '<p class="hint">原 PDF 第 1 页项目表仅列「定向 0–8 分」，具体 8 问与「记录错误项目总数」评分口径见第 3 页（疑点 #1 已按原页补齐）；逐问对/错为本地演示中间记录。</p>' +
+      '' +
       '<div class="adas-trial-grid">' + rows + '</div>' +
       '<div class="adas-score-row">' +
       '<label for="field-adas-orientation">定向得分' + intInputHtml('adas.orientation', '', ' / 8') + '</label>' +
@@ -1364,18 +1361,18 @@
   }
   function recognitionSectionHtml() {
     return '<section class="panel stack adas-section" id="adas-word_recognition" aria-labelledby="adas-word_recognition-title">' +
-      '<div class="adas-section-head"><h2 id="adas-word_recognition-title">7 单词辨认</h2><span class="adas-range code" id="adas-word_recognition-count"></span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-word_recognition-title">单词辨认</h2><span class="adas-range code" id="adas-word_recognition-count"></span></div>' +
       '<div class="adas-instruction"><p><strong>指导语：</strong>1）现在我给您出示一些单词（即目标单词），请您念一遍这些单词并尽可能记住它们。2）现在我给您看另一套单词（第一试至第三试），其中一些是刚才给您看过的，一些是您没看过的，请您告诉我哪些是我刚才让您看过的，哪些不是。</p>' +
       '<p><strong>评分标准：</strong>表中加粗且有阴影背景的单词为“目标单词”。患者回答正确，则在相应单词的“是”方框画×；回答错误，则在“否”方框画×。记录回答错误的目标单词数，即计数目标单词中选择“否”的个数。得分为三次测试回答错误的目标单词数的平均数（0–12 分，可保留小数）。</p></div>' +
       '<div class="adas-target-banner"><span class="adas-answer-kind">目标单词：</span>' + D.RECOGNITION_TARGETS.map(function (t) { return '<span class="adas-target-word">' + escapeHtml(t.word) + '</span>'; }).join('') + '</div>' +
-      '<p class="hint">每试 24 词按原表第 4 页自上而下顺序排列；目标词逐词作答按 occurrence trial-N-item-01…12 保存（按本试源表出现顺序编号），干扰词仅本地演示记录、不进入统一接口（不计入错误数）。患者端单词辨认逐词「是／否」与评分端共用同一 occurrence，患者端提交后此处自动回显。</p>' +
+      '' +
       D.RECOGNITION_TRIALS.map(recognitionTrialBlockHtml).join('') +
       '<div class="adas-score-row">' +
       '<label for="field-adas-word-recognition">单词辨认得分' + numberInputHtml('adas.word_recognition', '', ' / 12') + '</label>' +
       '<button type="button" class="link" data-action="fill-mean-score" data-kind="recognition">按三轮错误数填入参考分</button>' +
       '<span class="adas-helper" id="adas-word_recognition-helper"></span>' +
       '</div>' +
-      '<div class="adas-derived-row"><span class="adas-derived-label">三轮错误对照均值（adas.word_recognition.reference_mean，DERIVED）</span>' +
+      '<div class="adas-derived-row"><span class="adas-derived-label">三轮错误对照均值</span>' +
       '<span class="adas-derived-val" id="adas-recognition-mean">—</span><span class="adas-formula-note">三轮错误数齐全才生成；按原始轮次计数求平均，展示两位小数。</span></div>' +
       '<p class="field-error" id="adas-word_recognition-error" hidden></p>' +
       '</section>';
@@ -1384,19 +1381,18 @@
     var it = D.itemByKey(key);
     var r = D.RATING_ITEMS[key];
     if (!it || !r) return '';
-    var aliasHint = key === 'spoken_language' ? ' 原表项目表第 9 项称“口语能力”，正文标题为“口头语言表达能力”。' : '';
     return '<section class="panel stack adas-section" id="adas-' + key + '" aria-labelledby="adas-' + key + '-title">' +
-      '<div class="adas-section-head"><h2 id="adas-' + key + '-title">' + escapeHtml(it.code + ' ' + it.title) + '</h2>' +
+      '<div class="adas-section-head"><h2 id="adas-' + key + '-title">' + escapeHtml(it.title) + '</h2>' +
       '<span class="adas-range code" id="adas-' + key + '-count"></span></div>' +
       '<div class="adas-instruction"><p>' + escapeHtml(r.instruction) + '</p></div>' +
-      '<p class="hint">评分标准：0–5 分，评定者根据测试过程总体判定，编码即分数；未评留空。' + aliasHint + '</p>' +
+      '<p class="hint">评分标准：0–5 分，评定者根据测试过程总体判定，编码即分数；未评留空。</p>' +
       optionListHtml(it.field) +
       '<p class="field-error" id="adas-' + key + '-error" hidden></p>' +
       '</section>';
   }
   function overviewPanelHtml() {
     var rows = D.ITEMS.map(function (it) {
-      return '<tr><td><a href="#adas-' + it.key + '">' + escapeHtml(it.code + '. ' + it.title) + '</a></td>' +
+      return '<tr><td><a href="#adas-' + it.key + '">' + escapeHtml(it.title) + '</a></td>' +
         '<td>' + escapeHtml(it.content) + '</td>' +
         '<td class="code">0 – ' + it.max + '</td>' +
         '<td class="adas-overview-score" id="adas-ov-' + it.key + '">—</td></tr>';
@@ -1422,14 +1418,14 @@
   }
   function totalBlockHtml() {
     var rows = D.ITEMS.map(function (it) {
-      return '<div><span>' + escapeHtml(it.code + '. ' + it.title) + '</span><strong id="adas-side-' + safeId(it.field) + '">—</strong></div>';
+      return '<div><span>' + escapeHtml(it.title) + '</span><strong id="adas-side-' + safeId(it.field) + '">—</strong></div>';
     }).join('');
     return '<section class="panel stack adas-section" id="adas-total" aria-labelledby="adas-total-title">' +
-      '<div class="adas-section-head"><h2 id="adas-total-title">总分（ADAS-Cog 总分）</h2><span class="adas-range code">adas.total · DERIVED · 0–75</span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-total-title">总分（ADAS-Cog 总分）</h2><span class="adas-range code">0–75</span></div>' +
       '<div class="adas-side-summary">' + rows + '</div>' +
       '<div class="adas-derived-row"><span class="adas-derived-label">ADAS-Cog 总分（12 项人工核定分之和）</span>' +
       '<span class="adas-derived-val" id="adas-total-value">—</span><span class="adas-formula-note">按原始精度求和后四舍五入保留两位小数</span></div>' +
-      '<div class="adas-derived-row"><span class="adas-derived-label">对照总分（adas.reference_total）</span>' +
+      '<div class="adas-derived-row"><span class="adas-derived-label">对照总分</span>' +
       '<span class="adas-derived-val" id="adas-reference-total-value">—</span><span class="adas-formula-note">第 2–6、8–12 项人工分 + 第 1、7 项三轮原始错误数均值</span></div>' +
       '<p class="adas-ref-note" id="adas-total-note"></p>' +
       '<p class="hint">' + escapeHtml(D.NORM_NOTE) + ' 第 8–12 项为评定者根据对患者之前的表现所作的总体评分。</p>' +
@@ -1442,7 +1438,7 @@
     return '<section class="panel stack adas-section adas-signature-block" id="adas-signature" aria-labelledby="adas-signature-title">' +
       '<div class="adas-section-head"><h2 id="adas-signature-title">研究者签名与评估日期</h2><span class="adas-range code">' + escapeHtml(D.HEADER.footer) + '</span></div>' +
       '<dl class="adas-header-grid">' +
-      '<div><dt>研究者签名</dt><dd>' + escapeHtml(rater) + '（原型演示；原表由评定者手签）</dd></div>' +
+      '<div><dt>研究者签名</dt><dd>' + escapeHtml(rater) + '</dd></div>' +
       '<div><dt>评估日期</dt><dd class="code">' + escapeHtml(dateLabel) + '（日／月／年）</dd></div>' +
       '</dl></section>';
   }
@@ -1476,7 +1472,7 @@
             ? '已提交待复核，如需修改请由复核页退回。'
             : (state.status === 'RETURNED'
               ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。'
-              : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号缺少 ASSESS/SUBMIT，量表字段只读。'))) + '</p></div>' +
+              : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号无编辑或提交权限，页面只读。'))) + '</p></div>' +
           statusBadgeHtml() + '</div></section>')
       : '';
     return '<form id="adas-form" class="stack" novalidate>' +
@@ -1490,16 +1486,16 @@
   }
   function sectionLinks() {
     if (PATIENT) {
-      return '<a href="#adas-word_recall">1. 单词回忆 <span class="code" id="adas-link-word_recall"></span></a>' +
-        '<a href="#adas-naming">2. 命名 <span class="code" id="adas-link-naming"></span></a>' +
-        '<a href="#adas-commands">3. 指令 <span class="code" id="adas-link-commands"></span></a>' +
-        '<a href="#adas-construction">4. 结构性练习 <span class="code" id="adas-link-construction"></span></a>' +
-        '<a href="#adas-ideational">5. 意向性练习 <span class="code" id="adas-link-ideational"></span></a>' +
-        '<a href="#adas-orientation">6. 定向 <span class="code" id="adas-link-orientation"></span></a>' +
-        '<a href="#adas-word_recognition">7. 单词辨认 <span class="code" id="adas-link-word_recognition"></span></a>';
+      return '<a href="#adas-word_recall">单词回忆 <span class="code" id="adas-link-word_recall"></span></a>' +
+        '<a href="#adas-naming">命名 <span class="code" id="adas-link-naming"></span></a>' +
+        '<a href="#adas-commands">指令 <span class="code" id="adas-link-commands"></span></a>' +
+        '<a href="#adas-construction">结构性练习 <span class="code" id="adas-link-construction"></span></a>' +
+        '<a href="#adas-ideational">意向性练习 <span class="code" id="adas-link-ideational"></span></a>' +
+        '<a href="#adas-orientation">定向 <span class="code" id="adas-link-orientation"></span></a>' +
+        '<a href="#adas-word_recognition">单词辨认 <span class="code" id="adas-link-word_recognition"></span></a>';
     }
     return D.ITEMS.map(function (it) {
-      return '<a href="#adas-' + it.key + '">' + escapeHtml(it.code + '. ' + it.title) + ' <span class="code" id="adas-link-' + it.key + '"></span></a>';
+      return '<a href="#adas-' + it.key + '">' + escapeHtml(it.title) + ' <span class="code" id="adas-link-' + it.key + '"></span></a>';
     }).join('') + '<a href="#adas-total">ADAS-Cog 总分</a>';
   }
   function totalListHtml() {
@@ -1509,7 +1505,7 @@
         '<p class="hint">' + escapeHtml(D.NORM_NOTE) + '</p></div>';
     }
     var rows = D.ITEMS.map(function (it) {
-      return '<div><span>' + escapeHtml(it.code + '. ' + it.title) + '</span><strong id="adas-aside-' + safeId(it.field) + '">—</strong></div>';
+      return '<div><span>' + escapeHtml(it.title) + '</span><strong id="adas-aside-' + safeId(it.field) + '">—</strong></div>';
     }).join('') + '<div><span>ADAS-Cog 总分</span><strong id="adas-aside-adas-total">—</strong></div>';
     return '<div class="mmse-total-card"><h3>各部分得分与总分</h3><div class="adas-total-list">' + rows + '</div>' +
       '<p class="hint mmse-cutoff-hint">' + escapeHtml(D.NORM_NOTE) + '</p></div>';
@@ -1523,12 +1519,10 @@
         '<td class="code">' + escapeHtml(h.revision != null ? String(h.revision) : '—') + '</td></tr>';
     }).join('');
     return '<div class="mmse-history-inline"><h3>提交历史与退回原因</h3>' +
-      '<div class="table-wrap"><table class="adas-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>修订号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+      '<div class="table-wrap"><table class="adas-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>版本号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
   function asideHtml() {
-    var preview = PATIENT ? '' :
-      '<details class="mmse-preview"' + (state.lastResponse ? ' open' : '') + '><summary>接口数据预览（示意）</summary><pre id="payload-preview"></pre></details>' +
-      (state.lastResponse ? '<div class="mmse-result"><h3>最近一次模拟响应</h3><pre>' + escapeHtml(state.lastResponse) + '</pre></div>' : '');
+    var preview = '';
     return '<aside class="panel aside stack" aria-label="填写进度">' +
       '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
       '<p id="score-count" class="hint"></p></div>' +
@@ -1558,16 +1552,13 @@
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
       (!PATIENT && !API ? demoBarHtml(acc) : '');
     if (!acc.visible) {
-      html += pageHeadHtml('无权访问或不存在', '当前账号未获该记录授权 · 统一 404 响应', '<span class="status returned">404 NOT_FOUND</span>');
-      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 ' + D.SCALE.recordId + ' 的读取授权，页面不显示任何患者姓名、诊断或记录字段，也不说明记录是否存在。</p>' +
-        '<p class="hint">GET /api/scale-records/' + D.SCALE.recordId + ' 与 PATCH /api/scale-records/' + D.SCALE.recordId + '/answers 均返回 404 NOT_FOUND（记录不存在或不可见）。切换上方演示账号可查看 zhang 与 staff_mmse 的界面。</p></section>';
+      html += pageHeadHtml('无权访问或不存在', '', '');
+      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 ' + D.SCALE.recordId + ' 的读取授权，页面不显示任何患者信息。</p>' +
+        '</section>';
       app.innerHTML = html;
       return;
     }
-    html += pageHeadHtml(escapeHtml(D.SCALE.heading), PATIENT
-      ? 'ADAS-Cog（第 1 套）· 请按医生提示完成（约 30–45 分钟）'
-      : 'ADAS-Cog（第 1 套）· 12 项分项评分：单词回忆／命名／指令／结构性练习／意向性练习／定向／单词辨认／回忆指令／口头语言／找词／理解／注意',
-      statusBadgeHtml());
+    html += pageHeadHtml(escapeHtml(D.SCALE.heading), '', statusBadgeHtml());
     if (state.feedback) {
       html += '<p class="notice' + (state.feedback.type === 'info' ? '' : ' ' + state.feedback.type) + ' mmse-feedback" role="status">' + escapeHtml(state.feedback.text) + '</p>';
     }
@@ -1591,7 +1582,6 @@
       html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
     }
     if (PATIENT && state.status === 'DRAFT') {
-      html += '<section class="panel stack"><p class="adas-patient-tip">本测验为 ADAS-Cog（阿尔茨海默病评价量表－认知分表，第 1 套；又称阿尔茨海默病评估量表认知分量表），共 12 项。请在本页完成第 1–7 项：① 单词回忆（点击「朗读本试单词」逐词闪现，展示后画面空白，再用语音或填空回忆）；② 命名（物品/手指图片 + 线索）；③ 指令（5 步医生指令，上传或录制视频）；④ 结构性练习（4 幅图，照着画图）；⑤ 意向性练习（完整指令 + 语音播报，上传或录制视频）；⑥ 定向；⑦ 单词辨认（逐词「是／否」）。本页不显示评分与总分。</p></section>';
     }
     html += '<div class="workspace">' + formHtml() + asideHtml() + '</div>';
     app.innerHTML = html;
@@ -1833,7 +1823,7 @@
       var note = app.querySelector('#adas-total-note');
       if (note) {
         if (total && refTotal && Math.abs(total.rounded - refTotal.rounded) > 0.0001) {
-          note.textContent = '人工总分 ' + D.format2(total.rounded) + ' 与对照总分 ' + D.format2(refTotal.rounded) + ' 不同：第 1、7 项分项按展示精度（两位小数）人工核定，对照总分按三轮原始错误数均值计算（MAT-020）。';
+          note.textContent = '人工总分 ' + D.format2(total.rounded) + ' 与对照总分 ' + D.format2(refTotal.rounded) + ' 不同：第 1、7 项分项按展示精度（两位小数）人工核定，对照总分按三轮原始错误数均值计算。';
         } else {
           note.textContent = D.NORM_NOTE;
         }
@@ -2020,7 +2010,7 @@
       apiAcceptDraft(result, savedFields);
       state.lastResponse = 'PATCH /api/scale-records/' + API.recordId + '/answers\n\nREQUEST\n' + JSON.stringify(request, null, 2) +
         '\n\nRESPONSE 200\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '草稿已保存：revision → ' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '草稿已保存。' };
       state.invalid = [];
     }).catch(apiFail).finally(function () {
       apiWriting = false;
@@ -2051,7 +2041,7 @@
       state.dirty = false;
       state.invalid = [];
       state.lastResponse = 'POST /api/scale-records/' + API.recordId + '/submissions\n\nRESPONSE 201\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '已提交待复核：submissionId=' + result.submissionId + '，状态 PENDING_REVIEW，revision=' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '已提交待复核。' };
       state.returnLink = { url: PATIENT ? '/patients' : '/scales', label: PATIENT ? '返回患者端' : '返回量表记录' };
     }).catch(apiFail).finally(function () {
       apiWriting = false;
@@ -2107,10 +2097,10 @@
     if (!missing.length) { box.innerHTML = ''; return; }
     box.innerHTML = '<strong>提交被拦截：还有 ' + missing.length + ' 项未完成</strong><ul class="adas-error-list">' +
       missing.map(function (id) {
-        return '<li><a href="#' + anchorFor(id) + '">' + escapeHtml(patientLabel(id)) + '</a> <span class="code">' + escapeHtml(id) + ' · occurrenceKey ' + escapeHtml((D.fieldDef(id) || {}).occurrenceKey || 'default') + '</span></li>';
+        return '<li><a href="#' + anchorFor(id) + '">' + escapeHtml(patientLabel(id)) + '</a> </li>';
       }).join('') +
       '</ul><p class="hint" style="color:inherit">' + (PATIENT
-        ? '未填不自动记为错误：请补全单词回忆、命名、指令视频、结构性练习画图、意向性练习视频、定向与单词辨认目标词（配置无 allowUnable，未施测留空）。'
+        ? '未填不自动记为错误：请补全对应作答内容。'
         : '未填不自动记为 0 分或错误；第 1–12 项分项得分为提交必填（后端 required），其余逐词与轮次错误数可留空。') + '</p>';
     box.focus({ preventScroll: true });
     box.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2133,7 +2123,7 @@
     state.revision += 1;
     state.dirty = false;
     state.invalid = [];
-    state.feedback = { type: 'info', text: '草稿已暂存（模拟）：revision → ' + state.revision + '。浏览器演示，未接真实后端。' };
+    state.feedback = { type: 'info', text: '草稿已暂存。' };
     state.lastResponse = '';
     persistDraft();
     render();
@@ -2165,8 +2155,8 @@
     state.returnReviewer = '';
     state.feedback = {
       type: 'ok',
-      text: (resubmit ? '已重新提交（模拟）：' : '已提交（模拟）：') + state.submissionId + '，状态 待复核，revision=' + state.revision + '。' +
-        (PATIENT ? '等待医生评分与复核。' : '复核页可读取本次提交的快照并进行通过或退回。')
+      text: (resubmit ? '已重新提交。' : '已提交。') +
+        (PATIENT ? '等待医生评分与复核。' : '复核页可读取本次提交的记录并进行通过或退回。')
     };
     state.lastResponse = 'POST /api/scale-records/' + D.SCALE.recordId + '/submissions\n\nREQUEST\n' +
       JSON.stringify({ expectedRevision: state.revision - 1 }, null, 2) +
@@ -2187,7 +2177,7 @@
   function fillTrialError(kind, trialKey) {
     var targetId = kind === 'recall' ? D.recallTrialErrorKey(trialKey) : D.recognitionTrialErrorKey(trialKey);
     if (!canEditField(targetId)) {
-      state.feedback = { type: 'info', text: '当前账号无权填写该字段。' };
+      state.feedback = { type: 'info', text: '当前账号无权填写。' };
       render();
       return;
     }
@@ -2434,7 +2424,7 @@
     if (action === 'speak-text') {
       var speakRes = D.SPEECH.tts(btn.dataset.text || '');
       if (!speakRes.ok) {
-        state.feedback = { type: 'info', text: '当前环境不支持语音播报（TTS 接口预留）；请由医生朗读题目。' };
+        state.feedback = { type: 'info', text: '当前环境不支持语音播报；请由医生朗读题目。' };
         render();
       }
       return;
@@ -2456,7 +2446,7 @@
       var res = D.SPEECH.tts(text);
       state.feedback = {
         type: 'info',
-        text: res.ok ? '正在朗读本试单词（TTS 接口预留：当前使用浏览器语音）。' : '当前环境不支持语音播报（TTS 接口预留）；请由主试朗读本试单词。'
+        text: res.ok ? '正在朗读本试单词（当前使用浏览器语音）。' : '当前环境不支持语音播报；请由主试朗读本试单词。'
       };
       render();
       return;
