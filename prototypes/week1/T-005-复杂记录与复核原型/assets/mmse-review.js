@@ -380,6 +380,68 @@
       '<span class="mmse-snap-score ' + scoreClass + '">' + scoreLabel + '</span>';
   }
 
+  function snapshotVoiceHtml(item, d) {
+    var voice = D.PATIENT_VOICE && D.PATIENT_VOICE[item.n] ? D.PATIENT_VOICE[item.n] : null;
+    var loading = d.sttStatus === 'loading';
+    var transcript;
+    if (loading) {
+      transcript = '<span class="mmse-stt-loading">正在识别患者语音（faster-whisper）…</span>';
+    } else if (d.sttStatus === 'error') {
+      transcript = '<span class="mmse-stt-error">语音识别失败：' + escapeHtml(d.sttError || '请重试') + '（点击「转文字」重试）</span>';
+    } else {
+      transcript = escapeHtml(d.transcript || '');
+    }
+    return '<div class="mmse-voice-info">' +
+      '<div class="mmse-review-row">' +
+      '<span class="status done">患者语音已保存：' + escapeHtml(d.voice) + '</span>' +
+      (voice ? '<audio controls preload="none" src="' + escapeHtml(voice.src) + '"></audio>' : '') +
+      (voice
+        ? '<button type="button" class="mmse-stt-btn' + (loading ? ' is-loading' : '') + '" data-action="transcribe" data-item="' + item.n + '"' +
+          (loading ? ' disabled' : '') + '>' + (loading ? '转文字中…' : (d.sttStatus === 'done' ? '重新转文字' : '转文字')) + '</button>'
+        : '') +
+      '</div>' +
+      '<p class="hint">原始语音转文字（faster-whisper）：' + transcript + '</p>' +
+      (d.sttStatus === 'done' ? '<p class="hint">患者语音由 faster-whisper 识别（示例患者录音）</p>' : '') +
+      '<p class="hint">Agents 文字简化：接口预留，未接入；医生端当前保留原始转写内容。</p>' +
+      '</div>';
+  }
+
+  function transcribeSnapshotVoice(n) {
+    var d = SNAPSHOT[n];
+    var voice = D.PATIENT_VOICE && D.PATIENT_VOICE[n] ? D.PATIENT_VOICE[n] : null;
+    if (!d || !voice || d.sttStatus === 'loading') return;
+    d.sttStatus = 'loading';
+    d.sttError = '';
+    render();
+    refreshDomainDialog();
+    fetch(voice.src, { cache: 'no-store' }).then(function (response) {
+      if (!response.ok) throw new Error('无法读取示例患者录音（HTTP ' + response.status + '）');
+      return response.blob();
+    }).then(function (blob) {
+      return new Promise(function (resolve) {
+        D.SPEECH.stt(blob, n, function (err, text) { resolve({ err: err, text: text || '' }); });
+      });
+    }).then(function (result) {
+      if (result.err) {
+        d.sttStatus = 'error';
+        d.sttError = result.err.message || '语音识别失败';
+        render();
+        refreshDomainDialog();
+        return;
+      }
+      d.transcript = result.text || '';
+      d.sttStatus = 'done';
+      d.sttError = '';
+      render();
+      refreshDomainDialog();
+    }).catch(function (error) {
+      d.sttStatus = 'error';
+      d.sttError = (error && error.message) || '无法读取示例患者录音';
+      render();
+      refreshDomainDialog();
+    });
+  }
+
   function snapshotItemHtml(item) {
     var p = pad(item.n);
     var d = SNAPSHOT[item.n];
@@ -389,11 +451,7 @@
       (item.hint ? '<p class="hint mmse-item-hint">' + escapeHtml(item.hint) + '</p>' : '') +
       '<div class="mmse-snap-line">' + snapshotLine(item) + '</div>' +
       (d.retries ? '<p class="hint" style="margin-top:4px">补练记录（第 2–6 遍）：' + escapeHtml(d.retries) + '</p>' : '') +
-      (d.voice ? '<div class="mmse-voice-info">' +
-        '<span class="status done">患者语音已保存：' + escapeHtml(d.voice) + '</span>' +
-        '<p class="hint">原始语音转文字（faster-whisper 接口预留）：' + escapeHtml(d.transcript || '') + '</p>' +
-        '<p class="hint">Agents 文字简化：接口预留，未接入；医生端当前保留原始转写内容。</p>' +
-        '</div>' : '') +
+      (d.voice ? snapshotVoiceHtml(item, d) : '') +
       (d.video ? '<p class="hint" style="margin-top:4px">动作视频：<span class="status done">' + escapeHtml(d.video) + ' · 医生端可回放</span></p>' : '') +
       (d.evidence ? '<p class="hint" style="margin-top:4px">临摹图片：<span class="status done">' + escapeHtml(d.evidence) + ' · 医生端可查看</span></p>' : '') +
       '</div>';
@@ -461,6 +519,8 @@
       domainDialog.className = 'mmse-domain-dialog';
       document.body.appendChild(domainDialog);
       domainDialog.addEventListener('click', function (ev) {
+        var transcribeBtn = ev.target.closest && ev.target.closest('[data-action="transcribe"]');
+        if (transcribeBtn) { transcribeSnapshotVoice(Number(transcribeBtn.dataset.item)); return; }
         if (ev.target === domainDialog || (ev.target.closest && ev.target.closest('[data-action="close-domain"]'))) closeDomainDialog();
       });
       domainDialog.addEventListener('cancel', function (ev) { ev.preventDefault(); closeDomainDialog(); });
@@ -477,7 +537,7 @@
     var answerText = d.answer == null || d.answer === '' ? '未填' : d.answer;
     var sb = scoreBadge(d.score);
     var extras = '';
-    if (d.voice) extras += '<p class="hint">患者语音：' + escapeHtml(d.voice) + (d.transcript ? ' · 录音转文字：' + escapeHtml(d.transcript) : '') + '</p>';
+    if (d.voice) extras += snapshotVoiceHtml(item, d);
     if (d.video) extras += '<p class="hint">动作视频：' + escapeHtml(d.video) + '</p>';
     if (d.retries) extras += '<p class="hint">补练记录（第 2–6 遍）：' + escapeHtml(d.retries) + '</p>';
     if (d.evidence) {
@@ -496,16 +556,26 @@
       '<span class="mmse-snap-score ' + sb.cls + '">' + sb.label + '</span>' +
       '</div>' + extras + '</div>';
   }
+  function domainDialogContentHtml(sec) {
+    var sc = sectionScore(sec);
+    return '<div class="mmse-dialog-head"><h2>' + escapeHtml(sec.navLabel) + ' · 患者原回答与医生评分</h2>' +
+      '<button type="button" class="button mmse-dialog-close" data-action="close-domain">关闭</button></div>' +
+      '<p class="hint">' + escapeHtml(sec.title) + ' · 得分 ' + sc.got + ' / ' + sc.total + ' · 提交快照 ' + state.currentSub + '</p>' +
+      '<div class="mmse-domain-list">' + sec.items.map(domainItemHtml).join('') + '</div>';
+  }
+  function refreshDomainDialog() {
+    if (!domainDialog || !domainDialog.hasAttribute('open')) return;
+    var sec = null;
+    SECTIONS.forEach(function (s) { if (s.id === domainDialog.dataset.section) sec = s; });
+    if (sec) domainDialog.innerHTML = domainDialogContentHtml(sec);
+  }
   function openDomainDialog(secId) {
     var sec = null;
     SECTIONS.forEach(function (s) { if (s.id === secId) sec = s; });
     if (!sec) return;
-    var sc = sectionScore(sec);
     var dlg = ensureDomainDialog();
-    dlg.innerHTML = '<div class="mmse-dialog-head"><h2>' + escapeHtml(sec.navLabel) + ' · 患者原回答与医生评分</h2>' +
-      '<button type="button" class="button mmse-dialog-close" data-action="close-domain">关闭</button></div>' +
-      '<p class="hint">' + escapeHtml(sec.title) + ' · 得分 ' + sc.got + ' / ' + sc.total + ' · 提交快照 ' + state.currentSub + '</p>' +
-      '<div class="mmse-domain-list">' + sec.items.map(domainItemHtml).join('') + '</div>';
+    dlg.dataset.section = sec.id;
+    dlg.innerHTML = domainDialogContentHtml(sec);
     if (typeof dlg.showModal === 'function') { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } } else dlg.setAttribute('open', '');
   }
 
@@ -1267,6 +1337,7 @@
       }
       case 'open-domain': openDomainDialog(button.dataset.section); break;
       case 'open-signature': openSignatureDialog(); break;
+      case 'transcribe': transcribeSnapshotVoice(Number(button.dataset.item)); break;
     }
   });
 

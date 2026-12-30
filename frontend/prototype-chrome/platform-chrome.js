@@ -18,22 +18,18 @@
     return '<span class="icon icon-' + name + '" aria-hidden="true"></span>'
   }
   function esc(value) {
-    return String(value == null ? '' : value).replace(
-      /[&<>"']/g,
-      function (c) {
-        return {
-          '&': '&amp;',
-          '<': '&lt;',
-          '>': '&gt;',
-          '"': '&quot;',
-          "'": '&#39;',
-        }[c]
-      },
-    )
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      }[c]
+    })
   }
   function staffHospital(me) {
-    var roles =
-      (me && (me.hospitalRoles || me.grants)) || []
+    var roles = (me && (me.hospitalRoles || me.grants)) || []
     var writable = roles.filter(function (role) {
       return (
         role.hospitalId &&
@@ -44,9 +40,7 @@
             role.actions.indexOf('EDIT') >= 0))
       )
     })
-    return writable.length
-      ? writable[0].hospitalName || ''
-      : null
+    return writable.length ? writable[0].hospitalName || '' : null
   }
   var currentIdentity = null
   function render(me) {
@@ -225,9 +219,7 @@
   }
   function uploadMissingVideos() {
     var targets = []
-    var inputs = document.querySelectorAll(
-      'input[type="file"][data-file-item]',
-    )
+    var inputs = document.querySelectorAll('input[type="file"][data-file-item]')
     for (var i = 0; i < inputs.length; i++) {
       var itemN = Number(inputs[i].dataset.fileItem)
       if (targets.indexOf(itemN) < 0) targets.push(itemN)
@@ -298,7 +290,9 @@
         })
       })
       .catch(function (error) {
-        setQuestionnaireStatus('填入失败：' + (error && error.message ? error.message : error))
+        setQuestionnaireStatus(
+          '填入失败：' + (error && error.message ? error.message : error),
+        )
       })
       .then(function () {
         if (button) button.disabled = false

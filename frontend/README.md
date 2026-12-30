@@ -70,6 +70,17 @@ ScalePage 根据详情中的 scaleCode 决定页面：MMSE 记录不在本页内
 - **模拟患者问卷** `prototype-chrome/simulated-questionnaire.json`（28 / 30 分）：演示服务的待复核记录与提交快照来自该问卷；原型页（不带 recordId 本地演示时）患者版右下角「填入模拟患者问卷」一键填入并提交，评分版右下角「填入模拟患者问卷原答」一键填入原答。
 - 医生评分版在原型 `assets/mmse-form.js` 内置两处调整：① 评分未完成点「提交复核」时弹窗（列出未评分/未记录得数的题目），点「确认并定位」或条目后滚动并聚焦到相应题目；② 2.30 临摹交叉五边形题不再显示「患者录音」与「录音转文字」。动作题（2.25–2.28）视频、患者语音等仅原型演示，T-018 后端无对应字段，不纳入首版。
 - 数据隔离与流程验证：`frontend/tests/mmse-api-isolation.py` 对运行中的演示服务验证两份虚构答卷（A 卷全 1 分、C 卷仅原答）互不串读、提交/快照/复核（通过、退回、修订再提交）、未评分提交 422、家属只读、待复核快照为 28 / 30。公共字段映射见 `docs/week2/T-020-公共字段映射.md`。
+- **患者语音识别（faster-whisper）**：患者版每题「语音输入」录音后，`assets/mmse-data.js` 的 `SPEECH.stt` 把录音 blob `POST /speech/transcribe` 到本地语音识别服务，识别文本回填原答并显示「原始语音转文字」；`mmse-form.js` 提示「正在识别患者语音（faster-whisper）…」、识别结果或失败原因。**患者版「语音输入」在演示模式与真实接口模式都显示**（真实接口模式按字段授权可点：识别文本回填原答并随草稿/提交保存，语音文件本身暂不落库，界面有提示）。**医生评分版**每题／题组的「患者录音」播放示例患者语音（`assets/patient-voice/item-XX.webm`，虚构演示音频），点击旁边「转文字」将录音上传同一服务，结果显示在相邻「录音转文字」区；**医生复核页**（`mmse-review.js`）的患者语音块同样提供播放与「转文字」。服务位于 `services/speech-stt`（默认 `large-v2`，有 CUDA 用 float16，否则 CPU int8），先启动 `python services/speech-stt/server.py`；Vite（含 `t019-demo.mjs`）把 `/speech` 代理到 `AD_SCALE_STT_TARGET`（默认 `http://127.0.0.1:8090`，见 `.env.example`）。没有麦克风或未录到音频（「模拟录音」）时不请求服务，沿用各题示例转写并标注；服务未启动时患者版提示不可用（键盘填写不受影响），医生版在转文字区显示失败并可重试。语音与转写仍不写入 T-018／公共结果。运行检查：启动上述两个服务后执行 `python tests/mmse-stt-check.py`（无头 Chrome/Edge，需 `websocket-client`），覆盖医生评分版、复核页弹窗、患者版 `SPEECH.stt` 与患者版「语音输入」按钮（演示+真实接口模式）；详见 `services/speech-stt/README.md`。
+
+## 语音播报（speech-broadcast，原型）
+
+PR #30 的语音播报原型原先未合并进 `main`，现已合入 `prototypes/speech-broadcast/` 并接入最新前端：
+
+- 服务：`python prototypes/speech-broadcast/server.py`（默认 `http://127.0.0.1:8787`；在线 edge-tts 优先，失败落回本地 Piper `models/zh_CN-huayan-medium.onnx`，按文本缓存）。客户端 `speech-client.js` 默认请求 `http://127.0.0.1:8787/api/speech/tts`，可用 `window.AD_SPEECH_BASE` 覆盖；服务不可用时自动回退浏览器 `speechSynthesis`。
+- Vite（`vite.config.ts`）：以 `/speech-broadcast/speech-client.js` 提供客户端（只暴露该脚本，不暴露模型/缓存）；MMSE 原型页注入普通客户端，`docs/week1/prototype/*.html` 注入 `data-speech-auto="1"` 自动模式（题目 `legend`、评估卡片 `h3` 旁自动出现朗读按钮）；`npm run build` 时同样注入并复制到 `dist/speech-broadcast/`。
+- MMSE 表单：`assets/mmse-data.js` 的 `SPEECH.tts` 优先调用 `window.ADSpeech.speak`（返回 `mode: 'speech-broadcast'`），失败回退浏览器语音；`mmse-form.js` 的取消/暂停/继续同步调用 `ADSpeech.stop/pause/resume`。
+- Vue 前端：`index.html` 加载 `/speech-broadcast/speech-client.js`；`src/components/ScaleFieldInput.vue` 每题 `legend` 旁渲染 `SpeechButton.vue`（经 `src/speech.ts` 调 `ADSpeech.speak`，未加载客户端时回退 `speechSynthesis`），SCD-Q9 等所有使用该组件渲染的题目均可播报。
+- 检查：先启动演示服务（52921）与播报服务（8787），执行 `python tests/speech-broadcast-check.py`；详见 `prototypes/speech-broadcast/README.md`。
 
 ## T-019 普通表流程
 

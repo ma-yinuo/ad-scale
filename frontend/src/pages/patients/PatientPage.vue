@@ -354,7 +354,10 @@ onMounted(async () => {
               </span>
             </label>
           </div>
-          <p v-if="selectedScales.length >= maxScalesPerAssessment" class="muted">
+          <p
+            v-if="selectedScales.length >= maxScalesPerAssessment"
+            class="muted"
+          >
             已选择 {{ maxScalesPerAssessment }} 张量表，达到单次评估上限。
           </p>
         </fieldset>
@@ -502,7 +505,22 @@ onMounted(async () => {
                       record.scaleCode === 'MMSE' &&
                       assessmentScale(record.scaleCode)
                     "
-                    :href="mmsePrototypeUrl(record.status, { recordId: record.recordId, submissionId: record.latestSubmissionId, patientId, assessedAt: assessment.assessedAt }, { hospitalId: patient?.hospitalId, patientId, scaleCode: record.scaleCode })"
+                    :href="
+                      mmsePrototypeUrl(
+                        record.status,
+                        {
+                          recordId: record.recordId,
+                          submissionId: record.latestSubmissionId,
+                          patientId,
+                          assessedAt: assessment.assessedAt,
+                        },
+                        {
+                          hospitalId: patient?.hospitalId,
+                          patientId,
+                          scaleCode: record.scaleCode,
+                        },
+                      )
+                    "
                     target="_blank"
                     rel="noopener"
                   >

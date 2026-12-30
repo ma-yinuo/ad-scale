@@ -7,6 +7,11 @@ coverage/
 .cache/
 *.tsbuildinfo
 *.class
+__pycache__/
+*.pyc
+
+# Local speech model weights (offline faster-whisper), not committed
+services/speech-stt/models/
 
 # Local editors and OS files
 .idea/
