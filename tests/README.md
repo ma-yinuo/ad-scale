@@ -17,4 +17,4 @@ T-024 扩展的录音/转写接口通过 `python -B tests/tools/check_t017_mysql
 
 开工任务见 [任务表](../docs/week1/next-steps.md)。
 
-第一周产物：`cases/week1-acceptance-cases.csv`（35 条验收用例）与 `fixtures/two-hospital-dataset.md`（两院虚构数据方案）。第二周：[T-022 首轮 MMSE 验收清单](cases/T-022-MMSE-首轮验收清单.md)（准备中，待 T-017～T-020 就绪后执行）。
+第一周产物：`cases/week1-acceptance-cases.csv`（35 条验收用例）与 `fixtures/two-hospital-dataset.md`（两院虚构数据方案）。第二周：[T-022 首轮 MMSE 验收清单](cases/T-022-MMSE-首轮验收清单.md)（准备中，待 T-017～T-020 就绪后执行）。第四周：[T-031 权限、异常与数据质量清单](cases/T-031-权限异常与数据质量清单.md) 与 [T-031 两院同名与多次评估数据](fixtures/T-031-两院同名与多次评估数据.md)（待执行，依赖 T-030）。
