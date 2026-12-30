@@ -669,7 +669,8 @@
       return;
     }
     var acc = account();
-    var html = '<a class="back" href="' + WORKBENCH_URL + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>返回量表复核</a>' +
+    var backHref = API ? '/scales' : WORKBENCH_URL;
+    var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>返回量表复核</a>' +
       (!API ? demoBarHtml(acc) : '');
     if (!acc.visible) {
       html += pageHeadHtml('无权访问或不存在', '当前账号未获该记录授权 · 统一 404 响应', '<span class="status returned">404 NOT_FOUND</span>');

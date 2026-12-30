@@ -2090,7 +2090,7 @@
     if (topbarEl) topbarEl.innerHTML = topbarHtml();
     var acc = account();
     // 医生版与患者版共用同一外壳：返回链接、页面标题、记录信息、左侧表单 + 右侧进度栏
-    var backHref = PATIENT_FINAL ? PATIENT_PORTAL_URL : WORKBENCH_URL;
+    var backHref = returnTarget();
     var backLabel = PATIENT_FINAL ? '返回我的评估' : '返回医生工作台';
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
       (!PATIENT_FINAL && !API ? demoBarHtml(acc) : '');

@@ -3,7 +3,7 @@
    - body[data-variant="patient"]：患者端，仅记录实际复述与再认判断，不显示评分与词标记；
    - body[data-variant="scored"]：评分端（scored），多轮词标记、正确数人工评分、再认判准。
    词表与指导语取自 SRC-01 p16 H3 / SRC-04 p3；字段 ID 与选项取自 resources/scales/avlt-v1.json
-   （AVLT v1，规则版本 ad-course-avlt-v1）。浏览器本地演示，未接真实后端。 */
+   （AVLT v1，规则版本 ad-course-avlt-v1）。支持本地演示和真实接口模式。 */
 (function () {
   'use strict';
 
@@ -681,7 +681,9 @@
       return;
     }
     var acc = account();
-    var backHref = PATIENT ? PATIENT_PORTAL_URL : WORKBENCH_URL;
+    var backHref = API
+      ? (PATIENT ? '/patients' : '/scales')
+      : (PATIENT ? PATIENT_PORTAL_URL : WORKBENCH_URL);
     var backLabel = PATIENT ? '返回我的评估' : '返回医生工作台';
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
       (!PATIENT && !API ? demoBarHtml(acc) : '');

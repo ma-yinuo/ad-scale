@@ -742,7 +742,8 @@
       return;
     }
     var acc = currentAccount();
-    var html = '<a class="back" href="' + WORKBENCH_URL + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>返回量表复核</a>';
+    var backHref = API ? '/scales' : WORKBENCH_URL;
+    var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>返回量表复核</a>';
     if (!API) html += demoBarHtml(acc);
     if (API && state.error && !state.notFound) {
       app.innerHTML = html + '<section class="panel stack" role="alert"><h2>无法打开 BNT 复核记录</h2>' +
