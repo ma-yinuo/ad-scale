@@ -52,6 +52,12 @@ public class AttachmentStore {
                 """, Integer.class, recordId);
     }
 
+    public int countVideos(String recordId) {
+        return db.queryForObject("""
+                SELECT COUNT(*) FROM attachment WHERE record_id = ? AND media_type LIKE 'video/%'
+                """, Integer.class, recordId);
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public Metadata save(String recordId, String originalName, String mediaType, byte[] bytes, String actor) {
         String id = UUID.randomUUID().toString();

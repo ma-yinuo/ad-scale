@@ -325,6 +325,10 @@
       '<p class="mes-stt-text">' + escapeHtml(rec.transcript || '—') + '</p></div>';
   }
   function readPatientVideo(id) {
+    if (API) {
+      var attachment = submittedVideos[id];
+      return attachment ? { dataUrl: '/api/attachments/' + encodeURIComponent(attachment) + '/content' } : null;
+    }
     try {
       var raw = localStorage.getItem(VIDEO_KEY);
       var map = raw ? JSON.parse(raw) : null;
@@ -937,7 +941,14 @@
     });
     state.fields = fields;
   }
+  var submittedVideos = {};
   function applyApiRecord(detail, snapshot) {
+    submittedVideos = {};
+    ((snapshot && snapshot.answers) || []).forEach(function (entry) {
+      if (entry.answerState === 'ANSWERED' && typeof entry.value === 'string') {
+        submittedVideos[entry.fieldId] = entry.value;
+      }
+    });
     state.status = detail.status || 'DRAFT';
     state.revision = typeof detail.revision === 'number' ? detail.revision : 0;
     state.currentSub = (snapshot && snapshot.submissionId) || API.submissionId || '—';

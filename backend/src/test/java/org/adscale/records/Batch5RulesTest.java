@@ -113,7 +113,13 @@ class Batch5RulesTest {
         assertEquals(105, CATALOG.find("MOCA-B", "1").fields().size());
         assertEquals(110, CATALOG.find("AVLT", "1").fields().size());
         assertEquals(181, CATALOG.find("BNT", "1").fields().size());
-        assertEquals(148, CATALOG.find("MES", "1").fields().size());
+        var mes = CATALOG.find("MES", "1");
+        assertEquals(151, mes.fields().size());
+        for (String fieldId : List.of("mes.conflict.video", "mes.go_no_go.video", "mes.motor.video")) {
+            var field = mes.field(fieldId);
+            assertEquals(MmseFields.Type.ATTACHMENT, field.type());
+            assertEquals(MmseFields.AttachmentKind.VIDEO, field.attachmentKind());
+        }
 
         var vft = CATALOG.find("VFT", "1");
         assertTrue(vft.field("vft.period_3.words").accepts(

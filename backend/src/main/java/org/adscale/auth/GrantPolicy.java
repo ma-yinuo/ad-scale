@@ -32,6 +32,7 @@ final class GrantPolicy {
             "FAMILY", Set.of("READ","EDIT"));
 
     private static final Map<String, Set<String>> FAMILY = Map.of(
+            "MES", Set.of("conflict.video", "go_no_go.video", "motor.video"),
             "DEMOGRAPHICS", Set.of("a2","a4","a5","a6","a7","a7_other","a7_1","a8",
                     "a9_1","a9_2","a9_3","a9_4","a9_5"),
             "LIFESTYLE", Set.of("c1","c1_1","c1_2","c1_3","c1_4","c2","c2_1.beer","c2_1.liquor",
@@ -65,6 +66,7 @@ final class GrantPolicy {
         String prefix = code.toLowerCase(java.util.Locale.ROOT) + ".";
         if (field != null && (!field.startsWith(prefix) || !allowed.contains(field.substring(prefix.length()))))
             return false;
+        if ("MES".equals(code)) return item.equals(code);
         return item.equals(code) || item.equals(prefix + "*") || (item.startsWith(prefix)
                 && allowed.contains(item.substring(prefix.length())) && (field == null || item.equals(field)));
     }

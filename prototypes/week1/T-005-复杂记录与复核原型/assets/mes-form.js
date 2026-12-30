@@ -505,6 +505,12 @@
     try { localStorage.setItem(VIDEO_KEY, JSON.stringify(map)); return true; } catch (e) { return false; }
   }
   function readPatientVideo(id) {
+    if (API) {
+      var attachment = state.fields[id];
+      return attachment && attachment.value
+        ? { name: patientVideoTitle(id), dataUrl: '/api/attachments/' + encodeURIComponent(attachment.value) + '/content' }
+        : null;
+    }
     var map = readPatientVideoMap();
     var rec = map[id];
     var live = videoInfo[id] || {};
@@ -528,6 +534,7 @@
   function patientVideoBlockHtml(id, title, hintText) {
     var rec = readPatientVideo(id);
     var info = videoInfo[id] || {};
+    var canChange = canChangeVideo(id) && !apiWriting && !apiSubmitting;
     var uploaded = '';
     if (rec) {
       var src = rec.dataUrl || (videoInfo[id] && videoInfo[id].url) || '';
@@ -535,26 +542,68 @@
         (src ? '<video class="mmse-wx-media-video" controls preload="metadata" playsinline src="' + escapeHtml(src) + '"></video>' : '') +
         '<div class="mmse-wx-media-meta"><span class="mmse-wx-media-name">' + escapeHtml(rec.name || title) + '</span>' +
         '<span class="status done">已提交</span>' +
-        '<button type="button" class="link" data-action="video-clear" data-video-id="' + escapeHtml(id) + '">清除视频</button></div></div>';
+        (canChange ? '<button type="button" class="link" data-action="video-clear" data-video-id="' + escapeHtml(id) + '">清除视频</button>' : '') + '</div></div>';
     }
     return '<div class="mmse-media mmse-wx-media mes-video-block" id="video-' + safeVideoId(id) + '">' +
       '<span class="hint">' + escapeHtml(rec ? ('已提交视频，可重新上传或录制：' + title) : hintText) + '</span>' +
       uploaded +
-      '<div class="mmse-wx-picker">' +
+      (canChange ? '<div class="mmse-wx-picker">' +
       '<button type="button" class="mmse-wx-tile" data-action="upload-video" data-video-id="' + escapeHtml(id) + '">' +
       '<span class="mmse-wx-tile-icon">' + ALBUM_ICON + '</span><span class="mmse-wx-tile-label">相册</span><span class="mmse-wx-tile-sub">上传视频</span></button>' +
       '<button type="button" class="mmse-wx-tile" data-action="request-video-camera" data-video-id="' + escapeHtml(id) + '">' +
       '<span class="mmse-wx-tile-icon">' + CAMERA_ICON + '</span><span class="mmse-wx-tile-label">拍摄</span><span class="mmse-wx-tile-sub">录制视频</span></button>' +
-      '</div>' +
+      '</div>' : '') +
+      (canChange && info.file ? '<button type="button" class="link" data-action="retry-video" data-video-id="' + escapeHtml(id) + '">重试上传</button>' : '') +
       '<span class="hint" id="video-status-' + safeVideoId(id) + '">' + escapeHtml(info.status || '') + '</span>' +
-      '<input type="file" class="hidden-file" id="video-file-' + safeVideoId(id) + '" accept="video/*" data-video-file="' + escapeHtml(id) + '">' +
+      '<input type="file" class="hidden-file" id="video-file-' + safeVideoId(id) + '" accept="video/mp4,video/webm" data-video-file="' + escapeHtml(id) + '">' +
       '</div>';
+  }
+  function canChangeVideo(id) {
+    return !API || (state.editing && !!apiEditable[id]);
+  }
+  function saveVideoBinding(id, value) {
+    return API.patch('/scale-records/' + encodeURIComponent(API.recordId) + '/answers', {
+      expectedRevision: state.revision,
+      changes: [{ fieldId: id, occurrenceKey: 'default',
+        answerState: value ? 'ANSWERED' : 'UNANSWERED', value: value }]
+    }).then(function (result) {
+      state.fields[id].value = value || '';
+      state.savedFields[id].value = value || '';
+      apiAcceptDraft(result, state.savedFields);
+    });
+  }
+  function uploadPatientVideo(id, file, name) {
+    if (!canChangeVideo(id) || apiWriting || apiSubmitting) return;
+    var client = window.COMPLEX_ATTACHMENT;
+    var pending = { file: file, name: name, status: '正在上传视频…' };
+    videoInfo[id] = pending;
+    apiWriting = true;
+    render();
+    var previous = state.fields[id].value;
+    var uploaded;
+    client.upload(file, name).then(function (result) {
+      uploaded = result.attachmentId;
+      return saveVideoBinding(id, uploaded);
+    }).then(function () {
+      if (previous) client.discard(previous).catch(function () {});
+      videoInfo[id] = { status: '视频已上传并保存' };
+    }).catch(function (error) {
+      if (uploaded) client.discard(uploaded).catch(function () {});
+      pending.status = '视频未保存：' + client.failureText(error);
+    }).finally(function () {
+      apiWriting = false;
+      render();
+    });
   }
   function acceptVideoFile(id, file) {
     if (!PATIENT || !file) return;
     if (!/^video\//.test(file.type || '')) {
       videoInfo[id] = Object.assign({}, videoInfo[id] || {}, { status: '格式不符：请选择视频文件' });
       render();
+      return;
+    }
+    if (API) {
+      uploadPatientVideo(id, file, file.name);
       return;
     }
     var url = '';
@@ -577,6 +626,19 @@
     render();
   }
   function clearPatientVideo(id) {
+    if (API) {
+      if (!canChangeVideo(id) || apiWriting || apiSubmitting) return;
+      var previous = state.fields[id].value;
+      apiWriting = true;
+      saveVideoBinding(id, null).then(function () {
+        if (previous) window.COMPLEX_ATTACHMENT.discard(previous).catch(function () {});
+        videoInfo[id] = { status: '视频关联已清除' };
+      }).catch(apiFail).finally(function () {
+        apiWriting = false;
+        render();
+      });
+      return;
+    }
     var map = readPatientVideoMap();
     if (map[id]) { delete map[id]; writePatientVideoMap(map); }
     var live = videoInfo[id];
@@ -672,6 +734,11 @@
           url = URL.createObjectURL(blob);
         } catch (e) { url = ''; }
       }
+      if (API) {
+        finishVideoRecording('', '', blob);
+        if (url) URL.revokeObjectURL(url);
+        return;
+      }
       if (blob && typeof FileReader !== 'undefined') {
         try {
           var reader = new FileReader();
@@ -699,16 +766,18 @@
       else finishVideoRecording('', '');
     } catch (e) { finishVideoRecording('', ''); }
   }
-  function finishVideoRecording(url, dataUrl) {
+  function finishVideoRecording(url, dataUrl, blob) {
     if (!videoCapture) return;
     var id = videoCapture.id;
     var stream = videoCapture.stream;
     var recorder = videoCapture.mediaRecorder;
     videoCounter.n += 1;
     var name = 'mes-' + safeVideoId(id) + '-video-' + pad(videoCounter.n) + '.webm';
-    videoInfo[id] = { url: url, name: name, source: '拍摄录制', status: url ? '已录制并保存视频' : '已保存视频（示意：当前环境不支持录制）' };
-    persistPatientVideo(id, { name: name, source: '拍摄录制', dataUrl: dataUrl || '', savedAt: '2026-12-16' });
-    state.dirty = true;
+    if (!API) {
+      videoInfo[id] = { url: url, name: name, source: '拍摄录制', status: url ? '已录制并保存视频' : '已保存视频（示意：当前环境不支持录制）' };
+      persistPatientVideo(id, { name: name, source: '拍摄录制', dataUrl: dataUrl || '', savedAt: '2026-12-16' });
+      state.dirty = true;
+    }
     if (recorder && recorder.state !== 'inactive') {
       try { recorder.onstop = null; recorder.stop(); } catch (e) { /* ignore */ }
     }
@@ -717,6 +786,13 @@
     var dialog = ensureVideoDialog();
     try { if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open'); } catch (e) { /* ignore */ }
     dialog.innerHTML = '';
+    if (API) {
+      if (blob) {
+        uploadPatientVideo(id, blob, name.replace(/\.webm$/, /^video\/mp4/.test(blob.type) ? '.mp4' : '.webm'));
+        return;
+      }
+      videoInfo[id] = { status: '未录到视频，请重新拍摄' };
+    }
     render();
   }
   function patientVideoPlayerHtml(id, title) {
@@ -1398,6 +1474,13 @@
         setFieldFromApi(f, entry.fieldId, entry.value);
         f.unable = false;
       }
+    });
+    VIDEO_ITEMS.forEach(function (item) {
+      fields[item.id] = { value: '', value2: '', unable: false, emptyList: false };
+    });
+    (detail.answers || []).forEach(function (entry) {
+      if (VIDEO_ITEMS.some(function (item) { return item.id === entry.fieldId; })
+          && entry.answerState === 'ANSWERED') fields[entry.fieldId].value = entry.value;
     });
     state.fields = fields;
     state.savedFields = clone(fields);
@@ -2085,6 +2168,11 @@
       return;
     }
     if (action === 'request-video-camera') { openVideoCapture(btn.dataset.videoId); return; }
+    if (action === 'retry-video') {
+      var pending = videoInfo[btn.dataset.videoId];
+      if (pending && pending.file) uploadPatientVideo(btn.dataset.videoId, pending.file, pending.name);
+      return;
+    }
     if (action === 'video-clear') { clearPatientVideo(btn.dataset.videoId); return; }
     if (action === 'speak-sentence') {
       var res = D.SPEECH.tts(D.SENTENCE_READ);

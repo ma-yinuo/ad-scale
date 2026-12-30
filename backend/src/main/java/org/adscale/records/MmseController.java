@@ -8,6 +8,8 @@ import java.util.UUID;
 import jakarta.servlet.http.HttpServletRequest;
 import org.adscale.attachments.AttachmentStore;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.CacheControl;
@@ -113,26 +115,27 @@ class MmseController {
     }
 
     @GetMapping("/attachments/{attachmentId}/content")
-    ResponseEntity<byte[]> evidenceContent(Authentication actor, @PathVariable String attachmentId) {
+    ResponseEntity<Resource> evidenceContent(Authentication actor, @PathVariable String attachmentId) {
         var evidence = service.evidenceContent(actor, attachmentId);
         String extension = switch (evidence.mediaType()) {
             case "image/png" -> ".png";
             case "image/jpeg" -> ".jpg";
-            case "audio/webm" -> ".webm";
+            case "audio/webm", "video/webm" -> ".webm";
+            case "video/mp4" -> ".mp4";
             case "audio/ogg" -> ".ogg";
             case "audio/mp4" -> ".m4a";
             case "audio/wav" -> ".wav";
             case "audio/mpeg" -> ".mp3";
             default -> ".bin";
         };
-        var disposition = evidence.mediaType().startsWith("audio/")
+        var disposition = evidence.mediaType().startsWith("audio/") || evidence.mediaType().startsWith("video/")
                 ? ContentDisposition.inline() : ContentDisposition.attachment();
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(evidence.mediaType()))
                 .cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition
                         .filename(evidence.id() + extension).build().toString())
                 .header("X-Content-Type-Options", "nosniff")
-                .body(evidence.content());
+                .body(new ByteArrayResource(evidence.content()));
     }
 
     @PostMapping(path = RECORD + "/speech/transcribe", consumes = {"audio/*", "application/octet-stream"})
