@@ -1193,7 +1193,9 @@
     }
     renderTopbar();
     var acc = currentAccount();
-    var backHref = PATIENT_FINAL ? PATIENT_PORTAL_URL : WORKBENCH_URL;
+    var backHref = API
+      ? (PATIENT_FINAL ? '/patients' : '/scales')
+      : (PATIENT_FINAL ? PATIENT_PORTAL_URL : WORKBENCH_URL);
     var backLabel = PATIENT_FINAL ? '返回我的评估' : '返回医生工作台';
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
       (!PATIENT_FINAL && !API ? demoBarHtml(acc) : '');

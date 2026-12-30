@@ -864,7 +864,9 @@
       return;
     }
     var acc = account();
-    var backHref = PATIENT ? PATIENT_PORTAL_URL : WORKBENCH_URL;
+    var backHref = new URLSearchParams(window.location.search).get('recordId')
+      ? (PATIENT ? '/patients' : '/scales')
+      : (PATIENT ? PATIENT_PORTAL_URL : WORKBENCH_URL);
     var backLabel = PATIENT ? '返回我的评估' : '返回医生工作台';
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
       (!PATIENT && !API ? demoBarHtml(acc) : '');
