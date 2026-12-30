@@ -10,7 +10,7 @@ import {
   type ClinicVisit,
 } from '../../api/clinic'
 import { scaleRecordRoute } from '../../router/scaleRecordRoute'
-import { mmsePrototypeUrl } from '../../router/mmsePrototype'
+import { hasScalePrototype, scalePrototypeUrl } from '../../router/mmsePrototype'
 import PatientProfileForm from '../../components/PatientProfileForm.vue'
 import {
   patientPath,
@@ -499,10 +499,10 @@ onMounted(async () => {
                 <td>
                   <a
                     v-if="
-                      record.scaleCode === 'MMSE' &&
+                      hasScalePrototype(record.scaleCode) &&
                       assessmentScale(record.scaleCode)
                     "
-                    :href="mmsePrototypeUrl(record.status, { recordId: record.recordId, submissionId: record.latestSubmissionId, patientId, assessedAt: assessment.assessedAt }, { hospitalId: patient?.hospitalId, patientId, scaleCode: record.scaleCode })"
+                    :href="scalePrototypeUrl(record.status, { recordId: record.recordId, submissionId: record.latestSubmissionId, patientId, assessedAt: assessment.assessedAt }, { hospitalId: patient?.hospitalId, patientId, scaleCode: record.scaleCode })"
                     target="_blank"
                     rel="noopener"
                   >

@@ -1,0 +1,286 @@
+/* MoCA-B 表单与复核模板补充样式；外壳、按钮、面板、进度条等沿用 mmse-form.css 的设计系统。 */
+.moca-section { scroll-margin-top: 16px; }
+.moca-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.moca-section-head h2 { font-size: 18px; }
+.moca-section-head .moca-range { color: var(--muted); font-size: 13px; }
+.moca-instruction {
+  padding: 11px 14px; border-radius: 10px; background: #f2f6fd; border: 1px solid #dbe6f8;
+  color: #2c3f5f; font-size: 14px; line-height: 1.65;
+}
+.moca-instruction p + p { margin-top: 4px; }
+.moca-hint { color: var(--muted); font-size: 13px; }
+.moca-word-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.moca-word-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+}
+.moca-word-name { display: inline-flex; align-items: baseline; gap: 8px; font-weight: 650; }
+.moca-word-name .moca-no { color: var(--muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.moca-cat-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+  background: #eef3fb; color: #466080; font-size: 12px; font-weight: 500; white-space: nowrap;
+}
+.moca-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.moca-seg label {
+  position: relative; display: inline-flex; align-items: center; min-height: 34px; padding: 4px 11px;
+  border: 1px solid #cad6e8; border-radius: 999px; background: var(--paper);
+  color: #364a68; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.moca-seg label:hover { background: #f0f5ff; border-color: #adc1e6; }
+.moca-seg input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.moca-seg label:has(input:focus-visible) { outline: 3px solid #4274df; outline-offset: 3px; }
+.moca-seg label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+.moca-seg label.is-ok:has(input:checked) { background: #1f7a5c; border-color: #1f7a5c; }
+.moca-seg label.is-no:has(input:checked) { background: #a32935; border-color: #a32935; }
+.moca-seg label:has(input:disabled) { opacity: .55; cursor: default; pointer-events: none; }
+.moca-word-row.is-unable .moca-seg,
+.moca-word-row.is-unable .moca-unable { pointer-events: none; opacity: .5; }
+.moca-unable { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.moca-spoken { display: grid; gap: 6px; }
+.moca-spoken textarea { width: 100%; min-height: 74px; padding: 8px 11px; border: 1px solid #c9d5e7; border-radius: 8px; font: inherit; color: var(--ink); resize: vertical; }
+.moca-spoken textarea:disabled { background: var(--subtle); color: var(--muted); }
+.moca-spoken-label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.moca-answer-kind { color: #36517a; font-size: 12px; font-weight: 650; }
+.moca-score-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--subtle);
+}
+.moca-score-row label { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; font-size: 14px; }
+.moca-score-row input[type="number"] { width: 84px; min-height: 36px; padding: 4px 8px; text-align: center; }
+.moca-score-row input[type="number"]:disabled { background: #eef1f6; color: var(--muted); }
+.moca-helper { color: var(--muted); font-size: 13px; }
+.moca-helper strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.moca-cats { display: grid; gap: 10px; }
+.moca-cat { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.moca-cat h3 { font-size: 15px; }
+.moca-cat .moca-word-grid { gap: 6px; }
+.moca-cat .moca-word-row { background: var(--paper); }
+.moca-cue-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.moca-cue-chip { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px; background: #eaf2ff; color: #2c4f95; font-size: 13px; font-weight: 650; }
+.moca-rec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.moca-rec-col { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.moca-rec-col h3 { font-size: 14px; color: #3d506f; }
+.moca-rec-col .moca-word-row { padding: 6px 8px 6px 11px; }
+.moca-rec-note { color: var(--muted); font-size: 12px; }
+.moca-readonly-val {
+  display: inline-block; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--subtle); color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.moca-readonly-val.is-empty { color: var(--muted); }
+.moca-badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px;
+  font-size: 12px; font-weight: 650; white-space: nowrap;
+}
+.moca-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.moca-badge.ok { background: #e5f4ed; color: #1b594e; }
+.moca-badge.bad { background: var(--error-bg); color: var(--danger); }
+.moca-badge.empty { background: #eef1f6; color: var(--muted); }
+.moca-badge.unable { background: #fff0cd; color: #79521c; }
+.moca-summary-table td, .moca-summary-table th { white-space: normal; }
+.moca-summary-table .moca-score-cell { font-weight: 700; font-variant-numeric: tabular-nums; }
+.moca-norm-note { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.moca-total-list { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.moca-total-list div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.moca-total-list strong { font-variant-numeric: tabular-nums; }
+.moca-record-actions { justify-content: flex-end; padding-top: 4px; }
+.moca-final-submit { border-color: #b9cdf3; background: linear-gradient(105deg, #f8fbff, #eef4ff); }
+.moca-final-submit h2 { font-size: 18px; }
+.moca-final-submit .row { gap: 12px; }
+.moca-final-submit-btn { min-height: 46px; padding: 10px 26px; font-size: 16px; font-weight: 700; }
+.moca-final-submit.is-done { background: var(--paper); }
+.moca-row-invalid { background: #fff4f4; border-color: #e0a7ad; box-shadow: inset 4px 0 0 #c0392b; }
+.moca-word-row.moca-row-invalid { border-radius: 10px; }
+.moca-error-list { margin: 4px 0 0; padding-left: 22px; }
+.moca-error-list a { color: inherit; text-underline-offset: 3px; }
+.moca-readonly-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.moca-review-note { color: var(--muted); font-size: 13px; }
+.moca-opinion textarea {
+  width: 100%; min-height: 96px; padding: 8px 11px; border: 1px solid #c9d5e7;
+  border-radius: 8px; font: inherit; color: var(--ink); resize: vertical;
+}
+.moca-opinion textarea[aria-invalid="true"] { border-color: #bf5161; background: #fff9fa; }
+.moca-audit-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.moca-audit-list li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--subtle); font-size: 13px; }
+.moca-audit-list .code { font-size: 12px; }
+.moca-history-table th, .moca-history-table td { white-space: normal; }
+.moca-history-details summary { color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; }
+.moca-patient-tip {
+  padding: 12px 14px; border-radius: 10px; background: #f4f9f4; border: 1px solid #cfe3cf;
+  color: #21513f; font-size: 13px; line-height: 1.65;
+}
+.moca-patient-section .moca-instruction { background: #f7faff; border-color: #dbe6f8; }
+.moca-patient-section.is-submitted { background: #f7faf6; border-color: #cfe3cf; }
+body.patient-final .moca-word-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.patient-final .moca-rec-col .moca-word-row { padding: 8px 10px; }
+body.patient-final .moca-page-title { font-size: clamp(24px, 3.4vw, 32px); }
+.moca-readonly-mark { color: var(--muted); font-size: 13px; }
+.moca-word-row.is-readonly { background: var(--subtle); }
+/* 患者端语音输入：麦克风录音 + 语音转文字（STT 接口预留） */
+.moca-answer-line { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; }
+.moca-answer-line textarea { flex: 1 1 320px; min-width: 0; }
+.moca-answer-line .moca-voice-btn { flex: none; min-height: 42px; }
+.moca-voice-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 14px;
+  font-size: 13px; border-radius: 999px;
+}
+.moca-patient-voice { background: #f4f6fa; }
+.moca-patient-voice.is-empty { border-style: dashed; background: var(--subtle); }
+.moca-patient-voice.is-empty .moca-badge::before { background: #8a9bb4; }
+.moca-voice-btn.is-recording { background: var(--error-bg); border-color: #d78d95; color: var(--danger); }
+.moca-mic { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.moca-voice-btn.is-recording .moca-mic { animation: moca-mic-pulse 1s ease-in-out infinite; }
+@keyframes moca-mic-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.moca-voice-info {
+  display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--subtle);
+}
+.moca-voice-info.is-recording {
+  border-color: #d78d95; background: #fff5f5; color: var(--danger); font-size: 14px; font-weight: 600;
+  line-height: 1.65;
+}
+.moca-voice-info.is-recording .hint { font-weight: 400; color: #8a3333; }
+.moca-rec-dot {
+  display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%;
+  background: #c0392b; animation: moca-rec-blink 1s ease-in-out infinite;
+}
+@keyframes moca-rec-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.moca-voice-audio { width: min(100%, 420px); max-width: 100%; height: 36px; }
+.moca-voice-info .moca-badge { flex: none; }
+.moca-stt {
+  display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px;
+  background: #fff; border: 1px dashed #c9d2df;
+}
+.moca-stt .moca-answer-kind { margin: 0; }
+.moca-stt-text { min-height: 21px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 复核报告：模仿 mmse-review 的域名表格与维度快照弹窗 */
+.moca-report .mmse-domain-table td, .moca-report .mmse-domain-table th { white-space: normal; vertical-align: middle; }
+.moca-domain-round { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.moca-domain-round:last-child { border-bottom: 0; padding-bottom: 0; }
+.moca-domain-round h3 { font-size: 15px; }
+.moca-domain-round .moca-word-grid { gap: 6px; }
+.moca-report .mmse-check-row { border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) {
+  .moca-word-grid, .moca-rec-grid { grid-template-columns: 1fr; }
+  .moca-score-row { align-items: flex-start; }
+}
+
+/* MoCA-B 专属：图卡占位、动物/重叠物品示意、数字阵列、线索标签、规则提示 */
+.moca-figure-card {
+  display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line);
+  border-radius: 12px; background: linear-gradient(#fbfcff, #eef3fb);
+}
+.moca-figure-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; font-weight: 650; }
+.moca-figure-note { color: var(--muted); font-size: 12px; }
+.moca-animal-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.moca-animal-card {
+  display: grid; justify-items: center; gap: 4px; padding: 10px 8px;
+  border: 1px solid var(--line); border-radius: 12px; background: #fff;
+}
+.moca-animal-emoji { font-size: 40px; line-height: 1.1; }
+.moca-animal-card .moca-figure-note { text-align: center; }
+.moca-clutter {
+  position: relative; display: grid; grid-template-columns: repeat(5, 1fr);
+  align-items: center; justify-items: center; min-height: 150px; padding: 10px;
+  border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden;
+}
+.moca-clutter span { font-size: 38px; opacity: .82; line-height: 1; display: inline-block; }
+.moca-clutter span:nth-child(3n) { transform: translate(-10px, 8px) rotate(14deg); }
+.moca-clutter span:nth-child(3n+1) { transform: translate(8px, -6px) rotate(-12deg); }
+.moca-clutter span:nth-child(4n) { transform: translate(4px, 10px) rotate(22deg) scale(.92); }
+.moca-trail {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px;
+  border: 1px solid var(--line); border-radius: 12px; background: #fff;
+}
+.moca-trail-node {
+  display: inline-grid; place-items: center; min-width: 40px; min-height: 40px; padding: 4px 8px;
+  border: 1.5px solid #3a5175; border-radius: 8px; background: #f7faff; font-weight: 700;
+}
+.moca-trail-arrow { color: var(--muted); }
+.moca-trail-dots { display: inline-grid; grid-template-columns: repeat(2, 9px); gap: 3px; justify-content: center; }
+.moca-trail-dots i { width: 8px; height: 8px; border-radius: 50%; background: #3a5175; display: inline-block; }
+.moca-trail-note { flex: 1 1 100%; color: var(--muted); font-size: 12px; }
+.moca-digit-row { display: flex; flex-wrap: wrap; gap: 5px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); }
+.moca-digit-row.is-white { background: #fff; }
+.moca-digit-row.is-black { background: #1c2433; }
+.moca-digit {
+  display: inline-grid; place-items: center; width: 28px; height: 28px;
+  border: 1.5px solid #3a5175; font-weight: 700; font-size: 14px;
+}
+.moca-digit.is-circle { border-radius: 50%; }
+.moca-digit.is-square { border-radius: 3px; }
+.moca-digit.is-triangle { clip-path: polygon(50% 4%, 96% 94%, 4% 94%); border: 0; padding-top: 6px; }
+.moca-digit-row.is-black .moca-digit { background: #1c2433; color: #fff; border-color: #fff; }
+.moca-digit-row.is-black .moca-digit.is-triangle { background: #1c2433; }
+.moca-digit-row.is-black .moca-digit.is-circle { background: #fff; color: #111; }
+.moca-digit-row.is-black .moca-digit.is-square { background: #fff; color: #111; }
+.moca-cue-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.moca-cue-list .moca-cue-chip { background: #eef3fb; color: #3d506f; }
+.moca-choice-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.moca-choice-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; font-weight: 600; color: #364a68; }
+.moca-slot-toggle { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.moca-slot-toggle label {
+  position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 4px 14px;
+  border: 1px solid #cad6e8; border-radius: 999px; font-weight: 650; cursor: pointer; background: var(--paper);
+}
+.moca-slot-toggle input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.moca-slot-toggle label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+.moca-slot-toggle label:has(input:disabled) { opacity: .55; cursor: default; pointer-events: none; }
+.moca-sum-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.moca-sum-card { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--subtle); display: grid; gap: 3px; }
+.moca-sum-card strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .moca-animal-grid { grid-template-columns: repeat(2, 1fr); } .moca-clutter span { font-size: 30px; } }
+
+
+/* MoCA-B 模板图片（来自 MoCA 模板 p1）与执行功能连线交互 */
+.moca-animal-img { display: block; width: 100%; max-width: 190px; height: 120px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
+.moca-figure-img { display: block; width: min(100%, 520px); height: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 6px; }
+.moca-attn-stack { display: grid; gap: 8px; }
+.moca-attn-img { display: block; width: 100%; max-width: 760px; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 4px; }
+.moca-trail-wrap { padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: auto; }
+.moca-trail-svg { display: block; width: 100%; min-width: 560px; height: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.moca-trail-box { pointer-events: none; }
+.moca-trail-node text { pointer-events: none; user-select: none; }
+.moca-trail-handle { cursor: crosshair; transition: fill .12s, stroke .12s; }
+.moca-trail-handle:hover { fill: #dbe7fb; stroke: #1e47ab; }
+.moca-trail-edge { stroke: #2559ce; stroke-width: 3; stroke-linecap: round; fill: none; }
+.moca-trail-edge.is-interactive { cursor: pointer; }
+.moca-trail-edge.is-interactive:hover { stroke: #c0392b; stroke-width: 4; }
+.moca-trail-preview { stroke: #2559ce; stroke-width: 2.5; stroke-dasharray: 6 5; pointer-events: none; }
+.moca-trail-actions { gap: 8px 12px; }
+.moca-trail-actions .hint { flex: 1 1 280px; }
+
+
+/* MoCA-B 患者端多模态：医生录音、1 分钟计时器、多选提示选择题、分节录音 */
+.moca-doctor-audio { min-height: 42px; padding: 8px 18px; }
+.moca-doctor-audio.is-played { opacity: .62; }
+.moca-timer-card { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.moca-timer-display { font-size: 42px; font-weight: 760; line-height: 1.2; letter-spacing: .04em; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink); }
+.moca-timer-progress { height: 10px; }
+.moca-mcq-list { display: grid; gap: 10px; }
+.moca-mcq-q { margin: 0; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.moca-mcq-q legend { padding: 0; font-weight: 650; font-size: 14px; }
+.moca-mcq-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.moca-mcq-options label {
+  position: relative; display: inline-flex; align-items: center; min-height: 38px; padding: 5px 18px;
+  border: 1px solid #cad6e8; border-radius: 999px; font-weight: 650; cursor: pointer; background: var(--paper);
+}
+.moca-mcq-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.moca-mcq-options label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+.moca-mcq-options label:has(input:disabled) { opacity: .55; cursor: default; pointer-events: none; }
+.moca-voice-block { display: grid; gap: 6px; padding: 10px 12px; border: 1px dashed #c9d2df; border-radius: 10px; background: var(--subtle); }
+
+
+/* MoCA-B 延迟多选提示：静态显示患者选择题答案 + 判断正误 */
+.moca-mcq-question { margin: 0 0 6px; font-size: 14px; font-weight: 650; }
+.moca-mcq-options.is-static { margin-top: 4px; }
+.moca-mcq-option {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 14px;
+  border: 1px solid #cad6e8; border-radius: 999px; background: var(--paper);
+  font-size: 13px; font-weight: 600; color: #364a68;
+}
+.moca-mcq-option.is-selected { background: var(--tint); border-color: #8ba9eb; color: #254985; }
+.moca-mcq-option em { font-style: normal; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: #fff; }
+.moca-mcq-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.moca-mcq-verdict .moca-word-row { flex: 1 1 100%; }
+.moca-mcq-static { display: grid; gap: 6px; }

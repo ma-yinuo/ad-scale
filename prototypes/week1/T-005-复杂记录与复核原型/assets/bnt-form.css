@@ -1,0 +1,82 @@
+/* BNT 三端原型补充样式（在 mmse-form.css 之后加载）。
+   三端页面与仓库已提交的 MMSE 原型共用同一套 mmse-form.css 外壳、侧栏顶栏、面板与控件样式；
+   本文件只放 BNT 特有的少量补充：提示记录表格、总分输入宽度、复核明细条目。 */
+.bnt-records td, .bnt-records th { white-space: normal; vertical-align: top; }
+.bnt-records th { padding: 8px 10px; }
+.bnt-records td { padding: 6px 8px; }
+.bnt-records input[type="text"],
+.bnt-records select { min-height: 34px; padding: 4px 8px; font-size: 13px; width: 100%; }
+.bnt-records .bnt-cue-no { width: 34px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bnt-records .bnt-cue-type { width: 92px; }
+.bnt-records .bnt-cue-text { min-width: 130px; }
+.bnt-records .bnt-cue-answer { min-width: 130px; }
+.bnt-records .link { white-space: nowrap; font-size: 13px; }
+.bnt-records-actions { margin-top: 8px; }
+
+/* 患者端语音输入（与 MMSE 患者版同一套 .mmse-voice-btn / .mmse-wx-voice / .mmse-stt）
+   提示后作答表格内收紧按钮与识别区尺寸 */
+.bnt-records .mmse-answer-line { gap: 6px; flex-wrap: nowrap; }
+.bnt-records .bnt-cue-answer { min-width: 110px; }
+.bnt-records .mmse-wx-voice-btn { min-height: 34px; padding: 3px 10px; font-size: 12px; flex: none; }
+.bnt-records .mmse-voice-info { margin-top: 6px; padding: 6px 8px; }
+.bnt-records .mmse-stt { padding: 6px 8px; }
+.bnt-records .mmse-wx-voice-audio { width: 100%; height: 32px; }
+
+.mmse-answer-line input[data-role="total"] { flex: 0 1 180px; max-width: 180px; }
+.bnt-inline-option-hint { color: var(--muted); font-size: 12px; }
+
+/* 命名图卡：SRC-02（2.量表模板.pdf）第 1–30 页裁出的线稿图（去外侧页码） */
+.bnt-card-frame { justify-items: center; gap: 6px; }
+.bnt-card-img {
+  display: block; width: auto; height: auto; max-width: 100%; max-height: 280px;
+  border-radius: 6px; background: #fff; filter: contrast(1.08) brightness(1.02);
+}
+.bnt-card-thumb { max-height: 200px; border: 1px solid var(--line); border-radius: 8px; }
+
+.bnt-review-table td { white-space: normal; vertical-align: top; }
+.bnt-review-table .bnt-col-name { min-width: 92px; }
+.bnt-review-table .bnt-col-answer { min-width: 96px; }
+.bnt-review-table .bnt-col-agree { min-width: 112px; }
+.bnt-review-table input[data-disagree] { min-width: 140px; min-height: 34px; padding: 4px 8px; font-size: 13px; }
+
+.review-item {
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
+  background: var(--paper);
+}
+.review-item > summary {
+  cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  font-weight: 650;
+}
+.review-item[open] > summary { margin-bottom: 8px; }
+.review-item .review-body { display: grid; gap: 6px; }
+.review-item .review-kv { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 10px; font-size: 13px; }
+.review-item .review-kv dt { color: var(--muted); }
+.review-item .review-kv dd { margin: 0; overflow-wrap: anywhere; }
+
+.bnt-signature-text {
+  display: grid; place-items: center; width: min(420px, 100%); min-height: 78px;
+  border: 1px dashed #c9d2df; border-radius: 10px; background: #fff;
+  color: var(--ink); font-size: 18px; font-weight: 700; letter-spacing: .08em;
+}
+
+@media (max-width: 760px) {
+  .review-item .review-kv { grid-template-columns: 1fr; }
+}
+
+/* 进度侧栏 / 底部操作栏不吸顶、不吸底，避免遮挡题目与表格；窄屏时进度栏排在表单之后 */
+.aside { position: static; top: auto; }
+.form-actions { position: static; bottom: auto; }
+.mmse-preview pre { max-height: 180px; }
+@media (max-width: 760px) {
+  .workspace { grid-template-columns: 1fr; }
+  .aside { grid-row: auto; }
+}
+
+/* 提示两层逐层推进：第 1 层原表提示词 / 第 2 层深入提示词 */
+.bnt-cue-tier {
+  padding: 8px 10px; border-left: 3px solid #b9cdf3; border-radius: 8px;
+  background: var(--subtle); margin-top: 6px;
+}
+.bnt-cue-tier .mmse-stimulus { margin: 0 0 6px; }
+.bnt-cue-tier-line { margin-top: 10px; }
+.bnt-cue-word { font-weight: 650; }

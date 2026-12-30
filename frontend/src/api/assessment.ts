@@ -247,6 +247,29 @@ export const complexScaleForms: ComplexScaleForm[] = [
       },
     ],
   },
+  {
+    code: 'ADAS-Cog',
+    label: 'ADAS-Cog',
+    version: '1',
+    sections: [{ title: '结果', fieldIds: ['adas.total'] }],
+  },
+  {
+    code: 'STT',
+    label: 'STT',
+    version: '1',
+    sections: [
+      {
+        title: '正式施测用时',
+        fieldIds: ['stt.a.test.elapsed_seconds', 'stt.b.test.elapsed_seconds'],
+      },
+    ],
+  },
+  {
+    code: 'LOGICAL-MEMORY',
+    label: 'LOGICAL-MEMORY',
+    version: '1',
+    sections: [{ title: '结果', fieldIds: ['logical_memory.reported_score'] }],
+  },
 ]
 
 export const complexScaleForm = (code: string) =>

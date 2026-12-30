@@ -63,6 +63,144 @@
       <p class="small muted">同一设计语言的复核页：只读展示提交快照 30 项原答／观察与内联评分徽标、总分 26/30 与正确／错误统计；展示医生端保存的患者语音、原始语音转文字内容（Agents 文字简化接口预留）、动作视频与临摹图片；获 REVIEW 的医生通过或带原因退回（空白 422），退回后修订保持 RETURNED、重新提交生成 sub-02 新快照，重复复核 409，无 REVIEW 403，家属 404。</p>
       <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
     </a>
+    <a class="nav-card" href="avlt-form-patient.html">
+      <h3>⑦ AVLT 听觉词汇学习测验 · 患者端 →</h3>
+      <p class="small muted">与 MMSE 患者版同一设计语言：N1–N5 多轮回忆（可朗读 12 个目标词、实际复述文字／语音输入）、N6 分类线索回忆、N7 24 词再认（是／否判断）。只记录患者回答，不显示评分与词标记；支持暂存与提交给医生。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="avlt-form-scored.html">
+      <h3>⑧ AVLT 评分端（scored） →</h3>
+      <p class="small muted">多轮词标记矩阵（N1–N5 每轮 12 词：回忆正确／未正确回忆）、N6 三分类各 4 词、N7 再认 24 词（是／否，标 R 的目标词）与 H3 表头得分；正确数为人工评分（按标记填入参考值、不自动回填），含进度、接口预览、暂存与提交复核。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="avlt-review.html">
+      <h3>⑨ AVLT 复核端（review） →</h3>
+      <p class="small muted">只读展示提交快照：各轮评分汇总（不生成单一 AVLT 分，附手册 -1.0SD 节点）、12 词多轮标记、分类线索、24 词再认判准与正确／错误徽标、提交历史与审计；获 REVIEW 的医生通过或带原因退回（空白 422），重复复核 409，无 REVIEW 403，家属 404。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
+    <a class="nav-card" href="bnt-form-patient.html">
+      <h3>⑩ BNT 波士顿命名测验 · 患者端 →</h3>
+      <p class="small muted">与 MMSE 患者版同一设计语言：30 题命名图卡（SRC-02 裁剪线稿，不显示目标名称）、首次命名、提示逐层推进（是否需要提示 1 → 第 1 层原表提示词 → 是否需要提示 2 → 第 2 层 AI 深入提示词；不可增删提示记录）、选择辨认（是否需要 → 原顺序三选项含原标）、填空旁 MMSE 同款语音输入（STT 预留）；患者作答写入存储供评分端只读读取。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="bnt-form-scored.html">
+      <h3>⑪ BNT 评分端（scored） →</h3>
+      <p class="small muted">从患者端读取首次命名 / 提示作答 / 选择辨认（只读，评分端不可再次填写）；医生仅填按阶段人工判定（√ 答对 / X 答错；阶段随首次命名、各层提示后作答、选择辨认生成）与 BNT 人工总分；含进度、接口预览、暂存草稿与提交复核。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="bnt-review.html">
+      <h3>⑫ BNT 复核端（review） →</h3>
+      <p class="small muted">按 mmse-review 七节复核报告：提交快照 30 题只读明细（题图缩略图、首次命名、两层提示词与作答、选择辨认所选答案、按阶段人工判定）与总分；评分结果表显示「所选答案」；含提交快照用途说明；通过前完成清单，退回弹窗去空白后必填（空白 422），重复复核 409，无 REVIEW 403，家属 404。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
+      <a class="nav-card" href="moca-form-patient.html">
+      <h3>⑬ MoCA-B 蒙特利尔认知评估基础量表 · 患者端 →</h3>
+      <p class="small muted">与 AVLT 患者端同一设计语言：执行连线说明、即刻回忆两遍（文字／麦克风录音＋语音转文字）、动物命名（图卡示意）、定向、抽象、水果流畅性、计算、延迟回忆三阶段（自由／分类提示／多选提示）、视知觉（重叠物品卡）与注意朗读说明；只采集受试者作答，不显示评定者判定与评分。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="moca-form-scored.html">
+      <h3>⑭ MoCA-B 评分端（scored） →</h3>
+      <p class="small muted">按 H15 原表记录：计时、执行连线观察与得分、即刻回忆两遍（不计分）、流畅性 N 与得分、定向 6 项、计算 ①②③④ 付款方式、抽象练习与三组类别、延迟回忆三阶段（仅自由回忆计分）、视知觉 10 件重叠物品、命名 4 种动物、注意白底／黑底数字阵列；每项原答邻接「患者原录音」与记录，人工评分与参考值填入，总分（/30）置于最后。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="moca-review.html">
+      <h3>⑮ MoCA-B 复核端（review） →</h3>
+      <p class="small muted">与 MMSE／AVLT 复核同一设计语言：患者基本信息、量表评分结果（11 个项目得分、是否同意与问题是什么，点击项目查看提交快照）、评分复核情况、认知能力分析、综合复核意见、后续建议、复核人员签字、提交历史、审计轨迹与复核结论（通过前完成清单；退回弹窗原因必填，空白 422；无 REVIEW 403；重复复核 409）。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
+    <a class="nav-card" href="vft-form-patient.html">
+      <h3>⑯ VFT 词语流畅性测试 · 患者端（仿 MoCA 六、词语流畅性：1 分钟计时 + 语音录入） →</h3>
+      <p class="small muted">完整对齐 <code>moca-form-patient.html</code> 六、词语流畅性的格式：区块头「词语流畅性（动物）」+ 指导语 + 1 分钟计时器 + 语音录入，不设填空、不划分时段。点击「语音输入」开始录音并自动计时 1 分钟；停止录音则计时暂停，重新录音重置为 01:00；时间到自动停止录音。语音转文字为 STT 接口预留（当前示例转写），患者原录音与转写同步给医生端；不显示评分。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="vft-form-scored.html">
+      <h3>⑰ VFT 评分端（scored，仿 MoCA 词语流畅性） →</h3>
+      <p class="small muted">对齐 <code>moca-form-scored.html</code> 词语流畅性的格式：患者原录音 + 语音转写 + 指导语 + 说明 + <code>vft.total_score</code> 人工总分（INTEGER 0–500，按原表记录、不自动合计，重复词与类别边缘项由评定者核定 MAT-T010-02）；不设填空与时段划分，附录音转写参考词数与教育分层参考节点（初中 12／高中 13／大学 14，-1.0SD）、接口预览、暂存草稿、提交复核与 403／404 权限演示。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="vft-review.html">
+      <h3>⑱ VFT 复核端（review） →</h3>
+      <p class="small muted">与 AVLT／MoCA 复核同一设计语言的复核报告：患者基本信息、量表评分结果（「词语流畅性（动物）· 人工总分」一项，是否同意与问题是什么，点击项目查看提交快照——只显示患者一整段录音与整段录音转文字、人工总分与参考节点，不按词拆分、不分时段）、评分复核情况、认知能力分析、综合复核意见、后续建议、复核人员签字、提交历史、审计轨迹与复核结论（通过前完成清单；退回弹窗原因必填，空白 422；无 REVIEW 403；重复复核 409）。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
+
+    <a class="nav-card" href="lm-form-patient.html">
+      <h3>⑲ LOGICAL-MEMORY 逻辑记忆测试 · 患者端 →</h3>
+      <p class="small muted">即时回忆与延时回忆（30 分钟后）两节；不显示故事正文，提供「播放医生朗读故事（仅朗读一遍）」医生录音按钮；两节均以填空 + 患者语音录音（音频回放、语音转文字示例转写）采集实际复述；只采集受试者作答，不显示评分。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="lm-form-scored.html">
+      <h3>⑳ LOGICAL-MEMORY 评分端（scored） →</h3>
+      <p class="small muted">故事正文与施测说明；即时/延时实际复述（患者原录音与转写）、25 个故事单元 0/1 人工评分（附原表评分原则，可合计）、8 个主题单元人工记录、故事/主题小计；页末为逻辑记忆正式得分（取延时故事单元 /25）与受教育年限节点。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="lm-review.html">
+      <h3>㉑ LOGICAL-MEMORY 复核端（review） →</h3>
+      <p class="small muted">仿 mmse-review 复核报告：患者基本信息（受教育年限节点）、故事与施测说明、量表评分结果（即时/延时故事单元、即时/延时主题单元、正式得分，逐项同意与问题，点击查看 25 项故事单元、8 项主题单元、实际复述与患者原录音）、评分复核情况、认知能力分析、综合复核意见、后续建议、复核人员签字、提交历史、审计轨迹与复核结论（通过前完成清单，退回空白 422，无 REVIEW 403，重复复核 409）。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
+
+    <a class="nav-card" href="stt-form-patient.html">
+      <h3>㉒ STT 形状连线测试 · 患者端（四阶段交互连线 + 自动计时） →</h3>
+      <p class="small muted">H6 形状连线测试（shape trailing test，STT；字段前缀 stt.*，资源 stt-v1.json）：依次完成 STT-A 练习（8 题）→ STT-A 正式测验（25 题）→ STT-B 练习（15 图形，含干扰项）→ STT-B 正式测验（49 图形，含干扰项）共 4 个阶段；连线交互仿 MoCA 患者端执行连线——不设「开始」按钮，直接在图板上点击数字连线，<b>首次点击（开始连接）即自动开始计时</b>（STT-A 按数字顺序；STT-B 按数字顺序且正方形／圆形交替），点错即时提示并计错误提示次数，可勾选「我无法完成本阶段」；只记录施测过程（用时、错误提示、连线路径），不显示评分，提交后同步到评分端。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="stt-form-scored.html">
+      <h3>㉓ STT 评分端（scored） →</h3>
+      <p class="small muted">10 个评定者字段（全部 requiresAssess、allowUnable、不计分）：四阶段耗时（INTEGER 0–86400，秒）、STT-B 练习与正式测验提示次数（INTEGER 0–999，无提示 0 次与未施测分开）、四阶段施测观察（TEXT，去空白非空 ≤2000 字符）；每个阶段直接显示「患者端施测结果」（大号患者端计时 + 错误提示 + 已连接数）与连线后的题图（患者连线叠加显示），耗时／提示次数／施测观察字段留给医生对照评定记录；另有年龄分层 -1.0SD 节点对照（50–59／60–69／70–79 岁：STT-A 70／80／100 秒，STT-B 180／200／240 秒；异常值 ≥ 节点）、接口预览、暂存草稿、提交复核与 403／404 权限演示。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="stt-review.html">
+      <h3>㉔ STT 复核端（review） →</h3>
+      <p class="small muted">与 MMSE／VFT 复核同一设计语言的复核报告：患者基本信息、量表评分结果（STT-A／STT-B 正式耗时与年龄分层节点对照、10 个字段记录，是否同意与问题是什么，点击项目查看提交快照的题图与患者端施测记录）、评分复核情况、认知能力分析、综合复核意见、后续建议、复核人员签字、提交历史、审计轨迹与复核结论（通过前完成清单；退回弹窗原因必填，空白 422；无 REVIEW 403；重复复核 409）。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
+    <a class="nav-card" href="mes-form-patient.html">
+      <h3>㉕ MES 记忆与执行功能量表 · 患者端 →</h3>
+      <p class="small muted">按 SRC-01 p23–24 H8：一、学习与回忆（N1–N3 首次/第二次/第三次学习，朗读句子 TTS 接口预留且不显示句面；N4 短延迟、N5 长延迟回忆）；二、厨房物品流畅性（30 秒计时器，点击「语音输入」自动计时、重新录音重置，STT 接口预留）；三、拍指（矛盾刺激、敲-不敲）与四、手指结构为医生施测只读说明；只采集受试者口头作答（5 轮实际复述 + 厨房物品词语），患者语音与转写同步评分端，不显示评分。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="mes-form-scored.html">
+      <h3>㉖ MES 评分端（scored） →</h3>
+      <p class="small muted">按 H8 原表逐项记录 148 字段：N1–N3 学习（10 个方括号要点 0/1、回合得分、实际复述）；厨房物品流畅性（30 秒按序文本列表 + 得分，按词数填入参考分；含空列表 [] 勾选）；拍指（1）矛盾刺激与（2）敲-不敲（原文 15 拍序列、主试敲击／应答参考／受试者敲击／是否错误，耗时，按应答填入参考判定、按错误数填入参考分 10−错误数）；N4 短延迟与 N5 长延迟回忆；手指结构（5 动作×左右手各次观察 RECORDS 与 2/1/0 评分，MAT-018 左右手／两次尝试／无法完成独立保存，按 10 项评分填入参考分）；MES 总分 0–100（按 9 部分填入参考总分，界值 75 分）；显示患者原录音与转写；参考值仅界面辅助、人工可改、缺项留空不自动补 0；暂存草稿、提交复核，staff_mmse 只读 403、li 404。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="mes-review.html">
+      <h3>㉗ MES 复核端（review） →</h3>
+      <p class="small muted">仿 mmse-review 复核报告：患者基本信息（界值 75 分）；量表评分结果（学习回忆 N1–N3、短延迟 N4、长延迟 N5、厨房物品流畅性、拍指两项、手指结构、MES 总分 8 项，是否同意与问题是什么，点击项目查看提交快照的要点评分／拍指 15 拍应答与判定／左右手观察与患者原录音）；评分复核情况；认知能力分析（记忆／执行／语言流畅性／手指结构）；综合复核意见；后续建议；复核人员签字；提交历史；审计轨迹与复核结论（通过前完成清单；退回弹窗原因必填，空白 422；无 REVIEW 403；重复复核 409）。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
+    <a class="nav-card" href="cdr-form-patient.html">
+      <h3>㉕ CDR 临床痴呆评定量表 · 患者端（知情者 + 受试者访谈记录） →</h3>
+      <p class="small muted">两类问题都在本页并明确区分：<b>第一部分 知情者访谈（家属／照护者）</b>——原表第 1–4 页 6 段（记忆 1–15、定向 1–8、判断与解决问题 1–6、社会活动 1–12、家务与爱好 1a–5、个人生活自理 4×0–3）逐题作答，自动汇总为 6 段知情者访谈记录（≤1000，可人工修改）；<b>第二部分 受试者访谈（受试者本人）</b>——记忆、定向 8 题、判断和解决问题 9 题，只记录受试者原始回答（原话），不显示编码与评分；提交后同步评分端（不改写记录状态）。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="cdr-form-scored.html">
+      <h3>㉖ CDR 评分端（scored，只做判定） →</h3>
+      <p class="small muted">一、知情者访谈记录（6 段只读，作为病情判断依据）；二、受试者访谈判定（逐题对照患者端「受试者回答」判断是否正确并选择编码：定向/计算 正确/不正确、相似性/区别/判断 0/1/2、自知力 1/2/3、河流仅 0/2；第 3 题按 trial-1/2/3 勾选正确成分，零项正确 ANSWERED []）；三、六域评分（0/0.5/1/2/3，附 p8 记分表与知情者访谈记录参考，requiresAssess）；四、CDR 整体评分（附 p7 五条原则，人工判定）；五、CDR-SB（六域和 0–18 步长 0.5，DERIVED 只读）；zhang／staff_mmse（无 ASSESS：受审判定可填、六域只读、绕过 403）／li 404；暂存草稿、提交复核。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="cdr-review.html">
+      <h3>㉗ CDR 复核端（review） →</h3>
+      <p class="small muted">仿 mmse-review 复核报告：患者基本信息；量表评分结果（六域评分、CDR 整体评分、CDR-SB 共 8 项，是否同意与问题是什么，点击项目查看提交快照的知情者访谈记录、受试者访谈判定与患者端原始回答、整体评分原则、六域得分）；评分复核情况；认知能力分析；综合复核意见；后续建议；复核人员签字；提交历史；审计轨迹与复核结论（通过前完成清单；退回弹窗原因必填，空白 422；无 REVIEW 403；重复复核 409）。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
+
+    <a class="nav-card" href="adas-form-patient.html">
+      <h3>㉘ ADAS-Cog 阿尔茨海默病评价量表－认知分表（第 1 套） · 患者端 →</h3>
+      <p class="small muted">按 SRC-06《6.ADAS-cog.pdf》第 1–5 页（原量表第 13–17 页）：只采集受试者可作答的逐词「是／否」——第 1 项单词回忆 3 试×10 词（每试词序不同）、第 7 项单词辨认 3 试×24 词（12 目标词 + 12 干扰词）；「朗读本试单词」TTS 接口预留；第 2–6、8–12 项为医生施测只读说明；不显示评分与总分，暂存与提交给医生。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-008</span></p>
+    </a>
+    <a class="nav-card" href="adas-form-scored.html">
+      <h3>㉙ ADAS-Cog 评分端（scored） →</h3>
+      <p class="small muted">按原表逐项记录 20 个定义字段（occurrence 展开 88 项）：第 1 项 3 试×10 词 是/否 + 未能回忆单词数 + 单词回忆得分；第 2 项 17 项命名对/错（0–5 映射）；第 3 项 5 步指令；第 4 项 4 幅结构图（SVG，未作图等记 5 分）；第 5 项 5 步意向性练习；第 6 项 8 问定向；第 7 项 3 试×24 词 是/否（目标词 12 项/试入接口，干扰词仅本地记录）+ 错误目标单词数 + 单词辨认得分；第 8–12 项 0–5 选项；派生三轮对照均值、ADAS-Cog 总分（0–75，两位小数）与对照总分；页末研究者签名与评估日期；配置无 allowUnable（不提供无法完成态）、NUMBER 最多 6 位小数、/configuration 88 项只读/适用性校验；参考值按钮仅界面辅助、人工可改、缺项留空；暂存草稿、提交复核，staff_mmse 只读 403、li 404。</p>
+      <p class="small"><span class="req">REQ-005</span> <span class="req">REQ-007</span> <span class="req">REQ-008</span> <span class="req">REQ-009</span></p>
+    </a>
+    <a class="nav-card" href="adas-review.html">
+      <h3>㉚ ADAS-Cog 复核端（review） →</h3>
+      <p class="small muted">仿 mmse-review 复核报告：患者基本信息（原表表头、0–75 总分说明）；量表评分结果（第 1–12 项分项得分与 ADAS-Cog 总分 17.66／对照总分 17.67，是否同意与问题是什么，点击项目查看提交快照的逐词是否、轮次错误数、第 2–6 项逐项对/错与参考图形、第 8–12 项所选选项）；评分复核情况；认知能力分析（记忆／语言／执行与结构／定向／注意）；综合复核意见；后续建议；复核人员签字；提交历史；审计轨迹与复核结论（通过前完成清单；退回弹窗原因必填，空白 422；无 REVIEW 403；重复复核 409）。</p>
+      <p class="small"><span class="req">REQ-009</span> <span class="req">REQ-002</span></p>
+    </a>
   </div>
 
   <div class="card">
@@ -78,6 +216,9 @@
         <tr><td>退回原因去除首尾空白后必填；重复复核 <code>409</code>；过期 <code>expectedRevision</code> <code>409 REVISION_CONFLICT</code></td><td><a href="review.html">review.html</a>；<a href="complex-record.html">complex-record.html</a> 过期修订号演示</td></tr>
         <tr><td>附件按目标记录归属授权，一期家属无附件权限；不可见 404、可见无权 403（T-012 §2）</td><td><a href="attachment.html">attachment.html</a></td></tr>
         <tr><td>多轮/矩阵按 <code>fieldId + occurrenceKey</code> 定位；CDR 第 3 题 <code>trial-1/2/3</code>、第 10 题 <code>default</code>；零项正确 <code>ANSWERED</code>／<code>[]</code></td><td><a href="complex-record.html">complex-record.html</a> AVLT 矩阵说明</td></tr>
+        <tr><td>量表字段按绑定配置校验：BNT 121 字段含 <code>judgement</code>（RECORDS）与 <code>bnt.total_score</code>（INTEGER），当前配置均非 SCORE 型统一走 <code>changes</code>；60 项 <code>when</code> 条件由患者端「是否需要提示 1/2」「是否需要选择辨认」预演（<code>NOT_APPLICABLE</code> 旧值退出有效数据与载荷）</td><td><a href="bnt-form-scored.html">bnt-form-scored.html</a> 接口数据预览；<a href="bnt-form-patient.html">bnt-form-patient.html</a> 提示逐层推进</td></tr>
+        <tr><td>记录详情不含 <code>submissionId</code>：提交后取 <code>POST /submissions</code> 响应；复核端缺省按 <code>GET /api/patients/{patientId}/assessments</code> 的 <code>items[].records[].latestSubmissionId</code> 定位当前快照；<code>RETURNED</code> 读取 <code>returnReview {reason, reviewedBy}</code></td><td><a href="bnt-review.html">bnt-review.html</a> 提交快照用途说明；<a href="bnt-form-scored.html">bnt-form-scored.html</a> 退回横幅</td></tr>
+        <tr><td>CDR 双分值：六域评分与 CDR 整体评分保留人工判定（MAT-T011-02），CDR-SB 由服务端按六域得分求和（DERIVED，<code>scores</code> 回读）；患者端记录知情者 6 段 TEXT 与受试者原始回答，评分端判定 <code>cdr.subj.*</code>（EDIT）与六域/整体（requiresAssess）</td><td><a href="cdr-form-patient.html">cdr-form-patient.html</a>／<a href="cdr-form-scored.html">cdr-form-scored.html</a>／<a href="cdr-review.html">cdr-review.html</a></td></tr>
       </tbody>
     </table>
     <p class="small muted">用例与虚构数据见 <a href="../../../tests/cases/week1-acceptance-cases.csv">week1-acceptance-cases.csv</a>（UC-03、UC-12、UC-21、UC-33）与 <a href="../../../tests/fixtures/two-hospital-dataset.md">two-hospital-dataset.md</a>。</p>
@@ -93,13 +234,15 @@
         <tr><td>AVLT</td><td>SRC-01 p16</td><td>多轮回忆 / 分类线索 / 再认矩阵</td><td>词表（只读）</td><td>再认说明 N7；D04</td></tr>
         <tr><td>VFT</td><td>SRC-01 p16</td><td>按时段记录词语</td><td>无图</td><td>计数规则未明；D05</td></tr>
         <tr><td>BNT</td><td>SRC-01 p16–17 + 量表模板 p1–30</td><td>题图命名 / 提示 / 辨认</td><td>30 张图卡</td><td>题号不连续、图卡编号歧义；D06–D09</td></tr>
-        <tr><td>STT</td><td>SRC-01 p17–20</td><td>A/B 练习+正式图+计时</td><td>连线图 p18–20，拍照上传</td><td>STT-A 练习缺失；D11–D12</td></tr>
+        <tr><td>STT</td><td>SRC-01 p17–20 + SRC-04 p4–5</td><td>A/B 练习+正式图+计时+提示次数</td><td>连线图 p17–20（按原图位置还原为 SVG 图板）</td><td>节点比较仅取相应 A／B 正式耗时（MAT-017）；D11–D12</td></tr>
         <tr><td>逻辑记忆</td><td>SRC-01 p21–22</td><td>即时/延时单元记录</td><td>故事（只读）</td><td>故事与评分原则冲突；D13–D14</td></tr>
         <tr><td>MES</td><td>SRC-01 p23–24</td><td>多轮回忆/动作/专业评分</td><td>句子、手指动作要领</td><td>第5题左右手；D15–D17</td></tr>
         <tr><td>MoCA-B</td><td>SRC-01 p29–30 + MoCA 模板 p1</td><td>多题型+人工评分</td><td>视知觉/命名/注意图卡、连线图</td><td>连线图倒置；D18–D20</td></tr>
+        <tr><td>CDR</td><td>SRC-05 p1–8（5.CDR.pdf）</td><td>知情者+受试者两路访谈 / 六域评分 / 整体评分 / CDR-SB</td><td>无图（原表题目与记分表文字）</td><td>MAT-T011-02～04；D 疑点 2/6/8</td></tr>
+        <tr><td>ADAS-Cog</td><td>SRC-06 p1–5（6.ADAS-cog.pdf，原量表第 13–17 页）</td><td>词表回忆 / 辨认 / 命名 / 指令 / 结构临摹 / 意向性练习 / 定向 / 评定者 0–5 评分 / 总分</td><td>第 1 页项目表、词表；第 3 页 4 幅结构图（SVG 还原）</td><td>MAT-T011-01、MAT-020；疑点 1–14（第 6 项按第 3 页补齐 8 问；原文措辞照录）</td></tr>
       </tbody>
     </table>
-    <p class="small muted">CDR / ADAS-Cog 的字段整理归 T-011（QA 整理 / BE1 复核），原型可借作“两路访谈/多轮矩阵”示例，但字段以 T-011 属主为准。</p>
+    <p class="small muted">CDR 三端模板（cdr-form-patient／cdr-form-scored／cdr-review）已按 T-011 字段字典与 resources/scales/cdr-v1.json 建立；ADAS-Cog 的字段整理归 T-011（QA 整理 / BE1 复核），其原型尚未建，字段以 T-011 属主为准。 ADAS-Cog 三端模板（adas-form-patient／adas-form-scored／adas-review）按 resources/scales/adas-cog-v1.json（20 个定义字段，按 occurrence 展开 88 项）、docs/week1/api.md §3.8 与 6.ADAS-cog.pdf 第 1–5 页建立；页面经 Vite :5173 的 /mmse-prototype/ 挂载、接口经同源 /api 代理到后端 :8080，URL 参数 recordId／submissionId／patientId／assessedAt。</p>
   </div>
 
   <div class="card">

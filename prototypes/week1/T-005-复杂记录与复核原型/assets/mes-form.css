@@ -1,0 +1,224 @@
+/* AVLT-H 表单与复核模板补充样式；外壳、按钮、面板、进度条等沿用 mmse-form.css 的设计系统。 */
+.mes-section { scroll-margin-top: 16px; }
+.mes-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.mes-section-head h2 { font-size: 18px; }
+.mes-section-head .mes-range { color: var(--muted); font-size: 13px; }
+.mes-instruction {
+  padding: 11px 14px; border-radius: 10px; background: #f2f6fd; border: 1px solid #dbe6f8;
+  color: #2c3f5f; font-size: 14px; line-height: 1.65;
+}
+.mes-instruction p + p { margin-top: 4px; }
+.mes-hint { color: var(--muted); font-size: 13px; }
+.mes-word-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mes-word-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+}
+.mes-word-name { display: inline-flex; align-items: baseline; gap: 8px; font-weight: 650; }
+.mes-word-name .mes-no { color: var(--muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.mes-cat-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+  background: #eef3fb; color: #466080; font-size: 12px; font-weight: 500; white-space: nowrap;
+}
+.mes-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.mes-seg label {
+  position: relative; display: inline-flex; align-items: center; min-height: 34px; padding: 4px 11px;
+  border: 1px solid #cad6e8; border-radius: 999px; background: var(--paper);
+  color: #364a68; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.mes-seg label:hover { background: #f0f5ff; border-color: #adc1e6; }
+.mes-seg input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.mes-seg label:has(input:focus-visible) { outline: 3px solid #4274df; outline-offset: 3px; }
+.mes-seg label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+.mes-seg label.is-ok:has(input:checked) { background: #1f7a5c; border-color: #1f7a5c; }
+.mes-seg label.is-no:has(input:checked) { background: #a32935; border-color: #a32935; }
+.mes-seg label:has(input:disabled) { opacity: .55; cursor: default; pointer-events: none; }
+.mes-word-row.is-unable .mes-seg,
+.mes-word-row.is-unable .mes-unable { pointer-events: none; opacity: .5; }
+.mes-unable { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.mes-spoken { display: grid; gap: 6px; }
+.mes-spoken textarea { width: 100%; min-height: 74px; padding: 8px 11px; border: 1px solid #c9d5e7; border-radius: 8px; font: inherit; color: var(--ink); resize: vertical; }
+.mes-spoken textarea:disabled { background: var(--subtle); color: var(--muted); }
+.mes-spoken-label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.mes-answer-kind { color: #36517a; font-size: 12px; font-weight: 650; }
+.mes-score-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--subtle);
+}
+.mes-score-row label { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; font-size: 14px; }
+.mes-score-row input[type="number"] { width: 84px; min-height: 36px; padding: 4px 8px; text-align: center; }
+.mes-score-row input[type="number"]:disabled { background: #eef1f6; color: var(--muted); }
+.mes-helper { color: var(--muted); font-size: 13px; }
+.mes-helper strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.mes-cats { display: grid; gap: 10px; }
+.mes-cat { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.mes-cat h3 { font-size: 15px; }
+.mes-cat .mes-word-grid { gap: 6px; }
+.mes-cat .mes-word-row { background: var(--paper); }
+.mes-cue-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.mes-cue-chip { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px; background: #eaf2ff; color: #2c4f95; font-size: 13px; font-weight: 650; }
+.mes-rec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mes-rec-col { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.mes-rec-col h3 { font-size: 14px; color: #3d506f; }
+.mes-rec-col .mes-word-row { padding: 6px 8px 6px 11px; }
+.mes-rec-note { color: var(--muted); font-size: 12px; }
+.mes-readonly-val {
+  display: inline-block; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--subtle); color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.mes-readonly-val.is-empty { color: var(--muted); }
+.mes-badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px;
+  font-size: 12px; font-weight: 650; white-space: nowrap;
+}
+.mes-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.mes-badge.ok { background: #e5f4ed; color: #1b594e; }
+.mes-badge.bad { background: var(--error-bg); color: var(--danger); }
+.mes-badge.empty { background: #eef1f6; color: var(--muted); }
+.mes-badge.unable { background: #fff0cd; color: #79521c; }
+.mes-summary-table td, .mes-summary-table th { white-space: normal; }
+.mes-summary-table .mes-score-cell { font-weight: 700; font-variant-numeric: tabular-nums; }
+.mes-norm-note { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.mes-total-list { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mes-total-list div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.mes-total-list strong { font-variant-numeric: tabular-nums; }
+.mes-record-actions { justify-content: flex-end; padding-top: 4px; }
+.mes-final-submit { border-color: #b9cdf3; background: linear-gradient(105deg, #f8fbff, #eef4ff); }
+.mes-final-submit h2 { font-size: 18px; }
+.mes-final-submit .row { gap: 12px; }
+.mes-final-submit-btn { min-height: 46px; padding: 10px 26px; font-size: 16px; font-weight: 700; }
+.mes-final-submit.is-done { background: var(--paper); }
+.mes-row-invalid { background: #fff4f4; border-color: #e0a7ad; box-shadow: inset 4px 0 0 #c0392b; }
+.mes-word-row.mes-row-invalid { border-radius: 10px; }
+.mes-error-list { margin: 4px 0 0; padding-left: 22px; }
+.mes-error-list a { color: inherit; text-underline-offset: 3px; }
+.mes-readonly-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.mes-review-note { color: var(--muted); font-size: 13px; }
+.mes-opinion textarea {
+  width: 100%; min-height: 96px; padding: 8px 11px; border: 1px solid #c9d5e7;
+  border-radius: 8px; font: inherit; color: var(--ink); resize: vertical;
+}
+.mes-opinion textarea[aria-invalid="true"] { border-color: #bf5161; background: #fff9fa; }
+.mes-audit-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mes-audit-list li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--subtle); font-size: 13px; }
+.mes-audit-list .code { font-size: 12px; }
+.mes-history-table th, .mes-history-table td { white-space: normal; }
+.mes-history-details summary { color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; }
+.mes-patient-tip {
+  padding: 12px 14px; border-radius: 10px; background: #f4f9f4; border: 1px solid #cfe3cf;
+  color: #21513f; font-size: 13px; line-height: 1.65;
+}
+.mes-patient-section .mes-instruction { background: #f7faff; border-color: #dbe6f8; }
+.mes-patient-section.is-submitted { background: #f7faf6; border-color: #cfe3cf; }
+body.patient-final .mes-word-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.patient-final .mes-rec-col .mes-word-row { padding: 8px 10px; }
+body.patient-final .mes-page-title { font-size: clamp(24px, 3.4vw, 32px); }
+.mes-readonly-mark { color: var(--muted); font-size: 13px; }
+.mes-word-row.is-readonly { background: var(--subtle); }
+/* 患者端语音输入：麦克风录音 + 语音转文字（STT 接口预留） */
+.mes-answer-line { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; }
+.mes-answer-line textarea { flex: 1 1 320px; min-width: 0; }
+.mes-answer-line .mes-voice-btn { flex: none; min-height: 42px; }
+.mes-voice-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 14px;
+  font-size: 13px; border-radius: 999px;
+}
+.mes-patient-voice { background: #f4f6fa; }
+.mes-patient-voice.is-empty { border-style: dashed; background: var(--subtle); }
+.mes-patient-voice.is-empty .mes-badge::before { background: #8a9bb4; }
+.mes-voice-btn.is-recording { background: var(--error-bg); border-color: #d78d95; color: var(--danger); }
+.mes-mic { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mes-voice-btn.is-recording .mes-mic { animation: mes-mic-pulse 1s ease-in-out infinite; }
+@keyframes mes-mic-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.mes-voice-info {
+  display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--subtle);
+}
+.mes-voice-info.is-recording {
+  border-color: #d78d95; background: #fff5f5; color: var(--danger); font-size: 14px; font-weight: 600;
+  line-height: 1.65;
+}
+.mes-voice-info.is-recording .hint { font-weight: 400; color: #8a3333; }
+.mes-rec-dot {
+  display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%;
+  background: #c0392b; animation: mes-rec-blink 1s ease-in-out infinite;
+}
+@keyframes mes-rec-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.mes-voice-audio { width: min(100%, 420px); max-width: 100%; height: 36px; }
+.mes-voice-info .mes-badge { flex: none; }
+.mes-stt {
+  display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px;
+  background: #fff; border: 1px dashed #c9d2df;
+}
+.mes-stt .mes-answer-kind { margin: 0; }
+.mes-stt-text { min-height: 21px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 复核报告：模仿 mmse-review 的域名表格与维度快照弹窗 */
+.mes-report .mmse-domain-table td, .mes-report .mmse-domain-table th { white-space: normal; vertical-align: middle; }
+.mes-domain-round { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.mes-domain-round:last-child { border-bottom: 0; padding-bottom: 0; }
+.mes-domain-round h3 { font-size: 15px; }
+.mes-domain-round .mes-word-grid { gap: 6px; }
+.mes-report .mmse-check-row { border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) {
+  .mes-word-grid, .mes-rec-grid { grid-template-columns: 1fr; }
+  .mes-score-row { align-items: flex-start; }
+}
+
+/* ===== MES（H8 记忆与执行功能量表）专用样式 ===== */
+.mes-item { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.mes-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.mes-item-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.mes-item-head h3 { font-size: 15px; font-weight: 650; }
+.mes-item-head .question-index { display: inline-block; min-width: 18px; margin-right: 5px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.mes-sentence { padding: 10px 14px; border: 1px solid #b9cdf3; border-radius: 10px; background: var(--tint); color: #1e4184; font-size: 17px; font-weight: 650; line-height: 1.8; letter-spacing: .02em; }
+.mes-unit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mes-unit-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+.mes-unit-row.is-unable { opacity: .55; pointer-events: none; }
+.mes-unit-name { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 650; font-size: 14px; }
+.mes-unit-name .mes-no { color: var(--muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.mes-tap-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 11px; }
+.mes-tap-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mes-tap-table th, .mes-tap-table td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.mes-tap-table th { background: var(--subtle); color: #466080; font-size: 12px; }
+.mes-tap-table tbody tr:last-child td { border-bottom: 0; }
+.mes-tap-table input[type="number"] { width: 74px; min-height: 32px; padding: 3px 6px; text-align: center; }
+.mes-stim { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #eaf2ff; color: #254985; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mes-ref-answer { color: var(--muted); font-size: 12px; }
+.mes-motor-block { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.mes-motor-block h3 { font-size: 15px; }
+.mes-motor-desc { color: #2c3f5f; font-size: 13px; line-height: 1.65; }
+.mes-motor-side { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.mes-motor-side.is-unable { opacity: .55; }
+.mes-motor-side-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.mes-motor-side-head strong { font-size: 14px; }
+.mes-attempt-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
+.mes-attempt-line label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: #3d506f; font-weight: 600; }
+.mes-attempt-line input[type="text"] { flex: 1 1 220px; min-height: 34px; padding: 4px 8px; }
+.mes-timer-card { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.mes-timer-display { font-size: 40px; font-weight: 760; line-height: 1.2; letter-spacing: .04em; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink); }
+.mes-timer-progress { height: 10px; }
+.mes-timer-card.is-running { border-color: #8ba9eb; background: #eef4ff; }
+.mes-timer-card.is-running .mes-timer-display { color: var(--accent); }
+.mes-voice-block { display: grid; gap: 6px; padding: 10px 12px; border: 1px dashed #c9d2df; border-radius: 10px; background: var(--subtle); }
+.mes-voice-block .mes-answer-line textarea { min-height: 70px; }
+.mes-side-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; }
+.mes-side-summary div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.mes-side-summary strong { font-variant-numeric: tabular-nums; }
+.mes-readonly-list { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 13px; }
+.mes-readonly-list div { display: flex; gap: 8px; }
+.mes-readonly-list .mes-no { color: var(--muted); min-width: 22px; font-variant-numeric: tabular-nums; }
+.mes-ref-note { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.mes-readonly-val { display: inline-block; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--subtle); color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; }
+.mes-readonly-val.is-empty { color: var(--muted); }
+.mes-total-list { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mes-total-list div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.mes-total-list strong { font-variant-numeric: tabular-nums; }
+.mes-report .mmse-domain-table td, .mes-report .mmse-domain-table th { white-space: normal; vertical-align: middle; }
+.mes-domain-round { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.mes-domain-round:last-child { border-bottom: 0; padding-bottom: 0; }
+.mes-domain-round h3 { font-size: 15px; }
+.mes-report .mmse-check-row { border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) {
+  .mes-unit-grid, .mes-side-summary { grid-template-columns: 1fr; }
+}

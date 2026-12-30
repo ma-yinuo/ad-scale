@@ -1,0 +1,426 @@
+/* ADAS-Cog 表单与复核补充样式；外壳、按钮、面板、进度条等沿用 mmse-form.css 的设计系统。 */
+.adas-section { scroll-margin-top: 16px; }
+.adas-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.adas-section-head h2 { font-size: 18px; }
+.adas-section-head .adas-range { color: var(--muted); font-size: 13px; }
+.adas-instruction {
+  padding: 11px 14px; border-radius: 10px; background: #f2f6fd; border: 1px solid #dbe6f8;
+  color: #2c3f5f; font-size: 14px; line-height: 1.65;
+}
+.adas-instruction p + p { margin-top: 4px; }
+.adas-hint { color: var(--muted); font-size: 13px; }
+.adas-word-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.adas-word-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+}
+.adas-word-name { display: inline-flex; align-items: baseline; gap: 8px; font-weight: 650; }
+.adas-word-name .adas-no { color: var(--muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.adas-cat-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+  background: #eef3fb; color: #466080; font-size: 12px; font-weight: 500; white-space: nowrap;
+}
+.adas-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.adas-seg label {
+  position: relative; display: inline-flex; align-items: center; min-height: 34px; padding: 4px 11px;
+  border: 1px solid #cad6e8; border-radius: 999px; background: var(--paper);
+  color: #364a68; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.adas-seg label:hover { background: #f0f5ff; border-color: #adc1e6; }
+.adas-seg input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.adas-seg label:has(input:focus-visible) { outline: 3px solid #4274df; outline-offset: 3px; }
+.adas-seg label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+.adas-seg label.is-ok:has(input:checked) { background: #1f7a5c; border-color: #1f7a5c; }
+.adas-seg label.is-no:has(input:checked) { background: #a32935; border-color: #a32935; }
+.adas-seg label:has(input:disabled) { opacity: .55; cursor: default; pointer-events: none; }
+.adas-word-row.is-unable .adas-seg,
+.adas-word-row.is-unable .adas-unable { pointer-events: none; opacity: .5; }
+.adas-unable { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.adas-spoken { display: grid; gap: 6px; }
+.adas-spoken textarea { width: 100%; min-height: 74px; padding: 8px 11px; border: 1px solid #c9d5e7; border-radius: 8px; font: inherit; color: var(--ink); resize: vertical; }
+.adas-spoken textarea:disabled { background: var(--subtle); color: var(--muted); }
+.adas-spoken-label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.adas-answer-kind { color: #36517a; font-size: 12px; font-weight: 650; }
+.adas-score-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--subtle);
+}
+.adas-score-row label { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; font-size: 14px; }
+.adas-score-row input[type="number"] { width: 84px; min-height: 36px; padding: 4px 8px; text-align: center; }
+.adas-score-row input[type="number"]:disabled { background: #eef1f6; color: var(--muted); }
+.adas-helper { color: var(--muted); font-size: 13px; }
+.adas-helper strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.adas-cats { display: grid; gap: 10px; }
+.adas-cat { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.adas-cat h3 { font-size: 15px; }
+.adas-cat .adas-word-grid { gap: 6px; }
+.adas-cat .adas-word-row { background: var(--paper); }
+.adas-cue-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.adas-cue-chip { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px; background: #eaf2ff; color: #2c4f95; font-size: 13px; font-weight: 650; }
+.adas-rec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.adas-rec-col { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.adas-rec-col h3 { font-size: 14px; color: #3d506f; }
+.adas-rec-col .adas-word-row { padding: 6px 8px 6px 11px; }
+.adas-rec-note { color: var(--muted); font-size: 12px; }
+.adas-readonly-val {
+  display: inline-block; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--subtle); color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.adas-readonly-val.is-empty { color: var(--muted); }
+.adas-badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px;
+  font-size: 12px; font-weight: 650; white-space: nowrap;
+}
+.adas-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.adas-badge.ok { background: #e5f4ed; color: #1b594e; }
+.adas-badge.bad { background: var(--error-bg); color: var(--danger); }
+.adas-badge.empty { background: #eef1f6; color: var(--muted); }
+.adas-badge.unable { background: #fff0cd; color: #79521c; }
+.adas-summary-table td, .adas-summary-table th { white-space: normal; }
+.adas-summary-table .adas-score-cell { font-weight: 700; font-variant-numeric: tabular-nums; }
+.adas-norm-note { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.adas-total-list { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.adas-total-list div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.adas-total-list strong { font-variant-numeric: tabular-nums; }
+.adas-record-actions { justify-content: flex-end; padding-top: 4px; }
+.adas-final-submit { border-color: #b9cdf3; background: linear-gradient(105deg, #f8fbff, #eef4ff); }
+.adas-final-submit h2 { font-size: 18px; }
+.adas-final-submit .row { gap: 12px; }
+.adas-final-submit-btn { min-height: 46px; padding: 10px 26px; font-size: 16px; font-weight: 700; }
+.adas-final-submit.is-done { background: var(--paper); }
+.adas-row-invalid { background: #fff4f4; border-color: #e0a7ad; box-shadow: inset 4px 0 0 #c0392b; }
+.adas-word-row.adas-row-invalid { border-radius: 10px; }
+.adas-error-list { margin: 4px 0 0; padding-left: 22px; }
+.adas-error-list a { color: inherit; text-underline-offset: 3px; }
+.adas-readonly-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.adas-review-note { color: var(--muted); font-size: 13px; }
+.adas-opinion textarea {
+  width: 100%; min-height: 96px; padding: 8px 11px; border: 1px solid #c9d5e7;
+  border-radius: 8px; font: inherit; color: var(--ink); resize: vertical;
+}
+.adas-opinion textarea[aria-invalid="true"] { border-color: #bf5161; background: #fff9fa; }
+.adas-audit-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.adas-audit-list li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--subtle); font-size: 13px; }
+.adas-audit-list .code { font-size: 12px; }
+.adas-history-table th, .adas-history-table td { white-space: normal; }
+.adas-history-details summary { color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; }
+.adas-patient-tip {
+  padding: 12px 14px; border-radius: 10px; background: #f4f9f4; border: 1px solid #cfe3cf;
+  color: #21513f; font-size: 13px; line-height: 1.65;
+}
+.adas-patient-section .adas-instruction { background: #f7faff; border-color: #dbe6f8; }
+.adas-patient-section.is-submitted { background: #f7faf6; border-color: #cfe3cf; }
+body.patient-final .adas-word-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.patient-final .adas-rec-col .adas-word-row { padding: 8px 10px; }
+body.patient-final .adas-page-title { font-size: clamp(24px, 3.4vw, 32px); }
+.adas-readonly-mark { color: var(--muted); font-size: 13px; }
+.adas-word-row.is-readonly { background: var(--subtle); }
+/* 患者端语音输入：麦克风录音 + 语音转文字（STT 接口预留） */
+.adas-answer-line { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; }
+.adas-answer-line textarea { flex: 1 1 320px; min-width: 0; }
+.adas-answer-line .adas-voice-btn { flex: none; min-height: 42px; }
+.adas-voice-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 14px;
+  font-size: 13px; border-radius: 999px;
+}
+.adas-patient-voice { background: #f4f6fa; }
+.adas-patient-voice.is-empty { border-style: dashed; background: var(--subtle); }
+.adas-patient-voice.is-empty .adas-badge::before { background: #8a9bb4; }
+.adas-voice-btn.is-recording { background: var(--error-bg); border-color: #d78d95; color: var(--danger); }
+.adas-mic { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.adas-voice-btn.is-recording .adas-mic { animation: mes-mic-pulse 1s ease-in-out infinite; }
+@keyframes adas-mic-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.adas-voice-info {
+  display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--subtle);
+}
+.adas-voice-info.is-recording {
+  border-color: #d78d95; background: #fff5f5; color: var(--danger); font-size: 14px; font-weight: 600;
+  line-height: 1.65;
+}
+.adas-voice-info.is-recording .hint { font-weight: 400; color: #8a3333; }
+.adas-rec-dot {
+  display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%;
+  background: #c0392b; animation: mes-rec-blink 1s ease-in-out infinite;
+}
+@keyframes adas-rec-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.adas-voice-audio { width: min(100%, 420px); max-width: 100%; height: 36px; }
+.adas-voice-info .adas-badge { flex: none; }
+.adas-stt {
+  display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px;
+  background: #fff; border: 1px dashed #c9d2df;
+}
+.adas-stt .adas-answer-kind { margin: 0; }
+.adas-stt-text { min-height: 21px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 复核报告：模仿 mmse-review 的域名表格与维度快照弹窗 */
+.adas-report .mmse-domain-table td, .adas-report .mmse-domain-table th { white-space: normal; vertical-align: middle; }
+.adas-domain-round { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.adas-domain-round:last-child { border-bottom: 0; padding-bottom: 0; }
+.adas-domain-round h3 { font-size: 15px; }
+.adas-domain-round .adas-word-grid { gap: 6px; }
+.adas-report .mmse-check-row { border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) {
+  .adas-word-grid, .adas-rec-grid { grid-template-columns: 1fr; }
+  .adas-score-row { align-items: flex-start; }
+}
+
+/* ===== ADAS-Cog（阿尔茨海默病评定量表—认知分量表）专用样式 ===== */
+.adas-item { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.adas-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.adas-item-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.adas-item-head h3 { font-size: 15px; font-weight: 650; }
+.adas-item-head .question-index { display: inline-block; min-width: 18px; margin-right: 5px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.adas-sentence { padding: 10px 14px; border: 1px solid #b9cdf3; border-radius: 10px; background: var(--tint); color: #1e4184; font-size: 17px; font-weight: 650; line-height: 1.8; letter-spacing: .02em; }
+.adas-unit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.adas-unit-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+.adas-unit-row.is-unable { opacity: .55; pointer-events: none; }
+.adas-unit-name { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 650; font-size: 14px; }
+.adas-unit-name .adas-no { color: var(--muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.adas-tap-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 11px; }
+.adas-tap-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.adas-tap-table th, .adas-tap-table td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.adas-tap-table th { background: var(--subtle); color: #466080; font-size: 12px; }
+.adas-tap-table tbody tr:last-child td { border-bottom: 0; }
+.adas-tap-table input[type="number"] { width: 74px; min-height: 32px; padding: 3px 6px; text-align: center; }
+.adas-stim { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #eaf2ff; color: #254985; font-weight: 700; font-variant-numeric: tabular-nums; }
+.adas-ref-answer { color: var(--muted); font-size: 12px; }
+.adas-motor-block { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.adas-motor-block h3 { font-size: 15px; }
+.adas-motor-desc { color: #2c3f5f; font-size: 13px; line-height: 1.65; }
+.adas-motor-side { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.adas-motor-side.is-unable { opacity: .55; }
+.adas-motor-side-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.adas-motor-side-head strong { font-size: 14px; }
+.adas-attempt-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
+.adas-attempt-line label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: #3d506f; font-weight: 600; }
+.adas-attempt-line input[type="text"] { flex: 1 1 220px; min-height: 34px; padding: 4px 8px; }
+.adas-timer-card { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.adas-timer-display { font-size: 40px; font-weight: 760; line-height: 1.2; letter-spacing: .04em; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink); }
+.adas-timer-progress { height: 10px; }
+.adas-timer-card.is-running { border-color: #8ba9eb; background: #eef4ff; }
+.adas-timer-card.is-running .adas-timer-display { color: var(--accent); }
+.adas-voice-block { display: grid; gap: 6px; padding: 10px 12px; border: 1px dashed #c9d2df; border-radius: 10px; background: var(--subtle); }
+.adas-voice-block .adas-answer-line textarea { min-height: 70px; }
+.adas-side-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; }
+.adas-side-summary div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.adas-side-summary strong { font-variant-numeric: tabular-nums; }
+.adas-readonly-list { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 13px; }
+.adas-readonly-list div { display: flex; gap: 8px; }
+.adas-readonly-list .adas-no { color: var(--muted); min-width: 22px; font-variant-numeric: tabular-nums; }
+.adas-ref-note { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.adas-readonly-val { display: inline-block; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--subtle); color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; }
+.adas-readonly-val.is-empty { color: var(--muted); }
+.adas-total-list { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.adas-total-list div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.adas-total-list strong { font-variant-numeric: tabular-nums; }
+.adas-report .mmse-domain-table td, .adas-report .mmse-domain-table th { white-space: normal; vertical-align: middle; }
+.adas-domain-round { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.adas-domain-round:last-child { border-bottom: 0; padding-bottom: 0; }
+.adas-domain-round h3 { font-size: 15px; }
+.adas-report .mmse-check-row { border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) {
+  .adas-unit-grid, .adas-side-summary { grid-template-columns: 1fr; }
+}
+
+
+/* ===== ADAS-Cog 专用：12 项项目表、3 轮词表、评分选项与参考图形 ===== */
+.adas-overview-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.adas-overview-table th, .adas-overview-table td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+.adas-overview-table th { background: var(--subtle); color: #466080; font-size: 12px; }
+.adas-overview-table tbody tr:last-child td { border-bottom: 0; }
+.adas-overview-table .adas-overview-score { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adas-overview-table a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.adas-overview-table a:hover { text-decoration: underline; }
+.adas-overview-total td { background: #f4f8ff; font-weight: 700; }
+
+.adas-trial-block { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
+.adas-trial-block + .adas-trial-block { margin-top: 4px; }
+.adas-trial-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.adas-trial-head h3 { font-size: 15px; }
+.adas-trial-head .adas-trial-meta { color: var(--muted); font-size: 12px; }
+.adas-trial-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.adas-trial-grid .adas-word-row { background: var(--paper); padding: 6px 9px 6px 11px; }
+.adas-word-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+  background: #eef3fb; color: #466080; font-size: 12px; font-weight: 500; white-space: nowrap;
+}
+.adas-word-tag.is-target { background: #e4edff; color: #254985; font-weight: 650; }
+.adas-word-tag.is-distractor { background: #f1f3f7; color: #6a7a90; }
+.adas-readonly-words { display: flex; flex-wrap: wrap; gap: 6px; }
+.adas-readonly-word {
+  display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--paper); font-size: 13px;
+}
+.adas-readonly-word.is-target { border-color: #a9c1ee; background: #eef4ff; color: #1e4184; font-weight: 650; }
+.adas-readonly-word.is-distractor { color: var(--muted); }
+
+.adas-figure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.adas-figure-card {
+  display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+}
+.adas-figure-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.adas-figure-card-head strong { font-size: 14px; }
+.adas-figure-svg { display: grid; place-items: center; min-height: 116px; border-radius: 9px; background: #fbfcfe; border: 1px dashed #c9d2df; color: #1b2a44; }
+.adas-figure-svg svg { width: 150px; height: 112px; }
+.adas-figure-rule { color: var(--muted); font-size: 12px; line-height: 1.55; }
+.adas-check-line { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font-size: 13px; line-height: 1.55; }
+.adas-check-line input { margin-top: 3px; flex: none; }
+
+.adas-option-list { display: grid; gap: 6px; }
+.adas-option {
+  display: flex; align-items: flex-start; gap: 9px; padding: 8px 11px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--paper); font-size: 14px; line-height: 1.55; cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.adas-option:hover { background: #f7faff; border-color: #b9cdf3; }
+.adas-option input[type=radio] { margin-top: 3px; flex: none; }
+.adas-option.is-selected { background: #eef4ff; border-color: #7f9fe0; }
+.adas-option .adas-option-score { flex: none; min-width: 40px; font-weight: 700; font-variant-numeric: tabular-nums; color: #254985; }
+.adas-option.is-disabled { opacity: .6; cursor: default; pointer-events: none; }
+
+.adas-derived-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 9px 12px;
+  border: 1px dashed #b9cdf3; border-radius: 10px; background: #f6f9ff; font-size: 13px;
+}
+.adas-derived-row .adas-derived-label { font-weight: 650; color: #2c4f95; }
+.adas-derived-val { font-size: 15px; font-weight: 760; font-variant-numeric: tabular-nums; color: #1e4184; }
+.adas-formula-note { color: var(--muted); font-size: 12px; line-height: 1.65; }
+.adas-header-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; font-size: 13px; }
+.adas-header-grid div { display: flex; gap: 8px; }
+.adas-header-grid dt { color: var(--muted); min-width: 88px; }
+.adas-header-grid dd { font-weight: 600; color: var(--ink); }
+.adas-patient-intro .adas-word-card { padding: 8px 10px; }
+.adas-readonly-list .adas-readonly-q { font-weight: 650; }
+.adas-table-note { margin-top: 4px; }
+body.patient-final .adas-trial-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 760px) {
+  .adas-trial-grid, .adas-figure-grid, .adas-header-grid { grid-template-columns: 1fr; }
+  .adas-overview-table { font-size: 12px; }
+  .adas-overview-table th, .adas-overview-table td { padding: 6px 7px; }
+}
+.adas-option:has(input:checked) { background: #eef4ff; border-color: #7f9fe0; }
+.adas-option:has(input:focus-visible) { outline: 3px solid #4274df; outline-offset: 2px; }
+.adas-word-row.is-unable-row { opacity: .55; }
+.adas-word-row.is-unable-row .adas-seg { pointer-events: none; }
+.adas-score-caption { color: var(--muted); font-size: 12px; }
+.adas-total-big { font-size: 28px; font-weight: 760; font-variant-numeric: tabular-nums; color: #1e4184; }
+.adas-derived-val.is-empty { color: var(--muted); font-weight: 600; }
+
+.adas-readonly-list.is-selected { border-color: #7f9fe0; background: #eef4ff; }
+
+/* ===== ADAS-Cog 按原表第 1–5 页版式补充 ===== */
+.adas-word-row.is-target-shade { background: #eef1f6; border-color: #c9d2df; }
+.adas-word-row.is-target-shade .adas-word-name { font-weight: 760; }
+.adas-target-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; padding: 9px 12px;
+  border: 1px solid #c9d2df; border-radius: 10px; background: #eef1f6;
+}
+.adas-target-word {
+  display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 7px;
+  background: #e2e7ef; color: #1b2a44; font-weight: 760; font-size: 14px;
+}
+.adas-signature-block { border-color: #c9d5e7; background: #fafcff; }
+.adas-signature-block .adas-header-grid { margin-top: 2px; }
+
+/* ===== 患者端：单词回忆闪现「短视频」/ 命名图卡 / 指令与意向性视频 / 2.30 式画图 / 定向 ===== */
+.adas-flash-stage {
+  position: relative; display: grid; place-items: center; width: 100%; min-height: 168px; aspect-ratio: 16 / 6;
+  border-radius: 14px; background: radial-gradient(circle at 50% 35%, #263d63 0%, #12213c 70%);
+  color: #fff; overflow: hidden; border: 1px solid #0f1d36; box-shadow: inset 0 0 0 1px #ffffff12;
+  transition: background-color .25s ease;
+}
+.adas-flash-stage.is-playing { background: radial-gradient(circle at 50% 35%, #2c4878 0%, #12213c 72%); }
+.adas-flash-stage.is-blank { background: #dfe4ec; border-color: #c9d2df; color: #8a97ab; }
+.adas-flash-word { font-size: clamp(30px, 6vw, 46px); font-weight: 760; letter-spacing: .12em; line-height: 1.2; }
+.adas-flash-stage.is-blank .adas-flash-word { display: none; }
+.adas-flash-idle { color: #c7d5ee; font-size: 13px; padding: 0 16px; text-align: center; }
+.adas-flash-stage.is-playing .adas-flash-idle,
+.adas-flash-stage.is-blank .adas-flash-idle { display: none; }
+.adas-answer-block { display: grid; gap: 6px; }
+.adas-answer-block .adas-answer-kind { margin: 0; }
+.adas-answer-line { align-items: flex-start; }
+.adas-answer-line textarea {
+  flex: 1 1 320px; min-height: 62px; padding: 8px 11px; border: 1px solid #c9d5e7;
+  border-radius: 8px; font: inherit; color: var(--ink); resize: vertical;
+}
+.adas-answer-line input[type="text"] {
+  flex: 1 1 220px; min-height: 38px; padding: 6px 10px; border: 1px solid #c9d5e7;
+  border-radius: 8px; font: inherit; color: var(--ink);
+}
+.adas-answer-line textarea[aria-invalid="true"],
+.adas-answer-line input[aria-invalid="true"] { border-color: #bf5161; background: #fff9fa; }
+.adas-patient-section .adas-trial-block { gap: 10px; }
+.adas-naming-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.adas-naming-card {
+  display: grid; grid-template-columns: 1fr; gap: 8px; padding: 12px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+}
+.adas-naming-card.is-answered { border-color: #9fc7b0; background: #f6fbf8; }
+.adas-naming-card.is-invalid { border-color: #d78d95; background: #fff9fa; }
+.adas-naming-photo {
+  display: grid; place-items: center; border-radius: 10px; background: #f4f7fb;
+  border: 1px solid var(--line); overflow: hidden;
+}
+.adas-naming-photo svg { display: block; width: 100%; height: 150px; }
+.adas-naming-body { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.adas-naming-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.adas-naming-no { color: var(--muted); font-size: 12px; font-weight: 600; }
+.adas-naming-status { color: #1b594e; font-size: 12px; font-weight: 600; }
+.adas-naming-clue { margin: 0; color: #2c3f5f; font-size: 13px; line-height: 1.55; }
+.adas-naming-clue .adas-answer-kind { display: inline; margin: 0 6px 0 0; }
+.adas-naming-body .adas-answer-line { flex-wrap: wrap; }
+.adas-naming-body .adas-answer-line input[type="text"] { flex: 1 1 150px; }
+.adas-naming-body .adas-voice-btn { min-height: 36px; }
+.adas-doctor-cmd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.adas-doctor-cmd {
+  flex: 1 1 260px; margin: 0; padding: 9px 12px; border-left: 3px solid #7f9fe0; border-radius: 8px;
+  background: #f2f6fd; color: #1e3a68; font-size: 15px; font-weight: 600; line-height: 1.6;
+}
+.adas-doctor-cmd .adas-answer-kind { display: inline; margin: 0 6px 0 0; }
+.adas-read-btn { flex: none; min-height: 38px; padding: 6px 14px; border-radius: 999px; }
+.adas-patient-item .mmse-item-head { margin-top: 2px; }
+.adas-patient-item .mmse-textcard.adas-figure-prompt { margin: 8px 0 4px; padding: 10px; background: #fbfcfe; }
+.adas-figure-prompt svg { width: 150px; height: 112px; color: #1b2a44; }
+.adas-figure-prompt .hint { margin-top: 2px; }
+.adas-patient-item .mmse-media.mmse-wx-media { margin-top: 8px; }
+.adas-patient-item .mmse-draw { margin-top: 6px; }
+.adas-voice-info { border: 1px dashed #c9d2df; border-radius: 10px; background: #f6f8fb; }
+.adas-voice-info.is-recording {
+  border-color: #d78d95; background: #fff5f5; color: var(--danger);
+  font-size: 13px; font-weight: 600;
+}
+.adas-patient-section .mmse-answer-line > input[type="text"] { max-width: none; }
+.adas-patient-item.is-invalid { background: #fff9fa; border-radius: 10px; }
+@media (max-width: 980px) { .adas-naming-grid { grid-template-columns: 1fr; } }
+@media (max-width: 560px) {
+  .adas-naming-card { grid-template-columns: 1fr; }
+  .adas-naming-photo svg { height: 130px; }
+}
+
+/* ===== 评分端 / 复核端：同步展示患者端第 1–7 项作答与媒体 ===== */
+.adas-patient-submitted { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid #dbe6f8; border-radius: 9px; background: #f8fbff; }
+.adas-patient-submitted.is-empty { border-style: dashed; background: var(--subtle); }
+.adas-patient-submitted .adas-answer-kind { margin: 0; }
+.adas-patient-text { margin: 0; color: #1e3a68; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.adas-patient-answer { font-size: 12px; color: #36517a; }
+.adas-patient-answer.is-empty { color: var(--muted); }
+.adas-scored-info { display: grid; gap: 3px; min-width: 0; }
+.adas-scored-answer-row { align-items: flex-start; }
+.adas-scored-step-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.adas-scored-step { display: grid; gap: 6px; align-content: start; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--subtle); }
+.adas-scored-step .adas-word-row { background: var(--paper); }
+.adas-patient-evidence { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+.adas-patient-evidence.is-empty { border-style: dashed; background: var(--subtle); }
+.adas-patient-evidence .adas-answer-kind { margin: 0; }
+.adas-patient-video { width: min(320px, 100%); max-height: 200px; border-radius: 8px; background: #000; }
+.adas-patient-drawing-wrap { display: grid; gap: 4px; padding: 8px; border: 1px solid #dbe6f8; border-radius: 9px; background: #fff; }
+.adas-patient-drawing-wrap.is-empty { border-style: dashed; background: var(--subtle); }
+.adas-patient-drawing-wrap .adas-answer-kind { margin: 0; }
+.adas-patient-drawing { display: block; width: 100%; max-height: 220px; object-fit: contain; border-radius: 6px; background: #fff; }
+.adas-review-patient-inline { flex: 1 1 180px; min-width: 0; }
+.adas-patient-evidence-list { display: grid; gap: 6px; margin-top: 8px; }
+.adas-patient-evidence-list h4 { font-size: 13px; color: #2c4f95; }
+.adas-patient-evidence-list .adas-patient-evidence { background: var(--subtle); }
+.adas-review-domain .adas-patient-submitted { margin-bottom: 6px; }
+@media (max-width: 760px) { .adas-scored-step-grid { grid-template-columns: 1fr; } }

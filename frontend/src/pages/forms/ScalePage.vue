@@ -5,7 +5,8 @@ import { ApiError, apiGet, apiWrite, errorMessage } from '../../api/client'
 import { identity } from '../../api/session'
 import ScaleFieldInput from '../../components/ScaleFieldInput.vue'
 import {
-  mmsePrototypeUrl,
+  hasScalePrototype,
+  scalePrototypeUrl,
   type MmsePrototypeQuery,
 } from '../../router/mmsePrototype'
 import {
@@ -21,7 +22,6 @@ import {
   recordStatus,
   ordinaryScale,
   complexScaleForm,
-  mmseScale,
   type Assessment,
   type Page,
   type Answer,
@@ -243,9 +243,10 @@ async function load(keepChanges = false, afterSave = false) {
       () => apiGet<ScaleConfiguration>(path + '/configuration'),
       () => apiGet<ScaleRecord>(path),
     )
-    // MMSE 记录直接整页打开 T-005 原型页（新窗口 / 重定向），不在本页内嵌。
+    // MMSE 与 T-028 的 9 张复杂表（AVLT、BNT、MoCA-B、VFT、LOGICAL-MEMORY、STT、MES、CDR、ADAS-Cog）
+    // 记录直接整页打开 T-005 原型页（新窗口 / 重定向），不在本页内嵌。
     // 链接携带真实 recordId；复核页还需要提交快照 submissionId（从评估历史条目取得）。
-    if (detail.scaleCode === mmseScale.code) {
+    if (hasScalePrototype(detail.scaleCode)) {
       const query: MmsePrototypeQuery = { recordId: detail.recordId, patientId }
       if (detail.status === 'PENDING_REVIEW') {
         try {
@@ -270,7 +271,7 @@ async function load(keepChanges = false, afterSave = false) {
         }
       }
       window.location.replace(
-        mmsePrototypeUrl(detail.status, query, {
+        scalePrototypeUrl(detail.status, query, {
           patientId,
           scaleCode: detail.scaleCode,
           effectiveActions: detail.effectiveActions,

@@ -1,0 +1,182 @@
+/* STT（H6 形状连线测试）表单与复核模板补充样式；外壳、按钮、面板、进度条、复核报告等沿用 mmse-form.css 的设计系统。 */
+.stt-section { scroll-margin-top: 16px; }
+.stt-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.stt-section-head h2 { font-size: 18px; }
+.stt-range { color: var(--muted); font-size: 13px; }
+.stt-instruction {
+  padding: 11px 14px; border-radius: 10px; background: #f2f6fd; border: 1px solid #dbe6f8;
+  color: #2c3f5f; font-size: 14px; line-height: 1.7;
+}
+.stt-instruction p + p { margin-top: 4px; }
+.stt-hint { color: var(--muted); font-size: 13px; }
+.stt-answer-kind { color: #36517a; font-size: 12px; font-weight: 650; }
+.stt-helper { color: var(--muted); font-size: 13px; }
+.stt-helper strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.stt-unable { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.stt-badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px;
+  font-size: 12px; font-weight: 650; white-space: nowrap;
+}
+.stt-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.stt-badge.ok { background: #e5f4ed; color: #1b594e; }
+.stt-badge.bad { background: var(--error-bg); color: var(--danger); }
+.stt-badge.empty { background: #eef1f6; color: var(--muted); }
+.stt-badge.unable { background: #fff0cd; color: #79521c; }
+.stt-spoken { display: grid; gap: 6px; }
+.stt-spoken textarea {
+  width: 100%; min-height: 74px; padding: 8px 11px; border: 1px solid #c9d5e7; border-radius: 8px;
+  font: inherit; color: var(--ink); resize: vertical; background: var(--paper);
+}
+.stt-spoken textarea:disabled { background: var(--subtle); color: var(--muted); }
+.stt-spoken textarea[aria-invalid="true"] { border-color: #bf5161; background: #fff9fa; }
+.stt-spoken-label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.stt-field-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--subtle);
+}
+.stt-field-row.is-invalid { border-color: #bf5161; background: #fff9fa; }
+.stt-num-label { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; font-size: 14px; }
+.stt-field-row input[type="number"] { width: 110px; min-height: 36px; padding: 4px 8px; text-align: center; }
+.stt-field-row input[type="number"]:disabled { background: #eef1f6; color: var(--muted); }
+.stt-readonly-val {
+  display: inline-block; padding: 6px 11px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--subtle); color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.65;
+}
+.stt-readonly-val.is-empty { color: var(--muted); }
+.stt-total-list { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.stt-total-list div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.stt-total-list strong { font-variant-numeric: tabular-nums; text-align: right; }
+.stt-total-list .is-abnormal { color: var(--danger); }
+.stt-final-submit { border-color: #b9cdf3; background: linear-gradient(105deg, #f8fbff, #eef4ff); }
+.stt-final-submit h2 { font-size: 18px; }
+.stt-final-submit .row { gap: 12px; }
+.stt-final-submit-btn { min-height: 46px; padding: 10px 26px; font-size: 16px; font-weight: 700; }
+.stt-final-submit.is-done { background: var(--paper); }
+.stt-error-list { margin: 4px 0 0; padding-left: 22px; }
+.stt-error-list a { color: inherit; text-underline-offset: 3px; }
+.stt-audit-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.stt-audit-list li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--subtle); font-size: 13px; }
+.stt-audit-list .code { font-size: 12px; }
+.stt-history-table th, .stt-history-table td { white-space: normal; }
+.stt-patient-tip {
+  padding: 12px 14px; border-radius: 10px; background: #f4f9f4; border: 1px solid #cfe3cf;
+  color: #21513f; font-size: 13px; line-height: 1.7;
+}
+.stt-review-note { color: var(--muted); font-size: 13px; }
+.stt-ref-note { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.stt-ref-table { width: auto; min-width: 280px; }
+.stt-ref-table th, .stt-ref-table td { padding: 6px 12px; white-space: nowrap; }
+.stt-snapshot-note {
+  padding: 10px 12px; border-radius: 10px; background: var(--subtle); border: 1px solid var(--line);
+  color: #2c3f5f; font-size: 13px; line-height: 1.65;
+}
+
+/* ===== 图板（SVG 还原：数字包含在正方形与圆形两种图形中） ===== */
+.stt-board-card {
+  display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle);
+}
+.stt-board-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.stt-board-title { font-size: 14px; font-weight: 700; }
+.stt-board-wrap { overflow: auto; border: 1px solid #cdd8e8; border-radius: 10px; background: #fff; }
+.stt-board-svg { display: block; width: 100%; height: auto; min-width: 560px; }
+.stt-board-num { user-select: none; -webkit-user-select: none; pointer-events: none; }
+.stt-board-edge { stroke: var(--accent); stroke-width: 3.2; stroke-linecap: round; opacity: .9; }
+.stt-board-node.is-done rect,
+.stt-board-node.is-done circle { fill: #e8f6ee; stroke: #1f7a5c; }
+.stt-board-svg.is-interactive .stt-board-node { cursor: pointer; }
+.stt-board-svg.is-interactive .stt-board-node:hover rect,
+.stt-board-svg.is-interactive .stt-board-node:hover circle { fill: #eef4ff; stroke: var(--accent); }
+.stt-board-svg.is-interactive .stt-board-node:focus-visible { outline: none; }
+.stt-board-svg.is-interactive .stt-board-node:focus-visible rect,
+.stt-board-svg.is-interactive .stt-board-node:focus-visible circle { stroke: #4274df; stroke-width: 4; }
+.stt-board-person circle { fill: #142139; }
+.stt-board-person path { fill: none; stroke: #142139; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.stt-board-label { font-size: 13px; font-weight: 700; fill: #36517a; user-select: none; }
+
+/* ===== 患者端：四阶段卡片 + 秒表 + 交互连线 ===== */
+.stt-phase-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.stt-phase-card {
+  display: grid; gap: 3px; text-align: left; min-width: 0; padding: 9px 11px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink);
+  font: inherit; cursor: pointer; transition: border-color .15s, background-color .15s;
+}
+.stt-phase-card:hover { border-color: #adc1e6; background: #f7faff; }
+.stt-phase-card.is-current { border-color: var(--accent); background: var(--tint); box-shadow: inset 3px 0 0 var(--accent); }
+.stt-phase-card.is-done { border-color: #b9dcc9; background: #f2faf6; }
+.stt-phase-card.is-unable { border-color: #e6c88b; background: #fffaf0; }
+.stt-phase-card:disabled { cursor: default; opacity: .8; }
+.stt-phase-step { color: var(--muted); font-size: 11px; font-weight: 650; }
+.stt-phase-name { font-weight: 700; font-size: 14px; }
+.stt-phase-state { color: #36517a; font-size: 12px; font-variant-numeric: tabular-nums; }
+.stt-timer-card {
+  display: grid; gap: 10px; padding: 14px 16px; border: 1px solid #b9cdf3; border-radius: 12px;
+  background: linear-gradient(105deg, #f8fbff, #eef4ff);
+}
+.stt-timer-card.is-running { border-color: #8ba9eb; background: #eef4ff; }
+.stt-timer-card.is-done { border-color: #b9dcc9; background: #f2faf6; }
+.stt-timer-card.is-unable { border-color: #e6c88b; background: #fffaf0; }
+.stt-timer-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.stt-timer-display {
+  font-size: 44px; font-weight: 750; line-height: 1.05; letter-spacing: .01em; font-variant-numeric: tabular-nums;
+}
+.stt-timer-card.is-running .stt-timer-display { color: var(--accent); }
+.stt-timer-card.is-done .stt-timer-display { color: #1b594e; }
+.stt-timer-card.is-unable .stt-timer-display { color: #79521c; }
+.stt-timer-actions { gap: 10px 14px; }
+.stt-start-btn { min-height: 46px; padding: 10px 26px; font-size: 16px; font-weight: 700; }
+.stt-click-msg { min-height: 21px; font-size: 13px; color: #36517a; }
+.stt-click-msg.is-error { color: var(--danger); font-weight: 600; }
+.stt-click-msg.is-ok { color: #1b594e; font-weight: 600; }
+.stt-trace-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.stt-patient-section.is-submitted { background: #f7faf6; border-color: #cfe3cf; }
+body.patient-final .stt-board-svg { min-width: 640px; }
+
+/* ===== 评分端：患者端施测结果（耗时 + 连线后的题图，留给医生评定记录） ===== */
+.stt-patient-result {
+  display: grid; gap: 8px; padding: 12px 14px; border: 1px solid #b9cdf3; border-radius: 12px;
+  background: linear-gradient(105deg, #f8fbff, #eef4ff);
+}
+.stt-patient-result.is-empty { border-style: dashed; border-color: var(--line); background: var(--subtle); }
+.stt-patient-result-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stt-result-stat { display: grid; gap: 2px; align-content: start; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.stt-result-stat.is-primary { border-color: #8ba9eb; background: #fff; }
+.stt-result-label { color: var(--muted); font-size: 12px; font-weight: 650; }
+.stt-result-value { font-size: 22px; font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.stt-result-stat.is-primary .stt-result-value { font-size: 30px; color: var(--accent-hover); }
+.stt-result-value span { font-size: 13px; font-weight: 500; color: var(--muted); }
+.stt-result-sub { color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+/* ===== 评分端：耗时／提示次数／观察 ===== */
+.stt-phase { display: grid; gap: 12px; }
+.stt-phase-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.stt-phase-head h3 { font-size: 16px; font-weight: 700; }
+.stt-phase-body { display: grid; gap: 12px; }
+.stt-trace-note { color: #36517a; font-size: 12px; }
+
+/* ===== 复核报告：节点对照与快照 ===== */
+.stt-report .mmse-domain-table td, .stt-report .mmse-domain-table th { white-space: normal; vertical-align: middle; }
+.stt-node-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.stt-node-tile {
+  display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle);
+}
+.stt-node-tile-label { color: var(--muted); font-size: 13px; font-weight: 650; }
+.stt-node-tile-value { font-size: 28px; font-weight: 750; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stt-node-tile-value span { font-size: 15px; font-weight: 500; color: var(--muted); }
+.stt-node-tile-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted); font-size: 12px; }
+.stt-domain-round { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.stt-domain-round:last-child { border-bottom: 0; padding-bottom: 0; }
+.stt-domain-round h3 { font-size: 15px; }
+.stt-report .mmse-check-row { border-bottom: 1px solid var(--line); }
+.stt-mini-board { max-width: 640px; }
+.stt-trace-mini { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--subtle); }
+.stt-trace-mini-row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; }
+.stt-trace-mini-row strong { font-variant-numeric: tabular-nums; }
+.stt-detail-target { box-shadow: inset 3px 0 0 var(--accent); padding-left: 10px; }
+
+@media (max-width: 760px) {
+  .stt-phase-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stt-node-tiles { grid-template-columns: 1fr; }
+  .stt-patient-result-grid { grid-template-columns: 1fr; }
+  .stt-timer-display { font-size: 38px; }
+  body.patient-final .stt-board-svg { min-width: 480px; }
+}

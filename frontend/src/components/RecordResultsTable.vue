@@ -4,7 +4,7 @@ import { assessmentScale, recordStatus } from '../api/assessment'
 import { clinicDemo } from '../api/clinic'
 import type { RecordRow } from '../api/recordDirectory'
 import { scaleRecordRoute } from '../router/scaleRecordRoute'
-import { mmsePrototypeUrl } from '../router/mmsePrototype'
+import { hasScalePrototype, scalePrototypeUrl } from '../router/mmsePrototype'
 
 defineProps<{ rows: RecordRow[]; returnQuery: LocationQueryRaw }>()
 const respondentLabels = {
@@ -60,9 +60,9 @@ const respondentLabels = {
           </td>
           <td>
             <a
-              v-if="row.scaleCode === 'MMSE' && assessmentScale(row.scaleCode)"
+              v-if="hasScalePrototype(row.scaleCode) && assessmentScale(row.scaleCode)"
               class="record-action"
-              :href="mmsePrototypeUrl(row.status, { recordId: row.recordId, submissionId: row.latestSubmissionId, patientId: row.patientId, assessedAt: row.assessedAt }, { hospitalId: row.hospitalId, patientId: row.patientId, scaleCode: row.scaleCode })"
+              :href="scalePrototypeUrl(row.status, { recordId: row.recordId, submissionId: row.latestSubmissionId, patientId: row.patientId, assessedAt: row.assessedAt }, { hospitalId: row.hospitalId, patientId: row.patientId, scaleCode: row.scaleCode })"
               target="_blank"
               rel="noopener"
               >打开记录</a
