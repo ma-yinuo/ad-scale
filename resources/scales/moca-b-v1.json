@@ -4,6 +4,12 @@
   "ruleVersion": "ad-course-moca-b-v1",
   "fields": [
     {
+      "id": "moca_b.recall.immediate_1.administered",
+      "label": "是否实际进行即刻第一遍施测",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "moca_b.recall.immediate_1.spoken",
       "label": "即刻第一遍·实际回答",
       "source": {
@@ -14,7 +20,11 @@
       "type": "TEXTS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.immediate_1.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.immediate_1.word_01.mark",
@@ -30,7 +40,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.immediate_1.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.immediate_1.word_02.mark",
@@ -46,7 +60,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.immediate_1.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.immediate_1.word_03.mark",
@@ -62,7 +80,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.immediate_1.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.immediate_1.word_04.mark",
@@ -78,7 +100,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.immediate_1.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.immediate_1.word_05.mark",
@@ -94,7 +120,17 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.immediate_1.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.recall.immediate_2.administered",
+      "label": "是否实际进行即刻第二遍施测",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "moca_b.recall.immediate_2.spoken",
@@ -107,7 +143,11 @@
       "type": "TEXTS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.immediate_2.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.immediate_2.word_01.mark",
@@ -123,7 +163,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.immediate_2.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.immediate_2.word_02.mark",
@@ -139,7 +183,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.immediate_2.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.immediate_2.word_03.mark",
@@ -155,7 +203,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.immediate_2.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.immediate_2.word_04.mark",
@@ -171,7 +223,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.immediate_2.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.immediate_2.word_05.mark",
@@ -187,7 +243,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.immediate_2.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.naming.animal_1.answer",
@@ -498,6 +558,12 @@
       "requiresAssess": true
     },
     {
+      "id": "moca_b.recall.category.administered",
+      "label": "是否实际给予分类提示",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "moca_b.recall.category.spoken",
       "label": "延迟分类提示·实际回答",
       "source": {
@@ -508,7 +574,11 @@
       "type": "TEXTS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.category.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.category.word_01.mark",
@@ -524,7 +594,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.category.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.category.word_02.mark",
@@ -540,7 +614,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.category.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.category.word_03.mark",
@@ -556,7 +634,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.category.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.category.word_04.mark",
@@ -572,7 +654,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.category.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.category.word_05.mark",
@@ -588,7 +674,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.category.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.score",
@@ -605,6 +695,12 @@
       "requiresAssess": true
     },
     {
+      "id": "moca_b.recall.choice.administered",
+      "label": "是否实际给予多选提示",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "moca_b.recall.choice.spoken",
       "label": "延迟多选提示·实际回答",
       "source": {
@@ -615,7 +711,11 @@
       "type": "TEXTS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.choice.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.choice.word_01.mark",
@@ -631,7 +731,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.choice.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.choice.word_02.mark",
@@ -647,7 +751,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.choice.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.choice.word_03.mark",
@@ -663,7 +771,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.choice.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.choice.word_04.mark",
@@ -679,7 +791,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.choice.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.choice.word_05.mark",
@@ -695,7 +811,17 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.choice.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.recall.free.administered",
+      "label": "是否实际进行延迟自由回忆施测",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "moca_b.recall.free.spoken",
@@ -708,7 +834,11 @@
       "type": "TEXTS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.free.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.free.word_01.mark",
@@ -724,7 +854,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.free.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.free.word_02.mark",
@@ -740,7 +874,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.free.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.free.word_03.mark",
@@ -756,7 +894,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.free.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.free.word_04.mark",
@@ -772,7 +914,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.free.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.recall.free.word_05.mark",
@@ -788,7 +934,11 @@
         "错误": "错误"
       },
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.recall.free.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.started_at",
@@ -985,6 +1135,12 @@
       "requiresAssess": true
     },
     {
+      "id": "moca_b.attention.black.row_1.administered",
+      "label": "是否实际呈现黑圆点第1行",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "moca_b.attention.black.row_1.read_digits",
       "label": "黑底圆形和正方形上行·朗读记录",
       "source": {
@@ -995,7 +1151,17 @@
       "type": "TEXTS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.attention.black.row_1.administered",
+        "value": true
+      }
+    },
+    {
+      "id": "moca_b.attention.black.row_2.administered",
+      "label": "是否实际呈现黑圆点第2行",
+      "type": "BOOLEAN",
+      "required": false
     },
     {
       "id": "moca_b.attention.black.row_2.read_digits",
@@ -1008,7 +1174,11 @@
       "type": "TEXTS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.attention.black.row_2.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.attention.black.score",
@@ -1039,6 +1209,12 @@
       "requiresAssess": true
     },
     {
+      "id": "moca_b.attention.white.administered",
+      "label": "是否实际进行白圆点数字朗读",
+      "type": "BOOLEAN",
+      "required": false
+    },
+    {
       "id": "moca_b.attention.white.read_digits",
       "label": "白底圆形·朗读记录",
       "source": {
@@ -1049,7 +1225,11 @@
       "type": "TEXTS",
       "allowEmpty": true,
       "allowUnable": true,
-      "requiresAssess": true
+      "requiresAssess": true,
+      "when": {
+        "fieldId": "moca_b.attention.white.administered",
+        "value": true
+      }
     },
     {
       "id": "moca_b.attention.white.score",
