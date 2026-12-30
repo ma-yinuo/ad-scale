@@ -36,6 +36,10 @@
 
 要求 Python 3.11（Piper 的 Windows wheel 为 cp39-abi3，3.11 已验证）。
 
+> 一键初始化（虚拟环境 + 依赖 + Piper/g2pW 模型下载，可加 `--prewarm` 生成固定题目音频）：
+> 在仓库根目录运行 `python scripts/setup-speech.py`，详见 `python scripts/setup-speech.py --help`。
+> 下方为等价的手工步骤。
+
 ```powershell
 # 1) 安装依赖（建议虚拟环境）
 python -m venv tools\speech-venv

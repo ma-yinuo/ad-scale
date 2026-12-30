@@ -32,6 +32,10 @@ huggingface-cli download Systran/faster-whisper-large-v2 --local-dir services/sp
 
 ## 启动
 
+> 一键初始化（虚拟环境 + 依赖 + `large-v2` 模型下载）：在仓库根目录运行
+> `python scripts/setup-speech.py`，详见 `python scripts/setup-speech.py --help`。
+> 下方为等价的手工步骤。
+
 ```powershell
 cd services/speech-stt
 python -m pip install -r requirements.txt
