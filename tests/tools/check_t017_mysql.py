@@ -1132,12 +1132,42 @@ def exercise_batch5(base, sql, admin, doctor, family):
     ])
     submit_and_approve("LOGICAL-MEMORY", 1)
 
-    patch(doctor, "MOCA-B", 0, [
-        entry("moca_b.recall.immediate_1.administered", True),
-        entry("moca_b.recall.immediate_1.spoken", ["桃花", "萝卜"]),
-        entry("moca_b.calculation.correct_slots", ["①", "②"]),
-    ])
-    submit_and_approve("MOCA-B", 1)
+    # MOCA-B v1 配置含 80 个 required 源字段（含按 when 适用的条件字段）：
+    # 按 /configuration 逐轮补填当前适用的必填字段与阶段控制项（BOOLEAN administered）。
+    # 自由回忆标记取首个选项「正确」，未回忆出的词提示控制项保持不适用。
+    def moca_sample(f):
+        kind = f["type"]
+        if kind == "TEXT":
+            return entry(f["fieldId"], "正常")
+        if kind == "TEXTS":
+            return entry(f["fieldId"], ["正常"])
+        if kind == "TIME":
+            return entry(f["fieldId"], "09:00")
+        if kind == "INTEGER":
+            return entry(f["fieldId"], f.get("minimum", 0))
+        if kind == "CHOICE":
+            return entry(f["fieldId"], next(iter(f.get("options") or {"正确": "正确"})))
+        if kind == "CHOICES":
+            return entry(f["fieldId"], [f["options"][0]["value"]])
+        if kind == "BOOLEAN":
+            return entry(f["fieldId"], True)
+        raise AssertionError(("unsupported MOCA-B field type", f))
+
+    moca_rev = 0
+    moca_filled = set()
+    for _ in range(8):
+        moca_cfg = doctor(records["MOCA-B"] + "/configuration")["fields"]
+        todo = [f for f in moca_cfg
+                if f.get("applicable") and f["fieldId"] not in moca_filled
+                and (f.get("requiredOnSubmit") or f["type"] == "BOOLEAN")]
+        if not todo:
+            break
+        patch(doctor, "MOCA-B", moca_rev, [moca_sample(f) for f in todo])
+        moca_rev += 1
+        moca_filled.update(f["fieldId"] for f in todo)
+    assert "moca_b.recall.immediate_1.word_01.mark" in moca_filled, moca_filled
+    assert "moca_b.recall.category.word_01.mark" not in moca_filled, moca_filled
+    submit_and_approve("MOCA-B", moca_rev)
 
     patch(doctor, "AVLT", 0, [entry("avlt.n1.spoken", ["大衣", "司机"]), entry("avlt.n1.score", 2)])
     submit_and_approve("AVLT", 1)

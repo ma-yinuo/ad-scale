@@ -18,6 +18,7 @@
         "item": "即刻第一遍"
       },
       "type": "TEXTS",
+      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true,
@@ -35,6 +36,7 @@
         "item": "即刻第一遍"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -55,6 +57,7 @@
         "item": "即刻第一遍"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -75,6 +78,7 @@
         "item": "即刻第一遍"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -95,6 +99,7 @@
         "item": "即刻第一遍"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -115,6 +120,7 @@
         "item": "即刻第一遍"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -141,6 +147,7 @@
         "item": "即刻第二遍"
       },
       "type": "TEXTS",
+      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true,
@@ -158,6 +165,7 @@
         "item": "即刻第二遍"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -178,6 +186,7 @@
         "item": "即刻第二遍"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -198,6 +207,7 @@
         "item": "即刻第二遍"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -218,6 +228,7 @@
         "item": "即刻第二遍"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -238,6 +249,7 @@
         "item": "即刻第二遍"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -258,6 +270,7 @@
         "item": "命名"
       },
       "type": "TEXT",
+      "required": true,
       "allowUnable": true,
       "requiresAssess": true
     },
@@ -270,6 +283,7 @@
         "item": "命名"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -286,6 +300,7 @@
         "item": "命名"
       },
       "type": "TEXT",
+      "required": true,
       "allowUnable": true,
       "requiresAssess": true
     },
@@ -298,6 +313,7 @@
         "item": "命名"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -314,6 +330,7 @@
         "item": "命名"
       },
       "type": "TEXT",
+      "required": true,
       "allowUnable": true,
       "requiresAssess": true
     },
@@ -326,6 +343,7 @@
         "item": "命名"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -342,6 +360,7 @@
         "item": "命名"
       },
       "type": "TEXT",
+      "required": true,
       "allowUnable": true,
       "requiresAssess": true
     },
@@ -354,6 +373,7 @@
         "item": "命名"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -370,6 +390,7 @@
         "item": "命名"
       },
       "type": "INTEGER",
+      "required": true,
       "min": 0,
       "max": 4,
       "allowUnable": true,
@@ -384,6 +405,7 @@
         "item": "定向"
       },
       "type": "TEXT",
+      "required": true,
       "allowUnable": true,
       "requiresAssess": true
     },
@@ -396,6 +418,7 @@
         "item": "定向"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -412,6 +435,7 @@
         "item": "定向"
       },
       "type": "TEXT",
+      "required": true,
       "allowUnable": true,
       "requiresAssess": true
     },
@@ -424,6 +448,7 @@
         "item": "定向"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -440,6 +465,7 @@
         "item": "定向"
       },
       "type": "TEXT",
+      "required": true,
       "allowUnable": true,
       "requiresAssess": true
     },
@@ -452,6 +478,7 @@
         "item": "定向"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -468,6 +495,7 @@
         "item": "定向"
       },
       "type": "INTEGER",
+      "required": true,
       "min": 0,
       "max": 6,
       "allowUnable": true,
@@ -482,6 +510,7 @@
         "item": "定向"
       },
       "type": "TEXT",
+      "required": true,
       "allowUnable": true,
       "requiresAssess": true
     },
@@ -494,6 +523,7 @@
         "item": "定向"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -510,6 +540,7 @@
         "item": "定向"
       },
       "type": "TEXT",
+      "required": true,
       "allowUnable": true,
       "requiresAssess": true
     },
@@ -522,6 +553,7 @@
         "item": "定向"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -538,6 +570,7 @@
         "item": "定向"
       },
       "type": "TEXT",
+      "required": true,
       "allowUnable": true,
       "requiresAssess": true
     },
@@ -550,6 +583,7 @@
         "item": "定向"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -572,6 +606,7 @@
         "item": "延迟分类提示"
       },
       "type": "TEXTS",
+      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true,
@@ -689,6 +724,7 @@
         "item": "延迟回忆"
       },
       "type": "INTEGER",
+      "required": true,
       "min": 0,
       "max": 5,
       "allowUnable": true,
@@ -726,6 +762,7 @@
         "item": "延迟多选提示"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -746,6 +783,7 @@
         "item": "延迟多选提示"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -766,6 +804,7 @@
         "item": "延迟多选提示"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -786,6 +825,7 @@
         "item": "延迟多选提示"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -806,6 +846,7 @@
         "item": "延迟多选提示"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -832,6 +873,7 @@
         "item": "延迟自由回忆"
       },
       "type": "TEXTS",
+      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true,
@@ -849,6 +891,7 @@
         "item": "延迟自由回忆"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -869,6 +912,7 @@
         "item": "延迟自由回忆"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -889,6 +933,7 @@
         "item": "延迟自由回忆"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -909,6 +954,7 @@
         "item": "延迟自由回忆"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -929,6 +975,7 @@
         "item": "延迟自由回忆"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -989,6 +1036,7 @@
         "item": "执行功能"
       },
       "type": "INTEGER",
+      "required": true,
       "min": 0,
       "max": 1,
       "allowUnable": true,
@@ -1003,6 +1051,7 @@
         "item": "执行功能"
       },
       "type": "TEXT",
+      "required": true,
       "allowUnable": true,
       "requiresAssess": true
     },
@@ -1015,6 +1064,7 @@
         "item": "抽象"
       },
       "type": "TEXTS",
+      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true
@@ -1028,6 +1078,7 @@
         "item": "抽象"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1044,6 +1095,7 @@
         "item": "抽象"
       },
       "type": "TEXTS",
+      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true
@@ -1057,6 +1109,7 @@
         "item": "抽象"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1073,6 +1126,7 @@
         "item": "抽象"
       },
       "type": "TEXTS",
+      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true
@@ -1086,6 +1140,7 @@
         "item": "抽象"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1115,6 +1170,7 @@
         "item": "抽象"
       },
       "type": "INTEGER",
+      "required": true,
       "min": 0,
       "max": 3,
       "allowUnable": true,
@@ -1129,6 +1185,7 @@
         "item": "注意"
       },
       "type": "INTEGER",
+      "required": true,
       "min": 0,
       "max": 1000,
       "allowUnable": true,
@@ -1149,6 +1206,7 @@
         "item": "注意"
       },
       "type": "TEXTS",
+      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true,
@@ -1172,6 +1230,7 @@
         "item": "注意"
       },
       "type": "TEXTS",
+      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true,
@@ -1189,6 +1248,7 @@
         "item": "注意"
       },
       "type": "INTEGER",
+      "required": true,
       "min": 0,
       "max": 2,
       "allowUnable": true,
@@ -1203,6 +1263,7 @@
         "item": "注意"
       },
       "type": "INTEGER",
+      "required": true,
       "min": 0,
       "max": 1000,
       "allowUnable": true,
@@ -1223,6 +1284,7 @@
         "item": "注意"
       },
       "type": "TEXTS",
+      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true,
@@ -1240,6 +1302,7 @@
         "item": "注意"
       },
       "type": "INTEGER",
+      "required": true,
       "min": 0,
       "max": 1,
       "allowUnable": true,
@@ -1254,6 +1317,7 @@
         "item": "流畅性"
       },
       "type": "INTEGER",
+      "required": true,
       "min": 0,
       "max": 1000,
       "allowUnable": true,
@@ -1320,6 +1384,7 @@
         "item": "流畅性"
       },
       "type": "INTEGER",
+      "required": true,
       "min": 0,
       "max": 2,
       "allowUnable": true,
@@ -1346,6 +1411,7 @@
         "item": "视知觉"
       },
       "type": "INTEGER",
+      "required": true,
       "min": 0,
       "max": 10,
       "allowUnable": true,
@@ -1360,6 +1426,7 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1376,6 +1443,7 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1392,6 +1460,7 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1408,6 +1477,7 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1424,6 +1494,7 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1440,6 +1511,7 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1456,6 +1528,7 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1472,6 +1545,7 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1488,6 +1562,7 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1504,6 +1579,7 @@
         "item": "视知觉"
       },
       "type": "CHOICE",
+      "required": true,
       "options": {
         "正确": "正确",
         "错误": "错误"
@@ -1520,6 +1596,7 @@
         "item": "视知觉"
       },
       "type": "TEXTS",
+      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true
@@ -1533,6 +1610,7 @@
         "item": "视知觉"
       },
       "type": "INTEGER",
+      "required": true,
       "min": 0,
       "max": 3,
       "allowUnable": true,
@@ -1579,6 +1657,7 @@
         "item": "计算"
       },
       "type": "TEXTS",
+      "required": true,
       "allowEmpty": true,
       "allowUnable": true,
       "requiresAssess": true
@@ -1592,6 +1671,7 @@
         "item": "计算"
       },
       "type": "INTEGER",
+      "required": true,
       "min": 0,
       "max": 3,
       "allowUnable": true,

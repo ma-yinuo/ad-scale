@@ -14,7 +14,7 @@
 | LOGICAL-MEMORY | 73 | 2 | `logical_memory.{immediate,delayed}.administered`（2，控制实际复述） | 75 |
 
 - 合计源字段显示条件 60 + 33 + 10 + 2 = **105**（`backend/.../Batch5RulesTest.t028Conditional105FieldsConfiguredWithBooleanControls` 断言）。
-- `moca-b-v1.json` 未设 `required`（BE1 合并配置如此，`check_t017_mysql.py` 的 MOCA-B 用例按部分填写提交）；如需补 `required` 需 BE1/T-012 统一决定，本 PR 不单方面改动合并配置。
+- **`moca-b-v1.json` 补齐 80 个 `required` 源字段**：取模板 `PATIENT_REQUIRED_FIELDS`（27）∪ `SCORED_REQUIRED_FIELDS`（53）；8 个控制项不设 `required`；`{recall.category.word_0X.mark, recall.choice.spoken, started_at, ended_at, elapsed_seconds, total_score, abstraction.practice, fluency.period_1..4.words, calculation.correct_slots, calculation.incorrect_responses}` 17 项保持选填。条件字段仅在其 `when` 适用时参与 `requireComplete` 提交校验（`MocaBRequiredTest` 断言）；`tests/tools/check_t017_mysql.py` 的 MOCA-B 用例改为按 `/configuration` 逐轮补填当前适用的必填字段与阶段控制项后再提交。
 
 ## 二、模板与前端接入
 
@@ -45,16 +45,15 @@
 | 检查 | 命令／方式 | 实际结果 |
 |---|---|---|
 | JS 语法 | `node --check assets/*.js`（逐文件） | 全部通过 |
-| 后端单元测试 | `backend/mvnw -B -ntp test`（JAVA_HOME=D:/jdk） | 49 项通过、2 项 MySQL 专项按条件跳过（含 BE1 `Batch5RulesTest.t028Conditional105FieldsConfiguredWithBooleanControls`：60/33/10/2 条件、控制项为 BOOLEAN、未填不适用/为 true 适用） |
+| 后端单元测试 | `backend/mvnw -B -ntp test`（JAVA_HOME=D:/jdk） | 51 项通过、2 项 MySQL 专项按条件跳过（含 BE1 `Batch5RulesTest` 105 条件断言与新增 `MocaBRequiredTest` 2 项：80 个必填源字段、条件必填仅适用时校验） |
 | 原型测试 | `node tests/test-bnt2.mjs` / `test-cards.mjs` / `test-api.mjs` / `test-conditions.mjs` | 97 / 16 / 28 / 28 项全部通过（`test-api.mjs` 条件 6 项用 `cue_needed`；`test-conditions.mjs` 28 项：MoCA-B 9、STT 7、LOGICAL-MEMORY 6、T-024 附件 6） |
 | 演示模式回归 | jsdom 打开 MoCA-B／STT／LOGICAL-MEMORY 三端页（无 `recordId`） | 0 JS 报错、无 `NaN`/`undefined`、控制项不渲染（演示保持全量展示） |
 | 前端类型检查／构建 | `npm ci`、`npm run typecheck`、`npm run build` | 通过；`dist/mmse-prototype/` 含 MMSE 与 9 张复杂表三端页及 `complex-attachment.js` |
 | 前端路由 | `scalePrototypeUrl` 映射核对 | `MMSE/AVLT/BNT/MOCA-B/VFT/LOGICAL-MEMORY/STT/MES/CDR/ADAS-Cog` → 对应 `<prefix>-form-patient/-form-scored/-review.html` |
-| MySQL 端到端回归 | `tests/tools/check_t017_mysql.py` | **未执行**：本机 MySQL 为 8.0.46，后端 `DatabaseCheck` 要求 MySQL 8.4（启动即报 `Expected MySQL 8.4 and utf8mb4_0900_ai_ci schema`）；脚本沿用 main 版本（含 BE1 的 STT/LM/BNT/MOCA-B 控制项用例） |
+| MySQL 端到端回归 | `tests/tools/check_t017_mysql.py` | **未执行**：本机 MySQL 为 8.0.46，后端 `DatabaseCheck` 要求 MySQL 8.4（启动即报 `Expected MySQL 8.4 and utf8mb4_0900_ai_ci schema`）；脚本已更新 MOCA-B 片段为逐轮补填必填字段与控制项（`python -m py_compile` 通过），待 8.4 环境执行 |
 
 ## 五、尚未验证／待对齐
 
 - **真实环境端到端**：本轮未连真实 MySQL 8.4 + Spring Boot 跑通 `check_t017_mysql.py`，待联调环境补齐后由 QA 独立复验。
 - **T-024 音频附件**：后端 `EvidenceImage` 目前只接受 PNG/JPEG（≤1 MiB）且要求量表配置含 `ATTACHMENT` 字段（当前仅 MMSE v2）；复杂表患者录音上传会按实际响应显示 422/404 等失败提示并保留本地录音，音频上传与附件字段关联的成功路径需 T-024/T-023 扩展后再联调。
-- **`moca-b-v1.json` 的 `required`**：BE1 合并配置未设置，需 BE1/T-012 决定。
 - **STT 示例转写**：语音转文字仍为 STT 接口预留的示例值；TTS 与真实 STT 未接入。
