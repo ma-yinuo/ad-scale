@@ -271,14 +271,14 @@
     var patientLabel = API ? (apiPatientLabel || '—') : '示例患者甲 · P-001';
     var dateLabel = API ? (apiDateLabel || '—') : '2026-12-16';
     var recordLabel = API ? API.recordId : 'rec-moca-01';
-    var versionLabel = API ? ('MoCA-B v' + (apiScaleVersion || '?') + ' · 规则版本 ' + (apiRuleVersion || '—')) : 'MoCA-B v1 · 规则版本 ad-course-moca-b-v1';
+    var versionLabel = API ? ('MoCA-B v' + (apiScaleVersion || '?')) : 'MoCA-B v1';
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
       '<div><dt>患者</dt><dd>' + escapeHtml(patientLabel) + '</dd></div>' +
       '<div><dt>评估日期</dt><dd>' + escapeHtml(dateLabel) + '</dd></div>' +
       '<div><dt>记录编号</dt><dd>' + escapeHtml(recordLabel) + '</dd></div>' +
       '<div><dt>量表版本</dt><dd>' + escapeHtml(versionLabel) + '</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml() + '</dd></div>' +
-      '<div><dt>修订号</dt><dd class="code">' + state.revision + '</dd></div>' +
+      '<div><dt>版本号</dt><dd class="code">' + state.revision + '</dd></div>' +
       '<div><dt>填报账号</dt><dd>' + escapeHtml(filler) + '</dd></div>' +
       '</dl></section>';
   }
@@ -293,17 +293,16 @@
   }
   function demoBarHtml(acc) {
     var options = [
-      ['zhang', 'zhang（医生 · READ / ASSESS / SUBMIT）'],
-      ['staff_mmse', 'staff_mmse（医务录入 · READ，无 ASSESS · 只读）'],
+      ['zhang', 'zhang（医生）'],
+      ['staff_mmse', 'staff_mmse（医务录入）'],
       ['li', 'li（家属 · 未获该记录授权）']
     ];
-    return '<section class="notice mmse-demo" aria-label="演示控制">' +
-      '<div class="row between"><label class="field" for="demo-account">演示账号' +
+    return '<section class="notice mmse-demo" aria-label="账号切换">' +
+      '<div class="row between"><label class="field" for="demo-account">账号' +
       '<select id="demo-account">' + options.map(function (entry) {
         return '<option value="' + entry[0] + '"' + (state.account === entry[0] ? ' selected' : '') + '>' + entry[1] + '</option>';
       }).join('') + '</select></label>' +
-      '<div class="row"><button type="button" class="link" data-action="reset-demo">重置演示</button></div></div>' +
-      '<p class="hint">' + demoSummary(acc) + '</p></section>';
+      '<div class="row"><button type="button" class="link" data-action="reset-demo">重置</button></div></div></section>';
   }
 
   // ---------- 语音录制 + 语音转文字（患者端录音，同步给评分端） ----------
@@ -384,7 +383,7 @@
     return '<div class="moca-voice-info">' +
       '<div class="row between"><span class="moca-badge ok">' + statusText + '</span><span class="hint">' + escapeHtml(voice.name) + '</span></div>' +
       (voice.url ? '<audio class="moca-voice-audio" controls preload="none" src="' + escapeHtml(voice.url) + '"></audio>' : '') +
-      '<div class="moca-stt"><span class="moca-answer-kind">语音转文字（STT 接口预留，当前为示例转写）</span>' +
+      '<div class="moca-stt"><span class="moca-answer-kind">语音转文字（示例转写）</span>' +
       '<p class="moca-stt-text">' + escapeHtml(voice.transcript || '正在识别…') + '</p></div>' +
       '<div class="row between"><span class="hint">转写已填入上方回答，可继续修改；再次点击「重新录音」可替换。</span>' +
       (canEdit() ? '<button type="button" class="link" data-action="voice-clear" data-field="' + fieldId + '">清除录音</button>' : '') + '</div>' +
@@ -431,7 +430,7 @@
       state.feedback = {
         type: 'info',
         text: (fallbackText ? fallbackText + ' ' : '') +
-          '语音转文字（STT 接口预留，当前为示例转写）：已记录「' + D.voiceLabel(fieldId) + '」，可继续修改；' +
+          '语音转文字（示例转写）：已记录「' + D.voiceLabel(fieldId) + '」，可继续修改；' +
           (blob ? '录音 ' + voice.name + ' 已保存。' : '未获得有效录音，已按模拟录音处理。')
       };
       if (blob && window.COMPLEX_ATTACHMENT) {
@@ -492,11 +491,11 @@
       '<button type="button" class="link" data-action="sync-patient-voice" data-field="' + fieldId + '">刷新</button></span></div>';
     if (!rec) {
       return '<div class="moca-voice-info moca-patient-voice is-empty" id="moca-patient-voice-' + fieldId + '">' + head +
-        '<p class="hint">患者端（moca-form-patient.html）完成语音输入并提交后，这里会显示患者的原录音与录音转文字。</p></div>';
+        '</div>';
     }
     return '<div class="moca-voice-info moca-patient-voice" id="moca-patient-voice-' + fieldId + '">' + head +
       (rec.dataUrl ? '<audio class="moca-voice-audio" controls preload="none" src="' + escapeHtml(rec.dataUrl) + '"></audio>'
-        : '<p class="hint">未保存音频文件，仅保留转写。</p>') +
+        : '') +
       '<div class="moca-stt"><span class="moca-answer-kind">录音转文字（患者端转写）</span>' +
       '<p class="moca-stt-text">' + escapeHtml(rec.transcript || (valueText(fieldId) || '—')) + '</p></div></div>';
   }
@@ -510,7 +509,7 @@
       state.dirty = true;
       var idx = state.invalid.indexOf(fieldId);
       if (idx >= 0) state.invalid.splice(idx, 1);
-      state.feedback = { type: 'info', text: '语音转写（示例，STT 接口预留）：已填入「' + D.voiceLabel(fieldId) + '」，可继续修改。' };
+      state.feedback = { type: 'info', text: '语音转写（示例）：已填入「' + D.voiceLabel(fieldId) + '」，可继续修改。' };
       render();
     });
   }
@@ -539,7 +538,9 @@
       '<span class="moca-seg" role="radiogroup" aria-label="' + escapeHtml(def.label || controlId) + '">' +
       '<label><input type="radio" name="' + name + '" value="true" data-control-field="' + escapeHtml(controlId) + '"' + (on ? ' checked' : '') + dis + '><span>' + labels[0] + '</span></label>' +
       '<label><input type="radio" name="' + name + '" value="false" data-control-field="' + escapeHtml(controlId) + '"' + (off ? ' checked' : '') + dis + '><span>' + labels[1] + '</span></label>' +
-      '</span></div>';
+      '</span>' +
+      '<span class="moca-hint moca-control-hint">改为「未施测」后原来填写的内容不再计入；改回「已施测」需重新填写。</span>' +
+      '</div>';
   }
   function markRowHtml(fieldId, label, extra) {
     if (!fieldApplicable(fieldId)) return '';
@@ -632,7 +633,7 @@
     var interactive = PATIENT && canEdit();
     var svg = D.trailBoardSvg(edges, { interactive: interactive, pending: trailPending });
     var head = '<div class="moca-figure-title"><span>执行功能 · 数字与点连线</span>' +
-      '<span class="moca-figure-note">来源 SRC-01 p30 H15 执行功能（原表连线图倒置，本页按正立方向还原）</span></div>';
+      '</div>';
     var actions;
     if (PATIENT) {
       actions = '<div class="row between moca-trail-actions">' +
@@ -657,7 +658,7 @@
   }
   function clutterHtml() {
     return '<div class="moca-figure-card"><div class="moca-figure-title"><span>视知觉重叠物品图卡</span>' +
-      '<span class="moca-figure-note">来源 MoCA 模板 p1（SRC-01 p30 附图）；限时 60 秒，不能旋转图片</span></div>' +
+      '<span class="moca-figure-note">限时 60 秒，不能旋转图片</span></div>' +
       '<img class="moca-figure-img" src="assets/moca-overlap.png" alt="重叠物品图卡：10 件重叠在一起的物品">' +
       '</div>';
   }
@@ -684,24 +685,23 @@
   function patientSectionsHtml() {
     var html = '';
     // 概览
-    html += '<section class="panel stack"><p class="moca-patient-tip">本测验全程约 15–20 分钟。即刻回忆请按顺序播放医生录音（每遍只能播放一次）；词语流畅性请使用 1 分钟计时器与语音录入；其余各节按提示作答或点击「语音输入」录音。</p></section>';
 
     // 执行功能（仅说明 + 交互连线）
-    html += patientSection('moca-exec', '一、执行功能 · 连线', '<div class="moca-instruction"><p>请您按照从数字到点并逐渐升高的顺序画一条连线：从数字 1 连向一个点，再连向数字 2……一直到含 6 个点的方框结束。请直接在下方连线图上操作：点击方框四周的连接点，或按住连接点拖动到另一个方框的连接点。</p></div>' + trailFigureHtml());
+    html += patientSection('moca-exec', '执行功能 · 连线', '<div class="moca-instruction"><p>请您按照从数字到点并逐渐升高的顺序画一条连线：从数字 1 连向一个点，再连向数字 2……一直到含 6 个点的方框结束。请直接在下方连线图上操作：点击方框四周的连接点，或按住连接点拖动到另一个方框的连接点。</p></div>' + trailFigureHtml());
 
     // 即刻回忆：说明 + 医生录音（不显示词语，按顺序每遍仅播放一次）
     var imm = ['immediate_1', 'immediate_2'].map(function (trial, idx) {
       return immediateTrialHtml(trial, idx);
     }).join('');
-    html += patientSection('moca-immediate', '二、即刻回忆（两遍，不计分）', imm, '医生会读 5 个词，请仔细听并记住；每遍医生录音只能播放一次，按第一遍→第二遍顺序播放。');
+    html += patientSection('moca-immediate', '即刻回忆（两遍，不计分）', imm, '医生会读 5 个词，请仔细听并记住；每遍医生录音只能播放一次，按第一遍→第二遍顺序播放。');
 
     // 命名：模板动物图 + 作答 + 分节录音
     var naming = sectionVoiceBlockHtml('moca-section-naming') + animalCardsHtml(false) + D.NAMING.map(function (item, i) {
       var id = 'moca_b.naming.' + item.key + '.answer';
-      return '<div class="question moca-item"><div class="moca-item-head"><h3><span class="question-index">' + (i + 1) + '</span>动物图 ' + (i + 1) + ' 的名称</h3></div>' +
+      return '<div class="question moca-item"><div class="moca-item-head"><h3>动物图 ' + (i + 1) + ' 的名称</h3></div>' +
         '<div class="moca-answer-line">' + inputHtml(id, '请输入动物名称') + unableLabelHtml(id) + '</div></div>';
     }).join('');
-    html += patientSection('moca-naming', '三、命名', naming, '自左向右、自上向下看图，请告诉我每个动物的名字；也可点击下方「命名作答录音」记录口头命名。');
+    html += patientSection('moca-naming', '命名', naming, '自左向右、自上向下看图，请告诉我每个动物的名字；也可点击下方「命名作答录音」记录口头命名。');
 
     // 定向：作答 + 分节录音
     var orient = sectionVoiceBlockHtml('moca-section-orientation') + D.ORIENTATION.map(function (item) {
@@ -709,18 +709,18 @@
       return '<div class="question moca-item"><div class="moca-item-head"><h3>' + escapeHtml(item.label) + '</h3></div>' +
         '<div class="moca-answer-line">' + inputHtml(id, '请输入' + item.label) + unableLabelHtml(id) + '</div></div>';
     }).join('');
-    html += patientSection('moca-orientation', '四、定向', orient, '不要看手表或钟，请告诉我现在是几点钟；现在告诉我是哪年、哪月、星期几；现在告诉我这是什么地方，在哪个城市？也可点击下方「定向作答录音」记录口头回答。');
+    html += patientSection('moca-orientation', '定向', orient, '不要看手表或钟，请告诉我现在是几点钟；现在告诉我是哪年、哪月、星期几；现在告诉我这是什么地方，在哪个城市？也可点击下方「定向作答录音」记录口头回答。');
 
     // 抽象
     var abst = '<div class="question moca-item"><h3>练习：橘子和香蕉属于什么类别？</h3><div class="moca-answer-line">' +
       textareaHtml('moca_b.abstraction.practice', '请写下您的回答（可选）') + '</div></div>' +
       D.ABSTRACTION.map(function (item, i) {
         var id = 'moca_b.abstraction.' + item.key + '.answer';
-        return '<div class="question moca-item"><div class="moca-item-head"><h3><span class="question-index">' + (i + 1) + '</span>' + item.a + '和' + item.b + '属于什么类别？</h3></div>' +
+        return '<div class="question moca-item"><div class="moca-item-head"><h3>' + item.a + '和' + item.b + '属于什么类别？</h3></div>' +
           '<div class="moca-answer-line">' + textareaHtml(id, '请写下这一类事物属于什么类别') + voiceBtnHtml(id) + '</div>' +
           voicePanelHtml(id) + '</div>';
       }).join('');
-    html += patientSection('moca-abstraction', '五、抽象', abst, '请回答每一组事物属于什么类别。');
+    html += patientSection('moca-abstraction', '抽象', abst, '请回答每一组事物属于什么类别。');
 
     // 流畅性：只放一个 1 分钟计时器和语音录入
     var fluency = '<div class="moca-instruction"><p>请您尽可能快、尽可能多地说出您所知道的水果的名称。时间是 1 分钟，准备好了吗？开始。</p></div>' +
@@ -731,12 +731,12 @@
       '<div class="moca-voice-block"><div class="moca-spoken-label"><span class="moca-answer-kind">语音录入（水果名称，1 分钟）</span></div>' +
       '<div class="moca-answer-line">' + voiceBtnHtml('moca-section-fluency') + '</div>' +
       voicePanelHtml('moca-section-fluency') + '</div>';
-    html += patientSection('moca-fluency', '六、词语流畅性（水果）', fluency);
+    html += patientSection('moca-fluency', '词语流畅性（水果）', fluency);
 
     // 计算
     var calc = '<div class="moca-instruction"><p>想象您有很多 1 元、5 元、10 元的钱。现在您购买了 1 个 13 元的东西，需要付给我 13 元，请给我 3 种付款方式。我不会找您零钱，您需要付给我 13 元整。</p></div>' +
       textBlockHtml('moca_b.calculation.responses', '13 元付款 · 实际方案', '请写下您的 3 种付款方式（例如：10 元 + 1 元 + 1 元 + 1 元）');
-    html += patientSection('moca-calculation', '七、计算', calc);
+    html += patientSection('moca-calculation', '计算', calc);
 
     // 延迟回忆：不显示词语；多选提示改为五道选择题
     var rec = D.RECALL_PHASES.map(function (phase) {
@@ -774,12 +774,12 @@
         controlToggleHtml('moca_b.recall.' + phase.key + '.administered') +
         textBlockHtml(spokenId, '实际回答（按受试者原话记录）', phase.key === 'free' ? '请说出您记得的词语' : '请写下您说出的词语') + '</div>';
     }).join('');
-    html += patientSection('moca-recall', '八、延迟回忆', rec, '刚才医生念了 5 个词请您记住，请再尽量回忆说出这些词；分类提示后为五道选择题。');
+    html += patientSection('moca-recall', '延迟回忆', rec, '刚才医生念了 5 个词请您记住，请再尽量回忆说出这些词；分类提示后为五道选择题。');
 
     // 视知觉（完整图卡）
     var perc = clutterHtml() +
       textBlockHtml('moca_b.perception.responses', '重叠物体 · 实际指出的名称或功能', '请写下您找到的物品（不知道名字时可以描述功能）');
-    html += patientSection('moca-perception', '九、视知觉', perc, '请看这张图片，图片里有很多重叠在一起的物品，请尽可能把它们找出来（限时 1 分钟，不能旋转图片）。如不知道名字，可指出轮廓并告诉我功能。');
+    html += patientSection('moca-perception', '视知觉', perc, '请看这张图片，图片里有很多重叠在一起的物品，请尽可能把它们找出来（限时 1 分钟，不能旋转图片）。如不知道名字，可指出轮廓并告诉我功能。');
 
     // 注意：模板数字阵列 + 患者语音录入
     var attn = '<div class="moca-instruction"><p>请看这些白色背景的数字，大声读出圆形中的数字，正方形和三角形中的数字不要读。</p></div>' +
@@ -792,7 +792,7 @@
       textBlockHtml('moca_b.attention.black.row_1.read_digits', '黑底上行 · 患者语音录入', '点击「语音输入」朗读上行数字，或键入记录') +
       controlToggleHtml('moca_b.attention.black.row_2.administered') +
       textBlockHtml('moca_b.attention.black.row_2.read_digits', '黑底下行 · 患者语音录入', '点击「语音输入」朗读下行数字，或键入记录');
-    html += patientSection('moca-attention', '十、注意', attn);
+    html += patientSection('moca-attention', '注意', attn);
 
     return html;
   }
@@ -896,7 +896,7 @@
 
     // 计时与总分概览（开始/结束/总时间）
     html += '<section class="panel stack moca-section" id="moca-overview" aria-labelledby="moca-overview-title">' +
-      '<div class="moca-section-head"><h2 id="moca-overview-title">H15 计时记录</h2><span class="moca-range code">MoCA-B v1 · 规则版本 ad-course-moca-b-v1</span></div>' +
+      '<div class="moca-section-head"><h2 id="moca-overview-title">计时记录</h2><span class="moca-range code">MoCA-B v1</span></div>' +
       '<p class="moca-hint">按原表右上角记录开始时间、右下角记录结束时间，总分与总时间在原表页脚；每个项目的测试指导语（除特殊要求外）只能重复一遍。MoCA-B 的分析指标为总分，不能将单个项目分视为相应认知域的表现。</p>' +
       '<div class="moca-sum-grid">' +
       '<div class="moca-sum-card"><label for="' + fieldIdAttr('moca_b.started_at') + '">开始时间</label>' + timeHtml('moca_b.started_at') + unableLabelHtml('moca_b.started_at') + '</div>' +
@@ -905,7 +905,7 @@
       '</div></section>';
 
     // 执行功能
-    html += scoreSection('moca-exec', '一、执行功能', trailFigureHtml() +
+    html += scoreSection('moca-exec', '执行功能', trailFigureHtml() +
       '<div class="moca-spoken"><div class="moca-spoken-label"><span class="moca-answer-kind">执行连线作答观察</span></div>' +
       '<div class="moca-answer-line">' + textareaHtml('moca_b.executive.trace', '记录连接与错误（可关联纸面作答证据）') + '</div>' + unableLabelHtml('moca_b.executive.trace') + '</div>' +
       scoreRowHtml('moca_b.executive.score', '执行连线得分', 1, '全程顺序正确为 1 分；出现任何错误计 0 分；保留人工评定，空白不补 0。'),
@@ -926,7 +926,7 @@
         textBlockHtml('moca_b.recall.' + trial + '.spoken', '实际回答（按原话记录）', '记录受试者实际说出的词语', true) +
         '</div>';
     }).join('');
-    html += scoreSection('moca-immediate', '二、即刻回忆（两遍，不计分）', imm, '5 个词：桃花、萝卜、沙发、蓝色、筷子；即时两遍为必经步骤但不计分。');
+    html += scoreSection('moca-immediate', '即刻回忆（两遍，不计分）', imm, '5 个词：桃花、萝卜、沙发、蓝色、筷子；即时两遍为必经步骤但不计分。');
 
     // 流畅性
     var fluency = '<div class="moca-instruction"><p>词语流畅性：“请您尽可能快、尽可能多的说出您所知道水果的名称。时间是 1 分钟，准备好了吗？开始”</p></div>' +
@@ -934,7 +934,7 @@
       '<div class="moca-score-row"><label for="' + fieldIdAttr('moca_b.fluency.count') + '">水果计数 N' + numberHtml('moca_b.fluency.count') + '</label>' +
       '<button type="button" class="link" data-action="count-fluency-voice">按患者录音转写填入 N</button>' + unableLabelHtml('moca_b.fluency.count') + '</div>' +
       scoreRowHtml('moca_b.fluency.score', '水果流畅性得分', 2, 'N≥13 计 2 分；N=8–12 计 1 分；N≤7 计 0 分。');
-    html += scoreSection('moca-fluency', '三、词语流畅性（水果）', patientVoicePanelHtml('moca-section-fluency') + fluency);
+    html += scoreSection('moca-fluency', '词语流畅性（水果）', patientVoicePanelHtml('moca-section-fluency') + fluency);
 
     // 定向
     var orient = D.ORIENTATION.map(function (item) {
@@ -945,7 +945,7 @@
         '<div class="moca-answer-line">' + inputHtml(ans, '记录受试者作答') + unableLabelHtml(ans) + '</div>' +
         '<div class="moca-word-grid">' + markRowHtml(mark, item.label + ' 判定') + '</div></div>';
     }).join('');
-    html += scoreSection('moca-orientation', '四、定向', patientVoicePanelHtml('moca-section-orientation') + orient +
+    html += scoreSection('moca-orientation', '定向', patientVoicePanelHtml('moca-section-orientation') + orient +
       scoreRowHtml('moca_b.orientation.score', '定向得分', 6, '正确回答一项给 1 分；时间误差在 ±2 小时内正确；星期和地点必须精确。',
         { group: 'orientation', label: '按正确判定填入参考值' }),
       '“不要看手表或钟，请告诉我现在是几点钟了”“现在告诉我是哪年、哪月、星期几”“现在告诉我这是什么地方，在哪个城市？”');
@@ -957,7 +957,7 @@
       '<div class="moca-spoken"><div class="moca-spoken-label"><span class="moca-answer-kind">错误方式原记</span></div>' +
       '<div class="moca-answer-line">' + textareaHtml('moca_b.calculation.incorrect_responses', '记录错误方式原话（可留空）') + '</div>' + unableLabelHtml('moca_b.calculation.incorrect_responses') + '</div>' +
       scoreRowHtml('moca_b.calculation.score', '计算得分', 3, '提供 3 种付款方式计 3 分，2 种计 2 分，1 种计 1 分，未提供正确付款方式计 0 分。');
-    html += scoreSection('moca-calculation', '五、计算', calc);
+    html += scoreSection('moca-calculation', '计算', calc);
 
     // 抽象
     var abst = '<div class="moca-instruction"><p>抽象：请受试者回答每一类词语属于哪一类。“请您说说橘子和香蕉属于什么类别？”如果受试者回答的是某一具体特征，那么只能再提示一次：“请再换一种说法，它们还属于什么类别”，如果受试者仍未给出准确回答，则说“您说的没错，也可以说它们都是水果”。不要给出任何解释和说明。练习结束后，“现在您再说说火车和轮船属于什么类别？”……</p></div>' +
@@ -973,7 +973,7 @@
       }).join('') +
       scoreRowHtml('moca_b.abstraction.score', '抽象得分', 3, '回答正确每组 1 分。',
         { group: 'abstraction', label: '按正确判定填入参考值' });
-    html += scoreSection('moca-abstraction', '六、抽象', abst);
+    html += scoreSection('moca-abstraction', '抽象', abst);
 
     // 延迟回忆
     var recall = D.RECALL_PHASES.map(function (phase) {
@@ -1018,7 +1018,7 @@
         textBlockHtml('moca_b.recall.' + phase.key + '.spoken', '实际回答（按原话记录）', '记录受试者说出的词语', true) +
         '</div>';
     }).join('');
-    html += scoreSection('moca-recall', '七、延迟回忆', recall +
+    html += scoreSection('moca-recall', '延迟回忆', recall +
       scoreRowHtml('moca_b.recall.score', '延迟自由回忆得分', 5, '仅自由回忆正确词每个 1 分；分类提示与多选提示结果不纳入。',
         { group: 'recall-free', label: '按自由回忆正确标记填入参考值' }) +
       '<p class="moca-hint">评分：未经提示自由回忆正确的词，计 1 分。线索提示不计分。先进行线索分类提示，后进行线索多选提示。</p>');
@@ -1035,7 +1035,7 @@
       '<button type="button" class="link" data-action="count-marks" data-group="perception" data-target="moca_b.perception.count">按正确标记填入 N</button>' + unableLabelHtml('moca_b.perception.count') + '</div>' +
       scoreRowHtml('moca_b.perception.score', '视知觉得分', 3, 'N=9–10 计 3 分；N=6–8 计 2 分；N=4–5 计 1 分；N≤3 计 0 分。',
         { group: 'perception', label: '按正确标记填入参考值' });
-    html += scoreSection('moca-perception', '八、视知觉',
+    html += scoreSection('moca-perception', '视知觉',
       '<div class="moca-instruction"><p>视知觉：“请您看这张图片，图片里有很多重叠在一起的物品。请尽可能把它们找出来。如果您不知道它们的名字，可以指出它们的轮廓并告诉我它们的功能。不能旋转图片，您可以慢慢做，但时间不超过 1 分钟，准备好了吗？开始。”指导语结束 60s 后结束测试，不能告诉受试者共有 10 件物品。</p></div>' + perc,
       '10 件重叠物品：剪刀、T恤、香蕉、台灯、蜡烛、手表、杯子、叶子、钥匙、勺子。');
 
@@ -1043,12 +1043,12 @@
     var naming = animalCardsHtml(true) + D.NAMING.map(function (item, i) {
       var ans = 'moca_b.naming.' + item.key + '.answer';
       var mark = 'moca_b.naming.' + item.key + '.mark';
-      return '<div class="question moca-item"><div class="moca-item-head"><h3><span class="question-index">' + (i + 1) + '</span>动物图 ' + (i + 1) + '</h3>' +
+      return '<div class="question moca-item"><div class="moca-item-head"><h3>动物图 ' + (i + 1) + '</h3>' +
         '<span class="hint">' + escapeHtml(item.hint) + '</span></div>' +
         '<div class="moca-answer-line">' + inputHtml(ans, '记录受试者原答') + unableLabelHtml(ans) + '</div>' +
         '<div class="moca-word-grid">' + markRowHtml(mark, '判定（正确：' + item.answer + '）') + '</div></div>';
     }).join('');
-    html += scoreSection('moca-naming', '九、命名', patientVoicePanelHtml('moca-section-naming') + naming +
+    html += scoreSection('moca-naming', '命名', patientVoicePanelHtml('moca-section-naming') + naming +
       scoreRowHtml('moca_b.naming.score', '动物命名得分', 4, '每答对 1 个计 1 分。',
         { group: 'naming', label: '按正确判定填入参考值' }),
       '“自左向右，自上向下请您告诉我这个动物的名字”。正确回答：斑马（马或驴不得分）；孔雀（鸟不得分）；老虎（猎豹、美洲豹和黑虎不得分）；蝴蝶（昆虫不得分）。');
@@ -1071,7 +1071,7 @@
       textBlockHtml('moca_b.attention.black.row_2.read_digits', '下行 · 朗读记录', '记录下行朗读数字序列', true) +
       '<div class="moca-score-row"><label for="' + fieldIdAttr('moca_b.attention.black.errors') + '">错误数 N' + numberHtml('moca_b.attention.black.errors') + '</label>' + unableLabelHtml('moca_b.attention.black.errors') + '</div>' +
       scoreRowHtml('moca_b.attention.black.score', '黑底圆形和正方形得分', 2, '2 个或 2 个以下错误计 2 分；3 个错误计 1 分；4 个或 4 个以上错误计 0 分。') + '</div>';
-    html += scoreSection('moca-attention', '十、注意', white + black);
+    html += scoreSection('moca-attention', '注意', white + black);
 
     // 总分（界面最后）
     html += '<section class="panel stack moca-section" id="moca-total" aria-labelledby="moca-total-title">' +
@@ -1145,15 +1145,13 @@
         '<td>' + (h.status === 'RETURNED' ? '已退回' : (h.status === 'APPROVED' ? '已通过' : '待复核')) + '</td>' +
         '<td>' + escapeHtml(h.reason || '—') + '</td><td class="code">' + escapeHtml(h.revision != null ? String(h.revision) : '—') + '</td></tr>';
     }).join('');
-    return '<div class="mmse-history-inline"><h3>提交历史与退回原因</h3><div class="table-wrap"><table class="moca-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>修订号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+    return '<div class="mmse-history-inline"><h3>提交历史与退回原因</h3><div class="table-wrap"><table class="moca-history-table"><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>版本号</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
   function asideHtml() {
     var links = sectionIds().map(function (item) {
       return '<a href="#' + item[0] + '">' + escapeHtml(item[1]) + ' <span id="' + item[0] + '-link-count" class="code"></span></a>';
     }).join('');
-    var preview = PATIENT ? '' :
-      '<details class="mmse-preview"' + (state.lastResponse ? ' open' : '') + '><summary>接口数据预览（示意）</summary><pre id="payload-preview"></pre></details>' +
-      (state.lastResponse ? '<div class="mmse-result"><h3>最近一次模拟响应</h3><pre>' + escapeHtml(state.lastResponse) + '</pre></div>' : '');
+    var preview = '';
     return '<aside class="panel aside stack" aria-label="填写进度">' +
       '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p><p id="score-count" class="hint"></p></div>' +
       '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + requiredFields().length + '" aria-valuenow="0" aria-label="MoCA-B 填写进度"><span class="progress-fill"></span></div>' +
@@ -1174,7 +1172,7 @@
         ? '<section class="panel moca-final-submit" id="moca-final-submit"><div class="row between"><div><h2>量表总提交</h2><p class="hint" id="final-submit-hint"></p></div>' +
           '<button type="submit" class="button primary moca-final-submit-btn" name="intent" value="submit">' + submitLabel + '</button></div></section>'
         : '<section class="panel moca-final-submit is-done" id="moca-final-submit"><div class="row between"><div><h2>量表总提交</h2><p class="hint">' +
-          (state.status === 'PENDING_REVIEW' ? '已提交待复核，如需修改请由复核页退回。' : (state.status === 'RETURNED' ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。' : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号缺少 ASSESS/SUBMIT，量表字段只读。'))) +
+          (state.status === 'PENDING_REVIEW' ? '已提交待复核，如需修改请由复核页退回。' : (state.status === 'RETURNED' ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。' : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号无编辑或提交权限，页面只读。'))) +
           '</p></div>' + statusBadgeHtml() + '</div></section>')
       : '';
     return '<form id="moca-form" class="stack" novalidate>' +
@@ -1202,12 +1200,12 @@
     var html = '<a class="back" href="' + backHref + '"><span class="icon icon-arrow icon-back" aria-hidden="true"></span>' + backLabel + '</a>' +
       (!PATIENT && !API ? demoBarHtml(acc) : '');
     if (!acc.visible) {
-      html += pageHeadHtml('无权访问或不存在', '当前账号未获该记录授权 · 统一 404 响应', '<span class="status returned">404 NOT_FOUND</span>');
-      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-moca-01 的读取授权，页面不显示任何患者姓名、诊断或记录字段，也不说明记录是否存在。</p></section>';
+      html += pageHeadHtml('无权访问或不存在', '', '');
+      html += '<section class="panel stack"><p class="notice error">无权访问或不存在。当前账号未获 rec-moca-01 的读取授权，页面不显示任何患者信息。</p></section>';
       app.innerHTML = html;
       return;
     }
-    html += pageHeadHtml('蒙特利尔认知评估基础量表（MoCA-B）', PATIENT ? 'MoCA-B · 请按提示逐节完成，全程约 15–20 分钟' : 'MoCA-B · H15 蒙特利尔认知评估基础量表中文版', statusBadgeHtml());
+    html += pageHeadHtml('蒙特利尔认知评估基础量表（MoCA-B）', '', statusBadgeHtml());
     if (state.feedback) html += '<p class="notice' + (state.feedback.type === 'info' ? '' : ' ' + state.feedback.type) + ' mmse-feedback" role="status">' + escapeHtml(state.feedback.text) + '</p>';
     if (state.returnLink) html += '<p class="mmse-return-row"><a class="button primary mmse-return-link" href="' + escapeHtml(state.returnLink.url) + '">' + escapeHtml(state.returnLink.label) + '</a></p>';
     html += profileHtml();
@@ -1233,7 +1231,7 @@
     var done = filledCount();
     var percent = Math.round(done * 100 / required.length);
     setText('#score-percent', percent + '%');
-    setText('#score-count', '已填写 ' + done + ' / ' + required.length + ' 项' + (PATIENT ? ' · 共 ' + D.PATIENT_FIELDS.length + ' 个作答字段' : ''));
+    setText('#score-count', '已填写 ' + done + ' / ' + required.length + ' 项' + (PATIENT ? ' · 共 ' + D.PATIENT_FIELDS.length + ' 个作答项' : ''));
     var bar = app.querySelector('#score-progress');
     if (bar) { bar.setAttribute('aria-valuenow', String(done)); bar.style.setProperty('--portion', String(done / required.length)); }
     sectionIds().forEach(function (item) {
@@ -1313,7 +1311,7 @@
     if (API) { apiSave(); return; }
     if (!state.dirty) { state.feedback = { type: 'info', text: '没有需要保存的修改。' }; render(); return; }
     state.revision += 1; state.dirty = false; state.invalid = [];
-    state.feedback = { type: 'info', text: '草稿已暂存（模拟）：revision → ' + state.revision + '。浏览器演示，未接真实后端。' };
+    state.feedback = { type: 'info', text: '草稿已暂存。' };
     persistDraft(); render();
   }
   function submitForm() {
@@ -1333,7 +1331,7 @@
     if (resubmit) (state.history || []).push({ submissionId: state.submissionId, revision: state.revision, status: 'PENDING_REVIEW', reason: '', reviewedBy: '' });
     else state.history = [{ submissionId: state.submissionId, revision: state.revision, status: 'PENDING_REVIEW', reason: '', reviewedBy: '' }];
     state.returnReason = ''; state.returnReviewer = '';
-    state.feedback = { type: 'ok', text: (resubmit ? '已重新提交（模拟）：' : '已提交（模拟）：') + state.submissionId + '，状态 待复核，revision=' + state.revision + '。' + (PATIENT ? '等待医生评分与复核。' : '复核页可读取本次提交的快照并进行通过或退回。') };
+    state.feedback = { type: 'ok', text: (resubmit ? '已重新提交。' : '已提交。') + (PATIENT ? '等待医生评分与复核。' : '复核页可读取本次提交的记录并进行通过或退回。') };
     state.lastResponse = 'POST /api/scale-records/rec-moca-01/submissions\n\nREQUEST\n' + JSON.stringify({ expectedRevision: state.revision - 1 }, null, 2) +
       '\n\nRESPONSE 201\n' + JSON.stringify({ recordId: 'rec-moca-01', submissionId: state.submissionId, status: state.status, revision: state.revision }, null, 2);
     state.returnLink = PATIENT ? { url: PATIENT_PORTAL_URL, label: '返回患者端 · 我的评估' } : { url: WORKBENCH_URL, label: '返回医生工作台 · 量表记录' };
@@ -1465,7 +1463,7 @@
     API.patch('/scale-records/' + encodeURIComponent(API.recordId) + '/answers', request).then(function (result) {
       apiAcceptDraft(result, savedFields);
       state.lastResponse = 'PATCH /api/scale-records/' + API.recordId + '/answers\n\nREQUEST\n' + JSON.stringify(request, null, 2) + '\n\nRESPONSE 200\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '草稿已保存：revision → ' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '草稿已保存。' };
       state.invalid = [];
       // 保存后重新读取详情：同步服务端 applyConditions 产生的 NOT_APPLICABLE 旧值与最新 editableFieldIds
       return loadApiRecord();
@@ -1490,7 +1488,7 @@
       state.revision = result.revision;
       state.editing = false; state.dirty = false; state.invalid = [];
       state.lastResponse = 'POST /api/scale-records/' + API.recordId + '/submissions\n\nRESPONSE 201\n' + JSON.stringify(result, null, 2);
-      state.feedback = { type: 'ok', text: '已提交待复核：submissionId=' + result.submissionId + '，状态 PENDING_REVIEW，revision=' + state.revision + '。' };
+      state.feedback = { type: 'ok', text: '已提交待复核。' };
       state.returnLink = { url: PATIENT ? '/patients' : '/scales', label: PATIENT ? '返回患者端' : '返回量表记录' };
     }).catch(apiFail).finally(function () { apiWriting = false; render(); });
   }
@@ -1725,7 +1723,7 @@
       'moca-attention': '请您大声读出圆形中的数字，正方形和三角形中的数字不要读。'
     };
     var res = D.SPEECH.tts(texts[sectionId] || '');
-    setFeedbackAndRender(res.ok ? '正在朗读本节指导语（浏览器 TTS，接口预留）。' : '当前环境不支持语音播报（TTS 接口预留）。', 'info');
+    setFeedbackAndRender(res.ok ? '正在朗读本节指导语（浏览器 TTS）。' : '当前环境不支持语音播报。', 'info');
   }
 
   app.addEventListener('change', function (ev) {

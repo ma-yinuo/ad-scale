@@ -250,25 +250,74 @@ export const complexScaleForms: ComplexScaleForm[] = [
   {
     code: 'ADAS-Cog',
     label: 'ADAS-Cog',
+    description: '阿尔茨海默病评价量表－认知分表',
     version: '1',
-    sections: [{ title: '结果', fieldIds: ['adas.total'] }],
+    sections: [
+      {
+        title: '结果',
+        fieldIds: ['adas.total', 'adas.reference_total'],
+      },
+    ],
   },
   {
     code: 'STT',
     label: 'STT',
+    description: '形状连线测试',
     version: '1',
     sections: [
       {
-        title: '正式施测用时',
-        fieldIds: ['stt.a.test.elapsed_seconds', 'stt.b.test.elapsed_seconds'],
+        title: 'STT-A 练习',
+        fieldIds: [
+          'stt.a.practice.elapsed_seconds',
+          'stt.a.practice.observation',
+        ],
+      },
+      {
+        title: 'STT-A 正式',
+        fieldIds: ['stt.a.test.elapsed_seconds', 'stt.a.test.observation'],
+      },
+      {
+        title: 'STT-B 练习',
+        fieldIds: [
+          'stt.b.practice.elapsed_seconds',
+          'stt.b.practice.prompt_count',
+          'stt.b.practice.observation',
+        ],
+      },
+      {
+        title: 'STT-B 正式',
+        fieldIds: [
+          'stt.b.test.elapsed_seconds',
+          'stt.b.test.prompt_count',
+          'stt.b.test.observation',
+        ],
       },
     ],
   },
   {
     code: 'LOGICAL-MEMORY',
     label: 'LOGICAL-MEMORY',
+    description: '逻辑记忆测试',
     version: '1',
-    sections: [{ title: '结果', fieldIds: ['logical_memory.reported_score'] }],
+    sections: [
+      {
+        title: '即刻回忆',
+        fieldIds: [
+          'logical_memory.immediate.spoken',
+          'logical_memory.immediate.story_total',
+          'logical_memory.immediate.theme_total',
+        ],
+      },
+      {
+        title: '延时回忆',
+        fieldIds: [
+          'logical_memory.delayed.spoken',
+          'logical_memory.delayed.story_total',
+          'logical_memory.delayed.theme_total',
+        ],
+      },
+      { title: '结果', fieldIds: ['logical_memory.reported_score'] },
+    ],
   },
 ]
 

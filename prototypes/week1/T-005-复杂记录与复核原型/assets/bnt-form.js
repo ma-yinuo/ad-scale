@@ -56,20 +56,20 @@
   };
   var ACCOUNT_ORDER = HAS_SCORE ? ['zhang', 'staff_mmse', 'li'] : ['patient'];
   var DEMO_OPTIONS = [
-    ['zhang', 'zhang（医生 · READ / ASSESS / SUBMIT）'],
-    ['staff_mmse', 'staff_mmse（医务录入 · READ，无 ASSESS · BNT 只读）'],
+    ['zhang', 'zhang（医生）'],
+    ['staff_mmse', 'staff_mmse（医务录入）'],
     ['li', 'li（家属 · 未获该记录授权）']
   ];
 
   // 分节：按题项来源 PDF 物理页（SRC-01 p16 / p17）组织，格式与 MMSE 的分节面板一致
   var SECTIONS = [
     {
-      id: 'section-1', title: '一、命名题卡 · SRC-01 p16', navLabel: '一、p16 题卡',
-      range: '题 2–31 · 共 16 题', items: ITEMS.filter(function (it) { return it.page === 16; })
+      id: 'section-1', title: '命名题卡（上）', navLabel: '命名题卡（上）',
+      range: '共 16 题', items: ITEMS.filter(function (it) { return it.page === 16; })
     },
     {
-      id: 'section-2', title: '二、命名题卡 · SRC-01 p17', navLabel: '二、p17 题卡',
-      range: '题 33–60 · 共 14 题', items: ITEMS.filter(function (it) { return it.page === 17; })
+      id: 'section-2', title: '命名题卡（下）', navLabel: '命名题卡（下）',
+      range: '共 14 题', items: ITEMS.filter(function (it) { return it.page === 17; })
     }
   ];
 
@@ -318,9 +318,16 @@
     if (!acc.visible) return false;
     return !!acc.canWrite;
   }
+  function isPatientAnswerFieldId(fieldId) {
+    // 患者内容（首次命名 / 提示后作答 / 选择辨认）：评分端只读、患者端填写
+    return /\.(initial_answer|cue_attempts|recognition_answer)$/.test(fieldId);
+  }
+  function isControlFieldId(fieldId) {
+    // 显示条件控制项（是否实际给予提示 / 是否实际施测选择辨认）：不 requiresAssess，获 EDIT 权限的 STAFF 可勾选
+    return /\.(cue_needed|recognition_needed)$/.test(fieldId);
+  }
   function isPatientFieldId(fieldId) {
-    // 控制项（是否实际给予提示 / 是否实际施测选择辨认）与患者内容同属患者端记录
-    return /\.(initial_answer|cue_attempts|recognition_answer|cue_needed|recognition_needed)$/.test(fieldId);
+    return isPatientAnswerFieldId(fieldId) || isControlFieldId(fieldId);
   }
   // 复用 /configuration 返回的 displayCondition.fieldId（控制字段），缺配置时回退到 bnt-v1 控制项 ID
   function controlIdFor(dependentId, fallback) {
@@ -329,8 +336,9 @@
   }
   function fieldEditable(fieldId) {
     if (!canWrite()) return false;
-    // 评分端不可填写患者内容（首次命名 / 提示后作答 / 选择辨认），只能从患者端读取；患者端仅填写患者内容
-    if (HAS_SCORE && isPatientFieldId(fieldId)) return false;
+    // 评分端不可填写患者内容（首次命名 / 提示后作答 / 选择辨认），只能从患者端读取；
+    // 控制项（是否实际给予提示 / 是否实际施测选择辨认）不 requiresAssess，获 EDIT 权限的 STAFF 可在评分端勾选。
+    if (HAS_SCORE && isPatientAnswerFieldId(fieldId)) return false;
     if (PATIENT_FINAL && !isPatientFieldId(fieldId)) return false;
     if (API) return !!(api.ctx && (api.ctx.editableFieldIds || []).indexOf(fieldId) >= 0);
     return true;
@@ -421,7 +429,7 @@
       state.dirty = true;
       state.feedback = {
         type: 'info',
-        text: '语音转文字（预留 STT 接口）：已将示例转写填入对应填空，可继续用键盘修改；患者语音 ' + v.name + ' 已保存（原型演示）。'
+        text: '语音转文字：已将示例转写填入对应填空，可继续用键盘修改；患者语音 ' + v.name + ' 已保存。'
       };
       if (rec && rec.blob && window.COMPLEX_ATTACHMENT) {
         window.COMPLEX_ATTACHMENT.attachVoice(rec.blob, v.name, function (fb) { state.feedback = fb; }, render);
@@ -769,16 +777,15 @@
     return '未获 rec-bnt-01 记录授权：读取与写入统一返回 404 NOT_FOUND（记录不存在或不可见），不显示任何患者或记录信息。';
   }
   function demoBarHtml(acc) {
-    return '<section class="notice mmse-demo" aria-label="演示控制">' +
-      '<div class="row between"><label class="field" for="demo-account">演示账号' +
+    return '<section class="notice mmse-demo" aria-label="账号切换">' +
+      '<div class="row between"><label class="field" for="demo-account">账号' +
       '<select id="demo-account">' + DEMO_OPTIONS.map(function (entry) {
         return '<option value="' + entry[0] + '"' + (state.account === entry[0] ? ' selected' : '') + '>' + entry[1] + '</option>';
       }).join('') + '</select></label>' +
       '<div class="row">' +
       '<button type="button" class="link" data-action="fill-sample">填入虚构示例</button>' +
-      '<button type="button" class="link" data-action="reset-demo">重置演示</button>' +
-      '</div></div>' +
-      '<p class="hint">' + escapeHtml(demoSummary(acc)) + '</p></section>';
+      '<button type="button" class="link" data-action="reset-demo">重置</button>' +
+      '</div></div></section>';
   }
   function profileHtml(acc) {
     var filler = API ? (acc.label || '当前账号') : (PATIENT_FINAL ? '患者自填（患者 · 示例一院）' : (acc.label + '（' + acc.key + '）'));
@@ -788,9 +795,9 @@
       '<div><dt>患者</dt><dd>' + escapeHtml(patientLabel) + '</dd></div>' +
       '<div><dt>评估日期</dt><dd>' + escapeHtml(dateLabel) + '</dd></div>' +
       '<div><dt>记录编号</dt><dd>' + escapeHtml(RECORD_ID) + '</dd></div>' +
-      '<div><dt>量表版本</dt><dd>BNT v1 · 规则版本 ad-course-bnt-v1</dd></div>' +
+      '<div><dt>量表版本</dt><dd>BNT v1</dd></div>' +
       '<div><dt>状态</dt><dd>' + statusBadgeHtml() + '</dd></div>' +
-      '<div><dt>修订号</dt><dd class="code">' + escapeHtml(state.revision) + '</dd></div>' +
+      '<div><dt>版本号</dt><dd class="code">' + escapeHtml(state.revision) + '</dd></div>' +
       '<div><dt>填报账号</dt><dd>' + escapeHtml(filler) + '</dd></div>' +
       '</dl></section>';
   }
@@ -826,7 +833,7 @@
         ? '请依次看每张命名题卡，说出图上的物品名称。由施测者协助记录您的回答；提示与选择辨认按实际施测阶段展开。'
         : '继续完成第 33–60 题的命名题卡。';
     }
-    return '评分端从患者端读取首次命名、提示后作答与选择辨认（只读）；评定者仅做按阶段人工判定（√ 答对 / X 答错）并录入 BNT 人工总分（需 ASSESS）。';
+    return '评分端从患者端读取首次命名、提示后作答与选择辨认（只读）；评定者仅做按阶段人工判定（√ 答对 / X 答错）并录入 BNT 人工总分。';
   }
 
   // ---------- 渲染：题目 ----------
@@ -837,7 +844,7 @@
     var initialEd = fieldEditable(item.fields.initial);
     var cueEd = fieldEditable(item.fields.cue);
     var recEd = fieldEditable(item.fields.recognition);
-    // 显示条件控制项（是否实际给予提示 / 是否实际施测选择辨认）：患者端可改，评分端只读
+    // 显示条件控制项（是否实际给予提示 / 是否实际施测选择辨认）：不标 requiresAssess，获 EDIT 权限的 STAFF 可勾选
     var cueCtrlEd = fieldEditable(controlIdFor(item.fields.cue, item.fields.cueNeeded));
     var recCtrlEd = fieldEditable(controlIdFor(item.fields.recognition, item.fields.recognitionNeeded));
     var judgeEd = fieldEditable(item.fields.judgement);
@@ -847,11 +854,10 @@
 
     var html = '<div class="question mmse-item" id="item-' + p + '">';
     // 患者端不显示目标名称（否则等于给答案）；评分端供评定者核对题号与命名图名称
-    html += '<div class="mmse-item-head"><h3><span class="question-index">' + escapeHtml(noText) + '</span>' +
+    html += '<div class="mmse-item-head"><h3>' +
       (PATIENT_FINAL ? '命名图卡' : escapeHtml(item.name)) + '</h3>' +
       '<div class="row">' +
-      (PATIENT_FINAL ? '' : '<span class="status">' + escapeHtml(card.id || '') + ' · ' + escapeHtml(card.source || 'SRC-02') + ' 第 ' + escapeHtml(card.page) + ' 页</span>' +
-        (warnCard ? '<span class="status returned">题图待 QA 复核</span>' : '')) +
+      (PATIENT_FINAL ? '' : (warnCard ? '<span class="status returned">题图待 QA 复核</span>' : '')) +
       '</div></div>';
 
     // 命名图卡：由 SRC-02（2.量表模板.pdf）第 1–30 页裁出，去外侧页码后按 bnt.card_NN 命名
@@ -859,13 +865,11 @@
       '<img class="bnt-card-img" src="assets/cards/' + escapeHtml(card.id || '') + '.jpg" ' +
       'alt="' + escapeHtml(PATIENT_FINAL ? '命名图卡' : ('命名图卡：' + item.name)) + '" ' +
       'data-card="' + escapeHtml(card.id || '') + '" loading="lazy">' +
-      (PATIENT_FINAL ? '' : '<span class="hint">' + escapeHtml(card.id || '') + ' · 来源 ' + escapeHtml(card.source || 'SRC-02') + ' 第 ' + escapeHtml(card.page) + ' 页 · 命名图·' + escapeHtml(item.name) +
-        (warnCard ? ' · 核对状态：' + escapeHtml(card.status) + '；' + escapeHtml(card.note || '') : '') + '</span>') +
       '</div>';
 
     // 1 首次命名（TEXT）
     var initialVoice = PATIENT_FINAL ? voiceState(f, 'initial') : null;
-    html += '<span class="mmse-answer-kind">首次命名 · ' + escapeHtml(item.fields.initial) + (HAS_SCORE ? ' · 患者端只读' : '') + '</span>' +
+    html += '<span class="mmse-answer-kind">首次命名' + (HAS_SCORE ? ' · 患者端只读' : '') + '</span>' +
       '<div class="mmse-answer-line" id="answer-' + p + '">' +
       '<input type="text" data-role="initial" data-item="' + no + '" value="' + escapeHtml(f.initial || '') + '" placeholder="记录受试者首次说出的名称（原话，保留错误原话）"' + ((!initialEd || f.initialUnable) ? ' disabled' : '') + '>' +
       '<label class="mmse-unable"><input type="checkbox" data-role="initial-unable" data-item="' + no + '"' + (f.initialUnable ? ' checked' : '') + (initialEd ? '' : ' disabled') + '> 无法完成</label>' +
@@ -886,7 +890,7 @@
     var c1 = (f.cues || [])[1] || { type: '语义', text: item.hint2 || '', answer: '' };
     html += '<div class="mmse-retries">' +
       '<div class="mmse-answer-line">' +
-      '<span class="mmse-answer-kind" style="margin:0">提示和提示后作答 · ' + escapeHtml(item.fields.cue) + (HAS_SCORE ? ' · 患者端只读' : '') + '</span>' +
+      '<span class="mmse-answer-kind" style="margin:0">提示和提示后作答' + (HAS_SCORE ? ' · 患者端只读' : '') + '</span>' +
       (cueNeed === 'yes' ? '<label class="mmse-unable"><input type="checkbox" data-role="cue-unable" data-item="' + no + '"' + (f.cueUnable ? ' checked' : '') + (cueEd ? '' : ' disabled') + '> 无法完成</label>' : '') +
       '</div>' +
       // 第 1 层：是否需要提示 1
@@ -899,12 +903,12 @@
     if (cueNeed === '') {
       html += '<p class="hint">请选择是否需要提示 1（需要 / 不需要）；选择「需要」后显示第 1 层原表提示词与作答。</p>';
     } else if (cueNeed === 'no') {
-      html += '<p class="hint">不需要提示：未施测提示与提示后作答。</p>';
+      html += '<p class="hint">不需要提示：未施测提示与提示后作答；改选「需要」后需重新填写（不回填旧值）。</p>';
       if (staleCue) {
-        html += '<p class="notice">已选择「不需要」：旧值仅留痕，不参与有效数据、统计和计分（回读为 NOT_APPLICABLE）；改选「需要」后恢复为可编辑。</p>';
+        html += '<p class="notice">已选择「不需要」：提示与提示后作答不再计入；改选「需要」后需重新填写。</p>';
       }
     } else if (f.cueUnable) {
-      html += '<p class="hint">已标记无法完成：cue_attempts 按 UNABLE_TO_COMPLETE / null 保存。</p>';
+      html += '';
     } else {
       // 第 1 层信息：原表提示词 + 该次实际作答
       html += '<div class="bnt-cue-tier">' +
@@ -925,9 +929,9 @@
       if (cueNeed2 === '') {
         html += '<p class="hint">请选择是否需要提示 2（需要 / 不需要）；选择「需要」后显示第 2 层深入提示词与作答。</p>';
       } else if (cueNeed2 === 'no') {
-        html += '<p class="hint">不需要第 2 层提示：第 2 层未施测。</p>';
+        html += '<p class="hint">不需要第 2 层提示：第 2 层未施测；改选「需要」后需重新填写（不回填旧值）。</p>';
         if (staleCue2) {
-          html += '<p class="notice">第 2 层提示已关闭：旧值仅留痕，不参与有效数据（回读为 NOT_APPLICABLE）；改选「需要」后恢复为可编辑。</p>';
+          html += '<p class="notice">第 2 层提示已关闭：第 2 层内容不再计入；改选「需要」后需重新填写。</p>';
         }
       } else {
         // 第 2 层信息：深入提示词 + 该次实际作答
@@ -950,7 +954,7 @@
     var recNeedName = 'recognition-need-' + p;
     html += '<div class="mmse-retries">' +
       '<div class="mmse-answer-line">' +
-      '<span class="mmse-answer-kind" style="margin:0">选择辨认 · ' + escapeHtml(item.fields.recognition) + (HAS_SCORE ? ' · 患者端只读' : '') + '</span>' +
+      '<span class="mmse-answer-kind" style="margin:0">选择辨认' + (HAS_SCORE ? ' · 患者端只读' : '') + '</span>' +
       '<span class="mmse-score-label">是否需要选择辨认</span>' +
       '<div class="mmse-segmented" role="radiogroup" aria-label="' + escapeHtml(noText + ' 是否需要选择辨认') + '">' +
       '<label class="mmse-seg"><input type="radio" name="' + recNeedName + '" data-role="recognition-need" data-item="' + no + '" value="yes"' + (recNeed === 'yes' ? ' checked' : '') + (recCtrlEd ? '' : ' disabled') + '>需要</label>' +
@@ -959,14 +963,14 @@
       (recNeed === 'yes' ? '<label class="mmse-unable"><input type="checkbox" data-role="recognition-unable" data-item="' + no + '"' + (f.recognitionUnable ? ' checked' : '') + (recEd ? '' : ' disabled') + '> 无法完成</label>' : '') +
       '</div>';
     if (recNeed === '') {
-      html += '<p class="hint">请选择是否需要选择辨认（需要 / 不需要）；选择「需要」后按具体内容选择（条件「实际施测选择辨认时」· T-028 when 配置预演）。</p>';
+      html += '<p class="hint">请选择是否需要选择辨认（需要 / 不需要）；选择「需要」后按具体内容选择。</p>';
     } else if (recNeed === 'no') {
-      html += '<p class="hint">不需要选择辨认：未施测三选一辨认；选择辨认结果独立于首次与提示后命名。</p>';
+      html += '<p class="hint">不需要选择辨认：未施测三选一辨认；改选「需要」后需重新填写（不回填旧值）；选择辨认结果独立于首次与提示后命名。</p>';
       if (staleRec) {
-        html += '<p class="notice">已选择「不需要」：旧值仅留痕，不参与有效数据（回读为 NOT_APPLICABLE）；改选「需要」后恢复为可编辑。</p>';
+        html += '<p class="notice">已选择「不需要」：选择辨认不再计入；改选「需要」后需重新填写。</p>';
       }
     } else {
-      html += '<p class="hint">按左至右原顺序显示三项；保留所选文字；原符号只用于溯源。选择辨认结果独立于首次与提示后命名（条件「实际施测选择辨认时」）。</p>';
+      html += '<p class="hint">按左至右原顺序显示三项；保留所选文字。选择辨认结果独立于首次与提示后命名。</p>';
       html += '<div class="options">' + item.recognition.map(function (opt) {
         var dis = !(recEd && !f.recognitionUnable);
         return '<label class="option"><input type="radio" name="recognition-' + no + '" data-role="recognition" data-item="' + no + '" value="' + escapeHtml(opt.label) + '"' +
@@ -999,7 +1003,7 @@
       }
       html += '<div class="mmse-answer-line" style="margin-top:6px">' +
         '<label class="mmse-unable"><input type="checkbox" data-role="judgement-unable" data-item="' + no + '"' + (f.judgementUnable ? ' checked' : '') + (judgeEd ? '' : ' disabled') + '> 本项判定无法完成</label>' +
-        '<span class="hint">字段 ' + escapeHtml(item.fields.judgement) + ' · 按实际施测阶段逐笔人工标记，不补记未施测阶段；判定写入 changes（非 SCORE 型字段）。</span>' +
+        '<span class="hint">按实际施测阶段逐笔人工标记，不补记未施测阶段。</span>' +
         '</div></div>';
     }
 
@@ -1023,15 +1027,15 @@
     var ed = fieldEditable(TOTAL_FIELD.fieldId);
     var err = totalError();
     return '<section class="panel stack mmse-section" id="bnt-total-section" aria-labelledby="bnt-total-title">' +
-      '<div class="section-title"><h2 id="bnt-total-title">三、BNT 人工总分</h2><span>bnt.total_score · 需 ASSESS</span></div>' +
+      '<div class="section-title"><h2 id="bnt-total-title">BNT 人工总分</h2></div>' +
       '<span class="mmse-answer-kind">BNT 人工总分（人工录入，不自动求和）</span>' +
       '<div class="mmse-answer-line">' +
       '<input type="number" min="0" max="1000" step="1" data-role="total" value="' + escapeHtml(state.totalScore || '') + '" placeholder="0–1000 整数" aria-label="BNT 人工总分"' + ((!ed || state.totalUnable) ? ' disabled' : '') + '>' +
       '<label class="mmse-unable"><input type="checkbox" data-role="total-unable"' + (state.totalUnable ? ' checked' : '') + (ed ? '' : ' disabled') + '> 无法完成</label>' +
       '</div>' +
-      (err ? '<p class="field-error" role="alert">bnt.total_score：' + escapeHtml(err) + '</p>' : '') +
-      '<p class="hint">保留医疗评定者实录总分；有效范围与纳入阶段随口径确认（D06–D09），不自动求和。' +
-      '参考统计（不代表总分）：<span id="judge-count">' + escapeHtml(judgeCountText()) + '</span></p>' +
+      (err ? '<p class="field-error" role="alert">' + escapeHtml(err) + '</p>' : '') +
+      '<p class="hint">保留医疗评定者实录总分，不自动求和。' +
+      '参考统计：<span id="judge-count">' + escapeHtml(judgeCountText()) + '</span></p>' +
       '</section>';
   }
 
@@ -1043,7 +1047,7 @@
         '<div class="row between"><div><h2>量表总提交</h2>' +
         '<p class="hint">' + (state.status === 'RETURNED'
           ? '记录已退回：修改后点击「重新提交」，进入待复核并生成新的提交版本。'
-          : '全部填写完成后点击「提交复核」；提交前原型会检查缺项（正式以服务端校验为准）。') + '</p></div>' +
+          : '全部填写完成后点击「提交复核」；提交前会检查缺项。') + '</p></div>' +
         '<button type="button" class="button primary mmse-final-submit-btn" data-action="submit">' + label + '</button></div>' +
         '</section>';
     }
@@ -1051,8 +1055,8 @@
     if (state.status === 'PENDING_REVIEW') hint = '已提交待复核，如需修改请由复核页退回。';
     else if (state.status === 'APPROVED') hint = '记录已通过复核，只读。';
     else if (state.status === 'RETURNED') hint = '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。';
-    else if (API) hint = '当前账号 effectiveActions 不含 SUBMIT，不能提交。';
-    else hint = '当前账号无 ASSESS / SUBMIT 权限，不能提交。';
+    else if (API) hint = '当前账号无提交权限，不能提交。';
+    else hint = '当前账号无提交权限，不能提交。';
     return '<section class="panel mmse-final-submit is-done" id="mmse-final-submit">' +
       '<div class="row between"><div><h2>量表总提交</h2><p class="hint">' + escapeHtml(hint) + '</p></div>' +
       statusBadgeHtml() + '</div></section>';
@@ -1074,7 +1078,7 @@
     else if (state.status === 'APPROVED') hintText = '记录已通过复核，当前为只读状态，不能修改或重新提交。';
     else if (state.status === 'RETURNED' && !state.editing && !API) hintText = '记录已退回：请核对退回原因后点击「继续修改」。';
     else if (state.status === 'RETURNED') hintText = '记录已退回：按权限修改后点「保存」，状态仍为「已退回」；有提交权限的医务人员点「重新提交」后进入「待复核」并生成新的提交版本。';
-    else if (!currentAccount().canWrite) hintText = '当前账号缺少 ASSESS：BNT 字段 requiresAssess，editableFieldIds 为空、effectiveActions 仅为 READ，全部字段只读；提交需 SUBMIT 权限。';
+    else if (!currentAccount().canWrite) hintText = '当前账号无编辑或提交权限，页面只读。';
     else if (HAS_SCORE) hintText = '评分端（医生）：首次命名、提示后作答与选择辨认从患者端读取（只读）；评定者仅填写按阶段人工判定与 BNT 人工总分。每节可「保存并继续」暂存评分进度；整份判定完成后点击量表底部的「提交复核」。';
     else hintText = '患者端：仅记录受试者原始回答（首次命名 / 提示后作答 / 选择辨认），不含人工判定与总分。每节「保存并继续」可暂存进度；正式提交由评分端医务人员完成。';
     return '<section class="panel stack form-actions" aria-label="表单操作">' +
@@ -1088,7 +1092,6 @@
   function formHtml(acc) {
     return '<form id="bnt-form" class="stack" novalidate>' +
       '<div id="form-errors" class="notice error" role="alert" tabindex="-1" hidden></div>' +
-      (HAS_SCORE ? '<p class="notice mmse-feedback" id="patient-readonly-note">评分端说明：首次命名、提示后作答、选择辨认由患者端填写并从患者端读取，评分端只读；医生仅填写按阶段人工判定与 BNT 人工总分。</p>' : '') +
       SECTIONS.map(sectionHtml).join('') +
       (HAS_SCORE ? totalSectionHtml() : '') +
       finalSubmitHtml(acc) +
@@ -1146,7 +1149,7 @@
         historyAnswersHtml(h) + '</div>';
     }).join('');
     return '<div class="mmse-history-inline"><h3>提交历史与退回原因</h3>' +
-      '<div class="table-wrap"><table><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>修订号</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="table-wrap"><table><thead><tr><th>提交版本</th><th>状态</th><th>退回原因</th><th>版本号</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<p class="hint">上一版答卷与退回原因保留在历史中；重新提交生成新的提交版本。</p>' + details + '</div>';
   }
   function statusBadgeFor(status) {
@@ -1160,7 +1163,7 @@
     var totalCard = HAS_SCORE
       ? '<div class="mmse-total-card"><h3>BNT 人工总分</h3><p class="metric" style="font-size:28px">' +
         (state.totalUnable ? '无法完成' : (String(state.totalScore || '').trim() !== '' ? escapeHtml(state.totalScore) : '—')) + '</p>' +
-        '<p class="hint">人工录入，不自动求和；有效范围与纳入阶段待口径确认（D06–D09）。' +
+        '<p class="hint">人工录入，不自动求和。' +
         '参考：' + escapeHtml(judgeCountText()) + '</p></div>'
       : '<div class="mmse-total-card"><h3>预估总分</h3><p class="metric" style="font-size:28px">—</p>' +
         '<p class="hint">患者端不显示人工判定与总分，不生成总分。</p></div>';
@@ -1177,8 +1180,8 @@
       totalCard +
       '<nav class="section-links" aria-label="表单章节">' + links +
       '<button type="button" class="link" data-action="next-todo">' + jumpLabel + '</button></nav>' +
-      '<details class="mmse-preview"><summary>接口数据预览（示意）</summary><pre id="payload-preview">' + escapeHtml(payloadText()) + '</pre></details>' +
-      (state.lastResponse ? '<div class="mmse-result"><h3>最近一次模拟响应</h3><pre>' + escapeHtml(state.lastResponse) + '</pre></div>' : '') +
+      '' +
+      (state.lastResponse ? '' : '') +
       historyInlineHtml() +
       '</aside>';
   }
@@ -1206,10 +1209,10 @@
       return;
     }
     if ((API && api.notFound) || !acc.visible) {
-      html += pageHeadHtml('无权访问或不存在', '当前账号未获该记录授权 · 统一 404 响应', '<span class="status returned">404 NOT_FOUND</span>');
+      html += pageHeadHtml('无权访问或不存在', '', '');
       html += '<section class="panel stack">' +
-        '<p class="notice error">无权访问或不存在。当前账号未获 ' + escapeHtml(RECORD_ID) + ' 的读取授权，页面不显示任何患者姓名、诊断或记录字段，也不说明记录是否存在。</p>' +
-        '<p class="hint">GET /api/scale-records/' + escapeHtml(RECORD_ID) + ' 与 PATCH /api/scale-records/' + escapeHtml(RECORD_ID) + '/answers 均返回 404 NOT_FOUND（记录不存在或不可见）。切换上方演示账号可查看 zhang 与 staff_mmse 的界面。</p>' +
+        '<p class="notice error">无权访问或不存在。当前账号未获 ' + escapeHtml(RECORD_ID) + ' 的读取授权，页面不显示任何患者信息。</p>' +
+        '' +
         '</section>';
       app.innerHTML = html;
       return;
@@ -1257,7 +1260,7 @@
     }, null, 2);
     state.feedback = {
       type: 'ok',
-      text: '草稿已保存（本地演示，修订号 ' + state.revision + '，' + p.changes.length + ' 个字段；刷新后从 localStorage 回读）。'
+      text: '草稿已保存。'
     };
     render();
   }
@@ -1291,7 +1294,7 @@
     }, null, 2);
     state.feedback = {
       type: 'ok',
-      text: '已提交待复核：submissionId ' + submissionId + '，状态 PENDING_REVIEW，修订号 ' + state.revision + '；可前往复核页查看。'
+      text: '已提交待复核：submissionId ' + submissionId + '，状态 PENDING_REVIEW，版本号 ' + state.revision + '；可前往复核页查看。'
     };
     render();
   }
@@ -1308,7 +1311,7 @@
         state.lastResponse = 'HTTP/1.1 200 OK\n' + JSON.stringify(res || {}, null, 2);
         state.feedback = {
           type: 'ok',
-          text: '已保存（真实接口）：修订号 ' + (res && res.revision != null ? res.revision : state.revision) +
+          text: '已保存（真实接口）：版本号 ' + (res && res.revision != null ? res.revision : state.revision) +
             '，状态 ' + ((res && res.status) || state.status)
         };
         render();
@@ -1334,7 +1337,7 @@
         state.feedback = {
           type: 'ok',
           text: '已提交待复核（真实接口）：submissionId ' + ((res && res.submissionId) || state.submissionId || '—') +
-            '，修订号 ' + state.revision
+            '，版本号 ' + state.revision
         };
         render();
       });
@@ -1348,7 +1351,7 @@
     if (busy()) return;
     syncPatientAnswersIntoState();
     if (!canWrite()) {
-      state.feedback = { type: 'error', title: '403 FORBIDDEN', text: '当前账号无操作权限（无 ASSESS / 不可编辑字段）。' };
+      state.feedback = { type: 'error', title: '提示', text: '当前账号无操作权限。' };
       render(); return;
     }
     if (!editingStatus()) {
@@ -1361,13 +1364,13 @@
       render(); return;
     }
     if (!p.changes.length) {
-      state.feedback = { type: 'warn', text: '没有任何可保存的字段（至少记录一项后再保存）。' };
+      state.feedback = { type: 'warn', text: '没有任何可保存的内容（至少记录一项后再保存）。' };
       render(); return;
     }
     if (API) { saveApi(); return; }
     saveLocal();
     if (sectionOnly) {
-      state.feedback = { type: 'ok', text: '本节已保存并继续（本地演示，修订号 ' + state.revision + '）。' };
+      state.feedback = { type: 'ok', text: '本节已保存并继续。' };
       render();
     }
   }
@@ -1376,13 +1379,13 @@
     syncPatientAnswersIntoState();
     var acc = currentAccount();
     if (!HAS_SCORE) {
-      state.feedback = { type: 'error', title: '403 FORBIDDEN', text: '受试者/家属账号无 SUBMIT 权限；请由评分端医务人员提交。' };
+      state.feedback = { type: 'error', title: '提示', text: '受试者/家属账号无 SUBMIT 权限；请由评分端医务人员提交。' };
       render(); return;
     }
     if (!canSubmitNow(acc)) {
       var title = '409 STATE_CONFLICT';
       var text = '当前状态不可提交：' + state.status;
-      if (!API && acc.visible && !acc.canWrite) { title = '403 FORBIDDEN'; text = '当前账号无操作权限（无 ASSESS / SUBMIT）。'; }
+      if (!API && acc.visible && !acc.canWrite) { title = '403 FORBIDDEN'; text = '当前账号无操作权限。'; }
       else if (!API && acc.actions && acc.actions.indexOf('SUBMIT') < 0) { title = '403 FORBIDDEN'; text = '当前账号无 SUBMIT 权限。'; }
       else if (API && acc.actions && acc.actions.indexOf('SUBMIT') < 0) { title = '403 FORBIDDEN'; text = 'effectiveActions 不含 SUBMIT。'; }
       state.feedback = { type: 'error', title: title, text: text };
@@ -1398,7 +1401,7 @@
     if (issues.length) {
       state.feedback = {
         type: 'error', title: '422 VALIDATION_FAILED',
-        text: '提交被拦截：还有 ' + issues.length + ' 项未完成（原型提交检查，正式以服务端校验为准）。',
+        text: '提交被拦截：还有 ' + issues.length + ' 项未完成。',
         issues: issues
       };
       render();
@@ -1489,7 +1492,7 @@
     state.totalScore = '';
     state.totalUnable = false;
     state.dirty = false;
-    state.feedback = { type: 'info', text: '全部字段已清空（状态与修订号保留）。' };
+    state.feedback = { type: 'info', text: '已全部清空（状态与版本号保留）。' };
     render();
   }
   function jumpNextTodo() {
@@ -1688,7 +1691,7 @@
     state.status = rec.status || 'DRAFT';
     state.revision = typeof rec.revision === 'number' ? rec.revision : 0;
     // 说明：GET /api/scale-records/{recordId} 不返回 submissionId（见 api.md §2）；
-    // 当前提交快照 id 来自 POST /submissions 响应，或由复核页经评估历史查询 latestSubmissionId
+    // 当前提交记录 id 来自 POST /submissions 响应，或由复核页经评估历史查询 latestSubmissionId
     state.submissionId = api.lastSubmissionId || '';
     // RETURNED 状态详情携带 returnReview: { reason, reviewedBy }
     if (rec.returnReview) {
