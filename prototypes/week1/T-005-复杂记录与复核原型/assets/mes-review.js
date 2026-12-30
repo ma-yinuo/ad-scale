@@ -337,7 +337,7 @@
   }
   function patientVideoReviewHtml(id, title) {
     var rec = readPatientVideo(id);
-    if (!rec) return '<div class="mes-patient-video is-empty"><span class="mes-answer-kind">' + escapeHtml(title) + '</span><span class="hint">患者端尚未提交视频</span></div>';
+    if (!rec) return '<div class="mes-patient-video is-empty"><span class="mes-answer-kind">' + escapeHtml(title) + '</span><span class="hint">还没有提交视频</span></div>';
     var src = rec.dataUrl || '';
     return '<div class="mes-patient-video"><span class="mes-answer-kind">' + escapeHtml(title) + '</span>' +
       (src ? '<video class="mmse-patient-video" controls preload="metadata" playsinline src="' + escapeHtml(src) + '"></video>' : '<span class="hint">患者已提交视频：' + escapeHtml(rec.name || '') + '</span>') +
@@ -375,7 +375,7 @@
       return '<tr><td class="code">' + (i + 1) + '</td><td>' + stim + '</td><td class="code">' + (exp === 0 ? '不敲（0）' : '敲 ' + exp + ' 次') + '</td><td>' + escapeHtml(respText) + '</td><td>' + badge + '</td></tr>';
     }).join('');
     return roundBlock(escapeHtml(t.title),
-      patientVideoReviewHtml('mes.' + t.key + '.video', t.title + ' · 患者端视频') +
+      patientVideoReviewHtml('mes.' + t.key + '.video', t.title + ' · 患者视频') +
       readonlyScoreRow('mes.' + t.key + '.elapsed_seconds', '耗时（秒）', '说明要求记录耗时') +
       readonlyScoreRow('mes.' + t.key + '.score', t.title + '得分', '满分 10 分，每错扣 1 分，最低 0 分。') +
       '<div class="mes-tap-wrap"><table class="mes-tap-table"><thead><tr><th>拍</th><th>主试敲击</th><th>应答参考</th><th>受试者敲击（次）</th><th>是否错误</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
@@ -398,7 +398,7 @@
       return '<div class="mes-motor-block"><h3>' + (i + 1) + '. ' + escapeHtml(a.title) + '</h3>' +
         '<p class="mes-motor-desc">' + escapeHtml(a.desc) + '</p>' + sides + '</div>';
     }).join('');
-    return roundBlock(D.MOTOR_TITLE + '（' + escapeHtml(scoreText('mes.motor.score')) + ' 分）', patientVideoReviewHtml('mes.motor.video', '手指结构 · 患者端视频') + blocks);
+    return roundBlock(D.MOTOR_TITLE + '（' + escapeHtml(scoreText('mes.motor.score')) + ' 分）', patientVideoReviewHtml('mes.motor.video', '手指结构 · 患者视频') + blocks);
   }
   function dimensionDetailHtml(dimId) {
     if (dimId === 'recall_learning') {

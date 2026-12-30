@@ -310,7 +310,7 @@
     if (acc.key === 'zhang') {
       return PATIENT
         ? '患者端：第 1 项单词回忆（3 试：点击「朗读本试单词」逐词闪现，展示后画面空白，语音/填空回忆）、第 2 项命名（物品/手指图片 + 线索，语音/填空）、第 3 项指令（5 步医生指令 + 朗读 + 上传/录制视频）、第 4 项结构性练习（4 幅图 + 2.30 式画板）、第 5 项意向性练习（完整指令 + 语音播报 + 视频）、第 6 项定向（仿 MMSE 2.1 格式）、第 7 项单词辨认（保留逐词是/否）；第 8–12 项仅在医生端与复核端展示；不显示评分与总分。'
-        : '有效操作 READ / ASSESS / SUBMIT：评分端按 ADAS-Cog 原表逐项记录 12 项分项得分、第 1 项 3 试×10 词与第 7 项 3 试×24 词逐词作答、每轮错误数、第 2–6 项逐项对/错与参考值、第 8–12 项 0–5 选项；派生三轮对照均值、总分与对照总分；暂存草稿并提交复核。';
+        : '有效操作 READ / ASSESS / SUBMIT：评分端按 ADAS-Cog 原表逐项记录 12 项分项得分、第 1 项 3 试×10 词与第 7 项 3 试×24 词逐词作答、每轮错误数、第 2–6 项逐项对/错与参考值、第 8–12 项 0–5 选项；派生三轮对照均值、总分与对照总分；保存草稿并提交复核。';
     }
     if (acc.key === 'staff_mmse') {
       return '有效操作 READ（缺少 ASSESS）：ADAS-Cog 人工评分与逐词作答字段 requiresAssess，editableFieldIds 为空；绕过前端写入（含 adas.naming / adas.total）返回 403 FORBIDDEN。';
@@ -443,7 +443,7 @@
     var v = voices[id];
     if (!v) return '';
     return '<div class="mmse-voice-info mmse-wx-voice adas-voice-info">' +
-      '<span class="adas-answer-kind">语音识别（示例转写）</span>' +
+      '<span class="adas-answer-kind">语音识别</span>' +
       (v.url ? '<audio class="mmse-wx-voice-audio" controls preload="none" src="' + escapeHtml(v.url) + '"></audio>' : '') +
       '<p class="mmse-stt-text">' + escapeHtml(v.transcript || '正在识别…') + '</p>' +
       (canEditField(id) ? '<div class="row"><button type="button" class="link" data-action="voice-clear" data-field="' + escapeHtml(id) + '">清除录音</button></div>' : '') +
@@ -457,7 +457,7 @@
     var blob = rec && rec.blob ? rec.blob : null;
     var url = '';
     if (blob) { try { url = URL.createObjectURL(blob); } catch (e) { url = ''; } }
-    var v = { url: url, name: 'adas-patient-voice-' + safeId(id) + '.webm', source: blob ? '录音' : '模拟录音', transcript: '' };
+    var v = { url: url, name: 'adas-patient-voice-' + safeId(id) + '.webm', source: blob ? '录音' : '示例录音', transcript: '' };
     voices[id] = v;
     D.SPEECH.stt(blob, id, function (err, text) {
       if (voices[id] !== v) return;
@@ -471,7 +471,7 @@
       state.feedback = {
         type: 'info',
         text: '语音转文字：已记录到「' + patientLabel(id) + '」，可继续用键盘修改；' +
-          (blob ? '录音 ' + v.name + ' 已保存。' : '未获得有效录音，已按模拟录音处理。')
+          (blob ? '录音 ' + v.name + ' 已保存。' : '未获得有效录音，已按示例录音处理。')
       };
       render();
     });
@@ -492,7 +492,7 @@
     voiceRecordings[id] = { stream: null, mediaRecorder: null, chunks: [], blob: null };
     render();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
-      // 无麦克风环境：降级为模拟录音，仍通过预留 STT 接口给出示例转写辅助填空
+      // 无麦克风环境：降级为示例录音，仍通过预留 STT 接口给出示例转写辅助填空
       finishVoice(id);
       return;
     }
@@ -541,7 +541,7 @@
     if (PATIENT) { state.dirty = true; render(); }
   }
 
-  // ----- 患者端视频上传 / 摄像头录制（沿用 MMSE 患者端微信式相册 + 拍摄） -----
+  // ----- 患者视频上传 / 摄像头录制（沿用 MMSE 患者端微信式相册 + 拍摄） -----
   function mediaBlockHtml(id, label) {
     if (!PATIENT) return '';
     var val = patientValue(id);
@@ -1008,10 +1008,10 @@
       '<span class="hint" id="adas-recall-' + trial.key + '-helper"></span></span></div>' +
       '<div class="adas-flash-stage" id="adas-flash-' + trial.key + '" data-flash="' + trial.key + '" aria-live="polite">' +
       '<span class="adas-flash-word" aria-hidden="true"></span>' +
-      '<span class="adas-flash-idle">点击「朗读本试单词」，将每秒显示 1 个词</span>' +
+      '<span class="adas-flash-idle">点击后逐词显示</span>' +
       '</div>' +
       '<div class="adas-answer-block">' +
-      '<label class="adas-answer-kind" for="input-' + safeId(id) + '">请填写或说出您记住的单词（可用逗号分隔）</label>' +
+      '<label class="adas-answer-kind" for="input-' + safeId(id) + '">写下记得的单词，或点「语音输入」说出来</label>' +
       '<div class="adas-answer-line">' +
       '<textarea id="input-' + safeId(id) + '" data-patient-text="' + escapeHtml(id) + '" rows="2" placeholder="例如：家庭，硬币……"' + patientInvalidAttr(id) + dis + '>' + escapeHtml(val) + '</textarea>' +
       voiceBtnHtml(id) +
@@ -1020,9 +1020,9 @@
   function patientRecallSectionHtml() {
     return '<section class="panel stack adas-section adas-patient-section" id="adas-word_recall" aria-labelledby="adas-word_recall-title">' +
       '<div class="adas-section-head"><h2 id="adas-word_recall-title">单词回忆</h2><span class="adas-range code" id="adas-word_recall-count"></span></div>' +
-      '<div class="adas-instruction"><p>医生会以每秒 1 个词的速度给您出示 10 个单词（如您不识字，医生会读给您听）。请您尽可能记住，看完后回忆这些单词。</p>' +
-      '<p>点击「朗读本试单词」后，会像一段短视频一样每秒显示 1 个词；全部展示完后画面变为空白，不再显示任何单词。请通过<strong>语音输入</strong>说出，或在输入框中<strong>填写</strong>您能记住的单词。每次测试使用同一组 10 个词、顺序不同，共 3 次。</p></div>' +
-      '<p class="hint">提示：画面展示结束后即为空白，不会保留任何词语；评分由医生在评分端记录，本页不显示评分。</p>' +
+      '<div class="adas-instruction"><p>每次会逐个显示 10 个单词，请尽量记住。</p>' +
+      '<p>看完后画面会变空白，请把记得的单词说出来或写下来。共 3 组，每组单词相同、顺序不同。</p></div>' +
+      '<p class="hint">画面展示结束后即为空白，不会保留任何词语；由医生评分，</p>' +
       D.RECALL_TRIALS.map(patientRecallTrialHtml).join('') +
       '</section>';
   }
@@ -1044,7 +1044,7 @@
   function patientNamingSectionHtml() {
     return '<section class="panel stack adas-section adas-patient-section" id="adas-naming" aria-labelledby="adas-naming-title">' +
       '<div class="adas-section-head"><h2 id="adas-naming-title">命名（物品或手指）</h2><span class="adas-range code" id="adas-naming-count"></span></div>' +
-      '<div class="adas-instruction"><p>请说出每张图片中物品的名称；如为手指示意图，请说出图中<strong>高亮</strong>的那根手指的名称。您可以点击「语音输入」录音作答，也可以在输入框中填写名称。</p></div>' +
+      '<div class="adas-instruction"><p>请说出图片里物品的名称；手指图片请说出高亮的那根手指。可以说，也可以写。</p></div>' +
       '<div class="adas-naming-grid">' + D.NAMING_ITEMS.map(patientNamingCardHtml).join('') + '</div>' +
       '</section>';
   }
@@ -1062,7 +1062,7 @@
     }).join('');
     return '<section class="panel stack adas-section adas-patient-section" id="adas-commands" aria-labelledby="adas-commands-title">' +
       '<div class="adas-section-head"><h2 id="adas-commands-title">指令（5 步）</h2><span class="adas-range code" id="adas-commands-count"></span></div>' +
-      '<div class="adas-instruction"><p>下面有 5 条医生指令。请在每条指令旁点击「朗读题目」听医生朗读，然后按指令做动作，并通过「相册」上传视频或「拍摄」用摄像头录制您执行该指令的视频。</p></div>' +
+      '<div class="adas-instruction"><p>听清每条指令后照着做，录成视频上传（也可从相册选择）。</p></div>' +
       items + '</section>';
   }
   function patientConstructionSectionHtml() {
@@ -1078,7 +1078,7 @@
     }).join('');
     return '<section class="panel stack adas-section adas-patient-section" id="adas-construction" aria-labelledby="adas-construction-title">' +
       '<div class="adas-section-head"><h2 id="adas-construction-title">结构性练习（4 幅图）</h2><span class="adas-range code" id="adas-construction-count"></span></div>' +
-      '<div class="adas-instruction"><p>下面有 4 幅图形。请照着每一幅图的样子，在它下面的画板上再画一幅，尽可能画得一样。可以用鼠标、手指或触控笔直接绘画，画错了可以点「撤销」或「清空」。</p></div>' +
+      '<div class="adas-instruction"><p>照着图中的样子在画板上画一遍，尽量画得像一些。画错了可以撤销或清空。</p></div>' +
       items + '</section>';
   }
   function patientIdeationalSectionHtml() {
@@ -1106,7 +1106,7 @@
     }).join('');
     return '<section class="panel stack adas-section adas-patient-section" id="adas-orientation" aria-labelledby="adas-orientation-title">' +
       '<div class="adas-section-head"><h2 id="adas-orientation-title">定向</h2><span class="adas-range code" id="adas-orientation-count"></span></div>' +
-      '<p class="mmse-final-prompt">请回答下面关于时间、地点和您个人的问题。可以点击「语音输入」录音作答，也可以在输入框中填写。</p>' +
+      '<p class="mmse-final-prompt">请回答下面的问题，可以说，也可以写。</p>' +
       items + '</section>';
   }
   function patientRecognitionTrialHtml(trial) {
@@ -1123,9 +1123,9 @@
   function patientRecognitionSectionHtml() {
     return '<section class="panel stack adas-section adas-patient-section" id="adas-word_recognition" aria-labelledby="adas-word_recognition-title">' +
       '<div class="adas-section-head"><h2 id="adas-word_recognition-title">单词辨认</h2><span class="adas-range code" id="adas-word_recognition-count"></span></div>' +
-      '<div class="adas-instruction"><p>医生会给您看三组单词（第一试至第三试），每组 24 个词，其中一些是刚才让您看过的，一些是您没看过的。每看一个词，请判断这个词刚才是否看过：</p>' +
+      '<div class="adas-instruction"><p>下面每组有 24 个词，请逐词判断刚才有没有看过：</p>' +
       '<p><strong>是＝刚才看过（回答正确）；否＝刚才没看过（回答错误）</strong>。请按每试实际呈现的单词表逐词标记。</p></div>' +
-      '<p class="hint">提示：每组 24 个词中 12 个是刚才看过的目标词、12 个是干扰词；作答时请对每个词都作答（提交前系统核对 12 个目标词是否齐全）。评分由医生在评分端记录。</p>' +
+      '<p class="hint">每组 24 个词中 12 个是刚才看过的目标词、12 个是干扰词；作答时请对每个词都作答（提交前系统核对 12 个目标词是否齐全）。由医生评分。</p>' +
       D.RECOGNITION_TRIALS.map(patientRecognitionTrialHtml).join('') +
       '</section>';
   }
@@ -1147,7 +1147,7 @@
     if (!v) {
       if (API) return '';
       return '<div class="adas-patient-submitted is-empty"><span class="adas-answer-kind">' + escapeHtml(label) + '</span>' +
-        '<p class="adas-patient-text">患者端尚未提交</p></div>';
+        '<p class="adas-patient-text">还没有提交</p></div>';
     }
     return '<div class="adas-patient-submitted"><span class="adas-answer-kind">' + escapeHtml(label) + '</span>' +
       '<p class="adas-patient-text">' + escapeHtml(v) + '</p></div>';
@@ -1162,7 +1162,7 @@
     if (!v) {
       if (API) return '';
       return '<div class="adas-patient-evidence is-empty"><span class="adas-answer-kind">' + escapeHtml(title) + '</span>' +
-        '<span class="hint">患者端尚未提交视频</span></div>';
+        '<span class="hint">还没有提交视频</span></div>';
     }
     var direct = /^(blob:|data:|assets\/)/.test(v);
     var src = direct ? v : PATIENT_SAMPLE_VIDEOS[sampleIndex % PATIENT_SAMPLE_VIDEOS.length];
@@ -1180,7 +1180,7 @@
     }
     var img = (v.indexOf('data:image') === 0 || v.indexOf('assets/') === 0)
       ? '<img class="adas-patient-drawing" alt="' + escapeHtml(alt || '患者端画图') + '" src="' + escapeHtml(v) + '">'
-      : '<span class="hint">患者端已提交画图（文件：' + escapeHtml(v) + '）</span>';
+      : '<span class="hint">已提交画图（文件：' + escapeHtml(v) + '）</span>';
     return '<div class="adas-patient-drawing-wrap"><span class="adas-answer-kind">患者端画图</span>' + img + '</div>';
   }
   function recallTrialBlockHtml(trial) {
@@ -1408,7 +1408,7 @@
   }
   function headerPanelHtml() {
     return '<section class="panel stack adas-section" id="adas-header" aria-labelledby="adas-header-title">' +
-      '<div class="adas-section-head"><h2 id="adas-header-title">原表表头（第 1 套）</h2><span class="adas-range code">' + escapeHtml(D.HEADER.footer) + '</span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-header-title">表头信息</h2></div>' +
       '<dl class="adas-header-grid">' +
       '<div><dt>研究方案编号</dt><dd>' + escapeHtml(D.HEADER.protocolNo) + '</dd></div>' +
       '<div><dt>访视</dt><dd>' + escapeHtml(D.HEADER.visit) + '</dd></div>' +
@@ -1436,7 +1436,7 @@
     var dateLabel = API ? (apiDateLabel || '—') : '2026-12-30';
     var rater = API ? (apiAccount.label || '当前账号') : '录入员 01（zhang）';
     return '<section class="panel stack adas-section adas-signature-block" id="adas-signature" aria-labelledby="adas-signature-title">' +
-      '<div class="adas-section-head"><h2 id="adas-signature-title">研究者签名与评估日期</h2><span class="adas-range code">' + escapeHtml(D.HEADER.footer) + '</span></div>' +
+      '<div class="adas-section-head"><h2 id="adas-signature-title">研究者签名与评估日期</h2></div>' +
       '<dl class="adas-header-grid">' +
       '<div><dt>研究者签名</dt><dd>' + escapeHtml(rater) + '</dd></div>' +
       '<div><dt>评估日期</dt><dd class="code">' + escapeHtml(dateLabel) + '（日／月／年）</dd></div>' +
@@ -1454,12 +1454,12 @@
   // ---------- 表单与侧栏 ----------
   function formHtml() {
     var isReturned = state.status === 'RETURNED';
-    var saveLabel = isReturned ? '保存' : (PATIENT ? '暂存' : '暂存草稿');
+    var saveLabel = isReturned ? '保存' : (PATIENT ? '暂存' : '保存草稿');
     var submitLabel = isReturned ? '重新提交' : (PATIENT ? '提交给医生' : '提交复核');
     var buttons = [
       canEdit() ? '<button type="submit" class="button" name="intent" value="save">' + saveLabel + '</button>' : '',
       canSubmit() ? '<button type="submit" class="button primary" name="intent" value="submit">' + submitLabel + '</button>' : '',
-      (canEdit() && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT ? '清空重填' : '重置表单') + '</button>' : ''
+      (canEdit() && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT ? '清空重填' : '重新填写') + '</button>' : ''
     ].filter(Boolean).join('');
     var sections = PATIENT ? patientSectionsHtml() : scoredSectionsHtml();
     var finalSubmit = !PATIENT
@@ -1469,10 +1469,10 @@
           '<button type="submit" class="button primary adas-final-submit-btn" name="intent" value="submit">' + submitLabel + '</button></div></section>'
         : '<section class="panel adas-final-submit is-done" id="adas-final-submit"><div class="row between"><div><h2>量表总提交</h2>' +
           '<p class="hint">' + (state.status === 'PENDING_REVIEW'
-            ? '已提交待复核，如需修改请由复核页退回。'
+            ? '已提交，等待复核。'
             : (state.status === 'RETURNED'
               ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。'
-              : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号无编辑或提交权限，页面只读。'))) + '</p></div>' +
+              : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号只能查看，不能修改。'))) + '</p></div>' +
           statusBadgeHtml() + '</div></section>')
       : '';
     return '<form id="adas-form" class="stack" novalidate>' +
@@ -1501,7 +1501,7 @@
   function totalListHtml() {
     if (PATIENT) {
       return '<div class="mmse-total-card"><h3>作答说明</h3>' +
-        '<p class="hint">本页记录您在第 1–7 项的作答：单词回忆（播放后语音/填空）、命名（图片 + 线索）、指令与意向性练习（视频）、结构性练习（画图）、定向与单词辨认；本页不显示评分与总分。</p>' +
+        '<p class="hint">本页记录您在第 1–7 项的作答：单词回忆（播放后语音/填空）、命名（图片 + 线索）、指令与意向性练习（视频）、结构性练习（画图）、定向与单词辨认；</p>' +
         '<p class="hint">' + escapeHtml(D.NORM_NOTE) + '</p></div>';
     }
     var rows = D.ITEMS.map(function (it) {
@@ -1523,11 +1523,11 @@
   }
   function asideHtml() {
     var preview = '';
-    return '<aside class="panel aside stack" aria-label="填写进度">' +
-      '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
+    return '<aside class="panel aside stack" aria-label="进度">' +
+      '<div><h2>进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
       '<p id="score-count" class="hint"></p></div>' +
       '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + requiredFields().length +
-      '" aria-valuenow="0" aria-label="ADAS-Cog 填写进度"><span class="progress-fill"></span></div>' +
+      '" aria-valuenow="0" aria-label="ADAS-Cog 进度"><span class="progress-fill"></span></div>' +
       totalListHtml() +
       '<nav class="section-links" aria-label="表单章节">' + sectionLinks() + '</nav>' +
       preview + historyInlineHtml() +
@@ -1571,15 +1571,15 @@
       html += '<section class="panel stack mmse-returned-banner" id="returned-banner" aria-labelledby="returned-title">' +
         '<div class="row between"><div><h2 id="returned-title">已退回</h2>' +
         '<p class="hint">' + (state.editing
-          ? '按权限修改后点「保存」，状态仍为「已退回」；有提交权限的医务人员点「重新提交」后，才进入「待复核」并生成新的提交版本。'
-          : '请核对退回原因后点击「继续修改」。') + '</p></div>' +
+          ? '修改后先点「保存」，再点「重新提交」等待复核。'
+          : '查看退回原因后可继续修改。') + '</p></div>' +
         (state.editing ? '' : '<button type="button" class="button primary" data-action="continue-edit">继续修改</button>') +
         '</div>' +
         '<p class="notice error">退回原因：' + escapeHtml(state.returnReason || '（未填写）') +
         (state.returnReviewer ? '（复核人：' + escapeHtml(state.returnReviewer) + '）' : '') + '</p></section>';
     }
     if (state.status === 'APPROVED') {
-      html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
+      html += '<p class="notice ok" id="approved-notice">已通过复核，不能再修改。</p>';
     }
     if (PATIENT && state.status === 'DRAFT') {
     }

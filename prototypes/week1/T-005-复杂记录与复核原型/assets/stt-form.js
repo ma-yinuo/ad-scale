@@ -7,7 +7,7 @@
    - body[data-variant="scored"]：评分端（scored），10 个字段全部 requiresAssess：
      四阶段耗时（INTEGER 0–86400，秒）、STT-B 练习与正式测验提示次数（INTEGER 0–999）、四阶段施测观察（TEXT）；
      每个阶段直接显示患者端耗时（大号计时）与连线后的题图（患者连线叠加在题图上），留给医生评定记录；
-     另有年龄分层节点对照、接口预览、暂存草稿与提交复核。
+     另有年龄分层节点对照、接口预览、保存草稿与提交复核。
    字段、类型与规则版本取自 resources/scales/stt-v1.json（STT v1 / ad-course-stt-v1）；
    指导语、提示口径与节点取自 SRC-04 p4–5 H6；题图按 SRC-01 p17–20 原图位置还原为 SVG。
    URL 带 recordId 时（仅评分端）启用 T-012 统一接口（stt-api.js），否则为本地演示。 */
@@ -370,7 +370,7 @@
   }
   function demoSummary(acc) {
     if (acc.key === 'zhang') {
-      return '有效操作 READ / ASSESS / SUBMIT：评分端记录四阶段的耗时（秒）、STT-B 练习与正式测验提示次数、施测观察（10 个字段），暂存草稿并提交复核。';
+      return '有效操作 READ / ASSESS / SUBMIT：评分端记录四阶段的耗时（秒）、STT-B 练习与正式测验提示次数、施测观察（10 个字段），保存草稿并提交复核。';
     }
     if (acc.key === 'staff_mmse') {
       return '有效操作 READ（缺少 ASSESS）：STT 10 个字段只读，editableFieldIds 为空；绕过前端写入返回 403 FORBIDDEN。';
@@ -430,7 +430,7 @@
       return '本阶段完成：用时 ' + D.formatElapsed(st.elapsedMs) + '，错误提示 ' + (st.errors || 0) + ' 次。最终用时、提示次数与施测观察由医生在评分端核对记录。';
     }
     if (st.status === 'unable') {
-      return '已记为「无法完成本阶段」：由医生在评分端记录为无法完成（value 为 null）；取消勾选后可重新施测本阶段。';
+      return '已记为「无法完成本阶段」：由医生记录为无法完成（value 为 null）；取消勾选后可重新施测本阶段。';
     }
     return '请直接在图板上点击连线：首次点击数字即自动开始计时；' +
       (phase.rule === 'shape-alternate'
@@ -770,9 +770,9 @@
     var isReturned = state.status === 'RETURNED';
     var scoredSubmitLabel = isReturned ? '重新提交' : '提交复核';
     var scoreButtons = [
-      canEdit() ? '<button type="submit" class="button" name="intent" value="save">' + (isReturned ? '保存' : '暂存草稿') + '</button>' : '',
+      canEdit() ? '<button type="submit" class="button" name="intent" value="save">' + (isReturned ? '保存' : '保存草稿') + '</button>' : '',
       canSubmit() ? '<button type="submit" class="button primary" name="intent" value="submit">' + scoredSubmitLabel + '</button>' : '',
-      (canEdit() && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">重置表单</button>' : ''
+      (canEdit() && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">重新填写</button>' : ''
     ].filter(Boolean).join('');
     var finalSubmit = canSubmit()
       ? '<section class="panel stt-final-submit" id="stt-final-submit"><div class="row between"><div><h2>量表总提交</h2>' +
@@ -780,10 +780,10 @@
         '<button type="submit" class="button primary stt-final-submit-btn" name="intent" value="submit">' + scoredSubmitLabel + '</button></div></section>'
       : '<section class="panel stt-final-submit is-done" id="stt-final-submit"><div class="row between"><div><h2>量表总提交</h2>' +
         '<p class="hint">' + (state.status === 'PENDING_REVIEW'
-          ? '已提交待复核，如需修改请由复核页退回。'
+          ? '已提交，等待复核。'
           : (state.status === 'RETURNED'
             ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。'
-            : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号无编辑或提交权限，页面只读。'))) + '</p></div>' +
+            : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号只能查看，不能修改。'))) + '</p></div>' +
         statusBadgeHtml() + '</div></section>';
     return '<form id="stt-form" class="stack" novalidate>' +
       '<div id="form-errors" class="notice error" role="alert" tabindex="-1" hidden></div>' +
@@ -801,7 +801,7 @@
           return '<div><span>' + ph.part + ' ' + ph.kind + '</span><strong id="stt-side-' + ph.id + '">' +
             escapeHtml(patientTraceText(ph.id)) + '</strong></div>';
         }).join('') + '</div>' +
-        '<p class="hint">本页只记录施测过程，不显示评分；耗时、提示次数与施测观察由医生在评分端记录。</p></div>';
+        '<p class="hint">本页只记录施测过程，不显示评分；耗时、提示次数与施测观察由医生记录。</p></div>';
     }
     var rows = '';
     D.PHASES.forEach(function (ph) {
@@ -839,11 +839,11 @@
         }).join('') + '</nav>';
     }
     var preview = '';
-    return '<aside class="panel aside stack" aria-label="填写进度">' +
-      '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
+    return '<aside class="panel aside stack" aria-label="进度">' +
+      '<div><h2>进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
       '<p id="score-count" class="hint"></p></div>' +
       '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + (PATIENT ? D.PHASES.length : D.ALL_FIELDS.length) +
-      '" aria-valuenow="0" aria-label="STT 填写进度"><span class="progress-fill"></span></div>' +
+      '" aria-valuenow="0" aria-label="STT 进度"><span class="progress-fill"></span></div>' +
       totalListHtml() +
       links + preview + historyInlineHtml() +
       '</aside>';
@@ -887,15 +887,15 @@
         '<p class="hint">' + (state.editing
           ? (PATIENT
             ? '按退回原因重新施测修改后点「暂存」，状态仍为「已退回」；有提交权限的医务人员点「重新提交」后，才进入「待复核」并生成新的提交版本。'
-            : '按权限修改后点「保存」，状态仍为「已退回」；有提交权限的医务人员点「重新提交」后，才进入「待复核」并生成新的提交版本。')
-          : '请核对退回原因后点击「继续修改」。') + '</p></div>' +
+            : '修改后先点「保存」，再点「重新提交」等待复核。')
+          : '查看退回原因后可继续修改。') + '</p></div>' +
         (state.editing ? '' : '<button type="button" class="button primary" data-action="continue-edit">继续修改</button>') +
         '</div>' +
         '<p class="notice error">退回原因：' + escapeHtml(state.returnReason || '（未填写）') +
         (state.returnReviewer ? '（复核人：' + escapeHtml(state.returnReviewer) + '）' : '') + '</p></section>';
     }
     if (state.status === 'APPROVED') {
-      html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
+      html += '<p class="notice ok" id="approved-notice">已通过复核，不能再修改。</p>';
     }
     if (PATIENT && state.traceSubmitted && state.status === 'DRAFT') {
       html += '<p class="notice ok" id="trace-submitted-notice">已提交给医生：四阶段施测记录已同步到评分端，等待医生记录用时、提示次数与施测观察并提交复核。如需重新施测，请在记录被退回后点击「继续修改」。</p>';
@@ -918,7 +918,7 @@
       if (missingP > 0) {
         return '还有 ' + missingP + ' 个阶段未完成：请按顺序完成计时连线（或勾选「我无法完成本阶段」）后才能' + (resubmit ? '重新提交' : '提交给医生') + '。';
       }
-      return '四个阶段已完成，确认无误后点击「' + (resubmit ? '重新提交' : '提交给医生') + '」；用时、提示次数与施测观察由医生在评分端记录。';
+      return '四个阶段已完成，确认无误后点击「' + (resubmit ? '重新提交' : '提交给医生') + '」；用时、提示次数与施测观察由医生记录。';
     }
     var missing = D.ALL_FIELDS.length - filledCount();
     if (missing > 0) {
@@ -1388,7 +1388,7 @@
     state.dirty = true;
     state.missingPhases = [];
     state.feedback = checked
-      ? { type: 'info', text: '已记为「无法完成本阶段」；由医生在评分端记录为无法完成（value 为 null，不计 0 分）。' }
+      ? { type: 'info', text: '已记为「无法完成本阶段」；由医生记录为无法完成（value 为 null，不计 0 分）。' }
       : { type: 'info', text: '已取消「无法完成本阶段」，可重新开始本阶段施测。' };
     persistDraft();
     writePatientTrace();

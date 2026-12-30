@@ -153,8 +153,8 @@ check('review2: 通过后按钮禁用、反馈与返回链接', q(rdom2, '[data-
 // ---------- 6. 权限演示：403 / 404 ----------
 let sdom3 = await load('bnt-form-scored.html')
 change(sdom3, q(sdom3, '#demo-account'), 'staff_mmse')
-check('403: staff_mmse 只读评分字段', bodyText(sdom3).includes('页面只读') && q(sdom3, 'input[data-role="judge"]').disabled && q(sdom3, '[data-action="save"]') === null)
-check('403: staff_mmse 总提交显示不可提交', bodyText(sdom3).includes('当前账号无提交权限'))
+check('403: staff_mmse 只读评分字段', bodyText(sdom3).includes('只能查看') && q(sdom3, 'input[data-role="judge"]').disabled && q(sdom3, '[data-action="save"]') === null)
+check('403: staff_mmse 总提交显示不可提交', bodyText(sdom3).includes('当前账号不能提交'))
 change(sdom3, q(sdom3, '#demo-account'), 'li')
 check('404: li 显示 无权访问或不存在 且无题目', bodyText(sdom3).includes('无权访问或不存在') && qa(sdom3, '.question.mmse-item').length === 0)
 let rdom3 = await load('bnt-review.html')

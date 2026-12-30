@@ -356,11 +356,11 @@
     if (recording) {
       return '<div class="lm-voice-info is-recording" role="status"><span class="lm-rec-dot" aria-hidden="true"></span>正在录音… 请复述您记得的故事内容，完成后点击「停止录音」。</div>';
     }
-    var statusText = voice.source === '模拟录音' ? '录音完成（模拟录音）' : '录音已保存';
+    var statusText = voice.source === '示例录音' ? '录音完成（示例录音）' : '录音已保存';
     return '<div class="lm-voice-info">' +
       '<div class="row between"><span class="lm-badge ok">' + statusText + '</span><span class="hint">' + escapeHtml(voice.name) + '</span></div>' +
       (voice.url ? '<audio class="lm-voice-audio" controls preload="none" src="' + escapeHtml(voice.url) + '"></audio>' : '') +
-      '<div class="lm-stt"><span class="lm-answer-kind">语音转文字（示例转写）</span>' +
+      '<div class="lm-stt"><span class="lm-answer-kind">语音转文字</span>' +
       '<p class="lm-stt-text">' + escapeHtml(voice.transcript || '正在识别…') + '</p></div>' +
       '<div class="row between"><span class="hint">转写已填入上方回答，可继续修改；再次点击「重新录音」可替换。</span>' +
       (canEdit() ? '<button type="button" class="link" data-action="voice-clear" data-field="' + fieldId + '">清除录音</button>' : '') + '</div>' +
@@ -375,7 +375,7 @@
     if (voices[fieldId]) { try { if (voices[fieldId].url) URL.revokeObjectURL(voices[fieldId].url); } catch (e) { /* ignore */ } }
     voices[fieldId] = {
       url: url, name: 'lm-voice-' + fieldId.replace(/[^a-z0-9]+/gi, '-') + '.webm',
-      source: blob ? '录音' : '模拟录音', transcript: '', dataUrl: ''
+      source: blob ? '录音' : '示例录音', transcript: '', dataUrl: ''
     };
     var savedVoice = voices[fieldId];
     if (blob) {
@@ -407,8 +407,8 @@
       state.feedback = {
         type: 'info',
         text: (fallbackText ? fallbackText + ' ' : '') +
-          '语音转文字（示例转写）：已填入「' + D.fieldLabel(fieldId) + '」，可继续修改；' +
-          (blob ? '录音 ' + voice.name + ' 已保存。' : '未获得有效录音，已按模拟录音处理。')
+          '语音转文字：已填入「' + D.fieldLabel(fieldId) + '」，可继续修改；' +
+          (blob ? '录音 ' + voice.name + ' 已保存。' : '未获得有效录音，已按示例录音处理。')
       };
       if (blob && window.COMPLEX_ATTACHMENT) {
         window.COMPLEX_ATTACHMENT.attachVoice(blob, voice.name, function (fb) { state.feedback = fb; }, render);
@@ -459,7 +459,7 @@
     if (PATIENT) return '';
     var rec = readPatientVoice(fieldId);
     var head = '<div class="row between"><span class="lm-answer-kind">患者原录音</span>' +
-      (rec ? '<span class="lm-badge ok">' + (rec.source === '模拟录音' ? '患者录音（模拟）' : '患者原录音已同步') + '</span>'
+      (rec ? '<span class="lm-badge ok">' + (rec.source === '示例录音' ? '患者录音（模拟）' : '患者原录音已同步') + '</span>'
         : '<span class="lm-badge empty">尚未收到患者录音</span>') +
       '<span class="row" style="gap:8px"><span class="hint">' + escapeHtml(rec ? rec.name : '') + '</span>' +
       '<button type="button" class="link" data-action="sync-patient-voice" data-field="' + fieldId + '">刷新</button></span></div>';
@@ -483,7 +483,7 @@
       state.dirty = true;
       var idx = state.invalid.indexOf(fieldId);
       if (idx >= 0) state.invalid.splice(idx, 1);
-      state.feedback = { type: 'info', text: '语音转写（示例）：已填入「' + D.fieldLabel(fieldId) + '」，可继续修改。' };
+      state.feedback = { type: 'info', text: '语音转写：已填入「' + D.fieldLabel(fieldId) + '」，可继续修改。' };
       render();
     });
   }
@@ -524,7 +524,7 @@
     if (scoredPanel) parts += patientVoicePanelHtml(id);
     parts += '<div class="lm-answer-line">' + textareaHtml(id, placeholder) + (PATIENT ? voiceBtnHtml(id) : '') + '</div>';
     if (scoredPanel) {
-      parts += '<div class="row"><button type="button" class="link" data-action="voice-fill" data-field="' + id + '">语音输入（示例转写）</button>' + unableLabelHtml(id) + '</div>';
+      parts += '<div class="row"><button type="button" class="link" data-action="voice-fill" data-field="' + id + '">语音输入</button>' + unableLabelHtml(id) + '</div>';
     } else {
       parts += '<div class="row">' + unableLabelHtml(id) + '</div>' + voicePanelHtml(id);
     }
@@ -649,7 +649,7 @@
   }
   function totalsCardHtml() {
     if (PATIENT) {
-      return '<div class="mmse-total-card"><h3>说明</h3><p class="hint">本页仅采集您的实际复述；故事单元、主题单元与得分由医生在评分端记录。</p></div>';
+      return '<div class="mmse-total-card"><h3>说明</h3><p class="hint">本页仅采集您的实际复述；故事单元、主题单元与得分由医生记录。</p></div>';
     }
     var rows = [
       ['即时故事单元', D.storyTotal('immediate')],
@@ -679,19 +679,19 @@
       return '<a href="#' + item[0] + '">' + escapeHtml(item[1]) + ' <span id="' + item[0] + '-link-count" class="code"></span></a>';
     }).join('');
     var preview = '';
-    return '<aside class="panel aside stack" aria-label="填写进度">' +
-      '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p><p id="score-count" class="hint"></p></div>' +
-      '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + requiredFields().length + '" aria-valuenow="0" aria-label="LOGICAL-MEMORY 填写进度"><span class="progress-fill"></span></div>' +
+    return '<aside class="panel aside stack" aria-label="进度">' +
+      '<div><h2>进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p><p id="score-count" class="hint"></p></div>' +
+      '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + requiredFields().length + '" aria-valuenow="0" aria-label="LOGICAL-MEMORY 进度"><span class="progress-fill"></span></div>' +
       totalsCardHtml() + '<nav class="section-links" aria-label="表单章节">' + links + '</nav>' + preview + historyInlineHtml() + '</aside>';
   }
   function formHtml() {
     var isReturned = state.status === 'RETURNED';
-    var saveLabel = isReturned ? '保存' : (PATIENT ? '暂存' : '暂存草稿');
+    var saveLabel = isReturned ? '保存' : (PATIENT ? '暂存' : '保存草稿');
     var submitLabel = isReturned ? '重新提交' : (PATIENT ? '提交给医生' : '提交复核');
     var buttons = [
       canEdit() ? '<button type="submit" class="button" name="intent" value="save">' + saveLabel + '</button>' : '',
       canSubmit() ? '<button type="submit" class="button primary" name="intent" value="submit">' + submitLabel + '</button>' : '',
-      (canEdit() && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT ? '清空重填' : '重置表单') + '</button>' : ''
+      (canEdit() && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT ? '清空重填' : '重新填写') + '</button>' : ''
     ].filter(Boolean).join('');
     var sections = PATIENT ? patientSectionsHtml() : scoredSectionsHtml();
     var finalSubmit = !PATIENT
@@ -699,7 +699,7 @@
         ? '<section class="panel lm-final-submit" id="lm-final-submit"><div class="row between"><div><h2>量表总提交</h2><p class="hint" id="final-submit-hint"></p></div>' +
           '<button type="submit" class="button primary lm-final-submit-btn" name="intent" value="submit">' + submitLabel + '</button></div></section>'
         : '<section class="panel lm-final-submit is-done" id="lm-final-submit"><div class="row between"><div><h2>量表总提交</h2><p class="hint">' +
-          (state.status === 'PENDING_REVIEW' ? '已提交待复核，如需修改请由复核页退回。' : (state.status === 'RETURNED' ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。' : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号无编辑或提交权限，页面只读。'))) +
+          (state.status === 'PENDING_REVIEW' ? '已提交，等待复核。' : (state.status === 'RETURNED' ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。' : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号只能查看，不能修改。'))) +
           '</p></div>' + statusBadgeHtml() + '</div></section>')
       : '';
     return '<form id="lm-form" class="stack" novalidate>' +
@@ -737,11 +737,11 @@
     html += profileHtml();
     if (state.status === 'RETURNED') {
       html += '<section class="panel stack mmse-returned-banner" id="returned-banner" aria-labelledby="returned-title">' +
-        '<div class="row between"><div><h2 id="returned-title">已退回</h2><p class="hint">' + (state.editing ? '按权限修改后点「保存」，状态仍为「已退回」；有提交权限的医务人员点「重新提交」后，才进入「待复核」并生成新的提交版本。' : '请核对退回原因后点击「继续修改」。') + '</p></div>' +
+        '<div class="row between"><div><h2 id="returned-title">已退回</h2><p class="hint">' + (state.editing ? '修改后先点「保存」，再点「重新提交」等待复核。' : '查看退回原因后可继续修改。') + '</p></div>' +
         (state.editing ? '' : '<button type="button" class="button primary" data-action="continue-edit">继续修改</button>') + '</div>' +
         '<p class="notice error">退回原因：' + escapeHtml(state.returnReason || '（未填写）') + (state.returnReviewer ? '（复核人：' + escapeHtml(state.returnReviewer) + '）' : '') + '</p></section>';
     }
-    if (state.status === 'APPROVED') html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
+    if (state.status === 'APPROVED') html += '<p class="notice ok" id="approved-notice">已通过复核，不能再修改。</p>';
     html += '<div class="workspace">' + formHtml() + asideHtml() + '</div>';
     app.innerHTML = html;
     updateDerived();

@@ -39,7 +39,7 @@ async function submit() {
       <section class="login-form" aria-labelledby="login-heading">
         <h2 id="login-heading">{{ expired ? '重新登录' : '登录' }}</h2>
         <p v-if="expired" class="muted">
-          会话已过期。使用原账号登录可继续当前填写。
+          登录已过期，重新登录即可继续填写。
         </p>
         <form class="stack" @submit.prevent="submit">
           <label

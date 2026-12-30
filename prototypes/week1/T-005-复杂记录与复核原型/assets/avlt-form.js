@@ -166,7 +166,7 @@
     if (restored) state = restored;
     applySharedRecord();
   }
-  // 患者端语音输入：麦克风录音（MediaRecorder）+ 语音转文字（示例转写）
+  // 患者端语音输入：麦克风录音（MediaRecorder）+ 语音转文字
   var recordings = {};
   var voices = {};
   if (PATIENT) restorePatientVoices();
@@ -306,8 +306,8 @@
   function demoSummary(acc) {
     if (acc.key === 'zhang') {
       return PATIENT
-        ? '患者端：仅记录受试者的实际复述与再认判断，不显示评分与词标记；评分由医生在评分端完成。'
-        : '有效操作 READ / ASSESS / SUBMIT：评分端可标记每轮 12 词回忆情况、人工填写各轮正确数与再认判准，暂存草稿并提交复核。';
+        ? '患者端：仅记录受试者的实际复述与再认判断，不显示评分与词标记；由医生评分。'
+        : '有效操作 READ / ASSESS / SUBMIT：评分端可标记每轮 12 词回忆情况、人工填写各轮正确数与再认判准，保存草稿并提交复核。';
     }
     if (acc.key === 'staff_mmse') {
       return '有效操作 READ（缺少 ASSESS）：AVLT 记录字段只读，editableFieldIds 为空；绕过前端写入返回 403 FORBIDDEN。';
@@ -472,7 +472,7 @@
       patientVoicePanelHtml(r.key) +
       '<div class="avlt-spoken">' +
       '<div class="avlt-spoken-label"><span class="avlt-answer-kind">实际复述（按原样记录，可保留重复及侵入词）</span>' +
-      '<button type="button" class="link" data-action="voice" data-round="' + r.key + '"' + valDis + '>语音输入（示例转写）</button></div>' +
+      '<button type="button" class="link" data-action="voice" data-round="' + r.key + '"' + valDis + '>语音输入</button></div>' +
       '<textarea id="' + fieldElementId(D.spokenField(r.key)) + '" data-spoken="' + r.key + '" placeholder="记录受试者实际说出的词语（可不填）"' + valDis + '>' + escapeHtml(spoken ? spoken.value : '') + '</textarea>' +
       '</div>' +
       '<div class="avlt-score-row">' +
@@ -509,7 +509,7 @@
       patientVoicePanelHtml('n6') +
       '<div class="avlt-spoken">' +
       '<div class="avlt-spoken-label"><span class="avlt-answer-kind">实际复述（按原样记录）</span>' +
-      '<button type="button" class="link" data-action="voice" data-round="n6"' + valDis + '>语音输入（示例转写）</button></div>' +
+      '<button type="button" class="link" data-action="voice" data-round="n6"' + valDis + '>语音输入</button></div>' +
       '<textarea id="' + fieldElementId(D.spokenField('n6')) + '" data-spoken="n6" placeholder="记录受试者按线索说出的词语（可不填）"' + valDis + '>' + escapeHtml(spoken ? spoken.value : '') + '</textarea>' +
       '</div>' +
       '<div class="avlt-score-row">' +
@@ -583,12 +583,12 @@
   // ---------- 表单与侧栏 ----------
   function formHtml() {
     var isReturned = state.status === 'RETURNED';
-    var saveLabel = isReturned ? '保存' : (PATIENT ? '暂存' : '暂存草稿');
+    var saveLabel = isReturned ? '保存' : (PATIENT ? '暂存' : '保存草稿');
     var submitLabel = isReturned ? '重新提交' : (PATIENT ? '提交给医生' : '提交复核');
     var buttons = [
       canEdit() ? '<button type="submit" class="button" name="intent" value="save">' + saveLabel + '</button>' : '',
       canSubmit() ? '<button type="submit" class="button primary" name="intent" value="submit">' + submitLabel + '</button>' : '',
-      (canEdit() && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT ? '清空重填' : '重置表单') + '</button>' : ''
+      (canEdit() && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT ? '清空重填' : '重新填写') + '</button>' : ''
     ].filter(Boolean).join('');
     var sections;
     if (PATIENT) {
@@ -604,10 +604,10 @@
           '<button type="submit" class="button primary avlt-final-submit-btn" name="intent" value="submit">' + submitLabel + '</button></div></section>'
         : '<section class="panel avlt-final-submit is-done" id="avlt-final-submit"><div class="row between"><div><h2>量表总提交</h2>' +
           '<p class="hint">' + (state.status === 'PENDING_REVIEW'
-            ? '已提交待复核，如需修改请由复核页退回。'
+            ? '已提交，等待复核。'
             : (state.status === 'RETURNED'
               ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。'
-              : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号无编辑或提交权限，页面只读。'))) + '</p></div>' +
+              : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号只能查看，不能修改。'))) + '</p></div>' +
           statusBadgeHtml() + '</div></section>')
       : '';
     return '<form id="avlt-form" class="stack" novalidate>' +
@@ -623,7 +623,7 @@
   function totalListHtml() {
     if (PATIENT) {
       return '<div class="mmse-total-card"><h3>评分说明</h3>' +
-        '<p class="hint">本页仅记录您的回答（实际复述与再认判断），不显示评分；评分由医生在评分端完成。</p></div>';
+        '<p class="hint">本页仅记录您的回答（实际复述与再认判断），不显示评分；由医生评分。</p></div>';
     }
     var rows = ROUND_KEYS.map(function (key) {
       var f = fieldOf(D.scoreField(key));
@@ -653,11 +653,11 @@
       return '<a href="#avlt-' + key + '">' + escapeHtml(roundTitle(key)) + ' <span id="avlt-' + key + '-link-count" class="code"></span></a>';
     }).join('') + (!PATIENT ? '<a href="#avlt-overview">评分说明与表头得分</a>' : '');
     var preview = '';
-    return '<aside class="panel aside stack" aria-label="填写进度">' +
-      '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
+    return '<aside class="panel aside stack" aria-label="进度">' +
+      '<div><h2>进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
       '<p id="score-count" class="hint"></p></div>' +
       '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + requiredFields().length +
-      '" aria-valuenow="0" aria-label="AVLT 填写进度"><span class="progress-fill"></span></div>' +
+      '" aria-valuenow="0" aria-label="AVLT 进度"><span class="progress-fill"></span></div>' +
       totalListHtml() +
       '<nav class="section-links" aria-label="表单章节">' + links + '</nav>' +
       preview + historyInlineHtml() +
@@ -700,15 +700,15 @@
       html += '<section class="panel stack mmse-returned-banner" id="returned-banner" aria-labelledby="returned-title">' +
         '<div class="row between"><div><h2 id="returned-title">已退回</h2>' +
         '<p class="hint">' + (state.editing
-          ? '按权限修改后点「保存」，状态仍为「已退回」；有提交权限的医务人员点「重新提交」后，才进入「待复核」并生成新的提交版本。'
-          : '请核对退回原因后点击「继续修改」。') + '</p></div>' +
+          ? '修改后先点「保存」，再点「重新提交」等待复核。'
+          : '查看退回原因后可继续修改。') + '</p></div>' +
         (state.editing ? '' : '<button type="button" class="button primary" data-action="continue-edit">继续修改</button>') +
         '</div>' +
         '<p class="notice error">退回原因：' + escapeHtml(state.returnReason || '（未填写）') +
         (state.returnReviewer ? '（复核人：' + escapeHtml(state.returnReviewer) + '）' : '') + '</p></section>';
     }
     if (state.status === 'APPROVED') {
-      html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
+      html += '<p class="notice ok" id="approved-notice">已通过复核，不能再修改。</p>';
     }
     if (PATIENT && state.status === 'DRAFT') {
     }
@@ -1210,7 +1210,7 @@
     var rec = readPatientVoice(key);
     var head = '<div class="row between"><span class="avlt-answer-kind">患者原录音</span>' +
       (rec
-        ? '<span class="avlt-badge ok">' + (rec.source === '模拟录音' ? '患者录音（模拟）' : '患者原录音已同步') + '</span>'
+        ? '<span class="avlt-badge ok">' + (rec.source === '示例录音' ? '患者录音（模拟）' : '患者原录音已同步') + '</span>'
         : '<span class="avlt-badge empty">尚未收到患者录音</span>') +
       '<span class="row" style="gap:8px"><span class="hint">' + escapeHtml(rec ? rec.name : '') + '</span>' +
       '<button type="button" class="link" data-action="sync-patient-voice" data-round="' + key + '">刷新</button></span></div>';
@@ -1258,12 +1258,12 @@
       return '<div class="avlt-voice-info is-recording" role="status"><span class="avlt-rec-dot" aria-hidden="true"></span>' +
         '正在录音… 请说出您的回答，完成后点击「停止录音」。<span class="hint">（录音仅用于语音转文字辅助填写，保存前不会提交）</span></div>';
     }
-    var statusText = voice.source === '模拟录音' ? '录音完成（模拟录音）' : '录音已保存';
+    var statusText = voice.source === '示例录音' ? '录音完成（示例录音）' : '录音已保存';
     return '<div class="avlt-voice-info">' +
       '<div class="row between"><span class="avlt-badge ok">' + statusText + '</span>' +
       '<span class="hint">' + escapeHtml(voice.name) + '</span></div>' +
       (voice.url ? '<audio class="avlt-voice-audio" controls preload="none" src="' + escapeHtml(voice.url) + '"></audio>' : '') +
-      '<div class="avlt-stt"><span class="avlt-answer-kind">语音转文字（示例转写）</span>' +
+      '<div class="avlt-stt"><span class="avlt-answer-kind">语音转文字</span>' +
       '<p class="avlt-stt-text" id="avlt-stt-' + key + '">' + escapeHtml(voice.transcript || '正在识别…') + '</p></div>' +
       '<div class="row between"><span class="hint">转写已填入上方回答，可继续修改；再次点击「重新录音」可替换。</span>' +
       (canEdit() ? '<button type="button" class="link" data-action="voice-clear" data-round="' + key + '">清除录音</button>' : '') + '</div>' +
@@ -1279,7 +1279,7 @@
     voices[key] = {
       url: url,
       name: 'avlt-voice-' + key + '.webm',
-      source: blob ? '录音' : '模拟录音',
+      source: blob ? '录音' : '示例录音',
       transcript: '',
       dataUrl: ''
     };
@@ -1314,8 +1314,8 @@
       state.feedback = {
         type: 'info',
         text: (fallbackText ? fallbackText + ' ' : '') +
-          '语音转文字（示例转写）：已填入「' + roundOf(key).code + '」实际复述，可继续修改；' +
-          (blob ? '录音 ' + voice.name + ' 已保存，可在本页回放。' : '未获得有效录音，已按模拟录音处理。')
+          '语音转文字：已填入「' + roundOf(key).code + '」实际复述，可继续修改；' +
+          (blob ? '录音 ' + voice.name + ' 已保存，可在本页回放。' : '未获得有效录音，已按示例录音处理。')
       };
       if (blob && window.COMPLEX_ATTACHMENT) {
         window.COMPLEX_ATTACHMENT.attachVoice(blob, voice.name, function (fb) { state.feedback = fb; }, render);
@@ -1381,7 +1381,7 @@
       state.dirty = true;
       var idx = state.invalid.indexOf(id);
       if (idx >= 0) state.invalid.splice(idx, 1);
-      state.feedback = { type: 'info', text: '语音转写（示例）：已填入「' + roundOf(key).code + '」实际复述，可继续修改。' };
+      state.feedback = { type: 'info', text: '语音转写：已填入「' + roundOf(key).code + '」实际复述，可继续修改。' };
       render();
     });
   }

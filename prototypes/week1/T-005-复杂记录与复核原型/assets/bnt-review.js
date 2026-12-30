@@ -2,7 +2,7 @@
    与仓库已提交的 MMSE 复核原型（mmse-review.html）同外壳、同格式：
    左侧工作台顶栏、返回链接、演示控制、记录信息、七节复核报告（基本 info / 评分结果 /
    评分复核情况 / 复核明细 / 综合复核意见 / 后续建议 / 复核人员签字）+ 提交历史 + 复核结论，
-   右侧填写进度与接口数据预览；退回用弹窗填写原因（去首尾空白后必填），通过不携带 reason。
+   右侧进度与接口数据预览；退回用弹窗填写原因（去首尾空白后必填），通过不携带 reason。
    本地模式与评分端共用 localStorage 键 bnt-t028-shared-v1；URL 带 recordId 时走真实接口。 */
 (function () {
   'use strict';
@@ -719,7 +719,7 @@
       '\n\n// 退回：decision="RETURN"，reason 取退回弹窗输入（去首尾空白后 1–1000 字符）' +
       '\n// POST /api/scale-records/' + RECORD_ID + '/submissions/' + (snap.submissionId || '{submissionId}') + '/review';
     return '<aside class="panel aside stack" id="bnt-review-aside" aria-label="复核进度">' +
-      '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">' + percent + '%</p>' +
+      '<div><h2>进度</h2><p id="score-percent" class="metric" aria-hidden="true">' + percent + '%</p>' +
       '<p id="score-count" class="hint">' + escapeHtml('已记录首次命名 ' + stats.initialDone + ' / ' + stats.total + ' 题 · 提示记录 ' + stats.cues + ' 条 · 选择辨认 ' + stats.recognition + ' 题 · 已判定 ' + stats.judged + ' 处') + '</p></div>' +
       '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + ITEMS.length + '" aria-valuenow="' + stats.initialDone + '" aria-label="BNT 复核进度" style="--portion:' + portion + '"><span class="progress-fill"></span></div>' +
       '<div class="mmse-total-card"><h3>BNT 人工总分</h3><p class="metric" style="font-size:28px">' + totalText + '</p>' +

@@ -357,7 +357,7 @@
   function patientTextHtml(id, label) {
     var v = patientRaw(id);
     if (!v) return API ? '' : '<div class="adas-patient-submitted is-empty"><span class="adas-answer-kind">' + escapeHtml(label) + '</span>' +
-      '<p class="adas-patient-text">患者端尚未提交</p></div>';
+      '<p class="adas-patient-text">还没有提交</p></div>';
     return '<div class="adas-patient-submitted"><span class="adas-answer-kind">' + escapeHtml(label) + '</span>' +
       '<p class="adas-patient-text">' + escapeHtml(v) + '</p></div>';
   }
@@ -369,7 +369,7 @@
   function patientVideoHtml(id, title, sampleIndex) {
     var v = patientRaw(id);
     if (!v) return API ? '' : '<div class="adas-patient-evidence is-empty"><span class="adas-answer-kind">' + escapeHtml(title) + '</span>' +
-      '<span class="hint">患者端尚未提交视频</span></div>';
+      '<span class="hint">还没有提交视频</span></div>';
     var direct = /^(blob:|data:|assets\/)/.test(v);
     var src = direct ? v : PATIENT_SAMPLE_VIDEOS[sampleIndex % PATIENT_SAMPLE_VIDEOS.length];
     var note = '';
@@ -383,7 +383,7 @@
       '<span class="hint">尚未提交画图</span></div>';
     var img = (v.indexOf('data:image') === 0 || v.indexOf('assets/') === 0)
       ? '<img class="adas-patient-drawing" alt="' + escapeHtml(alt || '患者端画图') + '" src="' + escapeHtml(v) + '">'
-      : '<span class="hint">患者端已提交画图（文件：' + escapeHtml(v) + '）</span>';
+      : '<span class="hint">已提交画图（文件：' + escapeHtml(v) + '）</span>';
     return '<div class="adas-patient-drawing-wrap"><span class="adas-answer-kind">患者端画图</span>' + img + '</div>';
   }
 

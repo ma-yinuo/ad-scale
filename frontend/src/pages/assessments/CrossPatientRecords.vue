@@ -320,21 +320,21 @@ function reset() {
           记录数 {{ stats.recordCount }} · 已提交率
           {{
             stats.submittedRate === null
-              ? '无分母'
+              ? '—'
               : percent.format(stats.submittedRate)
           }}（{{ stats.submittedCount }} / {{ stats.recordCount }}）
         </p>
         <p>
-          统计范围为符合筛选条件且获统计授权的全部记录。待复核和已通过计为已提交。
+          按当前筛选范围统计，待复核和已通过计入已提交。
         </p>
         <h3>适用字段作答情况</h3>
-        <p>按字段实例计数，不适用的实例不计入。</p>
+        <p>只统计适用的字段。</p>
         <p v-if="!stats.missingGroups.length">没有适用字段可统计。</p>
         <div v-else class="table-scroll">
           <table>
             <thead>
               <tr>
-                <th scope="col">字段 ID</th>
+                <th scope="col">字段</th>
                 <th scope="col">适用</th>
                 <th scope="col">未作答</th>
                 <th scope="col">未检查</th>

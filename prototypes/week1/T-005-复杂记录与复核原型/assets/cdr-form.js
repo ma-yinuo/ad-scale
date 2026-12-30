@@ -406,7 +406,7 @@
   }
   function demoSummary(acc) {
     if (acc.key === 'zhang') {
-      return '有效操作 READ / EDIT / ASSESS / SUBMIT：评分端只做判定——二、受试者访谈判定（cdr.subj.*，EDIT）＋ 三、六域评分（根据知情者回答进行病情判断，requiresAssess）＋ 四、CDR 整体评分（人工判定）；一、知情者访谈记录只读展示；CDR-SB 由六域得分汇总（DERIVED）；暂存草稿并提交复核。';
+      return '有效操作 READ / EDIT / ASSESS / SUBMIT：评分端只做判定——二、受试者访谈判定（cdr.subj.*，EDIT）＋ 三、六域评分（根据知情者回答进行病情判断，requiresAssess）＋ 四、CDR 整体评分（人工判定）；一、知情者访谈记录只读展示；CDR-SB 由六域得分汇总（DERIVED）；保存草稿并提交复核。';
     }
     if (acc.key === 'staff_mmse') {
       return '有效操作 READ / EDIT（缺少 ASSESS）：受试者访谈判定（cdr.subj.*，EDIT）可填写；六域评分与 CDR 整体评分只读，绕过前端写入返回 403 FORBIDDEN（P1-03 / UC-03），无 SUBMIT 不能提交复核。';
@@ -779,12 +779,12 @@
   // ---------- 表单与侧栏 ----------
   function formHtml() {
     var isReturned = state.status === 'RETURNED';
-    var saveLabel = isReturned ? '保存' : (PATIENT ? '暂存' : '暂存草稿');
+    var saveLabel = isReturned ? '保存' : (PATIENT ? '暂存' : '保存草稿');
     var submitLabel = isReturned ? '重新提交' : (PATIENT ? '提交给医生' : '提交复核');
     var buttons = [
       canEdit() ? '<button type="submit" class="button" name="intent" value="save">' + saveLabel + '</button>' : '',
       canSubmit() ? '<button type="submit" class="button primary" name="intent" value="submit">' + submitLabel + '</button>' : '',
-      (canEdit() && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT ? '清空重填' : '重置表单') + '</button>' : ''
+      (canEdit() && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT ? '清空重填' : '重新填写') + '</button>' : ''
     ].filter(Boolean).join('');
     var sections = PATIENT ? (roleBannerHtml() + patientSectionsHtml()) : scoredSectionsHtml();
     var finalSubmit = !PATIENT
@@ -794,7 +794,7 @@
           '<button type="submit" class="button primary cdr-final-submit-btn" name="intent" value="submit">' + submitLabel + '</button></div></section>'
         : '<section class="panel cdr-final-submit is-done" id="cdr-final-submit"><div class="row between"><div><h2>量表总提交</h2>' +
           '<p class="hint">' + (state.status === 'PENDING_REVIEW'
-            ? '已提交待复核，如需修改请由复核页退回。'
+            ? '已提交，等待复核。'
             : (state.status === 'RETURNED'
               ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。'
               : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号缺少 ASSESS/SUBMIT，六域评分与整体评分只读。'))) + '</p></div>' +
@@ -856,11 +856,11 @@
   }
   function asideHtml() {
     var preview = '';
-    return '<aside class="panel aside stack" aria-label="填写进度">' +
-      '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
+    return '<aside class="panel aside stack" aria-label="进度">' +
+      '<div><h2>进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
       '<p id="score-count" class="hint"></p></div>' +
       '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + requiredFields().length +
-      '" aria-valuenow="0" aria-label="CDR 填写进度"><span class="progress-fill"></span></div>' +
+      '" aria-valuenow="0" aria-label="CDR 进度"><span class="progress-fill"></span></div>' +
       totalListHtml() +
       '<nav class="section-links" aria-label="表单章节">' + sectionLinks() + '</nav>' +
       preview + historyInlineHtml() +
@@ -903,15 +903,15 @@
       html += '<section class="panel stack mmse-returned-banner" id="returned-banner" aria-labelledby="returned-title">' +
         '<div class="row between"><div><h2 id="returned-title">已退回</h2>' +
         '<p class="hint">' + (state.editing
-          ? '按权限修改后点「保存」，状态仍为「已退回」；有提交权限的医务人员点「重新提交」后，才进入「待复核」并生成新的提交版本。'
-          : '请核对退回原因后点击「继续修改」。') + '</p></div>' +
+          ? '修改后先点「保存」，再点「重新提交」等待复核。'
+          : '查看退回原因后可继续修改。') + '</p></div>' +
         (state.editing ? '' : '<button type="button" class="button primary" data-action="continue-edit">继续修改</button>') +
         '</div>' +
         '<p class="notice error">退回原因：' + escapeHtml(state.returnReason || '（未填写）') +
         (state.returnReviewer ? '（复核人：' + escapeHtml(state.returnReviewer) + '）' : '') + '</p></section>';
     }
     if (state.status === 'APPROVED') {
-      html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
+      html += '<p class="notice ok" id="approved-notice">已通过复核，不能再修改。</p>';
     }
     if (PATIENT && state.status === 'DRAFT') {
     }

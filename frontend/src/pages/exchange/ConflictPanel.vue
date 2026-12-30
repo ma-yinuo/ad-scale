@@ -121,7 +121,7 @@ async function submit() {
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 409) {
       decisionError.value =
-        '冲突状态或修订号已更新。请核对刷新后的快照，再选择决议。'
+        '数据已更新，请刷新后重新选择处理方式。'
       status.value = ''
       refresh.value++
     } else {
@@ -217,7 +217,7 @@ async function submit() {
             <label
               >决议
               <select v-model="decision" required>
-                <option value="">请选择决议</option>
+                <option value="">选择处理方式</option>
                 <option value="KEEP_EXISTING">保留本地</option>
                 <option v-if="canAdopt" value="ACCEPT_INCOMING">
                   采纳来件

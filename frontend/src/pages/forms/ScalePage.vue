@@ -281,12 +281,12 @@ async function load(keepChanges = false, afterSave = false) {
     }
     const complexForm = complexScaleForm(detail.scaleCode)
     if (!ordinaryScale(detail.scaleCode) && !complexForm)
-      throw new Error('当前录入页不支持此量表。')
+      throw new Error('这里暂时不能填写这张量表。')
     if (
       !Array.isArray(configuration.fields) ||
       configuration.fields.length === 0
     ) {
-      throw new Error('未收到可用的题目配置。请检查接口配置后重试。')
+      throw new Error('没有拿到题目内容，请稍后重试。')
     }
     const configuredFields = configuration.fields.map(normalizeScaleField)
     const currentFields = complexForm
@@ -336,10 +336,10 @@ async function load(keepChanges = false, afterSave = false) {
       conflictKeys.value = draft.conflicts
       deferredKeys.value = draft.deferred
       savedMessage.value = draft.discarded
-        ? '已读取最新记录。不可再编辑的改动已丢弃，请核对其余改动。'
+        ? '已更新为最新内容，无法再改的部分已还原，请确认其他修改。'
         : afterSave
           ? '草稿已保存。'
-          : '已读取最新记录。请核对本次改动。'
+          : '已加载最新内容，请确认本次修改。'
     } else {
       changes.value = {}
       conflictKeys.value = []
@@ -516,7 +516,7 @@ onBeforeRouteLeave(
         class="panel stack"
         aria-labelledby="draft-conflicts"
       >
-        <h2 id="draft-conflicts">请处理同时修改的答案</h2>
+        <h2 id="draft-conflicts">这些题目在别处被改过</h2>
         <div v-for="field in conflicts" :key="key(field)" class="stack">
           <strong>{{ field.label }}</strong>
           <p>服务端最新值为 {{ describeAnswer(field, saved[key(field)]) }}</p>

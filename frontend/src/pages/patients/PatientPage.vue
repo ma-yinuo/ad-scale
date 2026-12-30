@@ -176,7 +176,7 @@ async function createAssessment() {
   saving.value = true
   createError.value = ''
   try {
-    if (Number.isNaN(time.getTime())) throw new Error('请选择有效的评估时间。')
+    if (Number.isNaN(time.getTime())) throw new Error('请选择评估时间。')
     const selected = availableScales.value.filter((scale) =>
       selectedScales.value.includes(scale.code),
     )
@@ -208,12 +208,12 @@ async function createAssessment() {
     if (created.length !== selected.length) {
       await load(1)
       throw new Error(
-        '评估已创建，但响应缺少部分所选量表记录。请从历史评估核对。',
+        '评估已创建，部分量表未返回，请到历史评估中查看。',
       )
     }
     const record = created[0]
     if (created.length > 1 || !record) {
-      notice.value = '评估已创建，可从历史评估打开各张量表。'
+      notice.value = '评估已创建，可在历史评估中打开。'
       await load(1)
       return
     }
@@ -355,7 +355,7 @@ onMounted(async () => {
             </label>
           </div>
           <p v-if="selectedScales.length >= maxScalesPerAssessment" class="muted">
-            已选择 {{ maxScalesPerAssessment }} 张量表，达到单次评估上限。
+            最多可选 {{ maxScalesPerAssessment }} 张量表。
           </p>
         </fieldset>
         <label v-if="canReuseBirthDate" class="inline-choice">
@@ -469,7 +469,7 @@ onMounted(async () => {
         >
         <span>共 {{ history.total }} 次</span>
       </div>
-      <p v-if="!history.items.length">还没有历史评估。</p>
+      <p v-if="!history.items.length">还没有评估记录。</p>
       <div v-else class="table-scroll">
         <table>
           <thead>

@@ -2,7 +2,7 @@
    与仓库已提交的 MMSE 原型（prototypes/week1/T-005-复杂记录与复核原型/mmse-*.html）共用
    mmse-form.css 外壳与控件样式：左侧工作台顶栏、返回链接、演示控制、记录信息、分节面板、
    题目行（mmse-item）、原答输入（mmse-answer-line）、分段评分（mmse-segmented）、
-   右侧填写进度/接口数据预览栏。
+   右侧进度/接口数据预览栏。
    - body[data-patient-final="1"]：患者端，仅记录受试者原始回答（首次命名 / 提示后作答 / 选择辨认），
      无人工判定与总分；提交由评分端医务人员完成（受试者/家属提交返回 403 FORBIDDEN）。
    - 其余：评分端，另含按阶段人工判定（judgement）与 BNT 人工总分（bnt.total_score）。
@@ -409,7 +409,7 @@
     }
     v.saved = true;
     v.name = 'bnt-patient-voice-' + pad2(no) + '-' + target.replace(':', '-') + '.webm';
-    v.source = simulated ? '模拟录音' : '录音';
+    v.source = simulated ? '示例录音' : '录音';
     v.url = voiceUrl;
     v.transcript = '';
     // 预留的语音识别（STT）接口：后续接 faster-whisper；当前返回示例转写辅助键盘填写
@@ -458,7 +458,7 @@
     v.recording = true;
     render();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
-      // 无麦克风环境：降级为模拟录音，仍通过预留 STT 接口给出示例转写辅助键盘填写
+      // 无麦克风环境：降级为示例录音，仍通过预留 STT 接口给出示例转写辅助键盘填写
       voiceRecordings[key] = { stream: null, mediaRecorder: null, chunks: [], blob: null };
       finishVoice(no, target);
       return;
@@ -769,7 +769,7 @@
   }
   function demoSummary(acc) {
     if (acc.key === 'zhang') {
-      return '有效操作 READ / ASSESS / SUBMIT：评分端可记录受试者原始回答、按阶段人工判定与 BNT 人工总分；可暂存草稿并提交待复核。';
+      return '有效操作 READ / ASSESS / SUBMIT：评分端可记录受试者原始回答、按阶段人工判定与 BNT 人工总分；可保存草稿并提交待复核。';
     }
     if (acc.key === 'staff_mmse') {
       return '有效操作 READ（BNT 字段 requiresAssess；该账号缺少 ASSESS，editableFieldIds 为空）：BNT 全部字段只读；绕过前端写入返回 403 FORBIDDEN。';
@@ -783,7 +783,7 @@
         return '<option value="' + entry[0] + '"' + (state.account === entry[0] ? ' selected' : '') + '>' + entry[1] + '</option>';
       }).join('') + '</select></label>' +
       '<div class="row">' +
-      '<button type="button" class="link" data-action="fill-sample">填入虚构示例</button>' +
+      '<button type="button" class="link" data-action="fill-sample">填入示例</button>' +
       '<button type="button" class="link" data-action="reset-demo">重置</button>' +
       '</div></div></section>';
   }
@@ -819,8 +819,8 @@
     return '<section class="panel stack mmse-returned-banner" id="returned-banner" aria-labelledby="returned-title">' +
       '<div class="row between"><div><h2 id="returned-title">已退回</h2>' +
       '<p class="hint">' + (editing
-        ? '按权限修改后点「保存」，状态仍为「已退回」；有提交权限的医务人员点「重新提交」后，才进入「待复核」并生成新的提交版本。'
-        : '请核对退回原因后点击「继续修改」。') + '</p></div>' +
+        ? '修改后先点「保存」，再点「重新提交」等待复核。'
+        : '查看退回原因后可继续修改。') + '</p></div>' +
       (editing ? '' : '<button type="button" class="button primary" data-action="continue-edit">继续修改</button>') +
       '</div>' +
       '<p class="notice error">退回原因：' + escapeHtml(state.returnReason || '（未填写）') +
@@ -1052,11 +1052,11 @@
         '</section>';
     }
     var hint;
-    if (state.status === 'PENDING_REVIEW') hint = '已提交待复核，如需修改请由复核页退回。';
+    if (state.status === 'PENDING_REVIEW') hint = '已提交，等待复核。';
     else if (state.status === 'APPROVED') hint = '记录已通过复核，只读。';
     else if (state.status === 'RETURNED') hint = '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。';
-    else if (API) hint = '当前账号无提交权限，不能提交。';
-    else hint = '当前账号无提交权限，不能提交。';
+    else if (API) hint = '当前账号不能提交。';
+    else hint = '当前账号不能提交。';
     return '<section class="panel mmse-final-submit is-done" id="mmse-final-submit">' +
       '<div class="row between"><div><h2>量表总提交</h2><p class="hint">' + escapeHtml(hint) + '</p></div>' +
       statusBadgeHtml() + '</div></section>';
@@ -1064,21 +1064,21 @@
 
   function formActionsHtml(acc) {
     var editable = canWrite();
-    var saveLabel = state.status === 'RETURNED' ? '保存' : (PATIENT_FINAL ? '暂存' : '暂存草稿');
+    var saveLabel = state.status === 'RETURNED' ? '保存' : (PATIENT_FINAL ? '暂存' : '保存草稿');
     var buttons = [];
     if (editable) buttons.push('<button type="button" class="button" data-action="save">' + saveLabel + '</button>');
     if (!HAS_SCORE && canSubmitNow(acc)) {
       buttons.push('<button type="button" class="button primary" data-action="submit">' + (state.status === 'RETURNED' ? '重新提交' : '提交复核') + '</button>');
     }
     if (editable && state.status === 'DRAFT' && !API) {
-      buttons.push('<button type="button" class="button" data-action="reset-demo">' + (PATIENT_FINAL ? '清空重填' : '重置表单') + '</button>');
+      buttons.push('<button type="button" class="button" data-action="reset-demo">' + (PATIENT_FINAL ? '清空重填' : '重新填写') + '</button>');
     }
     var hintText;
     if (state.status === 'PENDING_REVIEW') hintText = '当前记录为待复核状态：只读展示已提交内容，复核由获 REVIEW 的医生在复核页处理。';
-    else if (state.status === 'APPROVED') hintText = '记录已通过复核，当前为只读状态，不能修改或重新提交。';
-    else if (state.status === 'RETURNED' && !state.editing && !API) hintText = '记录已退回：请核对退回原因后点击「继续修改」。';
+    else if (state.status === 'APPROVED') hintText = '已通过复核，不能再修改。';
+    else if (state.status === 'RETURNED' && !state.editing && !API) hintText = '记录已退回：查看退回原因后可继续修改。';
     else if (state.status === 'RETURNED') hintText = '记录已退回：按权限修改后点「保存」，状态仍为「已退回」；有提交权限的医务人员点「重新提交」后进入「待复核」并生成新的提交版本。';
-    else if (!currentAccount().canWrite) hintText = '当前账号无编辑或提交权限，页面只读。';
+    else if (!currentAccount().canWrite) hintText = '当前账号只能查看，不能修改。';
     else if (HAS_SCORE) hintText = '评分端（医生）：首次命名、提示后作答与选择辨认从患者端读取（只读）；评定者仅填写按阶段人工判定与 BNT 人工总分。每节可「保存并继续」暂存评分进度；整份判定完成后点击量表底部的「提交复核」。';
     else hintText = '患者端：仅记录受试者原始回答（首次命名 / 提示后作答 / 选择辨认），不含人工判定与总分。每节「保存并继续」可暂存进度；正式提交由评分端医务人员完成。';
     return '<section class="panel stack form-actions" aria-label="表单操作">' +
@@ -1172,10 +1172,10 @@
         ' <span class="code">' + sectionDoneCount(sec) + ' / ' + sec.items.length + '</span></a>';
     }).join('');
     var jumpLabel = HAS_SCORE ? '跳到下一道未评题' : '跳到下一道未填题';
-    return '<aside class="panel aside stack" id="bnt-aside" aria-label="填写进度">' +
-      '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">' + percent + '%</p>' +
+    return '<aside class="panel aside stack" id="bnt-aside" aria-label="进度">' +
+      '<div><h2>进度</h2><p id="score-percent" class="metric" aria-hidden="true">' + percent + '%</p>' +
       '<p id="score-count" class="hint">' + escapeHtml(progressText(stats)) + '</p></div>' +
-      '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + ITEMS.length + '" aria-valuenow="' + stats.initialDone + '" aria-label="BNT 填写进度" style="--portion:' + portion + '">' +
+      '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + ITEMS.length + '" aria-valuenow="' + stats.initialDone + '" aria-label="BNT 进度" style="--portion:' + portion + '">' +
       '<span class="progress-fill"></span></div>' +
       totalCard +
       '<nav class="section-links" aria-label="表单章节">' + links +
@@ -1225,7 +1225,7 @@
     html += profileHtml(acc);
     if (state.status === 'RETURNED') html += returnedBannerHtml();
     if (state.status === 'APPROVED') {
-      html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
+      html += '<p class="notice ok" id="approved-notice">已通过复核，不能再修改。</p>';
     }
     html += '<div class="workspace">' + formHtml(acc) + asideHtml() + '</div>';
     app.innerHTML = html;
@@ -1471,7 +1471,7 @@
       type: 'info',
       text: HAS_SCORE
         ? '已载入患者端虚构示例作答（首次命名 / 提示后作答 / 选择辨认），并填入虚构的人工判定与总分；评分端患者内容只读。'
-        : '已填入虚构示例，仅用于界面演示（所有数据均为虚构）。'
+        : '已填入示例，仅用于界面演示（所有数据均为虚构）。'
     };
     render();
   }

@@ -358,7 +358,7 @@
     if (acc.key === 'zhang') {
       return PATIENT
         ? '患者端：仅采集受试者口头作答（五轮实际复述 + 厨房物品词语），含朗读句子（TTS 预留）、语音输入（STT 预留）与 30 秒流畅性计时；不显示评分。'
-        : '有效操作 READ / ASSESS / SUBMIT：评分端按 H8 原表逐项记录（要点 0/1、回合得分、流畅性、拍指 15 拍应答与判定、手指结构左右手观察与评分、MES 总分），暂存草稿并提交复核。';
+        : '有效操作 READ / ASSESS / SUBMIT：评分端按 H8 原表逐项记录（要点 0/1、回合得分、流畅性、拍指 15 拍应答与判定、手指结构左右手观察与评分、MES 总分），保存草稿并提交复核。';
     }
     if (acc.key === 'staff_mmse') {
       return '有效操作 READ（缺少 ASSESS）：MES 全部字段 requiresAssess，editableFieldIds 为空；绕过前端写入（含 mes.total_score）返回 403 FORBIDDEN（P1-03 / UC-03）。';
@@ -451,11 +451,11 @@
       return '<div class="mes-voice-info is-recording" role="status"><span class="mes-rec-dot" aria-hidden="true"></span>' +
         '正在录音… 请说出您的回答，完成后点击「停止录音」。</div>';
     }
-    var statusText = voice.source === '模拟录音' ? '录音完成（模拟录音）' : '录音已保存';
+    var statusText = voice.source === '示例录音' ? '录音完成（示例录音）' : '录音已保存';
     return '<div class="mes-voice-info">' +
       '<div class="row between"><span class="mes-badge ok">' + statusText + '</span><span class="hint">' + escapeHtml(voice.name) + '</span></div>' +
       (voice.url ? '<audio class="mes-voice-audio" controls preload="none" src="' + escapeHtml(voice.url) + '"></audio>' : '') +
-      '<div class="mes-stt"><span class="mes-answer-kind">语音转文字（示例转写）</span>' +
+      '<div class="mes-stt"><span class="mes-answer-kind">语音转文字</span>' +
       '<p class="mes-stt-text">' + escapeHtml(voice.transcript || '正在识别…') + '</p></div>' +
       '<div class="row between"><span class="hint">转写已填入上方回答，可继续修改；再次点击「重新录音」可替换。</span>' +
       (canEditField(id) ? '<button type="button" class="link" data-action="voice-clear" data-field="' + id + '">清除录音</button>' : '') + '</div>' +
@@ -467,7 +467,7 @@
     var rec = readPatientVoice(id);
     var head = '<div class="row between"><span class="mes-answer-kind">患者原录音</span>' +
       (rec
-        ? '<span class="mes-badge ok">' + (rec.source === '模拟录音' ? '患者录音（模拟）' : '患者原录音已同步') + '</span>'
+        ? '<span class="mes-badge ok">' + (rec.source === '示例录音' ? '患者录音（模拟）' : '患者原录音已同步') + '</span>'
         : '<span class="mes-badge empty">尚未收到患者录音</span>') +
       '<span class="row" style="gap:8px"><span class="hint">' + escapeHtml(rec ? rec.name : '') + '</span>' +
       '<button type="button" class="link" data-action="sync-patient-voice" data-field="' + id + '">刷新</button></span></div>';
@@ -800,7 +800,7 @@
     if (!rec) {
       if (API) return '';
       return '<div class="mes-patient-video is-empty"><span class="mes-answer-kind">' + escapeHtml(title) + '</span>' +
-        '<span class="hint">患者端尚未提交视频</span></div>';
+        '<span class="hint">还没有提交视频</span></div>';
     }
     var src = rec.dataUrl || (videoInfo[id] && videoInfo[id].url) || '';
     return '<div class="mes-patient-video"><span class="mes-answer-kind">' + escapeHtml(title) + '</span>' +
@@ -818,7 +818,7 @@
       return '<span class="mes-beat mes-beat-answer' + (exp === 0 ? ' is-silent' : '') + '"><b>' + (exp === 0 ? '—' : tapDots(exp)) + '</b><small>' + (exp === 0 ? '不敲' : '敲 ' + exp + ' 次') + '</small></span>';
     }).join('');
     return '<div class="mes-tap-visual" role="group" aria-label="拍指节奏示意（共 15 拍）">' +
-      '<div class="mes-tap-visual-title">跟着节奏练习（共 15 拍）</div>' +
+      '<div class="mes-tap-visual-title">拍手节奏（共 15 拍）</div>' +
       '<div class="mes-tap-visual-row"><span class="mes-tap-visual-label">医生敲</span><div class="mes-tap-beats">' + doctor + '</div></div>' +
       '<div class="mes-tap-visual-row"><span class="mes-tap-visual-label">您来敲</span><div class="mes-tap-beats">' + answer + '</div></div>' +
       '</div>';
@@ -829,7 +829,7 @@
       '<div class="mes-item-head"><h3>' + escapeHtml(t.title) + '</h3></div>' +
       '<div class="mes-instruction"><p>' + escapeHtml(t.patientInstruction) + '</p></div>' +
       patientTapVisualHtml(t) +
-      patientVideoBlockHtml(vid, t.title + ' 视频', '请对照上面的节奏完成拍指，用「相册」上传或「拍摄」录制视频：') +
+      patientVideoBlockHtml(vid, t.title + ' 视频', '拍好后上传视频或直接录制：') +
       '</div>';
   }
   function patientPracticeHtml() {
@@ -838,13 +838,13 @@
     }).join('');
     return '<section class="panel stack mes-section mes-patient-section" id="mes-tapping" aria-labelledby="mes-tapping-title">' +
       '<div class="mes-section-head"><h2 id="mes-tapping-title">拍指</h2><span class="mes-range code">矛盾刺激 与 敲-不敲</span></div>' +
-      '<div class="mes-instruction"><p>请按节奏示意图完成拍指动作，并录制成视频上传；两个项目各提交一段视频。</p></div>' +
+      '<div class="mes-instruction"><p>按下面的节奏拍手，录成视频提交（两项各一段）。</p></div>' +
       D.TAPPING.map(patientTappingItemHtml).join('') + '</section>' +
       '<section class="panel stack mes-section mes-patient-section" id="mes-motor" aria-labelledby="mes-motor-title">' +
       '<div class="mes-section-head"><h2 id="mes-motor-title">手指结构</h2><span class="mes-range code">5 个连续动作</span></div>' +
-      '<div class="mes-instruction"><p>请对着镜头依次完成下面 5 个连续动作（每个动作左右手各做 2 次），并录制成一段视频上传；医生会按视频为您评分。</p></div>' +
+      '<div class="mes-instruction"><p>对着镜头依次做下面 5 个动作（左右手各做 2 次），录成一段视频提交，医生会按视频评分。</p></div>' +
       '<div class="mes-motor-office-list">' + motorList + '</div>' +
-      patientVideoBlockHtml('mes.motor.video', '手指结构视频', '请完成 5 个连续动作，用「相册」上传或「拍摄」录制视频：') +
+      patientVideoBlockHtml('mes.motor.video', '手指结构视频', '做完后上传视频或直接录制：') +
       '</section>';
   }
 
@@ -887,7 +887,7 @@
   function patientSectionsHtml() {
     return '<section class="panel stack mes-section mes-patient-section" id="mes-recall" aria-labelledby="mes-recall-title">' +
       '<div class="mes-section-head"><h2 id="mes-recall-title">学习与回忆（实际复述）</h2><span class="mes-range code" id="mes-recall-count"></span></div>' +
-      '<div class="mes-instruction"><p>医生会读出一句话，请您仔细听并记住；每次读完后请尽可能完整地复述这句话。前三轮学习后，还有短延迟回忆与长延迟回忆。</p></div>' +
+      '<div class="mes-instruction"><p>医生读一句话，请仔细听；每次读完后尽量完整地说出来。</p></div>' +
       D.RECALL_ROUNDS.map(patientRecallHtml).join('') +
       '</section>' +
       '<section class="panel stack mes-section mes-patient-section" id="mes-fluency-section" aria-labelledby="mes-fluency-section-title">' +
@@ -922,7 +922,7 @@
       patientVoicePanelHtml(spokenId) +
       '<div class="mes-unit-grid">' + unitRows + '</div>' +
       '<div class="mes-spoken"><div class="mes-spoken-label"><span class="mes-answer-kind">实际复述（按原话记录）</span>' +
-      '<button type="button" class="link" data-action="voice-fill" data-field="' + spokenId + '"' + (canEditField(spokenId) && !unable ? '' : ' disabled') + '>语音输入（示例转写）</button></div>' +
+      '<button type="button" class="link" data-action="voice-fill" data-field="' + spokenId + '"' + (canEditField(spokenId) && !unable ? '' : ' disabled') + '>语音输入</button></div>' +
       '<div class="mes-answer-line">' + textareaHtml(spokenId, '记录受试者实际说出的句子（可不填）') + '</div></div>' +
       '<div class="mes-score-row">' +
       '<label for="field-' + scoreId.replace(/[^a-z0-9-]/gi, '-') + '">回合得分' + intInputHtml(scoreId, '', ' / 10') + '</label>' +
@@ -943,7 +943,7 @@
       groupUnableCheckHtml('fluency', '本项无法完成') +
       patientVoicePanelHtml(wid) +
       '<div class="mes-spoken"><div class="mes-spoken-label"><span class="mes-answer-kind">厨房物品·30 秒按序记录（有序文本列表）</span>' +
-      '<button type="button" class="link" data-action="voice-fill" data-field="' + wid + '"' + (canEditField(wid) && !unable ? '' : ' disabled') + '>语音输入（示例转写）</button></div>' +
+      '<button type="button" class="link" data-action="voice-fill" data-field="' + wid + '"' + (canEditField(wid) && !unable ? '' : ' disabled') + '>语音输入</button></div>' +
       '<div class="mes-answer-line">' + textsAreaHtml(wid, '按说出顺序记录厨房物品（顿号、逗号或换行分隔）；无作答词可留空或勾选“确认无作答词”') + '</div>' +
       '<div class="row" style="gap:8px 16px">' +
       '<label class="mes-unable"><input type="checkbox" data-empty-list="' + wid + '"' + ((fieldOf(wid) || {}).emptyList ? ' checked' : '') +
@@ -977,7 +977,7 @@
       '<div class="mes-instruction"><p>' + escapeHtml(t.instruction) + '</p><p class="hint" style="margin-top:4px">' + escapeHtml(t.rule) + '</p></div>' +
       '<p class="hint">' + escapeHtml(t.hint) + '</p>' +
       '<p class="hint">原文 15 拍序列：<strong class="code">' + t.sequence.join('-') + '</strong>（第 1 位起依次对应，受试者敲到桌面才算，中途停止不计；明确未敲记 0，未施测留空）。</p>' +
-      patientVideoPlayerHtml('mes.' + key + '.video', t.title + ' · 患者端视频') +
+      patientVideoPlayerHtml('mes.' + key + '.video', t.title + ' · 患者视频') +
       groupUnableCheckHtml(key, '本拍指项无法完成') +
       '<div class="mes-score-row">' +
       '<label for="field-' + elId.replace(/[^a-z0-9-]/gi, '-') + '">耗时' + intInputHtml(elId, '', ' 秒') + '</label>' +
@@ -1021,7 +1021,7 @@
       '<div class="mes-section-head"><h2 id="mes-motor-title">' + escapeHtml(D.MOTOR_TITLE) + '</h2>' +
       '<span class="mes-range code" id="mes-motor-count"></span></div>' +
       '<div class="mes-instruction"><p>' + escapeHtml(D.MOTOR_NOTE) + '</p></div>' +
-      patientVideoPlayerHtml('mes.motor.video', D.MOTOR_TITLE + ' · 患者端视频') +
+      patientVideoPlayerHtml('mes.motor.video', D.MOTOR_TITLE + ' · 患者视频') +
       blocks +
       '<div class="mes-score-row">' +
       '<label for="field-mes-motor-score">' + escapeHtml(D.MOTOR_TITLE) + '得分' + intInputHtml(scId, '', ' / 20') + '</label>' +
@@ -1078,12 +1078,12 @@
   // ---------- 表单与侧栏 ----------
   function formHtml() {
     var isReturned = state.status === 'RETURNED';
-    var saveLabel = isReturned ? '保存' : (PATIENT ? '暂存' : '暂存草稿');
+    var saveLabel = isReturned ? '保存' : (PATIENT ? '暂存' : '保存草稿');
     var submitLabel = isReturned ? '重新提交' : (PATIENT ? '提交给医生' : '提交复核');
     var buttons = [
       canEdit() ? '<button type="submit" class="button" name="intent" value="save">' + saveLabel + '</button>' : '',
       canSubmit() ? '<button type="submit" class="button primary" name="intent" value="submit">' + submitLabel + '</button>' : '',
-      (canEdit() && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT ? '清空重填' : '重置表单') + '</button>' : ''
+      (canEdit() && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT ? '清空重填' : '重新填写') + '</button>' : ''
     ].filter(Boolean).join('');
     var sections = PATIENT ? patientSectionsHtml() : scoredSectionsHtml();
     var finalSubmit = !PATIENT
@@ -1093,10 +1093,10 @@
           '<button type="submit" class="button primary mes-final-submit-btn" name="intent" value="submit">' + submitLabel + '</button></div></section>'
         : '<section class="panel mes-final-submit is-done" id="mes-final-submit"><div class="row between"><div><h2>量表总提交</h2>' +
           '<p class="hint">' + (state.status === 'PENDING_REVIEW'
-            ? '已提交待复核，如需修改请由复核页退回。'
+            ? '已提交，等待复核。'
             : (state.status === 'RETURNED'
               ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。'
-              : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号无编辑或提交权限，页面只读。'))) + '</p></div>' +
+              : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号只能查看，不能修改。'))) + '</p></div>' +
           statusBadgeHtml() + '</div></section>')
       : '';
     return '<form id="mes-form" class="stack" novalidate>' +
@@ -1128,7 +1128,7 @@
   function totalListHtml() {
     if (PATIENT) {
       return '<div class="mmse-total-card"><h3>评分说明</h3>' +
-        '<p class="hint">本页仅记录您的口头作答（五轮实际复述与厨房物品词语）及患者语音；评分与专业观察由医生在评分端完成，本页不显示评分。</p>' +
+        '<p class="hint">本页仅记录您的口头作答（五轮实际复述与厨房物品词语）及患者语音；由医生评分并记录观察，</p>' +
         '<p class="hint">界值：所有教育程度 75 分（按原表记录，供医生参考）。</p></div>';
     }
     var rows = SECTION_SCORED.concat([[TOTAL_FIELD, 'MES 总分']]).map(function (s) {
@@ -1150,11 +1150,11 @@
   }
   function asideHtml() {
     var preview = '';
-    return '<aside class="panel aside stack" aria-label="填写进度">' +
-      '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
+    return '<aside class="panel aside stack" aria-label="进度">' +
+      '<div><h2>进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p>' +
       '<p id="score-count" class="hint"></p></div>' +
       '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + requiredFields().length +
-      '" aria-valuenow="0" aria-label="MES 填写进度"><span class="progress-fill"></span></div>' +
+      '" aria-valuenow="0" aria-label="MES 进度"><span class="progress-fill"></span></div>' +
       totalListHtml() +
       '<nav class="section-links" aria-label="表单章节">' + sectionLinks() + '</nav>' +
       preview + historyInlineHtml() +
@@ -1197,15 +1197,15 @@
       html += '<section class="panel stack mmse-returned-banner" id="returned-banner" aria-labelledby="returned-title">' +
         '<div class="row between"><div><h2 id="returned-title">已退回</h2>' +
         '<p class="hint">' + (state.editing
-          ? '按权限修改后点「保存」，状态仍为「已退回」；有提交权限的医务人员点「重新提交」后，才进入「待复核」并生成新的提交版本。'
-          : '请核对退回原因后点击「继续修改」。') + '</p></div>' +
+          ? '修改后先点「保存」，再点「重新提交」等待复核。'
+          : '查看退回原因后可继续修改。') + '</p></div>' +
         (state.editing ? '' : '<button type="button" class="button primary" data-action="continue-edit">继续修改</button>') +
         '</div>' +
         '<p class="notice error">退回原因：' + escapeHtml(state.returnReason || '（未填写）') +
         (state.returnReviewer ? '（复核人：' + escapeHtml(state.returnReviewer) + '）' : '') + '</p></section>';
     }
     if (state.status === 'APPROVED') {
-      html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
+      html += '<p class="notice ok" id="approved-notice">已通过复核，不能再修改。</p>';
     }
     if (PATIENT && state.status === 'DRAFT') {
     }
@@ -1763,7 +1763,7 @@
     voices[key] = {
       url: url,
       name: voiceNameFor(key),
-      source: blob ? '录音' : '模拟录音',
+      source: blob ? '录音' : '示例录音',
       transcript: '',
       dataUrl: ''
     };
@@ -1802,8 +1802,8 @@
       state.feedback = {
         type: 'info',
         text: (fallbackText ? fallbackText + ' ' : '') +
-          '语音转文字（示例转写）：已填入「' + D.fieldLabel(key) + '」，可继续修改；' +
-          (blob ? '录音 ' + voice.name + ' 已保存。' : '未获得有效录音，已按模拟录音处理。')
+          '语音转文字：已填入「' + D.fieldLabel(key) + '」，可继续修改；' +
+          (blob ? '录音 ' + voice.name + ' 已保存。' : '未获得有效录音，已按示例录音处理。')
       };
       if (blob && window.COMPLEX_ATTACHMENT) {
         window.COMPLEX_ATTACHMENT.attachVoice(blob, voice.name, function (fb) { state.feedback = fb; }, render);
@@ -1876,7 +1876,7 @@
       }
       state.dirty = true;
       removeInvalid(id);
-      state.feedback = { type: 'info', text: '语音转写（示例）：已填入「' + D.fieldLabel(id) + '」，可继续修改。' };
+      state.feedback = { type: 'info', text: '语音转写：已填入「' + D.fieldLabel(id) + '」，可继续修改。' };
       render();
     });
   }

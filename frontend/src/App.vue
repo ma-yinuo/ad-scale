@@ -118,7 +118,7 @@ onMounted(checkSession)
     class="workspace"
   >
     <p v-if="checking || signingOut" role="status">
-      {{ signingOut ? '正在退出…' : '正在检查会话…' }}
+      {{ signingOut ? '正在退出…' : '正在加载…' }}
     </p>
     <template v-else>
       <p class="error" role="alert">{{ sessionError }}</p>
@@ -206,7 +206,7 @@ onMounted(checkSession)
           v-if="!route.meta.staffOnly || medicalStaff"
           :key="route.path"
         />
-        <p v-else class="error" role="alert">此入口仅对医务人员开放。</p>
+        <p v-else class="error" role="alert">仅医务人员可访问。</p>
       </main>
     </div>
   </template>

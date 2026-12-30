@@ -269,7 +269,7 @@ function downloadExport() {
   )
   const link = document.createElement('a')
   link.href = url
-  link.download = '量表记录-演示.csv'
+  link.download = '量表记录.csv'
   document.body.append(link)
   link.click()
   link.remove()
@@ -413,7 +413,7 @@ function downloadExport() {
       </div>
     </div>
     <p v-if="clinicDemo && tab === 'all' && changed" role="status">
-      请先查询以应用筛选，再预览导出。
+      请先查询，再预览导出。
     </p>
     <p v-if="!rows.length">没有符合条件的记录。</p>
     <RecordResultsTable v-else :rows="rows" :return-query="returnFilters" />
@@ -440,7 +440,7 @@ function downloadExport() {
       aria-labelledby="export-preview-heading"
     >
       <div class="stack">
-        <h2 id="export-preview-heading">演示导出预览</h2>
+        <h2 id="export-preview-heading">导出预览</h2>
         <p>
           共 {{ exportRows.length }} 条，以下预览前
           {{ Math.min(3, exportRows.length) }} 条。

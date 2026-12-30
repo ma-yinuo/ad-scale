@@ -852,7 +852,7 @@
       details + '</section>';
   }
 
-  // 与医生版 mmse-form-scored.html 同一外壳：记录信息 + 左侧复核表单 + 右侧填写进度栏
+  // 与医生版 mmse-form-scored.html 同一外壳：记录信息 + 左侧复核表单 + 右侧进度栏
   function reviewProfileHtml(acc) {
     return '<section class="panel profile-banner" aria-label="记录信息" style="margin-bottom:18px"><dl class="meta">' +
       '<div><dt>患者</dt><dd>' + escapeHtml(API ? apiInfo.patient : '示例患者甲 · P-001') + '</dd></div>' +
@@ -884,9 +884,9 @@
     var preview = JSON.stringify({ expectedRevision: state.revision, decision: 'APPROVE' }, null, 2) +
       '\n\n// 退回：decision="RETURN"，reason 取「综合复核意见」去首尾空白后（1–1000 字符）';
     return '<aside class="panel aside stack" aria-label="复核进度">' +
-      '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">' + percent + '%</p>' +
+      '<div><h2>进度</h2><p id="score-percent" class="metric" aria-hidden="true">' + percent + '%</p>' +
       '<p id="score-count" class="hint">已评 ' + done + ' / 30 项 · 有效数值 ' + (done - stats.unable) + ' 项 · 无法完成 ' + stats.unable + ' 项 · 未评 ' + stats.missing + ' 项</p></div>' +
-      '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="30" aria-valuenow="' + done + '" aria-label="MMSE 填写进度" style="--portion:' + (done / 30).toFixed(3) + '">' +
+      '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="30" aria-valuenow="' + done + '" aria-label="MMSE 进度" style="--portion:' + (done / 30).toFixed(3) + '">' +
       '<span class="progress-fill"></span></div>' +
       '<div class="mmse-total-card"><h3>预估总分</h3><p id="mmse-total" class="metric" style="font-size:28px">' + total + '</p>' +
       '<p id="mmse-total-hint" class="hint">' + escapeHtml(hint) + '</p>' +

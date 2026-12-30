@@ -59,7 +59,7 @@ async function change(body: { unread: boolean } | { reply: string }) {
     await updateThread(thread.id, body)
     if ('reply' in body) {
       delete drafts.value[thread.id]
-      notice.value = clinicDemo ? '回复已保存到演示会话。' : '回复已发送。'
+      notice.value = clinicDemo ? '回复已保存。' : '回复已发送。'
       await nextTick()
       if (log.value) log.value.scrollTop = log.value.scrollHeight
     }
@@ -113,7 +113,7 @@ onMounted(() => {
         </button>
       </div>
       <p v-if="!loading && !items.length" class="muted">
-        {{ onlyUnread ? '当前没有未读会话。' : '暂无会话。' }}
+        {{ onlyUnread ? '没有未读消息。' : '还没有消息。' }}
       </p>
       <ul class="thread-list">
         <li v-for="thread in items" :key="thread.id">
@@ -214,7 +214,7 @@ onMounted(() => {
     </section>
     <section v-else class="panel">
       <h2>留言详情</h2>
-      <p class="muted">选择会话查看和回复留言。</p>
+      <p class="muted">选择一条会话查看和回复。</p>
     </section>
   </div>
 </template>

@@ -286,7 +286,7 @@
     if (acc.key === 'zhang') {
       return PATIENT
         ? '患者端：采集受试者实际作答（即刻回忆、命名、定向、抽象、流畅性、计算、延迟回忆、视知觉），不显示评定者标记、评分与专业观察。'
-        : '有效操作 READ / ASSESS / SUBMIT：评分端可按 H15 原表记录原答、专业观察、正确/错误判定与人工评分，显示患者原录音与转写，暂存草稿并提交复核。';
+        : '有效操作 READ / ASSESS / SUBMIT：评分端可按 H15 原表记录原答、专业观察、正确/错误判定与人工评分，显示患者原录音与转写，保存草稿并提交复核。';
     }
     if (acc.key === 'staff_mmse') return '有效操作 READ（缺少 ASSESS）：MoCA-B 字段只读，editableFieldIds 为空；绕过前端写入返回 403 FORBIDDEN。';
     return '未获 rec-moca-01 记录授权：读取与写入统一返回 404 NOT_FOUND（记录不存在或不可见），不显示任何患者或记录信息。';
@@ -379,11 +379,11 @@
       return '<div class="moca-voice-info is-recording" role="status"><span class="moca-rec-dot" aria-hidden="true"></span>' +
         '正在录音… 请说出您的回答，完成后点击「停止录音」。</div>';
     }
-    var statusText = voice.source === '模拟录音' ? '录音完成（模拟录音）' : '录音已保存';
+    var statusText = voice.source === '示例录音' ? '录音完成（示例录音）' : '录音已保存';
     return '<div class="moca-voice-info">' +
       '<div class="row between"><span class="moca-badge ok">' + statusText + '</span><span class="hint">' + escapeHtml(voice.name) + '</span></div>' +
       (voice.url ? '<audio class="moca-voice-audio" controls preload="none" src="' + escapeHtml(voice.url) + '"></audio>' : '') +
-      '<div class="moca-stt"><span class="moca-answer-kind">语音转文字（示例转写）</span>' +
+      '<div class="moca-stt"><span class="moca-answer-kind">语音转文字</span>' +
       '<p class="moca-stt-text">' + escapeHtml(voice.transcript || '正在识别…') + '</p></div>' +
       '<div class="row between"><span class="hint">转写已填入上方回答，可继续修改；再次点击「重新录音」可替换。</span>' +
       (canEdit() ? '<button type="button" class="link" data-action="voice-clear" data-field="' + fieldId + '">清除录音</button>' : '') + '</div>' +
@@ -398,7 +398,7 @@
     if (voices[fieldId]) { try { if (voices[fieldId].url) URL.revokeObjectURL(voices[fieldId].url); } catch (e) { /* ignore */ } }
     voices[fieldId] = {
       url: url, name: 'moca-voice-' + fieldId.replace(/[^a-z0-9]+/gi, '-') + '.webm',
-      source: blob ? '录音' : '模拟录音', transcript: '', dataUrl: ''
+      source: blob ? '录音' : '示例录音', transcript: '', dataUrl: ''
     };
     var savedVoice = voices[fieldId];
     if (blob) {
@@ -430,8 +430,8 @@
       state.feedback = {
         type: 'info',
         text: (fallbackText ? fallbackText + ' ' : '') +
-          '语音转文字（示例转写）：已记录「' + D.voiceLabel(fieldId) + '」，可继续修改；' +
-          (blob ? '录音 ' + voice.name + ' 已保存。' : '未获得有效录音，已按模拟录音处理。')
+          '语音转文字：已记录「' + D.voiceLabel(fieldId) + '」，可继续修改；' +
+          (blob ? '录音 ' + voice.name + ' 已保存。' : '未获得有效录音，已按示例录音处理。')
       };
       if (blob && window.COMPLEX_ATTACHMENT) {
         window.COMPLEX_ATTACHMENT.attachVoice(blob, voice.name, function (fb) { state.feedback = fb; }, render);
@@ -485,7 +485,7 @@
     if (PATIENT) return '';
     var rec = readPatientVoice(fieldId);
     var head = '<div class="row between"><span class="moca-answer-kind">患者原录音</span>' +
-      (rec ? '<span class="moca-badge ok">' + (rec.source === '模拟录音' ? '患者录音（模拟）' : '患者原录音已同步') + '</span>'
+      (rec ? '<span class="moca-badge ok">' + (rec.source === '示例录音' ? '患者录音（模拟）' : '患者原录音已同步') + '</span>'
         : '<span class="moca-badge empty">尚未收到患者录音</span>') +
       '<span class="row" style="gap:8px"><span class="hint">' + escapeHtml(rec ? rec.name : '') + '</span>' +
       '<button type="button" class="link" data-action="sync-patient-voice" data-field="' + fieldId + '">刷新</button></span></div>';
@@ -509,7 +509,7 @@
       state.dirty = true;
       var idx = state.invalid.indexOf(fieldId);
       if (idx >= 0) state.invalid.splice(idx, 1);
-      state.feedback = { type: 'info', text: '语音转写（示例）：已填入「' + D.voiceLabel(fieldId) + '」，可继续修改。' };
+      state.feedback = { type: 'info', text: '语音转写：已填入「' + D.voiceLabel(fieldId) + '」，可继续修改。' };
       render();
     });
   }
@@ -617,7 +617,7 @@
     if (scoredPanel && D.fieldType(fieldId) === 'TEXTS') parts += patientVoicePanelHtml(fieldId);
     parts += '<div class="moca-answer-line">' + textareaHtml(fieldId, placeholder) + (PATIENT ? voiceBtnHtml(fieldId) : '') + '</div>';
     if (scoredPanel && D.fieldType(fieldId) === 'TEXTS' && hasDemoTranscript(fieldId)) {
-      parts += '<div class="row"><button type="button" class="link" data-action="voice-fill" data-field="' + fieldId + '">语音输入（示例转写）</button>' +
+      parts += '<div class="row"><button type="button" class="link" data-action="voice-fill" data-field="' + fieldId + '">语音输入</button>' +
         unableLabelHtml(fieldId) + '</div>';
     } else if (!scoredPanel && PATIENT) {
       parts += '<div class="row">' + unableLabelHtml(fieldId) + '</div>';
@@ -1125,7 +1125,7 @@
   }
   function totalCardsHtml() {
     if (PATIENT) {
-      return '<div class="mmse-total-card"><h3>说明</h3><p class="hint">本页仅采集您的作答；命名、定向、计算等判定与各项目评分由医生在评分端完成。</p></div>';
+      return '<div class="mmse-total-card"><h3>说明</h3><p class="hint">本页仅采集您的作答；命名、定向、计算等判定与各项目由医生评分。</p></div>';
     }
     var ids = ['moca_b.executive.score', 'moca_b.fluency.score', 'moca_b.orientation.score', 'moca_b.calculation.score', 'moca_b.abstraction.score', 'moca_b.recall.score', 'moca_b.perception.score', 'moca_b.naming.score', 'moca_b.attention.white.score', 'moca_b.attention.black.score', 'moca_b.total_score'];
     var labels = ['执行', '流畅', '定向', '计算', '抽象', '延迟回忆', '视知觉', '命名', '注意白', '注意黑', '总分'];
@@ -1152,27 +1152,27 @@
       return '<a href="#' + item[0] + '">' + escapeHtml(item[1]) + ' <span id="' + item[0] + '-link-count" class="code"></span></a>';
     }).join('');
     var preview = '';
-    return '<aside class="panel aside stack" aria-label="填写进度">' +
-      '<div><h2>填写进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p><p id="score-count" class="hint"></p></div>' +
-      '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + requiredFields().length + '" aria-valuenow="0" aria-label="MoCA-B 填写进度"><span class="progress-fill"></span></div>' +
+    return '<aside class="panel aside stack" aria-label="进度">' +
+      '<div><h2>进度</h2><p id="score-percent" class="metric" aria-hidden="true">0%</p><p id="score-count" class="hint"></p></div>' +
+      '<div id="score-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + requiredFields().length + '" aria-valuenow="0" aria-label="MoCA-B 进度"><span class="progress-fill"></span></div>' +
       totalCardsHtml() +
       '<nav class="section-links" aria-label="表单章节">' + links + '</nav>' + preview + historyInlineHtml() + '</aside>';
   }
   function formHtml() {
     var isReturned = state.status === 'RETURNED';
-    var saveLabel = isReturned ? '保存' : (PATIENT ? '暂存' : '暂存草稿');
+    var saveLabel = isReturned ? '保存' : (PATIENT ? '暂存' : '保存草稿');
     var submitLabel = isReturned ? '重新提交' : (PATIENT ? '提交给医生' : '提交复核');
     var buttons = [
       canEdit() ? '<button type="submit" class="button" name="intent" value="save">' + saveLabel + '</button>' : '',
       canSubmit() ? '<button type="submit" class="button primary" name="intent" value="submit">' + submitLabel + '</button>' : '',
-      (canEdit() && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT ? '清空重填' : '重置表单') + '</button>' : ''
+      (canEdit() && state.status === 'DRAFT' && !API) ? '<button type="button" class="button" data-action="reset-demo">' + (PATIENT ? '清空重填' : '重新填写') + '</button>' : ''
     ].filter(Boolean).join('');
     var finalSubmit = !PATIENT
       ? (canSubmit()
         ? '<section class="panel moca-final-submit" id="moca-final-submit"><div class="row between"><div><h2>量表总提交</h2><p class="hint" id="final-submit-hint"></p></div>' +
           '<button type="submit" class="button primary moca-final-submit-btn" name="intent" value="submit">' + submitLabel + '</button></div></section>'
         : '<section class="panel moca-final-submit is-done" id="moca-final-submit"><div class="row between"><div><h2>量表总提交</h2><p class="hint">' +
-          (state.status === 'PENDING_REVIEW' ? '已提交待复核，如需修改请由复核页退回。' : (state.status === 'RETURNED' ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。' : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号无编辑或提交权限，页面只读。'))) +
+          (state.status === 'PENDING_REVIEW' ? '已提交，等待复核。' : (state.status === 'RETURNED' ? '记录已退回：点击「继续修改」后，有提交权限的医务人员可点「重新提交」。' : (state.status === 'APPROVED' ? '记录已通过复核，只读。' : '当前账号只能查看，不能修改。'))) +
           '</p></div>' + statusBadgeHtml() + '</div></section>')
       : '';
     return '<form id="moca-form" class="stack" novalidate>' +
@@ -1211,11 +1211,11 @@
     html += profileHtml();
     if (state.status === 'RETURNED') {
       html += '<section class="panel stack mmse-returned-banner" id="returned-banner" aria-labelledby="returned-title">' +
-        '<div class="row between"><div><h2 id="returned-title">已退回</h2><p class="hint">' + (state.editing ? '按权限修改后点「保存」，状态仍为「已退回」；有提交权限的医务人员点「重新提交」后，才进入「待复核」并生成新的提交版本。' : '请核对退回原因后点击「继续修改」。') + '</p></div>' +
+        '<div class="row between"><div><h2 id="returned-title">已退回</h2><p class="hint">' + (state.editing ? '修改后先点「保存」，再点「重新提交」等待复核。' : '查看退回原因后可继续修改。') + '</p></div>' +
         (state.editing ? '' : '<button type="button" class="button primary" data-action="continue-edit">继续修改</button>') + '</div>' +
         '<p class="notice error">退回原因：' + escapeHtml(state.returnReason || '（未填写）') + (state.returnReviewer ? '（复核人：' + escapeHtml(state.returnReviewer) + '）' : '') + '</p></section>';
     }
-    if (state.status === 'APPROVED') html += '<p class="notice ok" id="approved-notice">记录已通过复核，当前为只读状态，不能修改或重新提交。</p>';
+    if (state.status === 'APPROVED') html += '<p class="notice ok" id="approved-notice">已通过复核，不能再修改。</p>';
     html += '<div class="workspace">' + formHtml() + asideHtml() + '</div>';
     app.innerHTML = html;
     updateDerived();

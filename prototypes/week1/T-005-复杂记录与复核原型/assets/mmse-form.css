@@ -746,3 +746,51 @@ dialog.mmse-domain-dialog::backdrop, dialog.mmse-signature-dialog::backdrop { ba
 @media (max-width: 760px) {
   .mmse-evidence-upload { width: 100%; }
 }
+
+/* ===== 界面润色：更柔和的层次与更像日常产品的阅读感 ===== */
+:root {
+  --canvas: #f5f7fb;
+  --ink: #1a2438;
+  --muted: #667389;
+  --line: #e3e8f0;
+  --accent: #2f6bd8;
+  --accent-hover: #2558b8;
+  --tint: #eef4ff;
+  --subtle: #f8f9fc;
+  --shadow: 0 1px 2px rgba(20, 32, 55, .04), 0 8px 24px rgba(20, 32, 55, .05);
+}
+body {
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  letter-spacing: .005em;
+}
+.panel {
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(20, 32, 55, .04), 0 6px 20px rgba(20, 32, 55, .04);
+}
+.profile-banner { background: #fff; border-color: var(--line); }
+.button { border-radius: 10px; transition: background .15s, border-color .15s, box-shadow .15s, transform .08s; }
+.button.primary { box-shadow: none; font-weight: 600; }
+.button:active:not(:disabled) { transform: translateY(1px); }
+.hint { color: #6b778c; font-size: 12.5px; line-height: 1.65; }
+.mmse-instruction, .adas-instruction, .cdr-instruction, .lm-instruction, .mes-instruction,
+.moca-instruction, .stt-instruction, .vft-instruction, .avlt-instruction {
+  background: #f7f9fc;
+  border: 1px solid #e7ecf4;
+  border-radius: 12px;
+  color: #3c4a60;
+}
+.mmse-instruction p, .adas-instruction p { line-height: 1.7; }
+input[type="text"], input[type="number"], input[type="date"], input[type="time"], select, textarea {
+  border-radius: 10px;
+  border-color: #d8e0eb;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #8fb0ea;
+  box-shadow: 0 0 0 3px rgba(47, 107, 216, .12);
+  outline: none;
+}
+table th { background: #f7f9fc; color: #5b6980; font-weight: 600; }
+table tbody tr:hover { background: #fafcff; }
+.status { border-radius: 999px; }
+.mmse-demo { background: #f8f9fc; border: 1px solid #e7ecf4; border-radius: 12px; padding: 10px 12px; }
+.mmse-demo select { border-radius: 9px; background: #fff; }

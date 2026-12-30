@@ -299,7 +299,7 @@ onBeforeRouteLeave(
                 @click="reportAction(report.id)"
               >
                 {{
-                  report.state === 'waiting' ? '模拟报告回传' : '发布报告样例'
+                  report.state === 'waiting' ? '回传报告' : '发布报告'
                 }}
               </button>
             </li>

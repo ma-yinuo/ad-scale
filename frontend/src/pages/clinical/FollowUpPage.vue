@@ -54,7 +54,7 @@ async function save() {
   ) {
     error.value =
       !draft.date || draft.date > localDay()
-        ? '请输入今天或之前的随访日期。'
+        ? '随访日期不能晚于今天。'
         : '下次随访日期不能早于本次随访。'
     return
   }

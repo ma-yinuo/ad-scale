@@ -240,7 +240,7 @@
         '<p class="hint">尚未收到患者原录音：患者端点击「语音输入」完成 1 分钟录音后，这里显示一整段录音与整段录音转文字。</p></div>';
     }
     return '<div class="vft-stt"><span class="vft-answer-kind">患者原录音（1 分钟整段）／录音转文字</span>' +
-      '<div class="row between"><span class="vft-badge ok">' + (rec.source === '模拟录音' ? '患者录音（模拟）' : '患者原录音已同步') + '</span>' +
+      '<div class="row between"><span class="vft-badge ok">' + (rec.source === '示例录音' ? '患者录音（模拟）' : '患者原录音已同步') + '</span>' +
       '<span class="hint">' + escapeHtml(rec.name || '') + '</span></div>' +
       (rec.dataUrl ? '<audio class="vft-voice-audio" controls preload="none" src="' + escapeHtml(rec.dataUrl) + '"></audio>' : '') +
       '<p class="vft-stt-text">' + escapeHtml(rec.transcript || '—') + '</p></div>';
