@@ -3,7 +3,7 @@ import argparse
 import hashlib
 import http.cookiejar
 import zipfile
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from http.cookies import SimpleCookie
@@ -1319,7 +1319,7 @@ def fake_evidence_png():
 
 
 @contextmanager
-def application(work, db_port, password, stt_url=None):
+def application(work, db_port, password, stt_url=None, *, jar=None):
     web = port()
     base = f"http://127.0.0.1:{web}/api"
     log = work / "app.log"
@@ -1332,7 +1332,7 @@ def application(work, db_port, password, stt_url=None):
         environment["AD_SCALE_TTS_ALLOW_EDGE"] = "false"
         environment["AD_SCALE_SPEECH_PER_MINUTE"] = "60"
     with log.open("w") as out:
-        app = sp.Popen(["java", "-jar", str(BACKEND / "target/ad-scale-0.1.0-SNAPSHOT.jar"),
+        app = sp.Popen(["java", "-jar", str(jar or BACKEND / "target/ad-scale-0.1.0-SNAPSHOT.jar"),
                         "--server.address=127.0.0.1", f"--server.port={web}"], stdout=out, stderr=out, cwd=work,
                         env=environment)
         try:
@@ -1353,7 +1353,8 @@ def application(work, db_port, password, stt_url=None):
             app.wait(timeout=30)
 
 
-def run(work, mmse, verify, exchange=False, reports=False, speech=False):
+@contextmanager
+def disposable_mysql(work):
     db_port = port()
     password = secrets.token_hex(24)
     # Independent datadir and random password. No commands target the workstation's MySQL service.
@@ -1391,7 +1392,6 @@ def run(work, mmse, verify, exchange=False, reports=False, speech=False):
         return "".join(rows[:-1]).strip()
 
     ready = False
-    stt = None
     try:
         for _ in range(30):
             time.sleep(1)
@@ -1405,6 +1405,18 @@ def run(work, mmse, verify, exchange=False, reports=False, speech=False):
                 continue
         if not ready:
             raise RuntimeError("MySQL startup timeout")
+        yield db_port, password, sql
+    finally:
+        if db.poll() is None:
+            if ready:
+                sql("SHUTDOWN")
+            else:
+                db.terminate()
+            db.wait(timeout=30)
+
+
+def run(work, mmse, verify, exchange=False, reports=False, speech=False, jar=None):
+    with disposable_mysql(work) as (db_port, password, sql), ExitStack() as cleanup:
         for name in ("010_accounts_patients.sql", "011_account_session_version.sql", "012_patient_public_id.sql",
                      "013_public_results_v1_0_0.sql"):
             source = (BACKEND / "db/migrations" / name).read_bytes()
@@ -1423,12 +1435,13 @@ def run(work, mmse, verify, exchange=False, reports=False, speech=False):
             VALUES('admin','Admin','{bcrypt}$2b$12$.j0MRklGs1XQ3Lg9bmPyrubnzK6sKXiJzPSgI9wFFTgNIVmYG/Z0u');
             INSERT INTO access_grant(account_id,hospital_id,role,actions) VALUES(1,1,'SYS_ADMIN','["GRANT"]');
         """)
-        stt_url = None
+        stt = stt_url = None
         if speech:
             from check_t024_speech import SttStub
             stt = SttStub()
+            cleanup.callback(stt.stop)
             stt_url = stt.start()
-        with application(work, db_port, password, stt_url) as base:
+        with application(work, db_port, password, stt_url, jar=jar) as base:
             exercise(base, sql, mmse, verify, speech, work / "private evidence", stt)
             if exchange:
                 from check_t021_exchange import exercise_exchange, verify_restart
@@ -1436,7 +1449,7 @@ def run(work, mmse, verify, exchange=False, reports=False, speech=False):
                 if verify:
                     assert not sql(verify.decode("utf-8"))
                     print("T-021 v1.0.0 verify-mysql.sql: 0 issues after exchange")
-        with application(work, db_port, password, stt_url) as base:
+        with application(work, db_port, password, stt_url, jar=jar) as base:
             staff = Client(base, "staff").request
             assert staff("/patients/1")["name"] == "Updated"
             if mmse:
@@ -1457,15 +1470,6 @@ def run(work, mmse, verify, exchange=False, reports=False, speech=False):
                 from check_t025_reports import exercise_reports
                 exercise_reports(base, sql, Client, imported[0])
         print("T-017 HTTP/MySQL checks passed including application restart")
-    finally:
-        if stt is not None:
-            stt.stop()
-        if db.poll() is None:
-            if ready:
-                sql("SHUTDOWN")
-            else:
-                db.terminate()
-            db.wait(timeout=30)
 
 
 if __name__ == "__main__":
@@ -1478,6 +1482,7 @@ if __name__ == "__main__":
     parser.add_argument("--speech", action="store_true", help="Include T-024 audio attachment and speech proxy checks (stub STT)")
     parser.add_argument("--results-zip", type=Path, help="Run verify-mysql.sql from the v1.0.0 package after MMSE approval")
     parser.add_argument("--backend", type=Path, help="Use an isolated combined backend build")
+    parser.add_argument("--jar", type=Path, help="Run the checks against a packaged same-origin candidate")
     options = parser.parse_args()
     options.exchange = options.exchange or options.reports
     options.mmse = options.mmse or options.exchange or options.speech
@@ -1493,4 +1498,5 @@ if __name__ == "__main__":
     runtime = BACKEND / "runtime"
     runtime.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=runtime) as directory:
-        run(Path(directory), options.mmse, verify, options.exchange, options.reports, options.speech)
+        run(Path(directory), options.mmse, verify, options.exchange, options.reports, options.speech,
+            options.jar.resolve(strict=True) if options.jar else None)

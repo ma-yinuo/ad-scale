@@ -23,6 +23,22 @@ class BootstrapTest {
     DatabaseCheck databaseCheck;
 
     @Test
+    void browserRoutesDoNotExposePrivateResources(@Autowired WebApplicationContext context) throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(new DelegatingFilterProxy("springSecurityFilterChain", context)).build();
+        for (String page : new String[]{"/", "/login", "/patients/1/scales/rec-01", "/care/1/follow-up"}) {
+            mvc.perform(get(page)).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
+        }
+        for (String path : new String[]{"/api/patients", "/api/attachments/id/content", "/uploads/id",
+                "/scales/mmse-v2.json", "/api/unknown"}) {
+            mvc.perform(get(path)).andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("AUTH_REQUIRED"));
+        }
+        mvc.perform(post("/login")).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+    }
+
+    @Test
     void sessionAndCsrfContract(@Autowired WebApplicationContext context) throws Exception {
         var mvc = MockMvcBuilders.webAppContextSetup(context)
                 .addFilters(new DelegatingFilterProxy("springSecurityFilterChain", context)).build();
