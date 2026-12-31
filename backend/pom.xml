@@ -67,4 +67,31 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <profile>
+      <id>same-origin</id>
+      <build>
+        <directory>${project.basedir}/../deploy/target</directory>
+        <resources>
+          <resource>
+            <directory>../frontend/dist</directory>
+            <targetPath>static</targetPath>
+            <includes>
+              <include>index.html</include>
+              <include>assets/**</include>
+              <include>mmse-prototype/*.html</include>
+              <include>mmse-prototype/platform-chrome.*</include>
+              <include>mmse-prototype/simulated-questionnaire.json</include>
+              <include>mmse-prototype/assets/**</include>
+              <include>docs/week1/prototype/**</include>
+            </includes>
+            <excludes>
+              <exclude>**/*.md</exclude>
+              <exclude>**/*.map</exclude>
+            </excludes>
+          </resource>
+        </resources>
+      </build>
+    </profile>
+  </profiles>
 </project>

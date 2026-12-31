@@ -43,7 +43,9 @@ def exercise_attachments(base, sql, client, directory, image):
     doctor.request(path + "/content", status=403)
     doctor.upload(draft, image, 403)
     doctor.request(unused, status=403)
-    doctor.request(uploads + attached, {}, 403, "DELETE")
+    # Test limited permission on the owning record separately from a mismatched record ID.
+    doctor.request("/scale-records/" + approved + "/attachments/" + attached, {}, 403, "DELETE")
+    doctor.request(uploads + attached, {}, 404, "DELETE")
     link(attached, 403)
     admin("/access-grants/" + limited + "/revoke", {})
     full = admin("/access-grants", dict(grant, scaleScope=["MMSE"],
